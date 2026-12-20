@@ -3445,6 +3445,8 @@ const SUBJECTS=[{id:"math"},{id:"science"},{id:"english",soon:true},{id:"swedish
 /* =================== screens =================== */
 /* lessons fill exactly one screen: the board takes the room the explanation leaves, keeping its 16:10 shape */
 function fitStage(){const st=$("#stage"),ls=$(".lesson");if(!st||!ls||!document.body.classList.contains("inles"))return;
+  if(document.body.classList.contains("immersive")){const bd=st.parentNode,ct=$("#ctrl"),ch=ct&&ct.offsetHeight?ct.offsetHeight+8:0,W=bd.clientWidth,H=Math.max(140,bd.clientHeight-ch);
+    if(st.classList.contains("svtall")){st.style.width=W+"px";st.style.height=Math.floor(H)+"px"}else{st.style.height="";st.style.width=Math.floor(Math.min(W,H*1.6))+"px"}return}
   document.documentElement.style.setProperty("--toph",$(".top").offsetHeight+"px");
   const lc=$(".lcard"),wide=!!lc&&getComputedStyle(lc).display==="grid",
     bd=st.parentNode,ct=$("#ctrl"),side=wide||getComputedStyle($(".lmain")).gridTemplateColumns.split(" ").length>1,W=bd.clientWidth,
@@ -3462,7 +3464,7 @@ window.addEventListener("resize",fitStage);
 let active=null,screen=()=>welcome(),KEYS=null;
 /* React screens (app/src/ui) register here to unmount when any screen takes #app over */
 const leaveHooks=[];
-function leave(){KEYS=null;aiOn=false;if(active){active.stop();active=null}document.body.classList.remove("inles");leaveHooks.forEach(f=>f())}
+function leave(){KEYS=null;aiOn=false;if(active){active.stop();active=null}document.body.classList.remove("inles","immersive");leaveHooks.forEach(f=>f())}
 function setScreen(f){screen=f}
 /* the browser tests wrap a few engine functions to see each question (window.wordQ = …) */
 function testHook(n,f){if(n==="wordQ")wordQ=f}
@@ -3508,6 +3510,26 @@ function lesson(id,at=0){
      </div></div></div>
    <div class="lfoot"><div class="row"><button class="btn ghost" id="prev" title="${T("keyPrev")}">${T("prev")}</button><button class="btn ghost" id="again">${T("replay")}</button></div><div class="progress" id="prog"></div><button class="btn" id="next" title="${T("keyNext")}">${T("next")}</button></div></div>
   </div>`;
+  /* a lesson with rooms plays full screen, like entering a game (David 2026-12-20): a slim top bar (close, progress,
+     Klassrummet/Labbet, settings), the board, one short line from Olle (tap for more), and a big Continue button.
+     Language, sound, words and help sit in the settings sheet. */
+  const imm=!!Ls.rooms;document.body.classList.toggle("immersive",imm);
+  if(imm){const lh=$(".lhead"),bk=$("#back");bk.textContent="✕";bk.title=T("back");bk.setAttribute("aria-label",T("back"));
+    lh.insertBefore($("#prog"),bk.nextSibling);
+    lh.insertAdjacentHTML("beforeend",`<button class="ibtn" id="iset" aria-label="Inställningar" aria-expanded="false">⚙</button>
+      <div class="isheet" id="isheet" hidden><b class="ishead">Inställningar</b>
+       <div class="langs" id="ilangs">${["sv","en","ar"].map(l=>`<button data-l="${l}" aria-pressed="${(trOn()||"sv")===l}">${l==="sv"?"SV":l==="en"?"EN":"عربي"}</button>`).join("")}</div>
+       <button class="btn ghost" id="isnd"></button><div class="irow" id="irow"></div></div>`);
+    const tk=$("#task"),row=tk.parentNode;$(".bubble").insertBefore(tk,$("#quiz"));$("#irow").appendChild(row);
+    $(".bubble").insertAdjacentHTML("afterbegin",`<button class="imore" id="imore" hidden aria-label="Visa mer">▾</button>`);
+    const sh=$("#isheet"),setB=$("#iset"),sndB=$("#isnd"),sndL=()=>{sndB.textContent=(S.sound!==false?"🔊 Ljud på":"🔇 Ljud av")};sndL();
+    const shut=()=>{sh.hidden=true;setB.setAttribute("aria-expanded","false")};
+    setB.onclick=e=>{e.stopPropagation();sh.hidden=!sh.hidden;setB.setAttribute("aria-expanded",String(!sh.hidden))};
+    sh.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.l){shut();setLang(b.dataset.l);return}
+      if(b===sndB){S.sound=S.sound===false;save();hud();if(!S.sound)SFX.level(0);sndL();return}shut()});
+    document.addEventListener("pointerdown",e=>{if(!sh.hidden&&!sh.contains(e.target)&&e.target!==setB)shut()},{capture:true});
+    const tc=$(".teacher"),more=$("#imore");more.onclick=()=>{tc.classList.toggle("open");more.textContent=tc.classList.contains("open")?"▴":"▾"};}
   fitOn();
   window.scrollTo(0,0);
   const av=$("#av .avatar"),say=$("#say"),next=$("#next"),again=$("#again"),prev=$("#prev"),taskEl=$("#task"),helpBtn=$("#help"),who=$(".bubble .who");
@@ -3516,8 +3538,10 @@ function lesson(id,at=0){
   function talk(text,cb){let tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
     finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d\u00a0 ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
     /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
-    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish()}
-  say.onclick=()=>{if(!typed)finish()};
+    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish();chkMore()}
+  say.onclick=()=>{if(!typed)finish();const m=$("#imore");if(imm&&m&&!m.hidden)m.click()};
+  function chkMore(){if(!imm)return;const m=$("#imore"),tc=$(".teacher");if(!m)return;tc.classList.remove("open");m.textContent="▾";
+    requestAnimationFrame(()=>{m.hidden=!(say.scrollHeight>say.clientHeight+2)})}
   /* a lesson in parts (Snabbmatte) shows the dots of the part on screen, and marks that part in the header */
   const partAt=k=>{let p=0;(Ls.parts||[]).forEach((q,j)=>{if(q.at<=k)p=j});return p};
   function prog(){if(Ls.parts){const p=partAt(i),a=Ls.parts[p].at,b=p+1<Ls.parts.length?Ls.parts[p+1].at:Ls.steps.length;
@@ -3550,7 +3574,17 @@ function lesson(id,at=0){
     showWords([...new Set([...termsIn([s.say&&s.say.sv],true),...(lang!=="sv"?termsIn([L(s.say)]):[])])].slice(0,4));
     prev.disabled=k===0;prog();next.textContent=k===Ls.steps.length-1?(Ls.parts?T("finish"):T(Ls.gen?"toPractice":"toChallenge")):Ls.steps[k+1].drill?T("toPractice"):T("next");talk(LT(s.say),lockNext)}
   const wl=$("#wlist");if(wl)wl.onclick=()=>wordCard(lessonWords(Ls),T("wordsT"));
-  next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
+  let recapped=false;
+  const firstS=t=>{const m=String(t).match(/^.*?[.!?](?=\s|$)/);return m?m[0]:String(t)};
+  function recap(){recapped=true;const pts=Ls.recap?Ls.recap.map(r=>L(r)):Ls.steps.filter(s=>!s.lab&&!s.drill&&s.say).map(s=>firstS(L(s.say)));
+    const labs=Ls.steps.filter(s=>s.lab).length;
+    const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard"><div class="irtop">${OWL}<div><b>${esc(L(t3("Sammanfattning","Summary","الملخّص")))}</b><span>${esc(L(Ls.title))}</span></div></div>
+      <ol>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${labs?`<p class="irlab">🧪 ${esc(L(t3(`Du klarade ${labs} experiment i labbet.`,`You did ${labs} experiments in the lab.`,`أنجزت ${labs} تجارب في المختبر.`)))}</p>`:""}
+      <div class="row irbtns"><button class="btn ghost" id="irback">${T("prev")}</button><button class="btn" id="irgo">${T(Ls.gen?"toPractice":"toChallenge")}</button></div></div>`;
+    $(".lesson").appendChild(el);
+    el.querySelector("#irback").onclick=()=>{el.remove();recapped=false};
+    el.querySelector("#irgo").onclick=()=>{el.remove();active.stop();if(Ls.gen)practice();else challenge()}}
+  next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(imm&&!recapped)recap();else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
   document.querySelectorAll("#rooms .room").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.rooms[+b.dataset.k].at)});
   document.querySelectorAll("#qparts .qp").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.parts[+b.dataset.k].at)});
   /* a drill inside a lesson in parts: a few questions on what was just shown, easy to harder (gen gets the question number), then the lesson goes on */

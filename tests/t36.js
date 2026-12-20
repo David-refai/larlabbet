@@ -77,6 +77,18 @@ ok((await p.textContent('#lppath')).includes('x = 3')&&(await p.textContent('#ta
 await p.click('#rooms .room[data-k="0"]');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>!document.querySelector('.labroom')&&!document.querySelector('.lesson.labon')),'back to Klassrummet: the whiteboard again');
 
+/* the immersive lesson: full screen, options in the settings sheet, the recap before practice */
+ok(await p.evaluate(()=>document.body.classList.contains('immersive')&&getComputedStyle(document.querySelector('.top')).display==='none'),'a lesson with rooms plays full screen');
+await p.click('#iset');ok(await p.evaluate(()=>!document.querySelector('#isheet').hidden&&!!document.querySelector('#isheet #help')),'the settings sheet holds the options (help, words, language, sound)');
+await p.click('#iset');
+await p.evaluate(()=>lesson('eq7',LESSONS.find(l=>l.id==='eq7').steps.length-1));await p.waitForTimeout(400);
+await p.evaluate(()=>{const n=document.querySelector('#next');n.disabled=false;n.click()});await p.waitForTimeout(300);
+ok(await p.evaluate(()=>document.querySelectorAll('.irecap li').length===6),'the recap at the end shows the whole idea');
+await p.click('#irgo');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>!document.querySelector('.irecap')&&!!document.querySelector('#ctrl').innerHTML),'then practice starts');
+await p.evaluate(()=>map());await p.waitForTimeout(200);
+ok(await p.evaluate(()=>!document.body.classList.contains('immersive')),'leaving the lesson ends full screen');
+
 /* ang7: drag the laser to 40° */
 await p.evaluate(()=>lesson('ang7',LESSONS.find(l=>l.id==='ang7').rooms[1].at));await p.waitForTimeout(500);
 await p.evaluate(()=>{const k=document.querySelector('.labroom .lb-knob'),svg=document.querySelector('.labsvg'),m=svg.getScreenCTM(),a=40*Math.PI/180,x=280+220*Math.cos(a),y=250-220*Math.sin(a);

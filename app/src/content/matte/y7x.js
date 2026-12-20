@@ -154,6 +154,13 @@ if(eq){const S1={bL:3,nL:2,bR:1,nR:8},S2={bL:4,nL:1,bR:2,nR:9};
   draw:()=>[],ix:ctx=>scaleBoard(ctx,S2,4,2)};
  const th=eq.steps;eq.steps=[...th,play,play2];
  eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:th.length}];
+ /* the recap at the end of the lesson: the whole idea in a few lines */
+ eq.recap=[T3("En ekvation är som en våg: båda sidor väger lika mycket.","An equation is like a balance: both sides weigh the same.","المعادلة مثل الميزان: الطرفان يزنان الشيء نفسه."),
+  T3("Gör alltid samma sak på båda sidor, då är vågen kvar i balans.","Always do the same thing to both sides, and the balance stays level.","افعل دائمًا الشيء نفسه في الطرفين، فيبقى الميزان متوازنًا."),
+  T3("Samla x på ena sidan: ta bort det minsta antalet x från båda sidor.","Collect x on one side: take the smaller number of x off both sides.","اجمع x في طرف واحد: أزل العدد الأصغر من x من الطرفين."),
+  T3("Ta sedan bort talen, så att x står ensamt med sina tal.","Then take away the numbers, so x stands alone with its numbers.","ثم أزل الأعداد حتى يبقى x وحده."),
+  T3("Dela till sist: 2x = 6 ger x = 3.","Divide at the end: 2x = 6 gives x = 3.","اقسم في النهاية: 2x = 6 يعطي x = 3."),
+  T3("Kontrollera genom att sätta in x i båda sidor: de ska bli lika.","Check by putting x into both sides: they must be equal.","تحقّق بالتعويض عن x في الطرفين: يجب أن يتساويا.")];
  eq.mount=ixMount({steps:eq.steps});}
 
 /* ------------------------------------------------------------------ ang7: the laser table */
@@ -244,5 +251,11 @@ if(ang){const th=ang.steps;
   task:T3("Gör en rät vinkel","Make a right angle","اصنع زاوية قائمة"),draw:()=>[],ix:c=>triBoard(c)};
  ang.steps=[...th,s1,s2,s3];
  ang.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:th.length}];
+ ang.recap=[T3("Sidovinklar ligger bredvid varandra på en rak linje och blir tillsammans 180°.","Adjacent angles sit side by side on a straight line and add up to 180°.","الزاويتان المتجاورتان على مستقيم واحد مجموعهما 180°."),
+  T3("Vertikalvinklar ligger mitt emot varandra och är alltid lika stora.","Vertical angles are opposite each other and always equal.","الزاويتان المتقابلتان بالرأس متساويتان دائمًا."),
+  T3("När en linje korsar två parallella linjer är likbelägna vinklar lika stora.","When a line crosses two parallel lines, corresponding angles are equal.","عندما يقطع مستقيم مستقيمين متوازيين تكون الزوايا المتناظرة متساوية."),
+  T3("Alternatvinklar bildar ett Z och är också lika stora.","Alternate angles make a Z and are equal too.","الزوايا المتبادلة تشكّل حرف Z وهي متساوية أيضًا."),
+  T3("Vinkelsumman i en triangel är alltid 180°.","The angles of a triangle always add up to 180°.","مجموع زوايا المثلث دائمًا 180°."),
+  T3("Kombinera reglerna steg för steg för att hitta en okänd vinkel.","Combine the rules step by step to find an unknown angle.","اجمع القواعد خطوة خطوة لتجد زاوية مجهولة.")];
  ang.mount=ixMount({steps:ang.steps});}
 }
