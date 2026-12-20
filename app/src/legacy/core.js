@@ -241,10 +241,34 @@ class WB{
    of its drawing once the pen is done. The layer is a <g class="ix"> in the board's svg and goes away on the next step.
    ix returns {stop()} for cleanup. Put ix steps before a step that wipes the board. */
 function ixMount(def){return function(stage,ctrl,api){const wb=new WB(stage);ctrl.innerHTML="";let ix=null,seq=0;
- const off=()=>{if(ix&&ix.stop)ix.stop();ix=null;wb.svg.querySelectorAll(".ix").forEach(g=>g.remove())};
- return{wb,step(k){wb.cancel();off();const my=++seq;return(async()=>{wb.clear();for(let j=0;j<k;j++){if(!(await wb.run(def.steps[j].draw(),true)))return false}
-   const st=def.steps[k],run=wb.run(st.draw());if(st.ix){await new Promise(r=>setTimeout(r,REDUCED?0:450));if(my!==seq)return false;ix=st.ix({wb,svg:wb.svg,api:api||{done(){},say(){},task(){}}})}return run})()},
+ const off=()=>{if(ix&&ix.stop)ix.stop();ix=null;wb.svg.querySelectorAll(".ix").forEach(g=>g.remove());if(stage.querySelector(".labroom")){stage.querySelectorAll(".labroom").forEach(e=>e.remove());stage.classList.remove("svtall","labtall");fitStage()}};
+ const A0=api||{done(){},say(){},task(){}};
+ return{wb,step(k){wb.cancel();off();const my=++seq;const st=def.steps[k];
+   /* a lab step (st.lab) is not on the whiteboard: it opens the lab room over the board at once */
+   if(st.lab&&st.ix){wb.clear();const room=labRoom(stage,st.lab);ix=st.ix({wb,svg:room.svg,room,api:A0});return Promise.resolve(true)}
+   return(async()=>{wb.clear();for(let j=0;j<k;j++){if(def.steps[j].lab)continue;if(!(await wb.run(def.steps[j].draw(),true)))return false}
+   const run=wb.run(st.draw());if(st.ix){await new Promise(r=>setTimeout(r,REDUCED?0:450));if(my!==seq)return false;ix=st.ix({wb,svg:wb.svg,api:A0})}return run})()},
   stop(){wb.cancel();off();seq++}}}}
+/* the lab room (Labbet): a glass room over the board with its own scene (svg, viewBox 0 0 560 500) and a glass side panel.
+   kind "bench" is a lab bench, "laser" a dark laser table. Shared gradients and glows have ids starting lb-. */
+function labRoom(stage,o){const kind=typeof o==="string"?o:o.kind||"bench";
+ const el=document.createElement("div");el.className="labroom "+kind;
+ el.innerHTML=`<div class="labin"><div class="labscene"><svg viewBox="0 0 560 500" preserveAspectRatio="xMidYMid meet" class="labsvg"><defs>
+  <linearGradient id="lb-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c5cee0"/><stop offset="1" stop-color="#8d99b3"/></linearGradient>
+  <linearGradient id="lb-metalv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d99b3"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa6bf"/></linearGradient>
+  <radialGradient id="lb-bag" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b9c9ff"/><stop offset=".45" stop-color="#4a6ff0"/><stop offset="1" stop-color="#2238a8"/></radialGradient>
+  <linearGradient id="lb-blk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5c0"/><stop offset=".5" stop-color="#1fbf78"/><stop offset="1" stop-color="#0c7a4a"/></linearGradient>
+  <linearGradient id="lb-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
+  <linearGradient id="lb-bench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef8"/><stop offset=".12" stop-color="#c3cde2"/><stop offset="1" stop-color="#7d8aa8"/></linearGradient>
+  <radialGradient id="lb-orb" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".6"/></radialGradient>
+  <filter id="lb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="lb-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#050a20" flood-opacity=".45"/></filter>
+ </defs></svg><div class="labtoast" hidden></div></div><div class="labpanel"></div></div>`;
+ /* the lab takes all the room the lesson card gives the board (taller on a phone) */
+ stage.appendChild(el);stage.classList.add("svtall","labtall");fitStage();const svg=el.querySelector("svg"),toastE=el.querySelector(".labtoast");
+ return{el,svg,panel:el.querySelector(".labpanel"),
+  /* a short glass note over the scene; empty hides it */
+  toast(a,b){if(!a){toastE.hidden=true;return}toastE.hidden=false;toastE.innerHTML=`<b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}`;toastE.classList.remove("pop");void toastE.offsetWidth;toastE.classList.add("pop")}}}
 /* lesson factory: steps[i].draw() returns the actions for step i. Replaying step k redraws 0..k-1 instantly, then animates k. */
 function wbMount(def){return function(stage,ctrl){const wb=new WB(stage);ctrl.innerHTML="";
  return{wb,step(k){wb.cancel();return(async()=>{wb.clear();for(let j=0;j<k;j++){if(!(await wb.run(def.steps[j].draw(),true)))return false}return wb.run(def.steps[k].draw())})()},stop(){wb.cancel()}}}}
@@ -3163,7 +3187,8 @@ function makeTalk(av,say){let typeT,full="",typed=true,cb=null,tr="";
   const finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d  ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
   say.onclick=()=>{if(!typed)finish()};
   return{finish,typed:()=>typed,talk(text,done){tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;cb=done||null;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
-    if(REDUCED){finish();return}let n=0;typeT=setInterval(()=>{n+=2;say.textContent=text.slice(0,n);if(n>=text.length)finish()},30)}}}
+    /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
+    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish()}}}
 
 /* the course as a row of numbered circles: green = already known, orange = where to start */
 function placeBoard(ids,start){const n=ids.length,x=j=>70+j*(660/(n-1)),y=250,o=[A.wipe()];let g="",k="",st=-1;
@@ -3474,7 +3499,7 @@ function lesson(id,at=0){
   screen=()=>lesson(id,at);leave();
   const Ls=LESSONS.find(l=>l.id===id);wordsSvOnly=!!Ls&&Ls.subject==="swedish";if(!(S.lessons[id]||{}).seen){S.lessons[id]=Object.assign({stars:0},S.lessons[id],{seen:true});saveLocal()}
   app.innerHTML=`<div class="lesson">
-   <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${L(Ls.title)}</h2>${Ls.parts?`<nav class="qparts" id="qparts">${Ls.parts.map((p,k)=>`<button class="qp" data-k="${k}" title="${esc(L(p.name))}"><span>${p.icon||""}</span><b>${esc(L(p.name))}</b></button>`).join("")}</nav>`:""}</div>
+   <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${L(Ls.title)}</h2>${Ls.parts?`<nav class="qparts" id="qparts">${Ls.parts.map((p,k)=>`<button class="qp" data-k="${k}" title="${esc(L(p.name))}"><span>${p.icon||""}</span><b>${esc(L(p.name))}</b></button>`).join("")}</nav>`:""}${Ls.rooms?`<nav class="rooms" id="rooms" role="tablist">${Ls.rooms.map((r,k)=>`<button class="room" role="tab" data-k="${k}"><span>${r.icon}</span><b>${esc(L(r.name))}</b></button>`).join("")}</nav>`:""}</div>
    <div class="lcard"><div class="lmain"><div class="lboard"><div class="stage" id="stage"></div><div class="ctrl" id="ctrl"></div></div>
    <div class="teacher"><div id="av">${OWL}</div>
      <div class="bubble"><span class="who">${T("teacher")}</span><p id="say" title="${T("tapToSkip")}"></p><div class="wchips" id="words" hidden></div>
@@ -3490,14 +3515,18 @@ function lesson(id,at=0){
   let i=0,typed=false,taskDone=true,busy=false,typeT,full="",finish=()=>{};
   function talk(text,cb){let tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
     finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d\u00a0 ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
-    if(REDUCED){finish();return}let n=0;typeT=setInterval(()=>{n+=2;say.textContent=text.slice(0,n);if(n>=text.length)finish()},30)}
+    /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
+    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish()}
   say.onclick=()=>{if(!typed)finish()};
   /* a lesson in parts (Snabbmatte) shows the dots of the part on screen, and marks that part in the header */
   const partAt=k=>{let p=0;(Ls.parts||[]).forEach((q,j)=>{if(q.at<=k)p=j});return p};
   function prog(){if(Ls.parts){const p=partAt(i),a=Ls.parts[p].at,b=p+1<Ls.parts.length?Ls.parts[p+1].at:Ls.steps.length;
       $("#prog").innerHTML=Ls.steps.slice(a,b).map((s,j)=>`<i class="${s.drill?"qz ":""}${a+j<i?"done":a+j===i?"now":""}"></i>`).join("");
       document.querySelectorAll("#qparts .qp").forEach((x,j)=>{x.classList.toggle("on",j===p);x.classList.toggle("ok",(qres[j]||0)>0)});return}
-    $("#prog").innerHTML=Ls.steps.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
+    /* a lesson with rooms: Klassrummet (theory, the whiteboard) and Labbet (the hands-on lab) */
+    if(Ls.rooms){let r=0;Ls.rooms.forEach((q,j)=>{if(q.at<=i)r=j});document.querySelectorAll("#rooms .room").forEach((b,j)=>{b.classList.toggle("on",j===r);b.setAttribute("aria-selected",j===r)});
+      $(".lesson").classList.toggle("labon",i<Ls.steps.length&&!!Ls.steps[i].lab)}
+    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
   const lockNext=()=>{next.disabled=!(typed&&taskDone&&!busy)};
   const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
@@ -3522,6 +3551,7 @@ function lesson(id,at=0){
     prev.disabled=k===0;prog();next.textContent=k===Ls.steps.length-1?(Ls.parts?T("finish"):T(Ls.gen?"toPractice":"toChallenge")):Ls.steps[k+1].drill?T("toPractice"):T("next");talk(LT(s.say),lockNext)}
   const wl=$("#wlist");if(wl)wl.onclick=()=>wordCard(lessonWords(Ls),T("wordsT"));
   next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
+  document.querySelectorAll("#rooms .room").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.rooms[+b.dataset.k].at)});
   document.querySelectorAll("#qparts .qp").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.parts[+b.dataset.k].at)});
   /* a drill inside a lesson in parts: a few questions on what was just shown, easy to harder (gen gets the question number), then the lesson goes on */
   function drillAt(k){const D=Ls.steps[k].drill,N=D.n||5,p=partAt(k);let n=0,right=0;
@@ -3743,4 +3773,4 @@ export function start(){courseMeta();helpMeta();FUN.watchOwls();
   setTimeout(checkBadges,700);
 }
 
-export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
+export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};

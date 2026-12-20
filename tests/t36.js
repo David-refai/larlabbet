@@ -49,37 +49,41 @@ await p.click('#chest');ok(await p.evaluate(c1=>S.coins===c1+50,c1),'and not twi
 ok(await p.evaluate(()=>{S.fun.act={last:daysAgo(2),n:5,best:5,frz:1};return true}),'set a streak two days ago');
 ok(await p.evaluate(()=>{hud();return document.querySelector('#hud .fire')&&document.querySelector('#hud .fire').textContent.includes('5')}),'a freeze keeps a 5-day streak alive');
 
-/* eq7: the live balance scale */
-await p.evaluate(()=>lesson('eq7',1));await p.waitForTimeout(600);
-const pans=()=>p.evaluate(()=>{const gs=document.querySelectorAll('.ix > g');return [2,3].map(i=>[...gs[i].querySelectorAll(':scope > g > g')].map(e=>!!e.querySelector('path')))});
+/* eq7: Klassrummet (theory on the whiteboard) and Labbet (the lab room) */
+await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
+ok((await p.$$('#rooms .room')).length===2&&await p.evaluate(()=>document.querySelector('#rooms .room.on').dataset.k==='0'),'two rooms, the lesson starts in Klassrummet');
+ok(await p.evaluate(()=>document.querySelector('#say').textContent.length>20),'Olle\'s explanation shows whole at once');
+await p.click('#rooms .room[data-k="1"]');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>!!document.querySelector('.lesson.labon')&&!!document.querySelector('#stage .labroom.bench')),'the Labbet tab opens the lab room');
+const pans=()=>p.evaluate(()=>['L','R'].map(sd=>[...document.querySelectorAll(`.labroom .lb-item[data-s=${sd}]`)].map(e=>e.dataset.k==='bag')));
 let pv=await pans();ok(pv[0].filter(Boolean).length===3&&pv[0].length===5&&pv[1].filter(Boolean).length===1&&pv[1].length===9,'3x + 2 = x + 8 on the pans');
-const tap=async(side,bag)=>{await p.evaluate(([side,bag])=>{const gs=document.querySelectorAll('.ix > g');const its=[...gs[side].querySelectorAll(':scope > g > g')].filter(e=>!!e.querySelector('path')===bag);const e=its.pop();
+const tap=async(side,bag)=>{await p.evaluate(([side,bag])=>{const its=[...document.querySelectorAll(`.labroom .lb-item[data-s=${side}][data-k=${bag?'bag':'blk'}]`)];const e=its.pop();
   e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:0,clientY:0,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:0,clientY:0,pointerId:1}))},[side,bag]);await p.waitForTimeout(400)};
-await tap(2,true);
-ok((await p.evaluate(()=>[...document.querySelectorAll('.ix text')].map(t=>t.textContent).join(' '))).includes('≠'),'one bag off one side: the scales tip (≠)');
-await tap(3,true);await p.waitForTimeout(400);
-ok((await p.textContent('#stage')).includes('2x + 2 = 8'),'the same off the other side: the pen writes 2x + 2 = 8');
-await tap(2,false);await tap(3,false);await tap(2,false);await tap(3,false);await p.waitForTimeout(500);
-ok((await p.textContent('#stage')).includes('2x = 6')&&(await p.textContent('#task')).includes('Fördela'),'2x = 6, then share the blocks');
+await tap('L',true);
+ok((await p.textContent('#lpeq')).includes('≠')&&!(await p.$('.labtoast[hidden]')),'one bag off one side: the scales tip (≠) and the lab says so');
+await tap('R',true);await p.waitForTimeout(300);
+ok((await p.textContent('#lppath')).includes('2x + 2 = 8'),'the same off the other side: 2x + 2 = 8 joins the solution path');
+await tap('L',false);await tap('R',false);await tap('L',false);await tap('R',false);await p.waitForTimeout(400);
+ok((await p.textContent('#lppath')).includes('2x = 6')&&(await p.textContent('#task')).includes('Fördela'),'2x = 6, then share the blocks');
 ok(await p.evaluate(()=>document.querySelector('#next').disabled),'Next waits for the task');
-/* share: move blocks onto the two bags through the drag handlers */
-await p.evaluate(()=>{const sh=document.querySelector('.ix g[data-share]'),svg=document.querySelector('svg.wb'),m=svg.getScreenCTM();
-  const bags=[...sh.children].filter(e=>e.querySelector('path')).map(e=>{const t=e.getAttribute('transform').match(/translate\(([\d.]+),([\d.]+)\)/);return[+t[1],+t[2]]});
-  const blocks=[...sh.children].filter(e=>e.querySelectorAll('rect').length===2);
-  blocks.forEach((e,i)=>{const [x,y]=bags[i%2],cx=m.e+x*m.a,cy=m.f+(y+40)*m.d;
+await p.evaluate(()=>{const svg=document.querySelector('.labsvg'),m=svg.getScreenCTM();
+  const bags=[...document.querySelectorAll('.labroom .lb-bag')].map(e=>{const t=e.getAttribute('transform').match(/translate\(([\d.]+),([\d.]+)\)/);return[+t[1],+t[2]]});
+  [...document.querySelectorAll('.labroom .lb-blk')].forEach((e,i)=>{const [x,y]=bags[i%2],cx=m.e+x*m.a,cy=m.f+(y+80)*m.d;
     e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:cx-200,clientY:cy+200,pointerId:2}));
     e.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:cx,clientY:cy,pointerId:2}));
     e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:cx,clientY:cy,pointerId:2}))})});
 await p.waitForTimeout(800);
-ok((await p.textContent('#stage')).includes('x = 3')&&(await p.textContent('#task')).includes('✓'),'shared equally: x = 3 and the task is done');
+ok((await p.textContent('#lppath')).includes('x = 3')&&(await p.textContent('#task')).includes('✓'),'shared equally: x = 3 and the task is done');
+await p.click('#rooms .room[data-k="0"]');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>!document.querySelector('.labroom')&&!document.querySelector('.lesson.labon')),'back to Klassrummet: the whiteboard again');
 
-/* ang7: drag the line to 40° */
-await p.evaluate(()=>lesson('ang7',2));await p.waitForTimeout(600);
-await p.evaluate(()=>{const k=[...document.querySelectorAll('.ix .drag')].pop(),svg=document.querySelector('svg.wb'),m=svg.getScreenCTM(),a=40*Math.PI/180,x=270+210*Math.cos(a),y=262-210*Math.sin(a);
+/* ang7: drag the laser to 40° */
+await p.evaluate(()=>lesson('ang7',LESSONS.find(l=>l.id==='ang7').rooms[1].at));await p.waitForTimeout(500);
+await p.evaluate(()=>{const k=document.querySelector('.labroom .lb-knob'),svg=document.querySelector('.labsvg'),m=svg.getScreenCTM(),a=40*Math.PI/180,x=280+220*Math.cos(a),y=250-220*Math.sin(a);
   k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:0,clientY:0,pointerId:3}));
   k.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:m.e+x*m.a,clientY:m.f+y*m.d,pointerId:3}));
   k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:m.e+x*m.a,clientY:m.f+y*m.d,pointerId:3}))});
 await p.waitForTimeout(400);
-ok((await p.textContent('#stage')).includes('40° + 140° = 180°')&&(await p.textContent('#task')).includes('✓'),'ang7: the line at 40°, 40° + 140° = 180°, task done');
+ok((await p.textContent('#stage')).includes('40° + 140° = 180°')&&(await p.textContent('#task')).includes('✓'),'ang7: the laser at 40°, 40° + 140° = 180°, task done');
 ok(errs.length===0,'no page errors '+errs.join(' | '));
 await b.close()})();

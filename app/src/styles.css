@@ -561,3 +561,94 @@ svg.avatar{overflow:visible}
 .ix text{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;user-select:none;-webkit-user-select:none}
 .ix .ixbtn{cursor:pointer}.ix .ixbtn:hover rect{fill:#fff2ea}
 .sitem .hatico{width:64px;height:44px;display:block}
+
+/* ===================== glass design (2026-12-20) =====================
+   A soft colour field behind everything, and frosted glass surfaces on top (Google-style:
+   rounded, light, colourful). The whiteboard itself stays an opaque white board. */
+:root{--glass:rgba(255,255,255,.58);--glass-hi:rgba(255,255,255,.78);--glass-line:rgba(255,255,255,.75);--blur:blur(22px) saturate(1.6)}
+:root[data-theme="dark"]{--glass:rgba(22,32,60,.55);--glass-hi:rgba(30,42,78,.75);--glass-line:rgba(255,255,255,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(22,32,60,.55);--glass-hi:rgba(30,42,78,.75);--glass-line:rgba(255,255,255,.14)}}
+html{background:var(--bg)}
+body{background:
+  radial-gradient(48vmax 40vmax at 0% 0%,rgba(255,170,120,.45),transparent 70%),
+  radial-gradient(50vmax 44vmax at 100% 8%,rgba(140,130,255,.40),transparent 70%),
+  radial-gradient(54vmax 48vmax at 70% 100%,rgba(90,220,200,.38),transparent 70%),
+  radial-gradient(40vmax 36vmax at 10% 90%,rgba(255,120,190,.28),transparent 70%),var(--bg);background-attachment:fixed}
+.btn.ghost,.chip,.langs,.kid,.hello,.panel,.tab[aria-selected=true],.card,.course,.lcard,.ctrl,.tool,.wcard,.bcard,.badge,.tile,.xsteps,.xchip,.xinfo,.qtopic,.sitem{
+  background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.panel,.card,.course,.lcard,.wcard,.bcard,.badge,.tile,.sitem,.kid,.hello{box-shadow:0 0 0 1px var(--glass-line) inset,0 10px 30px rgba(40,40,110,.10)}
+.lcard{border-radius:28px}
+.card:hover,.sitem:hover{background:var(--glass-hi)}
+.btn{border-radius:999px;box-shadow:0 2px 0 var(--accent-deep),0 6px 16px rgba(217,89,42,.25)}
+.btn.ghost{box-shadow:0 0 0 1px var(--glass-line) inset,0 2px 8px rgba(40,40,110,.08)}
+.lcard .bubble{background:none}
+.lcard .stage{border:0;box-shadow:0 0 0 1px rgba(19,33,63,.06),0 8px 24px rgba(40,40,110,.10)}
+/* Olle's explanation appears whole, with a soft fade */
+#say.sayin{animation:sayin .35s ease-out}
+@keyframes sayin{from{opacity:0;transform:translateY(4px)}}
+
+/* Klassrummet / Labbet: a segmented glass switch in the lesson header */
+.rooms{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 0 0 1px var(--glass-line) inset;flex:none}
+.room{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:5px 14px;background:none;font-family:var(--display);font-weight:700;color:var(--muted);transition:background .2s,color .2s}
+.room.on{background:var(--ink);color:var(--bg)}
+.room:not(.on):hover{background:rgba(255,255,255,.5)}
+.lesson.labon .room.on[data-k="1"]{background:linear-gradient(90deg,#4a6ff0,#14a39a);color:#fff}
+@media (max-width:640px){.room b{display:none}.room{padding:5px 10px}}
+.progress i.lab{background:rgba(20,163,154,.28)}.progress i.lab.done{background:#14a39a}.progress i.lab.now{background:#4a6ff0}
+
+/* the lab room: over the board, its own scene and a glass panel */
+.labroom{position:absolute;inset:0;z-index:2;container-type:size;color:#eef3ff;font-family:var(--display);
+  background:radial-gradient(90% 70% at 35% 0%,#3d5bd6 0%,#1c2a72 45%,#0d1440 100%)}
+.labroom.laser{background:
+  repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 32px),
+  radial-gradient(80% 70% at 40% 40%,#1d2a66 0%,#0c1233 70%,#070b22 100%)}
+.labin{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 31%}
+.labscene{position:relative;min-width:0;min-height:0}
+.labtoast[hidden]{display:none}
+.labroom{overflow:hidden}.labscene svg{overflow:visible}
+.labscene svg{display:block;width:100%;height:100%;touch-action:none}
+.labroom .ix text{font-family:var(--display);font-weight:800}
+.labroom .ix .drag.hot{filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.labroom .lb-item{transition:opacity .25s}
+.lb-pulse{animation:lbpulse 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes lbpulse{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.5)}}
+.labtoast{position:absolute;top:3cqh;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:0;padding:1.4cqh 3.2cqh;border-radius:3cqh;white-space:nowrap;
+  background:rgba(255,90,120,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(255,140,160,.6) inset,0 8px 24px rgba(0,0,0,.3);pointer-events:none}
+.labtoast b{font-size:clamp(12px,5cqh,26px);color:#ffd0d8;line-height:1.15}.labtoast span{font-size:clamp(10px,3.4cqh,17px);color:#ffe4e9;font-weight:600}
+.labtoast.pop{animation:labpop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes labpop{from{transform:translateX(-50%) scale(.7);opacity:0}}
+.labpanel{margin:3cqh 3cqh 3cqh 0;padding:3cqh;border-radius:4.5cqh;display:flex;flex-direction:column;gap:2.2cqh;min-height:0;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 12px 32px rgba(0,0,0,.25)}
+.lp-tag{align-self:flex-start;padding:.6cqh 2.2cqh;border-radius:999px;background:rgba(255,255,255,.16);font-size:clamp(10px,3.4cqh,16px);font-weight:700;color:#cfe0ff}
+.lp-eq{font-size:clamp(14px,min(6.6cqh,3.6cqw),36px);font-weight:800;line-height:1.1;text-align:center;padding:1.6cqh 1cqh;border-radius:3cqh;background:rgba(10,16,50,.45);box-shadow:0 0 0 1px rgba(109,255,176,.45) inset;color:#fff;white-space:nowrap;transition:box-shadow .3s,color .3s}
+.lp-eq.bad{color:#ffb3c0;box-shadow:0 0 0 1.5px rgba(255,107,129,.8) inset}
+.lp-eq.win{color:#6dffb0;box-shadow:0 0 0 2px #6dffb0 inset,0 0 24px rgba(109,255,176,.45)}
+.lp-label{font-size:clamp(10px,3.2cqh,15px);font-weight:700;color:#aebfe8;letter-spacing:.02em}
+.lp-path{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.2cqh;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.lp-path li{display:flex;align-items:center;justify-content:space-between;gap:1.5cqh;padding:1cqh 2cqh;border-radius:2.4cqh;background:rgba(255,255,255,.10);animation:lpin .4s cubic-bezier(.2,1.3,.4,1) both}
+.lp-path li .e{font-size:clamp(12px,5.2cqh,26px);font-weight:800;white-space:nowrap}
+.lp-path li .m{font-size:clamp(10px,3.4cqh,17px);font-weight:800;color:#ffd166;padding:.2cqh 1.4cqh;border-radius:999px;background:rgba(255,209,102,.16);white-space:nowrap}
+.lp-path li.fin{background:rgba(109,255,176,.2);box-shadow:0 0 0 1.5px #6dffb0 inset}.lp-path li.fin .e{color:#6dffb0}
+@keyframes lpin{from{opacity:0;transform:translateX(16px) scale(.96)}}
+.lp-reset{flex:none;align-self:stretch;border:0;border-radius:999px;padding:1.4cqh;font-family:var(--display);font-weight:700;font-size:clamp(11px,3.6cqh,17px);color:#fff;background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.3) inset}
+.lp-reset:hover{background:rgba(255,255,255,.26)}
+.lp-card{display:flex;flex-direction:column;gap:.4cqh;padding:1.6cqh 2.2cqh;border-radius:3cqh;background:rgba(255,255,255,.09);box-shadow:inset 4px 0 0 var(--c)}
+.lp-card span{font-size:clamp(10px,3.3cqh,16px);font-weight:700;color:var(--c)}
+.lp-card b{font-size:clamp(12px,min(5.2cqh,2.9cqw),27px);font-weight:800;white-space:nowrap;display:block;line-height:1.25;font-variant-numeric:tabular-nums}
+.lp-note{font-size:clamp(10px,3.2cqh,15px);color:#aebfe8;font-weight:600}
+.lp-sum{font-size:clamp(16px,9cqh,46px);font-weight:800;color:#6dffb0;text-align:center;line-height:1;text-shadow:0 0 18px rgba(109,255,176,.5)}
+.lp-sum small{display:block;font-size:.42em;color:#ffd166;margin-top:.8cqh}
+.lp-goal{margin-top:auto;text-align:center;padding:1.4cqh;border-radius:3cqh;font-weight:800;font-size:clamp(11px,4cqh,20px);background:rgba(255,107,129,.18);box-shadow:0 0 0 1px rgba(255,140,160,.55) inset;color:#ffd0d8}
+.lp-goal.win{background:rgba(109,255,176,.2);box-shadow:0 0 0 1.5px #6dffb0 inset;color:#6dffb0}
+/* a tall or narrow lab (a phone): the scene on top, a compact panel under it */
+@container (max-aspect-ratio:1.25){
+  .labin{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  .labpanel{margin:0 3cqw 3cqw;padding:2.4cqw 3cqw;gap:1.6cqw;border-radius:5cqw;display:grid;grid-template-columns:1fr auto;align-items:center}
+  .labpanel>*{grid-column:1/-1}.lp-tag,.lp-label,.lp-note{display:none}
+  .lp-eq{grid-column:1;font-size:clamp(14px,6.4cqw,30px);padding:1.4cqw}.lp-reset{grid-column:2;grid-row:1;padding:1.6cqw 3.4cqw;font-size:clamp(11px,3.8cqw,16px)}
+  .lp-path{flex-direction:row;flex-wrap:wrap;gap:1.4cqw;max-height:24cqh}.lp-path li{padding:1cqw 2.4cqw;border-radius:3cqw}
+  .lp-path li .e{font-size:clamp(11px,4.2cqw,20px)}.lp-path li .m{font-size:clamp(10px,3.2cqw,15px)}
+  .lp-card{padding:1.6cqw 3cqw;border-radius:3cqw}.lp-card span{font-size:clamp(10px,3.4cqw,15px)}.lp-card b{font-size:clamp(12px,5cqw,24px)}
+  .lp-sum{font-size:clamp(16px,8cqw,36px)}.lp-goal{font-size:clamp(11px,4cqw,18px);padding:1.4cqw;border-radius:4cqw}
+  .labtoast{top:2cqh;padding:1.4cqw 3.4cqw}.labtoast b{font-size:clamp(12px,4.6cqw,22px)}.labtoast span{font-size:clamp(10px,3.4cqw,16px)}}
