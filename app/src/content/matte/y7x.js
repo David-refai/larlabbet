@@ -1,4 +1,4 @@
-import {DIVS,L,LESSONS,REDUCED,esc,ixMount,svgPoint,t3} from "../../legacy/core.js";
+import {DIVS,L,LESSONS,REDUCED,esc,ixMount,quizCard,svgPoint,t3} from "../../legacy/core.js";
 /* ===== y7x.js ===== */
 /* =====================================================================
    YEAR 7, the lab (Labbet, 2026-12): each lesson has two rooms.
@@ -27,6 +27,15 @@ function draggable(svg,el,{start,move,end,tap}){let on=false,p0=null,moved=false
 const T3=(sv,en,ar)=>t3(sv,en,ar);
 const TT=(sv,en,ar)=>L(t3(sv,en,ar));
 const g0=svg=>mk("g",{class:"ix"},svg);
+/* a quick check between boards: learning by doing. it = {q, opts, ans, why, hint} */
+const Q=(q,opts,ans,why,hint)=>({q,opts,ans,why,hint});
+const check=(it,say)=>({lab:"quiz",say:say||T3("Snabbkoll! Tryck på rätt svar.","Quick check! Tap the right answer.","سؤال سريع! اضغط على الجواب الصحيح."),
+ task:T3("Svara rätt","Answer right","أجب صحيحًا"),draw:()=>[],
+ ix:({room,api})=>{const box=room.el.querySelector(".labin");box.innerHTML="";box.classList.add("qzin");
+  quizCard(box,it,ok=>{api.say(ok?T3("Rätt! Snyggt tänkt.","Right! Nice thinking.","صحيح! تفكير جميل."):T3("Nu vet du hur. Titta på förklaringen.","Now you know how. Read the explanation.","الآن عرفت الطريقة. اقرأ الشرح."));api.done()});return{stop(){}}}});
+/* two boards in one: the second board's drawing (on top of the first unless it wipes), both explanations */
+const join=(a,b)=>({say:{sv:a.say.sv+" "+b.say.sv,en:a.say.en+" "+b.say.en,ar:a.say.ar+" "+b.say.ar},
+ draw:()=>{const d=b.draw();return d[0]&&d[0].t==="wipe"?d:[...a.draw(),...d]}});
 
 /* ------------------------------------------------------------------ eq7: the balance scale on the bench */
 const PX=280,PY=196,ARM=178,HANG=112,BENCH=432;
@@ -152,8 +161,21 @@ if(eq){const S1={bL:3,nL:2,bR:1,nR:8},S2={bL:4,nL:1,bR:2,nR:9};
   task:T3("Lös 4x + 1 = 2x + 9","Solve 4x + 1 = 2x + 9","حلّ 4x + 1 = 2x + 9"),
   /* x = 4 here: a bag weighs as much as 4 blocks */
   draw:()=>[],ix:ctx=>scaleBoard(ctx,S2,4,2)};
- const th=eq.steps;eq.steps=[...th,play,play2];
- eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:th.length}];
+ /* a short lesson (David 2026-12-20: too many small steps): the idea, the lab, then each new idea with a quick check right after it */
+ const th=eq.steps;
+ const c1=check(Q(T3("Lös 4x − 3 = x + 9.","Solve 4x − 3 = x + 9.","حلّ 4x − 3 = x + 9."),[T3("x = 4","x = 4","x = 4"),T3("x = 2","x = 2","x = 2"),T3("x = 6","x = 6","x = 6")],0,
+   T3("Dra bort x: 3x − 3 = 9. Lägg till 3: 3x = 12. Dela med 3: x = 4.","Subtract x: 3x − 3 = 9. Add 3: 3x = 12. Divide by 3: x = 4.","اطرح x: 3x − 3 = 9. أضف 3: 3x = 12. اقسم على 3: x = 4."),
+   T3("Börja med att dra bort x från båda sidor.","Start by subtracting x from both sides.","ابدأ بطرح x من الطرفين.")));
+ const c2=check(Q(T3("Gym A: 200 kr i avgift + 50 kr per gång. Gym B: 90 kr per gång. Vilken ekvation visar när de kostar lika?","Gym A: a 200 kr fee + 50 kr per visit. Gym B: 90 kr per visit. Which equation shows when they cost the same?","النادي A: رسوم 200 كرونة و50 كرونة لكل زيارة. النادي B: 90 كرونة لكل زيارة. أي معادلة تبيّن متى تتساوى التكلفة؟"),
+   [T3("200x + 50 = 90","200x + 50 = 90","200x + 50 = 90"),T3("200 + 50x = 90x","200 + 50x = 90x","200 + 50x = 90x"),T3("250x = 90x","250x = 90x","250x = 90x")],1,
+   T3("Avgiften betalas en gång, 50 kr för varje gång x. Lös den: 200 = 40x, x = 5 gånger.","The fee is paid once, 50 kr for each visit x. Solve it: 200 = 40x, x = 5 visits.","الرسوم تُدفع مرة واحدة، و50 كرونة لكل زيارة x. الحل: 200 = 40x، إذن x = 5 زيارات."),
+   T3("Vad betalar man bara en gång, och vad betalar man för varje gång?","What do you pay only once, and what for every visit?","ما الذي يُدفع مرة واحدة، وما الذي يُدفع لكل زيارة؟")));
+ eq.steps=[th[0],play,th[3],c1,th[4],c2];
+ eq.extra=[play2];
+ eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:1}];
+ eq.quick=[Q(T3("Lös 5x + 2 = 3x + 10.","Solve 5x + 2 = 3x + 10.","حلّ 5x + 2 = 3x + 10."),[T3("x = 6","x = 6","x = 6"),T3("x = 4","x = 4","x = 4"),T3("x = 2","x = 2","x = 2")],1,T3("2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10، 2x = 8، x = 4.")),
+  Q(T3("Lös 7x = 2x + 25.","Solve 7x = 2x + 25.","حلّ 7x = 2x + 25."),[T3("x = 5","x = 5","x = 5"),T3("x = 25","x = 25","x = 25"),T3("x = 3","x = 3","x = 3")],0,T3("5x = 25, x = 5.","5x = 25, x = 5.","5x = 25، x = 5.")),
+  Q(T3("Lös 3x − 4 = x + 6.","Solve 3x − 4 = x + 6.","حلّ 3x − 4 = x + 6."),[T3("x = 1","x = 1","x = 1"),T3("x = 10","x = 10","x = 10"),T3("x = 5","x = 5","x = 5")],2,T3("2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6، 2x = 10، x = 5."))];
  /* the recap at the end of the lesson: the whole idea in a few lines */
  eq.recap=[T3("En ekvation är som en våg: båda sidor väger lika mycket.","An equation is like a balance: both sides weigh the same.","المعادلة مثل الميزان: الطرفان يزنان الشيء نفسه."),
   T3("Gör alltid samma sak på båda sidor, då är vågen kvar i balans.","Always do the same thing to both sides, and the balance stays level.","افعل دائمًا الشيء نفسه في الطرفين، فيبقى الميزان متوازنًا."),
@@ -249,8 +271,16 @@ if(ang){const th=ang.steps;
   task:T3("Gör vinkeln 115°","Make the angle 115°","اجعل الزاوية 115°"),draw:()=>[],ix:c=>parBoard(c,115)};
  const s3={lab:"laser",say:T3("Dra prismans topp vart du vill. Vinklarna ändras, men summan är alltid 180°. Gör en triangel med en rät vinkel.","Drag the top of the prism anywhere. The angles change, but the sum is always 180°. Make a triangle with a right angle.","اسحب رأس المنشور إلى أي مكان. تتغيّر الزوايا لكن مجموعها دائمًا 180°. اصنع مثلثًا فيه زاوية قائمة."),
   task:T3("Gör en rät vinkel","Make a right angle","اصنع زاوية قائمة"),draw:()=>[],ix:c=>triBoard(c)};
- ang.steps=[...th,s1,s2,s3];
- ang.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:th.length}];
+ /* a short lesson: two ideas per board, each followed by its lab, and one quick check at the end */
+ const c3=check(Q(T3("I en triangel är två vinklar 70° och 65°. Hur stor är den tredje vinkeln?","In a triangle two angles are 70° and 65°. How big is the third angle?","في مثلث زاويتان 70° و65°. كم الزاوية الثالثة؟"),
+   [T3("55°","55°","55°"),T3("45°","45°","45°"),T3("35°","35°","35°")],1,
+   T3("Alla tre blir 180°: 180° − 70° − 65° = 45°.","All three make 180°: 180° − 70° − 65° = 45°.","الزوايا الثلاث مجموعها 180°: 180° − 70° − 65° = 45°."),
+   T3("Vinkelsumman i en triangel är 180°.","The angle sum of a triangle is 180°.","مجموع زوايا المثلث 180°.")));
+ ang.steps=[join(th[0],th[1]),s1,join(th[2],th[3]),s2,th[4],s3,c3];
+ ang.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:1}];
+ ang.quick=[Q(T3("Två sidovinklar: den ena är 120°. Hur stor är den andra?","Two adjacent angles: one is 120°. How big is the other?","زاويتان متجاورتان: إحداهما 120°. كم الأخرى؟"),[T3("60°","60°","60°"),T3("120°","120°","120°"),T3("240°","240°","240°")],0,T3("Sidovinklar blir 180°: 180° − 120° = 60°.","Adjacent angles make 180°: 180° − 120° = 60°.","المتجاورتان مجموعهما 180°: 180° − 120° = 60°.")),
+  Q(T3("Två vinklar ligger mitt emot varandra i ett kryss. Den ena är 35°. Den andra?","Two angles are opposite each other in a cross. One is 35°. The other?","زاويتان متقابلتان بالرأس. إحداهما 35°. كم الأخرى؟"),[T3("145°","145°","145°"),T3("55°","55°","55°"),T3("35°","35°","35°")],2,T3("Vertikalvinklar är lika stora.","Vertical angles are equal.","الزاويتان المتقابلتان بالرأس متساويتان.")),
+  Q(T3("En triangel har vinklarna 90° och 40°. Den tredje?","A triangle has angles of 90° and 40°. The third?","مثلث فيه زاويتان 90° و40°. كم الثالثة؟"),[T3("50°","50°","50°"),T3("40°","40°","40°"),T3("90°","90°","90°")],0,T3("180° − 90° − 40° = 50°.","180° − 90° − 40° = 50°.","180° − 90° − 40° = 50°."))];
  ang.recap=[T3("Sidovinklar ligger bredvid varandra på en rak linje och blir tillsammans 180°.","Adjacent angles sit side by side on a straight line and add up to 180°.","الزاويتان المتجاورتان على مستقيم واحد مجموعهما 180°."),
   T3("Vertikalvinklar ligger mitt emot varandra och är alltid lika stora.","Vertical angles are opposite each other and always equal.","الزاويتان المتقابلتان بالرأس متساويتان دائمًا."),
   T3("När en linje korsar två parallella linjer är likbelägna vinklar lika stora.","When a line crosses two parallel lines, corresponding angles are equal.","عندما يقطع مستقيم مستقيمين متوازيين تكون الزوايا المتناظرة متساوية."),

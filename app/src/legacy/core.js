@@ -249,6 +249,17 @@ function ixMount(def){return function(stage,ctrl,api){const wb=new WB(stage);ctr
    return(async()=>{wb.clear();for(let j=0;j<k;j++){if(def.steps[j].lab)continue;if(!(await wb.run(def.steps[j].draw(),true)))return false}
    const run=wb.run(st.draw());if(st.ix){await new Promise(r=>setTimeout(r,REDUCED?0:450));if(my!==seq)return false;ix=st.ix({wb,svg:wb.svg,api:A0})}return run})()},
   stop(){wb.cancel();off();seq++}}}}
+/* a quick check: one question, three answers to tap. it = {q, opts:[...], ans, why, hint}. A wrong tap is crossed out and
+   gives a hint; a second wrong tap shows the answer. cb(ok, tries) runs once. */
+function quizCard(box,it,cb,tag){let tries=0,fin=false;
+ box.innerHTML=`<div class="qzc"><div class="qzt">${esc(tag||"⚡ "+L(t3("Snabbkoll","Quick check","سؤال سريع")))}</div><div class="qzq">${esc(L(it.q))}</div>
+  <div class="qzo">${it.opts.map((o,j)=>`<button class="qzb" data-j="${j}">${esc(L(o))}</button>`).join("")}</div><div class="qzf" aria-live="polite"></div></div>`;
+ const f=box.querySelector(".qzf");
+ box.querySelectorAll(".qzb").forEach(b=>b.onclick=()=>{if(fin)return;const j=+b.dataset.j;tries++;
+  if(j===it.ans){fin=true;b.classList.add("ok");f.className="qzf ok";f.textContent="✓ "+L(it.why);SFX.ok&&SFX.ok();cb(true,tries);return}
+  b.classList.add("bad");b.disabled=true;f.className="qzf bad";
+  if(tries>=2){fin=true;box.querySelector(`.qzb[data-j="${it.ans}"]`).classList.add("ok");f.textContent=L(t3("Svaret är ","The answer is ","الجواب: "))+L(it.opts[it.ans])+". "+L(it.why);cb(false,tries)}
+  else f.textContent=L(it.hint||t3("Inte riktigt. Försök igen!","Not quite. Try again!","ليس تمامًا. حاول مرة أخرى!"))})}
 /* the lab room (Labbet): a glass room over the board with its own scene (svg, viewBox 0 0 560 500) and a glass side panel.
    kind "bench" is a lab bench, "laser" a dark laser table. Shared gradients and glows have ids starting lb-. */
 function labRoom(stage,o){const kind=typeof o==="string"?o:o.kind||"bench";
@@ -3529,6 +3540,7 @@ function lesson(id,at=0){
       if(b.dataset.l){shut();setLang(b.dataset.l);return}
       if(b===sndB){S.sound=S.sound===false;save();hud();if(!S.sound)SFX.level(0);sndL();return}shut()});
     document.addEventListener("pointerdown",e=>{if(!sh.hidden&&!sh.contains(e.target)&&e.target!==setB)shut()},{capture:true});
+    if(Ls.quick){$("#rooms").insertAdjacentHTML("beforebegin",`<button class="iskip" id="iskip">⚡ <b>${esc(L(t3("Jag kan redan","I know this","أعرف هذا")))}</b></button>`)}
     const tc=$(".teacher"),more=$("#imore");more.onclick=()=>{tc.classList.toggle("open");more.textContent=tc.classList.contains("open")?"▴":"▾"};}
   fitOn();
   window.scrollTo(0,0);
@@ -3548,10 +3560,14 @@ function lesson(id,at=0){
       $("#prog").innerHTML=Ls.steps.slice(a,b).map((s,j)=>`<i class="${s.drill?"qz ":""}${a+j<i?"done":a+j===i?"now":""}"></i>`).join("");
       document.querySelectorAll("#qparts .qp").forEach((x,j)=>{x.classList.toggle("on",j===p);x.classList.toggle("ok",(qres[j]||0)>0)});return}
     /* a lesson with rooms: Klassrummet (theory, the whiteboard) and Labbet (the hands-on lab) */
-    if(Ls.rooms){let r=0;Ls.rooms.forEach((q,j)=>{if(q.at<=i)r=j});document.querySelectorAll("#rooms .room").forEach((b,j)=>{b.classList.toggle("on",j===r);b.setAttribute("aria-selected",j===r)});
-      $(".lesson").classList.toggle("labon",i<Ls.steps.length&&!!Ls.steps[i].lab)}
-    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
+    if(Ls.rooms){const r=roomAt(i);document.querySelectorAll("#rooms .room").forEach((b,j)=>{b.classList.toggle("on",j===r);b.setAttribute("aria-selected",j===r)});
+      $(".lesson").classList.toggle("labon",i<Ls.steps.length&&isLab(Ls.steps[i]))}
+    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab==="quiz"?"qz ":s.lab?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
+  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz";
+  const roomAt=k=>{for(let j=Math.min(k,Ls.steps.length-1);j>=0;j--){if(Ls.steps[j].lab!=="quiz")return isLab(Ls.steps[j])?1:0}return 0};
+  /* the room switch jumps to the next board of that kind (or the first one) */
+  const roomGo=r=>{const is=j=>Ls.steps[j].lab!=="quiz"&&(isLab(Ls.steps[j])?1:0)===r;let j=Ls.steps.findIndex((_,k)=>k>i&&is(k));if(j<0)j=Ls.steps.findIndex((_,k)=>is(k));return j<0?0:j};
   const lockNext=()=>{next.disabled=!(typed&&taskDone&&!busy)};
   const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
     /* an interactive board talks through Olle; the task text can change as the child works */
@@ -3584,8 +3600,20 @@ function lesson(id,at=0){
     $(".lesson").appendChild(el);
     el.querySelector("#irback").onclick=()=>{el.remove();recapped=false};
     el.querySelector("#irgo").onclick=()=>{el.remove();active.stop();if(Ls.gen)practice();else challenge()}}
+  const sk=$("#iskip");if(sk)sk.onclick=()=>{if(helpOn||document.querySelector(".irecap"))return;const Q=Ls.quick,N=Q.length;let n=0,right=0;
+    const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard qzwrap"><div class="irtop">${OWL}<div><b>${esc(L(t3("Kan du redan det här?","Do you know this already?","هل تعرف هذا مسبقًا؟")))}</b><span>${esc(L(t3(`Svara rätt på alla ${N} så hoppar du direkt till övningarna.`,`Get all ${N} right and you jump straight to practice.`,`أجب عن الأسئلة ${N} كلها صحيحًا لتنتقل مباشرة إلى التمارين.`)))}</span></div></div>
+      <div class="qzbox"></div><div class="row irbtns"><button class="btn ghost" id="qzx">${esc(L(t3("Nej, visa lektionen","No, show the lesson","لا، اعرض الدرس")))}</button><button class="btn" id="qzn" hidden></button></div></div>`;
+    $(".lesson").appendChild(el);const box=el.querySelector(".qzbox"),nb=el.querySelector("#qzn");
+    el.querySelector("#qzx").onclick=()=>el.remove();
+    const ask=()=>{nb.hidden=true;quizCard(box,Q[n],ok=>{n++;if(ok)right++;nb.hidden=false;nb.textContent=n<N?T("nextProblem"):T("finish")},`⚡ ${n+1} / ${N}`)};
+    nb.onclick=()=>{if(n<N){ask();return}
+      if(right===N){box.innerHTML=`<div class="qzend win">🎉 ${esc(L(t3("Alla rätt! Du kan det här.","All right! You know this.","كلها صحيحة! أنت تعرف هذا.")))}</div>`;FUN.burst(innerWidth/2,innerHeight/2,80);
+        nb.textContent=T("toPractice");nb.onclick=()=>{el.remove();active.stop();recapped=true;Ls.gen?practice():challenge()}}
+      else{box.innerHTML=`<div class="qzend">${esc(L(t3(`${right} av ${N} rätt. Lektionen är kort, kör den!`,`${right} of ${N} right. The lesson is short, go for it!`,`${right} من ${N} صحيحة. الدرس قصير، هيا!`)))}</div>`;
+        nb.textContent=L(t3("Starta lektionen →","Start the lesson →","ابدأ الدرس ←"));nb.onclick=()=>el.remove()}};
+    ask()};
   next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(imm&&!recapped)recap();else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
-  document.querySelectorAll("#rooms .room").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.rooms[+b.dataset.k].at)});
+  document.querySelectorAll("#rooms .room").forEach(b=>b.onclick=()=>{if(helpOn||b.classList.contains("on"))return;active.stop();go(roomGo(+b.dataset.k))});
   document.querySelectorAll("#qparts .qp").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.parts[+b.dataset.k].at)});
   /* a drill inside a lesson in parts: a few questions on what was just shown, easy to harder (gen gets the question number), then the lesson goes on */
   function drillAt(k){const D=Ls.steps[k].drill,N=D.n||5,p=partAt(k);let n=0,right=0;
@@ -3807,4 +3835,4 @@ export function start(){courseMeta();helpMeta();FUN.watchOwls();
   setTimeout(checkBadges,700);
 }
 
-export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
+export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,quizCard,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};

@@ -89,6 +89,21 @@ ok(await p.evaluate(()=>!document.querySelector('.irecap')&&!!document.querySele
 await p.evaluate(()=>map());await p.waitForTimeout(200);
 ok(await p.evaluate(()=>!document.body.classList.contains('immersive')),'leaving the lesson ends full screen');
 
+/* a short lesson: quick checks between boards, and "Jag kan redan" */
+ok(await p.evaluate(()=>LESSONS.find(l=>l.id==='eq7').steps.length<=7&&LESSONS.find(l=>l.id==='ang7').steps.length<=7),'each lesson has at most 7 boards');
+await p.evaluate(()=>lesson('eq7',3));await p.waitForTimeout(400);
+ok(!!(await p.$('.labroom.quiz .qzc')),'a quick check sits between the boards');
+await p.click('.qzb[data-j="1"]');await p.waitForTimeout(100);
+ok(await p.evaluate(()=>document.querySelector('.qzb[data-j="1"]').classList.contains('bad')&&document.querySelector('#next').disabled),'a wrong tap is crossed out and gives a hint');
+await p.click('.qzb[data-j="0"]');await p.waitForTimeout(200);
+ok(await p.evaluate(()=>document.querySelector('.qzf.ok')&&!document.querySelector('#next').disabled),'the right answer explains and opens Next');
+await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
+await p.click('#iskip');await p.waitForTimeout(200);
+for(let k=0;k<3;k++){await p.evaluate(()=>{const L=LESSONS.find(l=>l.id==='eq7'),q=document.querySelector('.qzt').textContent,n=+q.match(/(\d) \//)[1]-1;document.querySelector(`.qzbox .qzb[data-j="${L.quick[n].ans}"]`).click()});await p.waitForTimeout(100);await p.click('#qzn');await p.waitForTimeout(150)}
+ok((await p.textContent('.qzbox')).includes('Alla rätt'),'"Jag kan redan": all three right');
+await p.click('#qzn');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>!document.querySelector('.irecap')&&!!document.querySelector('#ctrl').innerHTML),'and the child jumps straight to practice');
+
 /* ang7: drag the laser to 40° */
 await p.evaluate(()=>lesson('ang7',LESSONS.find(l=>l.id==='ang7').rooms[1].at));await p.waitForTimeout(500);
 await p.evaluate(()=>{const k=document.querySelector('.labroom .lb-knob'),svg=document.querySelector('.labsvg'),m=svg.getScreenCTM(),a=40*Math.PI/180,x=280+220*Math.cos(a),y=250-220*Math.sin(a);

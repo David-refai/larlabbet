@@ -50,6 +50,7 @@ export declare const fontsReady: any;
 export declare const SFX: any;
 export declare const WB: any;
 export declare const ixMount: any;
+export declare const quizCard: any;
 export declare const labRoom: any;
 export declare const wbMount: any;
 export declare const rint: any;
