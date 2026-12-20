@@ -2,6 +2,7 @@ import LAND from "./land.json";
 /* screens drawn with React; this module keeps the navigation (screen, leave) */
 import {showWho,showWelcome} from "../ui/Profiles.tsx";
 import {showMap} from "../ui/LessonMap.tsx";
+import * as FUN from "./fun.ts"; import {showShop} from "../ui/Shop.tsx";
 import {showBadges,showParents} from "../ui/Progress.tsx"; import {showLittle} from "../ui/Little.tsx"; import {showExplorer} from "../ui/BodyExplorer.tsx";
 import {showStart,showKidLogin,showParLogin,showParentHome} from "../ui/Account.tsx";
 
@@ -55,8 +56,10 @@ const FONT=(w,s)=>`${w} ${s}px Figtree, "IBM Plex Sans Arabic", sans-serif`;
 
 /* ---------- state: one profile per child, kept in this browser (and in the account when signed in) ---------- */
 const KEY="larlabbet-v3",PKEY="larlabbet-kids";
-const fresh=()=>({places:{},name:"",grade:null,xp:0,lang:"sv",lessons:{},mist:{},days:{},tot:{q:0,ok:0,okNoHint:0,hints:0},badges:{},daily:{last:"",streak:0,n:0},fixed:0,place:null,upd:0,rev:{},exams:{},unlock:{}});
-const clean=r=>{const s=Object.assign(fresh(),r);s.tot=Object.assign(fresh().tot,r.tot);s.daily=Object.assign(fresh().daily,r.daily);return s};
+const fresh=()=>({places:{},name:"",grade:null,xp:0,lang:"sv",lessons:{},mist:{},days:{},tot:{q:0,ok:0,okNoHint:0,hints:0},badges:{},daily:{last:"",streak:0,n:0},fixed:0,place:null,upd:0,rev:{},exams:{},unlock:{},coins:0,fun:{own:[],wear:{hat:null,fx:"confetti"},q:null,act:{last:"",n:0,best:0,frz:0},wk:{w:"",xp:0}}});
+const clean=r=>{const s=Object.assign(fresh(),r);s.tot=Object.assign(fresh().tot,r.tot);s.daily=Object.assign(fresh().daily,r.daily);
+  /* stars earned before the shop existed can be spent too */
+  if(r.coins==null)s.coins=r.xp||0;const f0=fresh().fun,f=r.fun||{};s.fun=Object.assign(f0,f,{wear:Object.assign(f0.wear,f.wear),act:Object.assign(f0.act,f.act),wk:Object.assign(f0.wk,f.wk),own:[...(f.own||[])]});return s};
 const newId=()=>"k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* PROF.kids holds every child's state; S is the active child's (the same object as PROF.kids[S.id] once saved).
    PROF.gone remembers deleted children so another device cannot bring them back. */
@@ -74,9 +77,10 @@ function useKid(id){leave();S=PROF.kids[id]||Object.assign(fresh(),{id:newId(),l
   markTr();hud()}
 function dropKid(id){if(S.id===id)S=Object.assign(fresh(),{id:newId(),lang});delete PROF.kids[id];PROF.gone[id]=Date.now();if(PROF.cur===id)PROF.cur=null;saveLocal();goneCloud(id)}
 function hud(){SFX.on=S.sound!==false;
-  $("#hud").innerHTML=(CLOUD.on?`<span class="chip" title="${T("cloud")}">☁️</span>`:"")+`<button class="chip" id="snd" aria-pressed="${SFX.on}" title="${T("sound")}">${SFX.on?"🔊":"🔇"}</button>`+(S.grade?`<span class="chip">★ ${S.xp}</span><button class="chip" id="who" title="${T("whoSwitch")}">👤 ${esc(S.name)}</button><button class="chip" id="prof" title="${T("profile")}">${T("gradeChip")(S.grade)} ✎</button>`:"");
-  $("#snd").onclick=()=>{S.sound=!SFX.on;save();hud();if(!S.sound)SFX.level(0)};const pr=$("#prof");if(pr)pr.onclick=()=>{picked=true;welcome()};const wh=$("#who");if(wh)wh.onclick=who}
-function addXP(n){S.xp+=n;save();hud()}
+  $("#hud").innerHTML=(CLOUD.on?`<span class="chip" title="${T("cloud")}">☁️</span>`:"")+`<button class="chip" id="snd" aria-pressed="${SFX.on}" title="${T("sound")}">${SFX.on?"🔊":"🔇"}</button>`+(S.grade?(()=>{const lv=FUN.levelOf(S.xp),st=FUN.streak();return`<button class="chip lvchip" id="lvc" title="Olles butik"><b>⭐ Nivå ${lv.lv}</b><i class="lvbar"><u style="width:${Math.round(100*lv.into/lv.need)}%"></u></i></button><button class="chip coin" id="coins" title="Stjärnor att handla för">★ ${S.coins}</button>${st?`<span class="chip fire" title="Dagar i rad">🔥 ${st}</span>`:""}`})()+`<button class="chip" id="who" title="${T("whoSwitch")}">👤 ${esc(S.name)}</button><button class="chip" id="prof" title="${T("profile")}">${T("gradeChip")(S.grade)} ✎</button>`:"");
+  $("#snd").onclick=()=>{S.sound=!SFX.on;save();hud();if(!S.sound)SFX.level(0)};const pr=$("#prof");if(pr)pr.onclick=()=>{picked=true;welcome()};const wh=$("#who");if(wh)wh.onclick=who;["#lvc","#coins"].forEach(q=>{const b=$(q);if(b)b.onclick=shop})}
+function addXP(n){S.xp+=n;FUN.gain(n);save();hud()}
+function shop(){screen=shop;leave();hud();showShop()}
 
 /* ---------- owl teacher ---------- */
 /* Olle the owl: David's painted owl (body/owl-olle*.webp), blinking now and then and pointing while he talks */
@@ -86,6 +90,7 @@ const OWL=`<svg class="avatar" viewBox="0 0 120 120" aria-hidden="true">
   <image class="o-base" href="body/owl-olle.webp" x="0" y="8" width="120" height="108"/>
   <image class="o-blink" href="body/owl-olle-blink.webp" x="0" y="8" width="120" height="108"/>
   <image class="o-point" href="body/owl-olle-point.webp" x="0" y="8" width="120.8" height="108"/>
+  <g class="o-hat"></g>
  </g></svg>`;
 
 function makeCanvas(stage){
@@ -232,6 +237,14 @@ class WB{
     await this.sweep(e,tok,750,"#e3a900",false,(q,bb)=>bb.y+bb.height*.5);return}
  }
 }
+/* interactive lesson factory: like wbMount, and a step with ix({wb,svg,api}) gets a live layer (draggable tools) on top
+   of its drawing once the pen is done. The layer is a <g class="ix"> in the board's svg and goes away on the next step.
+   ix returns {stop()} for cleanup. Put ix steps before a step that wipes the board. */
+function ixMount(def){return function(stage,ctrl,api){const wb=new WB(stage);ctrl.innerHTML="";let ix=null,seq=0;
+ const off=()=>{if(ix&&ix.stop)ix.stop();ix=null;wb.svg.querySelectorAll(".ix").forEach(g=>g.remove())};
+ return{wb,step(k){wb.cancel();off();const my=++seq;return(async()=>{wb.clear();for(let j=0;j<k;j++){if(!(await wb.run(def.steps[j].draw(),true)))return false}
+   const st=def.steps[k],run=wb.run(st.draw());if(st.ix){await new Promise(r=>setTimeout(r,REDUCED?0:450));if(my!==seq)return false;ix=st.ix({wb,svg:wb.svg,api:api||{done(){},say(){},task(){}}})}return run})()},
+  stop(){wb.cancel();off();seq++}}}}
 /* lesson factory: steps[i].draw() returns the actions for step i. Replaying step k redraws 0..k-1 instantly, then animates k. */
 function wbMount(def){return function(stage,ctrl){const wb=new WB(stage);ctrl.innerHTML="";
  return{wb,step(k){wb.cancel();return(async()=>{wb.clear();for(let j=0;j<k;j++){if(!(await wb.run(def.steps[j].draw(),true)))return false}return wb.run(def.steps[k].draw())})()},stop(){wb.cancel()}}}}
@@ -2980,7 +2993,7 @@ function track(id,lv,ok,hinted,mode){
   const d=dayRec();d.q++;if(ok)d.ok++;S.tot.q++;if(ok){S.tot.ok++;if(!hinted)S.tot.okNoHint++}
   if(mode!=="place"){
     if(!ok)S.mist[id]={lv:Math.min(lv,S.mist[id]?S.mist[id].lv:9),at:Date.now()};
-    else if(S.mist[id]&&mode!=="practice"&&mode!=="exam"){delete S.mist[id];S.fixed++;toast(T("fixed"))}}
+    else if(S.mist[id]&&mode!=="practice"&&mode!=="exam"){delete S.mist[id];S.fixed++;FUN.ev("fix");toast(T("fixed"))}}
   save();checkBadges()}
 
 /* ---- memory: spaced review. A finished lesson comes back after 1, 3, 7, 21 and 60 days. A right answer moves it to the
@@ -3054,7 +3067,7 @@ function mergeState(a,b){
   r.lessons={};keys(a.lessons,b.lessons).forEach(k=>{const x=(a.lessons||{})[k]||{},y=(b.lessons||{})[k]||{},m=(n.lessons||{})[k]||x;r.lessons[k]=Object.assign({},m,{stars:Math.max(x.stars||0,y.stars||0),known:!!(x.known||y.known)})});
   r.days={};keys(a.days,b.days).forEach(k=>{const x=(a.days||{})[k]||{},y=(b.days||{})[k]||{};r.days[k]={sec:Math.max(x.sec||0,y.sec||0),q:Math.max(x.q||0,y.q||0),ok:Math.max(x.ok||0,y.ok||0)}});
   r.tot={};["q","ok","okNoHint","hints"].forEach(k=>r.tot[k]=Math.max((a.tot||{})[k]||0,(b.tot||{})[k]||0));
-  r.xp=Math.max(a.xp||0,b.xp||0);r.fixed=Math.max(a.fixed||0,b.fixed||0);r.badges=Object.assign({},o.badges,n.badges);r.mist=Object.assign({},n.mist);r.places=Object.assign({},o.places,n.places);r.rev=Object.assign({},o.rev,n.rev);
+  r.xp=Math.max(a.xp||0,b.xp||0);if(n.fun&&o.fun)r.fun=Object.assign({},n.fun,{own:[...new Set([...(n.fun.own||[]),...(o.fun.own||[])])]});r.fixed=Math.max(a.fixed||0,b.fixed||0);r.badges=Object.assign({},o.badges,n.badges);r.mist=Object.assign({},n.mist);r.places=Object.assign({},o.places,n.places);r.rev=Object.assign({},o.rev,n.rev);
   r.daily=((a.daily||{}).last||"")>=((b.daily||{}).last||"")?Object.assign({},b.daily,a.daily):Object.assign({},a.daily,b.daily);
   r.exams={};keys(a.exams,b.exams).forEach(k=>{const x=(a.exams||{})[k]||{},y=(b.exams||{})[k]||{},m=(x.at||"")>=(y.at||"")?x:y;r.exams[k]=Object.assign({},m,{best:Math.max(x.best||0,y.best||0),tries:Math.max(x.tries||0,y.tries||0)})});
   r.upd=Math.max(a.upd||0,b.upd||0);return r}
@@ -3115,6 +3128,7 @@ function poseProblem(ctx,g,o,done){
     ctrl.innerHTML=`<span class="big">${ok?"✓":"✗"} ${esc(shown)}</span>`;ctx.cur.shown=shown;ctx.cur.ok=ok;
     /* right on the second try counts like right with a hint */
     done(ok,ctx.cur.hinted||!!ctx.cur.retried);
+    if(!o.exam&&o.sol!==false)FUN.answer(ok,ctx.cur.hinted||!!ctx.cur.retried);
     const nextBtn=`<button class="btn" id="nx" title="${T("keyNext")}">${o.next()}</button>`;
     if(o.exam){ctrl.innerHTML=`<span class="big">✎ ${esc(shown)}</span>`;talk(T("examSaved"));quiz.innerHTML=`<div class="row">${nextBtn}</div>`}
     else if(ok){av.classList.add("happy");talk(pick(T("right")));quiz.innerHTML=`<div class="row">${o.sol!==false?`<button class="btn ghost" id="sol">${T("showSol")}</button>`:""}${nextBtn}</div>`;
@@ -3216,7 +3230,7 @@ function drill(mode){
       $("#quiz").innerHTML=`<div class="row">${st?`<button class="btn" id="go1">${T("startLesson")(st.ord)}</button>`:""}<button class="btn ghost" id="mapb">${T("toLessons")}</button></div>`;
       if(st)$("#go1").onclick=()=>lesson(start)}
     else{
-      if(mode==="daily"){const t=today();if(S.daily.last!==t){S.daily.streak=S.daily.last===daysAgo(1)?S.daily.streak+1:1;S.daily.last=t}S.daily.n++}
+      if(mode==="daily"){const t=today();if(S.daily.last!==t){S.daily.streak=S.daily.last===daysAgo(1)?S.daily.streak+1:1;S.daily.last=t}S.daily.n++;FUN.ev("review")}
       save();checkBadges();
       talk2(T("drillEnd")(right,res.length)+(mode==="daily"?" "+T("streakN")(streakNow()):""));
       $("#quiz").innerHTML=`<div class="row"><span class="stars" style="font-size:1.6rem">${res.map(r=>`<span class="${r.ok?"":"off"}">★</span>`).join("")}</span><button class="btn" id="mapb">${T("toLessons")}</button></div>`}
@@ -3486,7 +3500,9 @@ function lesson(id,at=0){
     $("#prog").innerHTML=Ls.steps.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
   const lockNext=()=>{next.disabled=!(typed&&taskDone&&!busy)};
-  const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");lockNext()}};
+  const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
+    /* an interactive board talks through Olle; the task text can change as the child works */
+    say(t){talk(t&&t.sv?LT(t):t,lockNext)},task(t){taskEl.hidden=false;taskEl.textContent=L(t)}};
   active=Ls.mount($("#stage"),$("#ctrl"),api);const ctx={wb:active.wb,talk:(t,c)=>talk(t,c),helpBtn,av,cur:null};
   /* "Explain it to me": Claude gets the scene or the problem on screen by itself; the student may add a question */
   const aiBtn=$("#ai"),inScene=()=>i<Ls.steps.length&&!Ls.steps[i].drill;aiShow();
@@ -3570,8 +3586,8 @@ function lesson(id,at=0){
        (ok,h)=>{n++;track(id,lvl,ok,h,"practice");if(ok){right++;addXP(20+5*lvl);toast(T("great")+" +"+(20+5*lvl));lvl=Math.min(2,lvl+1)}else lvl=Math.max(0,lvl-1)})}
     function end(){
       helpBtn.hidden=true;ctx.cur=null;ctx.curL=null;aiBtn.dataset.idle="1";aiShow();ctx.wb.run([A.wipe()]);$("#ctrl").innerHTML="";
-      const st=Math.round(right*3/O),prev=S.lessons[id]||{};S.lessons[id]=Object.assign({},prev,{stars:Math.max(prev.stars||0,st),level:lvl});if(right)revStart(id);save();hud();checkBadges();
-      $("#quiz").innerHTML=`<div class="row"><span class="stars" style="font-size:1.6rem">${[0,1,2].map(j=>`<span class="${j<st?"":"off"}">★</span>`).join("")}</span>
+      const st=Math.round(right*3/O),prev=S.lessons[id]||{};S.lessons[id]=Object.assign({},prev,{stars:Math.max(prev.stars||0,st),level:lvl});if(right)revStart(id);FUN.ev("lesson");save();hud();checkBadges();if(st>=2)setTimeout(()=>FUN.burst(innerWidth/2,innerHeight/2,st*40),300);
+      $("#quiz").innerHTML=`<div class="row"><span class="stars starpop" style="font-size:1.6rem">${[0,1,2].map(j=>`<span class="${j<st?"":"off"}">★</span>`).join("")}</span>
         <button class="btn" id="mapb">${T("another")}</button><button class="btn ghost" id="rep">${T("practiceMore")}</button></div>`;
       av.classList.add("happy");talk(right===O?T("end3"):right?T("endSome")(right,O):T("end0"));
       $("#mapb").onclick=map;$("#rep").onclick=()=>{S.lessons[id].level=lvl;practice()};
@@ -3721,10 +3737,10 @@ function accStart(){
 
 
 /* runs once every lesson module has registered itself in LESSONS */
-export function start(){courseMeta();helpMeta();
+export function start(){courseMeta();helpMeta();FUN.watchOwls();
   setLang(S.tr||"sv");
   if(!accStart())route();
   setTimeout(checkBadges,700);
 }
 
-export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
+export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};

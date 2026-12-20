@@ -4,6 +4,7 @@ import {Owl} from "./Owl";
 import {Html} from "./Html";
 import {showReact} from "./mount";
 import {YearSeg} from "./YearSeg";
+import {Today} from "./Shop";
 import {SUBJ, subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, ownExam, examOpen, examLeft, register, QUICK, quickLesson, GRAM} from "../content/courses";
 import type {Chapter, Exam} from "../content/courses";
 import {
@@ -143,6 +144,8 @@ function LessonMap() {
         <button className="btn" id="pgo" onClick={() => drill("place")}>🧭 {T("placeGo")}</button>
         <button className="btn ghost" id="pskip" onClick={() => { S.places = Object.assign({}, S.places, {[MY]: {skipped: true}}); save(); map(); }}>{T("placeSkip")}</button>
       </div></div></section>}
+
+    {S.grade && <Today again={map} />}
 
     {math && <div className="tools3">
       <button className={"tool" + (canDaily ? "" : " dim")} id="tdaily" onClick={() => canDaily ? drill("daily") : toast(T("dailyNeed"))}>
