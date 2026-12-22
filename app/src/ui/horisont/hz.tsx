@@ -18,6 +18,7 @@ import {
 import {SUBJ, subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, examOpen, examLeft, register, chapterOf} from "../../content/courses";
 import type {Chapter, Exam, Lesson as CLesson} from "../../content/courses";
 import {quests, QPOOL, questDone, streak} from "../../legacy/fun";
+import {ProvPage, openExam, openLevelTest} from "./prov/prov";
 
 type Lesson = CLesson & {rooms?: unknown[]; recap?: unknown[]; parts?: unknown[]; title: unknown};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -29,7 +30,7 @@ export const hzOn = () => !!S.grade && S.grade >= 7 && !offHere();
 export function hzSet(on: boolean) { try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, "1"); } catch { /* private mode */ } sync(); map(); }
 
 /* which page the bar shows; kept while the app is open */
-export type View = "home" | "lessons" | "old";
+export type View = "home" | "lessons" | "prov" | "old";
 let view: View = "home";
 let subjNow = "math", chapNow: Record<string, string> = {}, query = "", repOnly = false;
 export const hzView = () => view;
@@ -80,13 +81,13 @@ const chapLine = (c: Chapter, k: number) => { if (!auto(c)) return `Kapitel ${k}
 /* ---------- the top bar ---------- */
 function Bar() {
   const st = streak(), name = String(S.name || "?"), tr = trOn() || "sv";
-  const nav: [View | "prov", string, string][] = [["home", "Hem", "home"], ["lessons", "Lektioner", "book"], ["prov", "Prov", "trophy"]];
-  const on = (k: string) => k === "prov" ? view === "old" && oldMode === "prov" : view === k;
+  const nav: [View, string, string][] = [["home", "Hem", "home"], ["lessons", "Lektioner", "book"], ["prov", "Övningar & Prov", "trophy"]];
+  const on = (k: string) => view === k || (k === "prov" && view === "old" && oldMode === "prov");
   return <header className="hzbar" id="hzbar-in">
     <button className="hzbrand" id="hzhome" onClick={() => go("home")}><Logo /><b>Horisont</b></button>
     <button className="hzpill hzgrade" id="hzgrade" title="Ändra namn eller årskurs" onClick={() => { setPicked(true); welcome(); }}>Åk {S.grade}<Ic n="chevD" s={14} /></button>
     <nav className="hznav" aria-label="Meny">{nav.map(([k, t, i]) =>
-      <button key={k} data-v={k} aria-current={on(k) ? "page" : undefined} onClick={() => k === "prov" ? openOld("prov") : go(k as View)}><Ic n={i} s={18} /><span>{t}</span></button>)}</nav>
+      <button key={k} data-v={k} aria-current={on(k) ? "page" : undefined} onClick={() => go(k)}><Ic n={i} s={18} /><span>{t}</span></button>)}</nav>
     <div className="hzright">
       <div className="hzlang" role="group" aria-label="Översättning">{["sv", "en", "ar"].map(l =>
         <button key={l} data-l={l} aria-pressed={tr === l} onClick={() => setLang(l)}>{l === "sv" ? "SV" : l === "en" ? "EN" : "ع"}</button>)}</div>
@@ -147,7 +148,7 @@ function Home() {
           <button className="hzbtn" id="hzgo" onClick={() => lesson(l.id, P(l.id).at && !isDone(l.id) ? Math.min(P(l.id).at!, l.steps.length - 1) : 0)}>{P(l.id).at ? "Fortsätt lektion" : "Starta lektion"}<Ic n="play" s={16} /></button>
         </div>}
         {place && <div className="hzplace"><Ic n="compass" s={20} /><span><b>Hitta din startnivå.</b> Ett kort test, cirka 5 minuter, så vet vi var du ska börja i matten.</span>
-          <button className="hzbtn ghost" id="hzplace" onClick={() => drill("place")}>Starta nivåtest</button>
+          <button className="hzbtn ghost" id="hzplace" onClick={() => openLevelTest()}>Starta nivåtest</button>
           <button className="hzlink" onClick={() => { S.places = Object.assign({}, S.places, {[Y]: {skipped: true}}); save(); map(); }}>Hoppa över</button></div>}
       </section>
       <section className="hzcard hzgoal" id="hzgoal">
@@ -198,7 +199,7 @@ function Row({l, here, onlyRep}: {l: Lesson; here: boolean; onlyRep?: boolean}) 
 function ExamRow({e}: {e: Exam}) {
   const open = examOpen(e), left = examLeft(e), r = S.exams && S.exams[e.id];
   return <button className={"hzrow exam" + (open ? "" : " locked")} data-e={e.id}
-    onClick={() => { if (!open) { toast("Gör klart lektionerna i kapitlet först. En förälder kan låsa upp provet på föräldrasidan."); return; } register(e); lesson(e.id); }}>
+    onClick={() => { if (!open) { toast("Gör klart lektionerna i kapitlet först. En förälder kan låsa upp provet på föräldrasidan."); return; } register(e); openExam(e); }}>
     <span className="hzri"><Ic n={open ? "trophy" : "lock"} s={18} /></span>
     <span className="hzrt"><b>{e.kind === "subject" ? "Ämnesprov" : "Kapitelprov"}: {e.title}</b><span className="hzmeta">{e.n} frågor{r ? ` · Bäst ${r.best} %` : open ? "" : ` · ${left === 1 ? "1 lektion kvar" : left + " lektioner kvar"}`}</span></span>
     {open ? <span className="hzbtn sm ghost">Starta prov</span> : <span className="hztag"><Ic n="lock" s={13} />Låst</span>}
@@ -252,7 +253,7 @@ function Lessons() {
           <h2>Kapitelöversikt</h2>
           <Ring p={cp} />
           <div className="hzstats"><span><Ic n="check" s={15} />{ls.filter(l => isDone(l.id)).length} av {ls.length} klara</span><span><Ic n="star" s={15} className="gold" />{stars} stjärnor</span></div>
-          {subjEx && <button className="hzbtn ghost wide" onClick={() => { if (!examOpen(subjEx)) { toast("Ämnesprovet öppnas när alla lektioner i årskursen är klara."); return; } register(subjEx); lesson(subjEx.id); }}><Ic n="trophy" s={16} />Ämnesprov för hela årskursen</button>}
+          {subjEx && <button className="hzbtn ghost wide" onClick={() => { if (!examOpen(subjEx)) { toast("Ämnesprovet öppnas när alla lektioner i årskursen är klara."); return; } register(subjEx); openExam(subjEx); }}><Ic n="trophy" s={16} />Ämnesprov för hela årskursen</button>}
         </section>}
         <section className="hzcard hzchaps">
           <h2>Kapitel i årskurs {Y}</h2>
@@ -274,6 +275,7 @@ function openOld(m: string) { oldMode = m; view = "old"; openOldImpl(m); }
 export function showHz() {
   sync();
   if (view === "lessons") showReact(<Lessons />);
+  else if (view === "prov") showReact(<ProvPage />);
   else showReact(<Home />);
 }
 
