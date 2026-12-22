@@ -28,12 +28,13 @@ function layout(n: number, W: number, H: number, phone: boolean) {
   const pad = Math.min(150, W * 0.13), padR = pad + Math.min(70, W * 0.07), colW = per > 1 ? (W - pad - padR) / (per - 1) : 0;
   let iw = Math.max(190, Math.min(330, (per > 1 ? colW : W * 0.5) * 1.12));
   const top = 160, bottom = iw * 0.5;
-  const rowGap = rows > 1 ? (H - top - bottom) / (rows - 1) : 0;
-  if (rows > 1) iw = Math.max(180, Math.min(iw, rowGap * 1.2));
+  let rowGap = rows > 1 ? (H - top - bottom) / (rows - 1) : 0;
+  /* islands shrink when the rows are close, so a card never sits on the island above it */
+  if (rows > 1) { iw = Math.max(180, Math.min(iw, rowGap * 0.95)); rowGap = (H - top - iw * 0.5) / (rows - 1); }
   const pts = Array.from({length: n}, (_, i) => {
-    const r = Math.floor(i / per), k = i % per;
-    /* a short last row is centred under the turn, so the road still makes an S */
-    const col = r % 2 ? per - 1 - k : k;
+    const r = Math.floor(i / per), k = i % per, inRow = Math.min(per, n - r * per);
+    /* a short return row sits between the columns above, so its stops are not hidden under them */
+    const col = r % 2 ? per - 1 - k - (inRow < per ? 0.5 : 0) : k;
     const x = per > 1 ? pad + col * colW : W / 2;
     const y = (rows > 1 ? top + r * rowGap : H * 0.52) + (k % 2 ? 22 : -14);
     return {x, y};
