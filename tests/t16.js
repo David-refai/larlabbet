@@ -55,7 +55,7 @@ const C=await mk(null);ok(await C.evaluate(id=>Object.keys(PROF.kids).join()==="
 const D=await mk(null,false);await D.fill('#nm','Lina');await D.click('#gr button[data-g="5"]');await D.click('#go');
 await D.click('#who');await D.click('#knew');await D.fill('#nm','Adam');await D.click('#gr button[data-g="8"]');await D.click('#go');
 /* give the browser a moment to store the new profile (a reload right after a click can lose file:// storage) */
-await D.waitForTimeout(400);await D.reload();await D.waitForTimeout(1500);ok((await kids(D)).sort().join()==="Adam,Lina",'offline: picker after reload');
+await D.waitForTimeout(1000);await D.reload();await D.waitForTimeout(1500);ok((await kids(D)).sort().join()==="Adam,Lina",'offline: picker after reload');
 await D.click('#langs button[data-l="ar"]');await D.screenshot({path:'build/shots3/33-who-ar.png'});
 for(const p of pages)ok(!p.errs.length,'no page errors '+p.errs.join('|'));
 await b.close()})();
