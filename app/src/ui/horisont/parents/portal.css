@@ -1,0 +1,136 @@
+/* Föräldraportal (Horisont look). body.hzpar turns on the shared tokens and sky from horisont.css;
+   everything below is scoped to the portal. A parent sees the calm default blue, not the child's own accent colour. */
+body.hzpar #hzbar{display:none}
+body.hzpar .wrap{max-width:1280px}
+.hzpp{
+  --hz-blue:#3d6fe6; --hz-blue2:#2b5bd6; --hz-blue-l:#5288f2; --hz-blue-d:#1f3f99;
+  --pp-c1:#5288f2; --pp-c2:#7fd6c4; --pp-warn1:#f08a6c; --pp-warn2:#f7c46c;
+  display:flex;flex-direction:column;gap:20px;color:var(--hz-ink);font-family:var(--hz-font);padding-bottom:40px}
+.hzpp h1,.hzpp h2{color:var(--hz-ink);margin:0;font-weight:650;letter-spacing:-.01em}
+.hzpp h1{font-size:1.7rem}
+.hzpp h2{font-size:1.18rem}
+.pp-mut{color:var(--hz-sub);font-size:.92rem;margin:2px 0 0}
+.pp-empty{color:var(--hz-sub);margin:8px 0 0}
+
+/* the bar */
+.hzpp .pp-bar0{position:sticky;top:8px;z-index:20;margin-top:4px;flex-wrap:wrap}
+.pp-tag{background:rgba(61,111,230,.1);color:var(--hz-blue-d);font-weight:600}
+.pp-kids{display:flex;padding:3px;border-radius:12px;background:rgba(23,34,59,.06)}
+.pp-kids button{padding:6px 12px;border-radius:9px;font-weight:600;font-size:.92rem;color:var(--hz-sub);cursor:pointer}
+.pp-kids button em{font-style:normal;font-weight:500}
+.pp-kids button[aria-pressed=true]{background:#fff;color:var(--hz-ink);box-shadow:0 1px 3px rgba(23,34,59,.14)}
+.pp-who{display:flex;align-items:flex-end;gap:12px;justify-content:space-between;padding-inline:4px}
+
+/* the four numbers */
+.pp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.pp-stat{display:flex;flex-direction:column;gap:6px;padding:18px 20px}
+.pp-sl{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--hz-ink);font-size:.98rem}
+.pp-sl .hzi{color:var(--hz-sub)}
+.pp-sv{font-size:1.85rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--hz-ink)}
+.pp-ss{font-size:.88rem;color:var(--hz-sub)}
+.pp-ss.up{color:var(--hz-ok)}
+.pp-ss.down{color:var(--hz-amber)}
+
+/* the main grid: subjects + controls, then the week + what needs practice */
+.pp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);gap:18px;align-items:start}
+.pp-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.pp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.pp-bar{display:block;height:10px;border-radius:9px;background:rgba(23,34,59,.09);overflow:hidden;flex:1;min-width:40px}
+.pp-bar u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--pp-c1),var(--pp-c2));transition:width .4s}
+.pp-bar.warn u{background:linear-gradient(90deg,var(--pp-warn1),var(--pp-warn2))}
+.pp-sr{display:flex;flex-direction:column;gap:7px;padding:12px 0;border-top:1px solid var(--hz-line)}
+.pp-sr:first-of-type{border-top:0;padding-top:4px}
+.pp-srt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pp-sn{display:flex;align-items:center;gap:8px;font-weight:650;font-size:1.04rem}
+.pp-sn .hzi{color:var(--hz-sub)}
+.pp-sn em{font-style:normal;font-weight:500;color:var(--hz-faint);font-size:.85rem}
+.pp-sp{font-weight:650;color:var(--hz-blue-d);font-size:.95rem}
+.pp-sp.warn{color:#c0502f}
+.pp-sm{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--hz-sub);font-size:.86rem}
+.pp-sm span{display:inline-flex;align-items:center;gap:4px}
+.pp-sm .rep{color:var(--hz-amber)}
+
+.pp-ctl{display:flex;flex-direction:column;gap:10px}
+.pp-ctl h2{margin-bottom:4px}
+.pp-cr{display:flex;align-items:center;gap:10px;text-align:start;width:100%;padding:12px 14px;border:0;border-radius:14px;cursor:pointer;font:inherit;color:var(--hz-ink);
+  background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(23,34,59,.10) inset}
+.pp-cr:hover{background:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--hz-blue) 40%,transparent) inset}
+.pp-cr>span{flex:1;display:flex;flex-direction:column;gap:2px}
+.pp-cr b{font-weight:650}
+.pp-cr em{font-style:normal;color:var(--hz-sub);font-size:.88rem}
+.pp-cr .hzi{color:var(--hz-faint)}
+.pp-save{display:flex;gap:7px;align-items:flex-start;color:var(--hz-sub);font-size:.85rem;margin:4px 2px 0}
+.pp-save .hzi{margin-top:2px}
+
+.pp-chart{width:100%;height:auto;display:block}
+.pp-chart .axis{stroke:var(--hz-line);stroke-width:1.5}
+.pp-chart .zero{fill:rgba(23,34,59,.1)}
+.pp-chart .cv{font:600 13px var(--hz-font);fill:var(--hz-ink)}
+.pp-chart .cx{font:500 12.5px var(--hz-font);fill:var(--hz-sub)}
+.pp-chart .cx.now{fill:var(--hz-blue-d);font-weight:700}
+
+.pp-needs ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pp-needs li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--hz-line)}
+.pp-needs li:first-child{border-top:0}
+.pp-needs li>span:last-child{display:flex;flex-direction:column;gap:1px}
+.pp-needs b{font-weight:600}
+.pp-needs em{font-style:normal;color:var(--hz-sub);font-size:.86rem}
+.pp-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px;background:var(--hz-amber)}
+.pp-dot.mist{background:#d0603c}
+.pp-dot.low{background:var(--hz-faint)}
+
+/* Lektioner */
+.pp-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pp-seg button{border:0;font:inherit;font-weight:600;padding:8px 14px;border-radius:12px;cursor:pointer;color:var(--hz-sub);background:rgba(23,34,59,.05)}
+.pp-seg button em{font-style:normal;font-weight:500;margin-inline-start:6px;color:var(--hz-faint)}
+.pp-seg button[aria-selected=true]{background:rgba(61,111,230,.12);color:var(--hz-blue-d)}
+.pp-table{width:100%;border-collapse:collapse;font-size:.95rem}
+.pp-table th{text-align:start;color:var(--hz-sub);font-weight:600;font-size:.85rem;padding:8px 10px;border-bottom:1px solid var(--hz-line)}
+.pp-table td{padding:10px;border-bottom:1px solid var(--hz-line);color:var(--hz-ink)}
+.pp-st,.pp-mem{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.82rem;font-weight:600;background:rgba(23,34,59,.06);color:var(--hz-sub);white-space:nowrap}
+.pp-st.done,.pp-st.known{background:var(--hz-okbg);color:var(--hz-ok)}
+.pp-st.started{background:rgba(61,111,230,.1);color:var(--hz-blue-d)}
+.pp-mem.sits{background:#ece9ff;color:#5b48c9}
+.pp-mem.due,.pp-mem.fading{background:var(--hz-amberbg);color:var(--hz-amber)}
+.pp-stars span{color:#e8a92a}
+.pp-stars span.off{color:rgba(23,34,59,.18)}
+
+/* Prov */
+.pp-prov{display:flex;flex-direction:column;gap:18px}
+.pp-res{list-style:none;margin:10px 0 0;padding:0}
+.pp-res li{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--hz-line);flex-wrap:wrap}
+.pp-res li:first-child{border-top:0}
+.pp-res li>span:first-child{flex:1;min-width:180px;display:flex;flex-direction:column}
+.pp-res em{font-style:normal;color:var(--hz-sub);font-size:.85rem}
+.pp-rv{display:flex;align-items:center;gap:10px;min-width:240px}
+.pp-rv b{font-weight:700;min-width:3.2em;text-align:end}
+
+/* the older parts kept as they are (tests admin, grade 1 report) get the glass look */
+.pp-old .panel,.pp-old .tile{background:var(--hz-glass);border:0;border-radius:20px;box-shadow:var(--hz-shadow);color:var(--hz-ink)}
+.pp-old .panel{padding:22px 24px}
+.pp-old h3{color:var(--hz-ink);font-family:var(--hz-font);font-weight:650}
+.pp-old .muted{color:var(--hz-sub)}
+.pp-old .btn{font-family:var(--hz-font);border-radius:12px}
+.pp-old .btn:not(.ghost){background:linear-gradient(180deg,var(--hz-blue-l),var(--hz-blue2));color:#fff;border:0}
+.pp-old .btn.ghost{background:#fff;color:var(--hz-ink);box-shadow:0 0 0 1px rgba(23,34,59,.14) inset;border:0}
+.pp-old .plist li{border-color:var(--hz-line)}
+.pp-old select,.pp-old label{color:var(--hz-ink)}
+
+/* tablets and phones */
+@media (max-width:1000px){
+  .pp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .hzpp .pp-bar0{padding:8px 10px}
+  .hzpp .pp-bar0 .hzbrand b{display:none}
+  body.hzpar:not(.inles) .wrap{padding-bottom:96px}
+  .pp-sl{font-size:.9rem}
+  .pp-stats{gap:10px}
+  .pp-stat{padding:14px}
+  .pp-sv{font-size:1.4rem}
+  .hzpp h1{font-size:1.35rem}
+  .pp-table th:nth-child(4),.pp-table td:nth-child(4){display:none}
+  .pp-table td{padding:8px 6px}
+}
+.pp-who .hzlink{white-space:nowrap}
