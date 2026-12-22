@@ -12,12 +12,12 @@ import "./horisont.css";
 import {Ic, Logo} from "./icons";
 import {showReact} from "../mount";
 import {
-  S, L, T, LESSONS, TERMS, save, saveLocal, toast, map, lesson, drill, badges, parents, explorer, who, welcome, setPicked, shop,
+  S, L, T, LESSONS, TERMS, BADGES, save, saveLocal, toast, map, lesson, drill, badges, parents, explorer, who, welcome, setPicked, shop,
   ACC, isDone, memState, revDue, years, yearNow, setViewYear, setLang, trOn, placeOf, allCourse, SFX, hud, lessonWords, wordCard,
 } from "../../legacy/core.js";
 import {SUBJ, subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, examOpen, examLeft, register, chapterOf} from "../../content/courses";
 import type {Chapter, Exam, Lesson as CLesson} from "../../content/courses";
-import {quests, QPOOL, questDone, streak} from "../../legacy/fun";
+import {quests, QPOOL, questDone, streak, levelOf} from "../../legacy/fun";
 
 type Lesson = CLesson & {rooms?: unknown[]; recap?: unknown[]; parts?: unknown[]; title: unknown};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -29,7 +29,7 @@ export const hzOn = () => !!S.grade && S.grade >= 7 && !offHere();
 export function hzSet(on: boolean) { try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, "1"); } catch { /* private mode */ } sync(); map(); }
 
 /* which page the bar shows; kept while the app is open */
-export type View = "home" | "lessons" | "old";
+export type View = "home" | "lessons" | "profile" | "old";
 let view: View = "home";
 let subjNow = "math", chapNow: Record<string, string> = {}, query = "", repOnly = false;
 export const hzView = () => view;
@@ -77,9 +77,51 @@ const hasYear = (s: string) => s === "english" || ((yearOf(s) || 0) >= 7 && chap
 const auto = (c: Chapter) => c.id.endsWith("-all");
 const chapLine = (c: Chapter, k: number) => { if (!auto(c)) return `Kapitel ${k}: ${c.title}`; const l = lessonsOf(c).find(x => !isDone(x.id)); return l ? `Nästa: ${title(l as Lesson)}` : "Alla lektioner klara"; };
 
+/* ---------- the pupil's own look: picture, colour and theme (S.hz, saved with the child's progress) ---------- */
+type Accent = {id: string; name: string; c: string; d: string; l: string; k: string};
+export const ACCENTS: Accent[] = [
+  {id: "blue", name: "Blå", c: "#3d6fe6", d: "#2b5bd6", l: "#5288f2", k: "#1f3f99"},
+  {id: "violet", name: "Lila", c: "#7457e8", d: "#5b3fd4", l: "#8f76f2", k: "#3f2a99"},
+  {id: "teal", name: "Turkos", c: "#12988e", d: "#0d7f77", l: "#2bb3a8", k: "#0b5c56"},
+  {id: "green", name: "Grön", c: "#2f9a5e", d: "#237d4b", l: "#44b072", k: "#1a5c37"},
+  {id: "coral", name: "Korall", c: "#e0603f", d: "#c84b2c", l: "#ee7a5c", k: "#8f3018"},
+  {id: "rose", name: "Rosa", c: "#d6457f", d: "#b9346a", l: "#e3679a", k: "#7f1f48"},
+  {id: "gold", name: "Bärnsten", c: "#c98a12", d: "#a8700a", l: "#dea32e", k: "#6b4705"},
+  {id: "slate", name: "Grafit", c: "#4b5875", d: "#38435c", l: "#66738f", k: "#232b3d"},
+];
+type Theme = {id: string; name: string; pics?: string[]; calm?: boolean};
+export const THEMES: Theme[] = [
+  {id: "sky", name: "Himmel", calm: true}, {id: "ocean", name: "Hav", calm: true}, {id: "forest", name: "Skog", calm: true},
+  {id: "sunset", name: "Solnedgång", calm: true}, {id: "lavender", name: "Lavendel", calm: true}, {id: "clean", name: "Ren och enkel", calm: true},
+  {id: "olle", name: "Olles värld", pics: ["owl-olle", "nat-cloud"]}, {id: "woods", name: "I skogen", pics: ["nat-fox", "nat-spruce"]},
+  {id: "meadow", name: "Ängen", pics: ["nat-butterfly", "nat-bee"]}, {id: "lake", name: "Vid sjön", pics: ["nat-frog", "nat-water-lily"]},
+  {id: "night", name: "Månsken", pics: ["moon-night"]},
+];
+const KIDS = ["amir", "sara", "elsa", "leo", "moa", "noah", "yasmin", "ibrahim", "karin", "tor", "idun", "loke"].map(n => "av-" + n);
+const ANIMALS = ["owl-olle", "nat-fox", "nat-squirrel", "nat-hare", "nat-bear", "nat-moose", "nat-woodpecker", "nat-frog", "nat-butterfly", "nat-perch"];
+type Look = {accent: string; theme: string; avatar: string};
+const look = (): Look => Object.assign({accent: "blue", theme: "sky", avatar: ""}, S.hz || {});
+function setLook(p: Partial<Look>) { S.hz = Object.assign(look(), p); save(); applyLook(); }
+const pic = (n: string) => `body/${n}.webp`;
+/* the accent goes inline on body (so the grade 2-6 look and the parent portal follow it), the theme as data-hzt */
+function applyLook() {
+  const L0 = look(), a = ACCENTS.find(x => x.id === L0.accent) || ACCENTS[0], b = document.body;
+  b.style.setProperty("--hz-blue", a.c); b.style.setProperty("--hz-blue2", a.d); b.style.setProperty("--hz-blue-l", a.l); b.style.setProperty("--hz-blue-d", a.k);
+  b.dataset.hzt = L0.theme;
+  const th = THEMES.find(t => t.id === L0.theme);
+  let art = document.getElementById("hzart");
+  if (!th || !th.pics) { if (art) art.remove(); return; }
+  if (!art) { art = document.createElement("div"); art.id = "hzart"; art.setAttribute("aria-hidden", "true"); document.body.insertBefore(art, document.body.firstChild); }
+  if (art.dataset.t !== th.id) { art.dataset.t = th.id; art.innerHTML = th.pics.map((n, i) => `<img class="a${i}" src="${pic(n)}" alt="">`).join(""); }
+}
+export function Avatar({s = 38}: {s?: number}) {
+  const a = look().avatar, name = String(S.name || "?");
+  return <span className={"hzav" + (a ? " pic" : "")} style={{width: s, height: s, fontSize: s * .42}}>{a ? <img src={pic(a)} alt="" /> : name.slice(0, 1).toUpperCase()}</span>;
+}
+
 /* ---------- the top bar ---------- */
 function Bar() {
-  const st = streak(), name = String(S.name || "?"), tr = trOn() || "sv";
+  const st = streak(), tr = trOn() || "sv";
   const nav: [View | "prov", string, string][] = [["home", "Hem", "home"], ["lessons", "Lektioner", "book"], ["prov", "Prov", "trophy"]];
   const on = (k: string) => k === "prov" ? view === "old" && oldMode === "prov" : view === k;
   return <header className="hzbar" id="hzbar-in">
@@ -93,7 +135,7 @@ function Bar() {
       <button className="hzpill hzicon" id="hzsnd" title="Ljud" aria-pressed={SFX.on} onClick={() => { S.sound = !SFX.on; save(); hud(); if (!S.sound) SFX.level(0); }}><Ic n={SFX.on ? "sound" : "mute"} s={17} /></button>
       <button className="hzpill" id="hzpts" title="Olles butik" onClick={() => shop()}><Ic n="star" s={16} className="gold" /><span>{S.xp.toLocaleString("sv-SE")} poäng</span></button>
       <span className={"hzpill" + (st ? " fire" : "")} title="Dagar i rad"><Ic n="flame" s={16} /><span>{st} {st === 1 ? "dag" : "dagar"}</span></span>
-      <button className="hzme" id="hzme" title="Byt profil" onClick={() => who()}>{name.slice(0, 1).toUpperCase()}</button>
+      <button className={"hzme" + (view === "profile" ? " on" : "")} id="hzme" title="Min profil" aria-label="Min profil" onClick={() => go("profile")}><Avatar s={38} /></button>
     </div>
   </header>;
 }
@@ -112,6 +154,7 @@ function drawBar() {
 export function sync() {
   const on = hzOn() && !!S.name;
   document.body.classList.toggle("hz", on);
+  if (S.name) applyLook();
   drawBar();
 }
 
@@ -265,6 +308,63 @@ function Lessons() {
   </div>;
 }
 
+/* ---------- Min profil: the pupil's page, with their picture, colour and theme ---------- */
+function Profile() {
+  const [, upd] = useState(0), re = () => { upd(x => x + 1); drawBar(); };
+  const lk = look(), lv = levelOf(S.xp), st = streak();
+  const done = Object.keys(S.lessons as Record<string, Prog>).filter(isDone).length, nB = Object.keys(S.badges || {}).length;
+  const pick = (p: Partial<Look>) => { setLook(p); re(); };
+  const Pic = ({id, label}: {id: string; label: string}) => <button className={"hzpick" + (lk.avatar === id ? " on" : "")} data-a={id || "init"} aria-pressed={lk.avatar === id} title={label} onClick={() => pick({avatar: id})}>
+    {id ? <img src={pic(id)} alt={label} /> : <b>{String(S.name || "?").slice(0, 1).toUpperCase()}</b>}</button>;
+  return <div className="hzpage hzprof">
+    <section className="hzcard hzme-card">
+      <div className="hzme-big"><Avatar s={112} /></div>
+      <div className="hzme-txt">
+        <h1>{S.name}</h1>
+        <p className="hzsub">Årskurs {S.grade} · Nivå {lv.lv}</p>
+        <div className="hzlvl"><Bar1 p={Math.round(100 * lv.into / lv.need)} /><span className="hzmeta">{lv.need - lv.into} poäng till nivå {lv.lv + 1}</span></div>
+      </div>
+      <div className="hzme-stats">
+        <span><b>{S.xp.toLocaleString("sv-SE")}</b>poäng</span><span><b>★ {S.coins}</b>stjärnor</span>
+        <span><b>{st}</b>{st === 1 ? "dag i rad" : "dagar i rad"}</span><span><b>{done}</b>lektioner klara</span><span><b>{nB} / {BADGES.length}</b>märken</span>
+      </div>
+      <div className="hzme-btns">
+        <button className="hzchip" onClick={() => shop()}><Ic n="star" s={15} />Olles butik</button>
+        <button className="hzchip" onClick={() => badges()}><Ic n="medal" s={15} />Märken</button>
+        <button className="hzchip" id="hzedit" onClick={() => { setPicked(true); welcome(); }}><Ic n="file" s={15} />Ändra namn eller årskurs</button>
+        <button className="hzchip" id="hzwho" onClick={() => who()}><Ic n="users" s={15} />Byt profil</button>
+      </div>
+    </section>
+
+    <section className="hzcard">
+      <h2>Din bild</h2>
+      <p className="hzsub">Den syns uppe i hörnet och på din profil.</p>
+      <div className="hzpicks"><Pic id="" label="Din bokstav" />{KIDS.map(k => <Pic key={k} id={k} label={k.slice(3)} />)}</div>
+      <div className="hzpicks">{ANIMALS.map(k => <Pic key={k} id={k} label={k} />)}</div>
+    </section>
+
+    <div className="hzgrid2 hzlookgrid">
+      <section className="hzcard">
+        <h2>Tema</h2>
+        <p className="hzsub">Bakgrunden på dina sidor. Lektionerna och tavlan ser alltid likadana ut.</p>
+        <h3 className="hzh3">Lugna</h3>
+        <div className="hzthemes">{THEMES.filter(t => t.calm).map(t => <button key={t.id} data-t={t.id} className={"hztheme" + (lk.theme === t.id ? " on" : "")} aria-pressed={lk.theme === t.id} onClick={() => pick({theme: t.id})}>
+          <span className={"hzsw hzt-" + t.id} /><b>{t.name}</b></button>)}</div>
+        <h3 className="hzh3">Med bilder</h3>
+        <div className="hzthemes">{THEMES.filter(t => t.pics).map(t => <button key={t.id} data-t={t.id} className={"hztheme" + (lk.theme === t.id ? " on" : "")} aria-pressed={lk.theme === t.id} onClick={() => pick({theme: t.id})}>
+          <span className={"hzsw hzt-" + t.id}><img src={pic(t.pics![0])} alt="" /></span><b>{t.name}</b></button>)}</div>
+      </section>
+      <section className="hzcard">
+        <h2>Färg</h2>
+        <p className="hzsub">Knappar, menyn och dina framsteg.</p>
+        <div className="hzaccents">{ACCENTS.map(a => <button key={a.id} data-c={a.id} className={"hzacc" + (lk.accent === a.id ? " on" : "")} aria-pressed={lk.accent === a.id} onClick={() => pick({accent: a.id})}>
+          <span style={{background: `linear-gradient(135deg, ${a.l}, ${a.d})`}}>{lk.accent === a.id && <Ic n="check" s={16} />}</span><b>{a.name}</b></button>)}</div>
+        <div className="hzpreview"><span className="hzbtn sm">Fortsätt<Ic n="play" s={13} /></span><Bar1 p={64} /></div>
+      </section>
+    </div>
+  </div>;
+}
+
 /* the older pages (Prov, Snabbmatte, Grammatik) keep their own content; the bar stays on top */
 let oldMode = "";
 let openOldImpl: (m: string) => void = () => {};
@@ -274,6 +374,7 @@ function openOld(m: string) { oldMode = m; view = "old"; openOldImpl(m); }
 export function showHz() {
   sync();
   if (view === "lessons") showReact(<Lessons />);
+  else if (view === "profile") showReact(<Profile />);
   else showReact(<Home />);
 }
 

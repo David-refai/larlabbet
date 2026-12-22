@@ -63,8 +63,8 @@ button.hzpill:hover{background:rgba(23,34,59,.09)}
 .hzlang button{padding:3px 8px;border-radius:999px;font-size:.78rem;font-weight:600;color:var(--hz-sub)}
 .hzlang button[aria-pressed=true]{background:#fff;color:var(--hz-ink);box-shadow:0 1px 3px rgba(23,34,59,.12)}
 .hzicon{padding:6px 8px}
-.hzme{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff!important;
-  background:linear-gradient(135deg,var(--hz-blue-l),var(--hz-blue2))!important;box-shadow:0 0 0 2px #fff,0 2px 8px color-mix(in srgb,var(--hz-blue) 30%,transparent);position:relative}
+.hzme{border-radius:50%;position:relative;display:grid}
+.hzme .hzav{box-shadow:0 0 0 2px #fff,0 2px 8px color-mix(in srgb,var(--hz-blue) 30%,transparent)}
 .hzme::after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#43c38b;box-shadow:0 0 0 2px #fff}
 
 /* ---------- shared parts ---------- */
@@ -223,6 +223,74 @@ body.hz .lesson .btn.helpb{font-family:inherit}
 .hzkw button{border:0;font:inherit;font-size:.86rem;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--hz-blue) 8%,transparent);color:var(--hz-blue-d);cursor:pointer}
 .hzkw button:hover{background:color-mix(in srgb,var(--hz-blue) 15%,transparent)}
 
+/* ---------- themes the pupil picks on Min profil (data-hzt on body); the swatches use the same colours ---------- */
+.hzt-sky{background:radial-gradient(38vmax 38vmax at 6% 4%,rgba(255,196,160,.55),transparent 70%),radial-gradient(46vmax 40vmax at 55% -6%,rgba(176,206,255,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(160,228,212,.55),transparent 70%),#eef3f9}
+body.hz[data-hzt="ocean"],body.hzpar[data-hzt="ocean"],.hzt-ocean{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(150,215,255,.6),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(160,190,255,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(120,220,215,.6),transparent 70%),radial-gradient(40vmax 36vmax at -4% 96%,rgba(170,225,250,.5),transparent 70%),#ecf5fa}
+body.hz[data-hzt="forest"],body.hzpar[data-hzt="forest"],.hzt-forest{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(200,230,170,.6),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(170,225,200,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(140,205,170,.6),transparent 70%),radial-gradient(40vmax 36vmax at -4% 96%,rgba(230,225,170,.45),transparent 70%),#eff5ee}
+body.hz[data-hzt="sunset"],body.hzpar[data-hzt="sunset"],.hzt-sunset{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(255,190,150,.65),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(255,200,215,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(255,170,190,.5),transparent 70%),radial-gradient(40vmax 36vmax at -4% 96%,rgba(255,215,160,.55),transparent 70%),#fbf1ee}
+body.hz[data-hzt="lavender"],body.hzpar[data-hzt="lavender"],.hzt-lavender{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(210,190,255,.6),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(190,205,255,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(230,190,250,.5),transparent 70%),radial-gradient(40vmax 36vmax at -4% 96%,rgba(255,205,230,.45),transparent 70%),#f3f1fb}
+body.hz[data-hzt="clean"],body.hzpar[data-hzt="clean"],.hzt-clean{background:linear-gradient(180deg,#f6f7fa,#eef0f4)}
+body.hz[data-hzt="olle"],body.hzpar[data-hzt="olle"],.hzt-olle{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(180,215,255,.65),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(200,225,255,.6),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(170,230,215,.55),transparent 70%),#eef5fc}
+body.hz[data-hzt="woods"],body.hzpar[data-hzt="woods"],.hzt-woods{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(255,210,160,.5),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(190,225,190,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(150,205,165,.6),transparent 70%),#f0f5ec}
+body.hz[data-hzt="meadow"],body.hzpar[data-hzt="meadow"],.hzt-meadow{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(255,235,150,.55),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(200,235,255,.6),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(190,230,150,.6),transparent 70%),#f5f8ec}
+body.hz[data-hzt="lake"],body.hzpar[data-hzt="lake"],.hzt-lake{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(180,230,210,.6),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(175,215,255,.6),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(130,210,200,.6),transparent 70%),#ebf5f4}
+body.hz[data-hzt="night"],body.hzpar[data-hzt="night"],.hzt-night{background:radial-gradient(40vmax 38vmax at 6% 4%,rgba(170,175,240,.6),transparent 70%),radial-gradient(46vmax 40vmax at 60% -6%,rgba(150,170,230,.55),transparent 70%),radial-gradient(44vmax 40vmax at 96% 104%,rgba(190,170,235,.55),transparent 70%),#e7e9f6}
+body.hz[data-hzt]{background-attachment:fixed}
+body.hz[data-hzt="clean"]::before{display:none}
+/* the theme's pictures: two cut-outs in the corners, behind the cards, not in lessons */
+#hzart{display:none}
+body.hz:not(.inles):not(.immersive) #hzart{display:block;position:fixed;inset:0;pointer-events:none;z-index:0}
+body.hz .wrap{position:relative;z-index:1}
+#hzart img{position:absolute;object-fit:contain;filter:drop-shadow(0 14px 24px rgba(31,52,94,.16))}
+#hzart .a0{right:1.5vw;bottom:1vh;height:min(30vh,280px);max-width:24vw}
+#hzart .a1{left:1vw;top:44vh;height:min(18vh,170px);max-width:14vw;opacity:.85}
+#hzart[data-t="night"] .a0{right:2vw;top:12vh;bottom:auto;height:min(26vh,240px);border-radius:24px}
+@media (max-width:1100px){#hzart .a1{display:none}#hzart .a0{height:18vh;opacity:.55}}
+@media (max-width:700px){#hzart{display:none!important}}
+
+/* ---------- the pupil's picture ---------- */
+.hzav{display:grid;place-items:center;border-radius:50%;overflow:hidden;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--hz-blue-l),var(--hz-blue2));flex:none}
+.hzav.pic{background:#fff}
+.hzav img{width:100%;height:100%;object-fit:cover}
+.hzbar .hzme{width:auto;height:auto;padding:0;background:none!important;border-radius:50%}
+.hzbar .hzme.on .hzav{box-shadow:0 0 0 2px var(--hz-blue)}
+
+/* ---------- Min profil ---------- */
+.hzprof h2{font-size:1.25rem;font-weight:600}
+.hzh3{font-size:.92rem;font-weight:600;color:var(--hz-sub);margin:16px 0 8px!important}
+.hzme-card{display:grid;grid-template-columns:auto 1fr;gap:6px 26px;align-items:center}
+.hzme-big .hzav{box-shadow:0 0 0 4px #fff,0 8px 24px rgba(31,52,94,.18)}
+.hzme-txt h1{font-size:2rem;font-weight:700}
+.hzlvl{display:flex;align-items:center;gap:12px;margin-top:10px;max-width:420px}
+.hzme-stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.hzme-stats span{display:flex;flex-direction:column;gap:2px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px var(--hz-line) inset;font-size:.85rem;color:var(--hz-sub);min-width:112px}
+.hzme-stats b{font-size:1.2rem;font-weight:700;color:var(--hz-ink)}
+.hzme-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hzprof .hzsub{margin:4px 0 12px}
+.hzpicks{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.hzpick{width:68px;height:68px;border-radius:50%;border:0;padding:0;overflow:hidden;cursor:pointer;background:#fff;box-shadow:0 0 0 1px var(--hz-line),0 2px 6px rgba(31,52,94,.08);display:grid;place-items:center;transition:transform .12s}
+.hzpick:hover{transform:translateY(-2px)}
+.hzpick img{width:100%;height:100%;object-fit:cover}
+.hzpick img[src*="nat-"],.hzpick img[src*="owl-"]{object-fit:contain;padding:6px}
+.hzpick b{font-size:1.6rem;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,var(--hz-blue-l),var(--hz-blue2))}
+.hzpick.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--hz-blue)}
+.hzthemes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.hztheme{display:flex;flex-direction:column;gap:8px;padding:8px;border:0;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px var(--hz-line) inset;cursor:pointer;font:inherit;color:inherit;text-align:start}
+.hztheme b{font-weight:500;font-size:.92rem;padding:0 4px 2px}
+.hztheme.on{box-shadow:0 0 0 2px var(--hz-blue) inset;background:#fff}
+.hzsw{display:block;height:68px;border-radius:11px;position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(23,34,59,.06) inset}
+.hzsw img{position:absolute;right:4px;bottom:2px;height:60px;object-fit:contain}
+.hzaccents{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.hzacc{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;font:inherit;color:var(--hz-sub);font-size:.86rem;cursor:pointer;padding:4px}
+.hzacc span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 4px 10px rgba(31,52,94,.15)}
+.hzacc.on span{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--hz-ink)}
+.hzacc.on b{color:var(--hz-ink)}
+.hzacc b{font-weight:500}
+.hzpreview{display:flex;align-items:center;gap:16px;margin-top:22px;padding:14px;border-radius:14px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px var(--hz-line) inset}
+.hzlookgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media (max-width:860px){.hzlookgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.hzme-card{grid-template-columns:1fr;text-align:center;justify-items:center}.hzlvl{margin-inline:auto}.hzme-stats,.hzme-btns{justify-content:center}.hzme-stats span{min-width:0;flex:1 1 40%}.hzpick{width:56px;height:56px}}
+
 /* ---------- tablet and phone ---------- */
 @media (max-width:1100px){
   .hzlang{display:none}
@@ -242,7 +310,6 @@ body.hz .lesson .btn.helpb{font-family:inherit}
   .hzgrade{padding-inline:8px}
   .hzbrand b{font-size:1.12rem}
   .hzbar #hzsnd,.hzbar #hzpts{display:none}
-  .hzme{width:34px;height:34px}
   .hznav{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;justify-content:space-around;padding:6px;border-radius:18px;
     background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--hz-shadow),0 8px 26px rgba(31,52,94,.14)}
   .hznav button{flex-direction:column;gap:2px;font-size:.74rem;padding:6px 14px}
