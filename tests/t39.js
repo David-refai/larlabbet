@@ -24,7 +24,7 @@ ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.kwelcome h1'))
 await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(300);
 const isl=await p.$$eval('.kisle',e=>e.map(x=>x.className));
 ok(isl.length>=2&&isl.length<=7,'a path of 2-7 islands ('+isl.length+')');
-ok(isl.filter(c=>/\bnow\b/.test(c)).length===1&&await p.isVisible('.kisle.now .kowl')&&await p.isVisible('#hzkstart'),'Olle stands on the one island to do next, with a start button');
+ok(isl.filter(c=>/\bnow\b/.test(c)).length===1&&await p.isVisible('.kisle.now .kfig.full img[src*="owl-olle"]')&&await p.isVisible('#hzkstart'),'Olle stands on the one island to do next, with a start button');
 ok(await p.isVisible('#hzkover')&&/Kapitelframsteg/.test(await p.textContent('#hzkover')),'chapter progress beside the path');
 ok(await p.evaluate(()=>{const r=[...document.querySelectorAll('.kgc')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>r.every((c,j)=>i===j||a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top))}),'lesson cards on the islands do not overlap');
 const parts=await p.$$eval('#hzkchap option',o=>o.length);ok(parts>=3,'a year without chapters is cut into parts ('+parts+')');
@@ -62,6 +62,17 @@ ok(await d.evaluate(()=>getComputedStyle(document.querySelector('.ksubj b')).col
 /* other grades */
 const g8=await mk(1366,768);await join(g8,8);ok(await cls(g8,'hz')&&!(await cls(g8,'hzk')),'grade 8 keeps the glass look');
 const g1=await mk(1366,768);await join(g1,1);ok(!(await cls(g1,'hzk')),'grade 1 keeps Lilla labbet');
+
+/* the pupil's own picture stands on the path instead of Olle, and its place is remembered so it can walk on */
+{const q=await mk(1344,756);await join(q,5);
+await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'av-amir'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
+await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
+ok(await q.isVisible('.kisle.now .kfig.face img[src*="av-amir"]'),'the chosen portrait stands on the current island');
+await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'nat-fox'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
+await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
+ok(await q.isVisible('.kisle.now .kfig.full img[src*="nat-fox"]'),'a chosen animal stands there as a whole figure');
+ok(await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));const f=P.kids[P.cur].hzkFig;return !!f&&Object.keys(f).length>0}),'the figure\'s place on the path is remembered');
+ok(q.errs.length===0,'figure: no errors '+q.errs.join(' | '));}
 
 /* phone */
 const m=await mk(390,844);await join(m,5);

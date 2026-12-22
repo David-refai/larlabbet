@@ -22,7 +22,7 @@ import {subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, 
 import type {Chapter, Exam, Lesson as CLesson} from "../../../content/courses";
 import {quests, questDone, streak} from "../../../legacy/fun";
 import {Cloud, Balloon, Sparkle, Star, SubjArt, Lock, Trophy, Target, Bulb, Watch, Pad} from "./art";
-import {IslandPath, type Stop} from "./path";
+import {IslandPath, OLLE, type Figure, type Stop} from "./path";
 
 type Lesson = CLesson & {rooms?: unknown[]; parts?: unknown[]};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -198,6 +198,17 @@ function Home() {
 
 /* ---------- Lektioner: the island path ---------- */
 type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
+/* the figure on the island path: the picture the pupil chose on Min profil, Olle if none.
+   Story characters are portraits (head and shoulders), so they stand on the island as a round pin; animals are whole figures. */
+function myFigure(): Figure {
+  const a = String((S.hz && S.hz.avatar) || "");
+  if (!a || a === "owl-olle") return OLLE;
+  return {src: `body/${a}.webp`, kind: a.startsWith("av-") ? "face" : "full"};
+}
+/* where the figure stood last time on this path (keyed by the path's first stop), so it can walk on after a lesson */
+const figAt = (stops: Stop[]) => stops.length ? (S.hzkFig || {})[stops[0].key] : undefined;
+function figSet(stops: Stop[], k: string) { if (!stops.length) return; S.hzkFig = Object.assign({}, S.hzkFig, {[stops[0].key]: k}); saveLocal(); }
+
 function Lessons() {
   const [, upd] = useState(0), re = () => upd(x => x + 1);
   const s = subjNow, Y = yearOf(s), ys = yearsFor(s), cs = partsOf(s);
@@ -240,7 +251,7 @@ function Lessons() {
     <div className="kpathgrid">
       <section className="kpathbox">
         {!cur ? <p className="kempty">{sName(s)} finns inte för din årskurs ännu.</p>
-          : <IslandPath stops={stops} empty={<p className="kempty"><b>Kommer snart.</b> {cur.about}</p>} />}
+          : <IslandPath stops={stops} figure={myFigure()} from={figAt(stops)} onArrive={k => figSet(stops, k)} empty={<p className="kempty"><b>Kommer snart.</b> {cur.about}</p>} />}
       </section>
 
       {cur && ls.length > 0 && <aside className="kside">

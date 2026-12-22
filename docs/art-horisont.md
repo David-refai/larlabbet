@@ -21,3 +21,19 @@ OUTDIR=/tmp/out sh run.sh trophy lock star stone                 # props.py, fou
 ```
 
 The live parts of the island path (cards, titles, buttons, the road and its layout) are HTML and SVG in `app/src/ui/horisont/kids/path.tsx`, so text stays sharp and translatable.
+
+## Swapping a picture
+
+Every piece is one file, so a new picture (for example one made in an image generator) goes in by saving it under the same name in `app/public/body/` and building. Use a transparent background, the same view (seen slightly from above, light from the upper left) and about the same proportions:
+
+| File | What | Size now |
+| --- | --- | --- |
+| `hz-isle-done.webp`, `hz-isle-now.webp`, `hz-isle-todo.webp`, `hz-isle-exam.webp` | The island for a finished, current, coming lesson and the chapter test. Keep the middle of the top at about 50 % across and 26 % down (`ISLE_AX`, `ISLE_AY`, `ISLE_RATIO` in `path.tsx` if the shape changes). | 480 × 269 |
+| `hz-perch.webp` | The small stone the figure stands on | 240 × 201 |
+| `hz-stone.webp` | A stepping stone | 240 × 187 |
+| `hz-cloud-1.webp` … `hz-cloud-3.webp` | Big clouds | about 850 × 430 |
+| `hz-trophy`, `hz-lock`, `hz-star`, `hz-star-off`, `hz-cap`, `hz-balloon`, `hz-medal-*`, `hz-glyph-*` | Props | 200–240 wide |
+
+## The figure on the path
+
+The figure on the current island is the picture the pupil chose on Min profil (`S.hz.avatar`); Olle is the default. Whole-body pictures (the animals) stand on the stone; the story characters are portraits, so they show as a round pin. `IslandPath` takes it as the `figure` prop (`{src, kind: "full" | "face"}`), so a designed avatar can take the same place later. After a finished lesson the figure walks along the road to the next island and the island lights up; with reduced motion it is simply there.

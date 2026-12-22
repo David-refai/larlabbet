@@ -3,7 +3,7 @@
    stored as transparent pictures in body/hz-*.webp. Titles, progress and buttons stay live HTML on top.
    The scene fits the space it is given (one chapter on one screen); on a phone it becomes a zigzag down the page.
    It knows nothing about lessons: any page (grades 2-6 today, maybe 7-9 later) passes the stops to show. */
-import {useLayoutEffect, useRef, useState, type ReactNode} from "react";
+import {useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode} from "react";
 
 export type Stop = {
   key: string; kind: "done" | "now" | "todo" | "exam";
@@ -11,6 +11,10 @@ export type Stop = {
   stars?: number; locked?: boolean; action?: string; actionId?: string;
   onOpen: () => void;
 };
+/* who stands on the current island. "full" is a whole figure standing on the stone, "face" a round portrait on a pin.
+   Olle is the default; the pupil's own picture takes his place, and later the avatar they design. */
+export type Figure = {src: string; kind: "full" | "face"; cap?: boolean};
+export const OLLE: Figure = {src: "body/owl-olle-point.webp", kind: "full", cap: true};
 const IMG = (n: string) => `body/hz-${n}.webp`;
 /* where the middle of the island's top sits in its picture (fractions of the picture) */
 const ISLE_AX = 0.505, ISLE_AY = 0.263, ISLE_RATIO = 0.56;
@@ -68,11 +72,12 @@ function stones(segs: [Pt, Pt, Pt, Pt][], gap: number, clear: number) {
   return out;
 }
 
-function IslandStop({s, p, iw}: {s: Stop; p: Pt; iw: number}) {
+function IslandStop({s, p, iw, fig, party}: {s: Stop; p: Pt; iw: number; fig: Figure; party?: boolean}) {
   const ih = iw * ISLE_RATIO, cw = Math.max(150, Math.min(178, iw * 0.52));
-  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
+  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (party ? " lit" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
-    {s.kind === "now" && <span className="kolle"><img className="kcapimg" src={IMG("cap")} alt="" /><img className="kowl" src="body/owl-olle-point.webp" alt="" /><img className="kperch" src={IMG("perch")} alt="" /></span>}
+    {s.kind === "now" && <span className="kolle"><span className={"kfig " + fig.kind}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" /></span><img className="kperch" src={IMG("perch")} alt="" /></span>}
+    {party && <span className="kparty" aria-hidden="true">{Array.from({length: 14}, (_, i) => <i key={i} style={{["--a" as string]: (i * 360 / 14 + (i % 2) * 12) + "deg", ["--r" as string]: (0.55 + (i % 3) * 0.17).toFixed(2)}} className={i % 3 ? "dot" : "st"} />)}</span>}
     <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={s.onOpen}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}
       {s.kind === "exam" && <span className="kgtop"><img className="ktrophyimg" src={IMG("trophy")} alt="" /></span>}
@@ -86,7 +91,16 @@ function IslandStop({s, p, iw}: {s: Stop; p: Pt; iw: number}) {
   </div>;
 }
 
-export function IslandPath({stops, empty}: {stops: Stop[]; empty?: ReactNode}) {
+/* A sampled walk along the road from one island to another, for the figure's trip */
+function walk(segs: [Pt, Pt, Pt, Pt][], from: number, to: number) {
+  const out: Pt[] = [];
+  for (let i = from; i < to; i++) for (let t = 0; t < 1; t += 1 / 12) out.push(at(segs[i], t));
+  return out;
+}
+
+/* from: the stop the figure stood on last time; onArrive tells the page where it stands now, so after a finished
+   lesson it walks (hops) along the road to the next island. With reduced motion it is simply there. */
+export function IslandPath({stops, empty, figure = OLLE, from, onArrive}: {stops: Stop[]; empty?: ReactNode; figure?: Figure; from?: string; onArrive?: (key: string) => void}) {
   const box = useRef<HTMLDivElement>(null), [sz, setSz] = useState({w: 900, h: 560, l: 0, vw: 1200});
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
@@ -103,10 +117,34 @@ export function IslandPath({stops, empty}: {stops: Stop[]; empty?: ReactNode}) {
   /* like the mockup: a paved road through the lessons, stepping stones only up to a closed chapter test at the end */
   const examLast = stops[n - 1]?.kind === "exam", cut = examLast && !allDone ? segs.length - 1 : segs.length;
   const paved = dOf(segs.slice(0, cut)), stoneAt = stones(segs.slice(cut), Math.max(46, iw * 0.24), iw * 0.42);
-  return <div className={"kscene" + (tight ? " tight" : "")} ref={box} style={{height: n ? H : 300}}>
+  const cur = stops.findIndex(s => s.kind === "now"), curKey = cur >= 0 ? stops[cur].key : "", gone = useRef(""), [party, setParty] = useState("");
+  useLayoutEffect(() => {
+    if (!curKey || gone.current === curKey || sz.l === 0 && sz.vw === 1200) return;
+    gone.current = curKey;
+    const a = from ? stops.findIndex(s => s.key === from) : -1, el = box.current?.querySelector<HTMLElement>(".kfig");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (el && a >= 0 && a < cur && !still && el.animate) {
+      const sr = box.current!.getBoundingClientRect(), fr = el.getBoundingClientRect();
+      const fx = fr.left + fr.width / 2 - sr.left, fy = fr.bottom - sr.top;
+      const path = walk(segs, a, cur);
+      const frames = path.map((q, i) => ({transform: `translate(${q.x - fx}px, ${q.y - fy - (i % 3 === 1 ? 14 : 0)}px)`}));
+      frames.push({transform: "translate(0, 0)"});
+      const go = el.animate(frames, {duration: Math.min(3200, 900 + path.length * 60), easing: "ease-in-out"});
+      /* on arrival the new island lights up and a burst of stars celebrates the finished lesson */
+      go.finished.then(() => { setParty(curKey); setTimeout(() => setParty(""), 1800); }).catch(() => {});
+    }
+    if (from !== curKey && onArrive) onArrive(curKey);
+  }, [curKey, sz.w, sz.l]);
+  /* the sky pieces shift a little with the pointer, more for the near ones, so the scene has depth (mouse only) */
+  const tilt = (e: RPointerEvent) => {
+    if (e.pointerType !== "mouse" || !box.current) return;
+    const r = box.current.getBoundingClientRect(), d = box.current.querySelector<HTMLElement>(".kdecos");
+    if (d) { d.style.setProperty("--px", ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3)); d.style.setProperty("--py", ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3)); }
+  };
+  return <div className={"kscene" + (tight ? " tight" : "")} ref={box} style={{height: n ? H : 300}} onPointerMove={tilt}>
     {/* the sky's pieces (big soft clouds, a balloon, 3D numbers and signs) sit in a strip that reaches the window edge, clipped so the page never scrolls sideways */}
     <div className="kdecos" aria-hidden="true" style={{left: -sz.l, width: sz.vw}}>
-      <img className="kdeco c1" src={IMG("cloud-3")} alt="" /><img className="kdeco c2" src={IMG("cloud-1")} alt="" /><img className="kdeco c3" src={IMG("cloud-2")} alt="" />
+      <img className="kdeco c4" src={IMG("cloud-2")} alt="" /><img className="kdeco c1" src={IMG("cloud-3")} alt="" /><img className="kdeco c2" src={IMG("cloud-1")} alt="" /><img className="kdeco c3" src={IMG("cloud-2")} alt="" />
       <img className="kdeco bal" src={IMG("balloon")} alt="" />
       <img className="kdeco g1" src={IMG("glyph-1")} alt="" /><img className="kdeco g2" src={IMG("glyph-2")} alt="" /><img className="kdeco g3" src={IMG("glyph-plus")} alt="" />
       <img className="kdeco g4" src={IMG("glyph-eq")} alt="" /><img className="kdeco g5" src={IMG("glyph-div")} alt="" /><img className="kdeco g6" src={IMG("star")} alt="" />
@@ -118,7 +156,7 @@ export function IslandPath({stops, empty}: {stops: Stop[]; empty?: ReactNode}) {
         {paved && <><path d={paved} className="rsh" filter="url(#kroadb)" /><path d={paved} className="rside" /><path d={paved} className="rtop" stroke="url(#kroadg)" /><path d={paved} className="rshine" /></>}
       </svg>
       {stoneAt.map((p, i) => <img key={i} className="kstone" src={IMG("stone")} alt="" style={{left: p.x, top: p.y, width: Math.max(44, iw * 0.25)}} />)}
-      {stops.map((s, i) => <IslandStop key={s.key} s={s} p={pts[i]} iw={iw} />)}
+      {stops.map((s, i) => <IslandStop key={s.key} s={s} p={pts[i]} iw={iw} fig={figure} party={party === s.key} />)}
     </>}
   </div>;
 }
