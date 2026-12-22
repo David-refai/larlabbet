@@ -40,7 +40,7 @@ ok(await p.evaluate(()=>{const s=document.querySelector('#stage').getBoundingCli
 await p.click('#next');await p.waitForTimeout(300);
 ok(/Steg 2/.test(await p.textContent('#hzklstep')),'summary follows the steps');
 await p.click('#hzkback');await p.waitForTimeout(300);
-ok(await p.isVisible('.kpath'),'Tillbaka till stigen goes back to the path');
+ok(await p.isVisible('.kscene'),'Tillbaka till stigen goes back to the path');
 
 /* Övningar & Prov */
 await p.click('.knav button[data-v="practice"]');await p.waitForTimeout(300);

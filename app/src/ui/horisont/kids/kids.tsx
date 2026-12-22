@@ -21,7 +21,8 @@ import {
 import {subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, examOpen, examLeft, register, chapterOf} from "../../../content/courses";
 import type {Chapter, Exam, Lesson as CLesson} from "../../../content/courses";
 import {quests, questDone, streak} from "../../../legacy/fun";
-import {Cloud, Balloon, Sparkle, Star, SubjArt, Check, Lock, Trophy, Medal, Target, Bulb, Watch, Pad, Island as IslandArt, Cap} from "./art";
+import {Cloud, Balloon, Sparkle, Star, SubjArt, Lock, Trophy, Target, Bulb, Watch, Pad} from "./art";
+import {IslandPath, type Stop} from "./path";
 
 type Lesson = CLesson & {rooms?: unknown[]; parts?: unknown[]};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -121,10 +122,11 @@ let artDone = false;
 function drawSky() {
   if (artDone) return; artDone = true;
   const host = document.createElement("div"); host.id = "hzkart"; host.setAttribute("aria-hidden", "true"); document.body.prepend(host);
+  const im = (n: string, c: string) => <img className={c} src={`body/hz-${n}.webp`} alt="" />;
   createRoot(host).render(<>
-    <Cloud className="kc c1" w={200} /><Cloud className="kc c2" w={150} /><Cloud className="kc c3" w={230} /><Cloud className="kc c4" w={170} />
-    <Balloon className="kb b1" w={58} /><Balloon className="kb b2" w={48} hue="sky" />
-    <Sparkle className="ks s1" s={22} /><Sparkle className="ks s2" s={14} c="#a98bff" /><Sparkle className="ks s3" s={18} c="#7fc4ff" />
+    {im("cloud-1", "kc c1")}{im("cloud-2", "kc c2")}{im("cloud-3", "kc c3")}{im("cloud-1", "kc c4")}
+    {im("balloon", "kb b1")}{im("balloon", "kb b2")}
+    {im("star", "ks s1")}{im("glyph-plus", "ks s2")}{im("glyph-3", "ks s3")}
   </>);
 }
 /* body.hzk turns the look on; called whenever a screen or the hud changes */
@@ -196,87 +198,27 @@ function Home() {
 
 /* ---------- Lektioner: the island path ---------- */
 type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
-/* where each island sits: down the page like a hillside path, two rows when there are many; on a phone, a zigzag down the page.
-   The point is the middle of the island's top; the glass card stands on it, the rock hangs below. */
-const CARD_UP = 178, ROCK_DOWN = 130;
-export function place(n: number, W: number) {
-  if (W < 600 || n < 2) {
-    const pts = Array.from({length: n}, (_, i) => ({x: W * (i % 2 ? 0.66 : 0.34), y: CARD_UP + i * 250}));
-    return {pts, H: CARD_UP + (n - 1) * 250 + ROCK_DOWN};
-  }
-  const max = W >= 860 ? 5 : 4, rows = Math.ceil(n / max), per = Math.ceil(n / rows), pad = Math.min(120, W * 0.12), fall = rows > 1 ? 70 : 240, rowH = 400;
-  const pts = Array.from({length: n}, (_, i) => {
-    const r = Math.floor(i / per), k = i % per, cols = per, col = r % 2 ? cols - 1 - k : k;
-    const x = cols < 2 ? W / 2 : pad + col * (W - 2 * pad) / (cols - 1);
-    return {x, y: CARD_UP + r * rowH + fall * (k / Math.max(1, per - 1)) + (k % 2 ? 26 : -10)};
-  });
-  return {pts, H: Math.max(...pts.map(p => p.y)) + ROCK_DOWN};
-}
-/* a smooth road through the islands, cut at one island: a paved road to there, stepping stones after it */
-function road(pts: {x: number; y: number}[], from = 0, to = pts.length - 1) {
-  if (to - from < 1) return "";
-  let d = `M${pts[from].x} ${pts[from].y}`;
-  for (let i = from; i < to; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    d += `C${p1.x + (p2.x - p0.x) / 6} ${p1.y + (p2.y - p0.y) / 6} ${p2.x - (p3.x - p1.x) / 6} ${p2.y - (p3.y - p1.y) / 6} ${p2.x} ${p2.y}`;
-  }
-  return d;
-}
-export function Road({pts, at, W, H}: {pts: {x: number; y: number}[]; at: number; W: number; H: number}) {
-  const q = pts.map(p => ({x: p.x, y: p.y + 22})), cut = Math.max(0, Math.min(at, q.length - 1));
-  const paved = road(q, 0, cut), stones = road(q, cut, q.length - 1);
-  return <svg className="kroad" width={W} height={H} aria-hidden="true">
-    {paved && <><path d={paved} className="r0" /><path d={paved} className="r1" /><path d={paved} className="r2" /></>}
-    {stones && <><path d={stones} className="s0" /><path d={stones} className="s1" /></>}
-  </svg>;
-}
-function Island({node, at, here, small, w}: {node: Node; at: {x: number; y: number}; here: boolean; small: boolean; w: number}) {
-  if (node.kind === "exam") {
-    const e = node.e, open = examOpen(e), r = S.exams && S.exams[e.id];
-    return <div className={"kisle exam" + (open ? " open" : " locked")} style={{left: at.x, top: at.y, ["--kw" as string]: w + "px"}} data-e={e.id}>
-      <IslandArt kind="exam" w={w} />
-      <button className="kgc" aria-label={`Kapitelprov: ${e.title}`} onClick={() => { if (!open) { toast("Gör klart lektionerna i kapitlet först. En förälder kan låsa upp provet på föräldrasidan."); return; } register(e); lesson(e.id); }}>
-        <span className="kgtop"><Trophy s={small ? 56 : 64} /></span>
-        <b>{/^Årskurs/.test(e.title) ? "Årsprov" : "Kapitelprov"}</b>
-        {r ? <span>Bäst {r.best} %</span> : <span>{open ? "Redo!" : examLeft(e) === 1 ? "1 lektion kvar" : `${examLeft(e)} lektioner kvar`}</span>}
-        {!open && <span className="kglock"><Lock s={26} /></span>}
-      </button>
-    </div>;
-  }
-  const l = node.l, p = P(l.id), done = isDone(l.id), going = !done && !!p.at, st = p.stars || 0, mem = memState(l.id);
-  const kind = done ? "done" : here ? "now" : "todo";
-  return <div className={"kisle " + kind} style={{left: at.x, top: at.y, ["--kw" as string]: w + "px"}} data-l={l.id}>
-    <IslandArt kind={kind} w={w} />
-    {here && <span className="kolle"><Cap w={small ? 46 : 54} /><Owl w={small ? 84 : 100} /></span>}
-    <button className="kgc" aria-label={`Lektion ${node.n}: ${title(l)}`} onClick={() => openAt(l)}>
-      {done && <span className="kgtop kstars">{[0, 1, 2].map(i => <Star key={i} s={i === 1 ? 34 : 28} on={i < st || (!!p.known && !st)} />)}</span>}
-      <b>Lektion {node.n}:</b><span className="kgt">{title(l)}</span>
-      {going && <em className="kgoing">{stepPct(l)}% klar</em>}
-      {done && (mem === "due" || mem === "fading") && <em className="krep">Repetera</em>}
-      {here && <span className="kbtn sm kstart" id="hzkstart">{going ? "Fortsätt" : "Starta lektion"}<Ic n="play" s={13} /></span>}
-      {done && <span className="kgok"><Check s={20} /></span>}
-    </button>
-  </div>;
-}
-
 function Lessons() {
   const [, upd] = useState(0), re = () => upd(x => x + 1);
-  const box = useRef<HTMLDivElement>(null), [W, setW] = useState(900);
-  useLayoutEffect(() => {
-    const el = box.current; if (!el) return;
-    const f = () => setW(Math.round(el.clientWidth)); f();
-    const ro = window.ResizeObserver ? new ResizeObserver(f) : null; if (ro) ro.observe(el); else window.addEventListener("resize", f);
-    return () => { if (ro) ro.disconnect(); else window.removeEventListener("resize", f); };
-  }, []);
   const s = subjNow, Y = yearOf(s), ys = yearsFor(s), cs = partsOf(s);
   const cur = cs.find(c => c.id === chapNow[s]) || cs.find(c => c.c.id === chapNow[s]) || partNow(s, cs) || cs[0];
   const ls = cur ? cur.ls : [], mo = cur ? cur.more : [];
   const ex = cur && cur.last && Y ? examsOf(s, Y).find(e => e.kind === "chapter" && (e.id === "prov-" + cur.c.id || e.id === cur.c.exam)) : undefined;
   const going = ls.find(l => !isDone(l.id) && P(l.id).at), next = going || ls.find(l => !isDone(l.id));
   const nodes: Node[] = [...ls.map((l, i) => ({kind: "lesson" as const, l, n: i + 1})), ...(ex ? [{kind: "exam" as const, e: ex}] : [])];
-  const {pts, H} = place(nodes.length, W), small = W < 600;
-  /* islands shrink a little when five share a row */
-  const gap = pts.length > 1 && !small ? Math.min(...pts.slice(1).map((p, i) => Math.abs(p.x - pts[i].x) || 999)) : 999, iw = small ? 176 : Math.max(150, Math.min(200, gap * 1.04));
+  const stops: Stop[] = nodes.map(nd => {
+    if (nd.kind === "exam") {
+      const e = nd.e, open = examOpen(e), r = S.exams && S.exams[e.id];
+      return {key: e.id, kind: "exam", head: /^Årskurs/.test(e.title) ? "Årsprov" : "Kapitelprov", locked: !open,
+        title: r ? `Bäst ${r.best} %` : open ? "Redo!" : examLeft(e) === 1 ? "1 lektion kvar" : `${examLeft(e)} lektioner kvar`,
+        onOpen: () => { if (!open) { toast("Gör klart lektionerna i kapitlet först. En förälder kan låsa upp provet på föräldrasidan."); return; } register(e); lesson(e.id); }};
+    }
+    const l = nd.l, p = P(l.id), done = isDone(l.id), here = !!next && next.id === l.id, going = !done && !!p.at, mem = memState(l.id);
+    return {key: l.id, kind: done ? "done" : here ? "now" : "todo", head: `Lektion ${nd.n}:`, title: title(l),
+      stars: done ? (p.stars || (p.known ? 3 : 0)) : undefined, action: here ? (going ? "Fortsätt" : "Starta lektion") : undefined, actionId: here ? "hzkstart" : undefined,
+      note: going ? <em className="kgoing">{stepPct(l)}% klar</em> : done && (mem === "due" || mem === "fading") ? <em className="krep">Repetera</em> : null,
+      onOpen: () => openAt(l)};
+  });
   const done = ls.filter(l => isDone(l.id)).length, cp = pctOf(ls), stars = ls.reduce((a, l) => a + (P(l.id).stars || 0), 0);
   const rep = ls.filter(l => { const m = memState(l.id); return m === "due" || m === "fading" || (S.mist && Object.keys(S.mist).some(k => k.split(":")[0] === l.id)); });
   const k = cur ? cs.findIndex(c => c.id === cur.id) : -1, avail = SUBS.filter(x => x.id === s || has(x.id));
@@ -286,27 +228,19 @@ function Lessons() {
       <div className="ksubtabs" role="tablist" aria-label="Ämne">{avail.map(x =>
         <button key={x.id} role="tab" aria-selected={x.id === s} data-s={x.id} onClick={() => { subjNow = x.id; re(); }}>{x.name}</button>)}</div>
       <span className="ksp" />
+      {cs.length > 1 && <button className="kround" aria-label="Förra kapitlet" disabled={k <= 0} onClick={() => pick(cs[k - 1])}><Ic n="back" s={16} /></button>}
       {cs.length > 1 && <label className="ksel"><span className="ksr">Kapitel</span><select id="hzkchap" value={cur ? cur.id : ""} onChange={e => { const c = cs.find(x => x.id === e.target.value); if (c) pick(c); }}>
-        {cs.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select><Ic n="chevD" s={14} /></label>}
+        {cs.map(c => <option key={c.id} value={c.id}>{auto(c.c) ? `${sName(s)} åk ${c.c.year} · ${c.label}` : c.label}</option>)}</select><Ic n="chevD" s={14} /></label>}
+      {cs.length > 1 && <button className="kround" aria-label="Nästa kapitel" disabled={k >= cs.length - 1} onClick={() => pick(cs[k + 1])}><Ic n="chevR" s={16} /></button>}
+      {cs.length === 1 && cur && <span className="ktagk">{cur.label}</span>}
       {ys.length > 1 && Y ? <label className="ksel yr"><select id="hzkyear" value={Y} onChange={e => { setYear(s, +e.target.value); delete chapNow[s]; re(); }}>
         {ys.map(y => <option key={y} value={y}>Åk {y}</option>)}</select><Ic n="chevD" s={14} /></label> : Y ? <span className="ktagk">Åk {Y}</span> : null}
     </div>
 
     <div className="kpathgrid">
       <section className="kpathbox">
-        {cur && <div className="kchead">
-          <button className="kround" aria-label="Förra kapitlet" disabled={k <= 0} onClick={() => pick(cs[k - 1])}><Ic n="back" s={18} /></button>
-          <h1>{auto(cur.c) ? <>{sName(s)} · Åk {Y}{cs.length > 1 && <span className="kpartof">Del {k + 1} av {cs.length}</span>}</> : cur.label}</h1>
-          <button className="kround" aria-label="Nästa kapitel" disabled={k >= cs.length - 1} onClick={() => pick(cs[k + 1])}><Ic n="chevR" s={18} /></button>
-        </div>}
-        <div className="kpath" ref={box} style={{height: nodes.length ? H : 220}}>
-          {!cur ? <p className="kempty">{sName(s)} finns inte för din årskurs ännu.</p>
-            : !nodes.length ? <p className="kempty"><b>Kommer snart.</b> {cur.about}</p> : <>
-              <Road pts={pts} at={Math.max(0, nodes.findIndex(nd => nd.kind === "lesson" && !!next && nd.l.id === next.id)) || (next ? 0 : nodes.length - 1)} W={W} H={H} />
-              {nodes.map((nd, i) => <Island key={nd.kind === "exam" ? nd.e.id : nd.l.id} node={nd} at={pts[i]} small={small} w={iw} here={nd.kind === "lesson" && !!next && next.id === nd.l.id} />)}
-            </>}
-          <span className="kfl f1" aria-hidden="true">1</span><span className="kfl f2" aria-hidden="true">2</span><span className="kfl f3" aria-hidden="true">+</span><span className="kfl f4" aria-hidden="true">3</span><span className="kfl f5" aria-hidden="true">÷</span>
-        </div>
+        {!cur ? <p className="kempty">{sName(s)} finns inte för din årskurs ännu.</p>
+          : <IslandPath stops={stops} empty={<p className="kempty"><b>Kommer snart.</b> {cur.about}</p>} />}
       </section>
 
       {cur && ls.length > 0 && <aside className="kside">
@@ -318,9 +252,9 @@ function Lessons() {
             <span aria-hidden="true">{rep.length ? "⚠️" : "✅"}</span>{rep.length ? `Lektioner att repetera: ${rep.length}` : "Inget att repetera"}</button>
           <h2 className="kh3">Kapitelbelöningar</h2>
           <div className="kmedals">
-            <span title="Första lektionen klar"><Medal kind="bronze" on={done >= 1} /></span>
-            <span title="Halva kapitlet klart"><Medal kind="silver" on={ls.length > 0 && done >= Math.ceil(ls.length / 2)} /></span>
-            <span title="Hela kapitlet klart"><Medal kind="gold" on={ls.length > 0 && done === ls.length} /></span>
+            <img title="Första lektionen klar" className={done >= 1 ? "" : "off"} src="body/hz-medal-bronze.webp" alt="Bronsmedalj" />
+            <img title="Halva kapitlet klart" className={ls.length > 0 && done >= Math.ceil(ls.length / 2) ? "" : "off"} src="body/hz-medal-silver.webp" alt="Silvermedalj" />
+            <img title="Hela kapitlet klart" className={ls.length > 0 && done === ls.length ? "" : "off"} src="body/hz-medal-gold.webp" alt="Guldmedalj" />
           </div>
         </section>
         {mo.length > 0 && <section className="kcard kmorel"><h2 className="kh3">Lär mer</h2><p className="ksub">Svårare lektioner för dig som vill gå djupare.</p>
