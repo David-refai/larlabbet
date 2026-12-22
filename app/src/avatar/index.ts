@@ -1,0 +1,57 @@
+/* The pupil's own figure, for the rest of the app: their saved look, and ready pictures of it.
+   The 3D code (three.js) and the meshes are only loaded when a picture or the design page needs them. The pictures are
+   kept on the device per look, so the islands can show the figure at once and without 3D.
+   In the claude.ai artifact build (VITE_WITH3D=0) and where WebGL is missing the design page is hidden. */
+import {S, save} from "../legacy/core.js";
+import {want3D} from "../explorer/webgl";
+import {START, clean, type Look3} from "./look";
+import type {Data} from "./figure";
+
+export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
+const WITH3D = import.meta.env.VITE_WITH3D !== "0";
+/* a copy of the app opened from a folder can't fetch files, so there the meshes may come as a data: address in window.HZ_AVATAR */
+const SRC = () => (window as {HZ_AVATAR?: string}).HZ_AVATAR || "body/avatar.bin";
+export const can3D = () => WITH3D && (/^http/.test(location.protocol) || /^data:/.test(SRC())) && typeof DecompressionStream !== "undefined" && want3D();
+export const engine = () => WITH3D ? import("./figure") : Promise.reject(new Error("no 3D"));
+
+export const myLook = (): Look3 | null => S.hz && S.hz.fig ? clean(S.hz.fig) : null;
+export const usesMine = () => !!(S.hz && S.hz.avatar === MINE && S.hz.fig);
+export function saveLook(l: Look3) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
+export const firstLook = (): Look3 => ({...START});
+
+let data: Promise<Data> | null = null;
+export function meshes(): Promise<Data> {
+  if (!data) { data = (async () => { const [e, r] = await Promise.all([engine(), fetch(SRC())]); if (!r.ok) throw new Error("avatar.bin " + r.status); return e.unpack(await r.arrayBuffer()); })(); data.catch(() => { data = null; }); }
+  return data;
+}
+
+/* ---------- pictures of a look ---------- */
+/* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
+export type Pics = {face: string; body: string; walk: string};
+export const WALK = 12;
+const KEY = "horisont-figpics", VER = 1, KEEP = 4;
+type Saved = {k: string; p: Pics}[];
+const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
+const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
+function stored(): Saved { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+export function picsNow(l: Look3 | null): Pics | null {
+  if (!l) return null;
+  const k = keyOf(l), m = mem.get(k); if (m) return m;
+  const s = stored().find(x => x.k === k); if (s) { mem.set(k, s.p); return s.p; }
+  return null;
+}
+export function pics(l: Look3): Promise<Pics> {
+  const have = picsNow(l), k = keyOf(l); if (have) return Promise.resolve(have);
+  let b = busy.get(k);
+  if (!b) {
+    b = (async () => {
+      if (!can3D()) throw new Error("no 3D");
+      const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l, WALK);
+      mem.set(k, p);
+      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k)].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
+      return p;
+    })();
+    busy.set(k, b); b.catch(() => {}).finally(() => busy.delete(k));
+  }
+  return b;
+}

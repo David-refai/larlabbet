@@ -68,7 +68,7 @@ const g1=await mk(1366,768);await join(g1,1);ok(!(await cls(g1,'hzk')),'grade 1 
 await q.click('#hzkme');await q.waitForTimeout(300);
 ok(await q.$$eval('.kfiglist button',e=>e.length)===22&&await q.getAttribute('.kfiglist [data-a="owl-olle"]','aria-pressed')==='true','Min figur: 22 figures, Olle chosen from the start');
 await q.click('.kfiglist [data-a="av-amir"]');await q.click('#hzkgoisl');await q.waitForTimeout(500);
-ok(await q.isVisible('.kisle.now .kfig.face img[src*="av-amir"]'),'the chosen portrait stands on the current island');
+ok(await q.isVisible('.kisle.now .kfig.full.person img[src*="fig-amir"]'),'the chosen story character stands on the current island with the whole body');
 await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'nat-fox'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
 await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
 ok(await q.isVisible('.kisle.now .kfig.full img[src*="nat-fox"]'),'a chosen animal stands there as a whole figure');

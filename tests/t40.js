@@ -1,0 +1,73 @@
+// The pupil's own figure in 3D (David 2026-12-22): the design page from Min figur and Min profil, the saved look, the pictures of it
+// in the bar and on the islands, and that it walks there. Olle stays the default. Served over http, because the meshes are fetched.
+// SHOTS=<folder> also saves screenshots.
+const {chromium}=require(process.env.PW);const http=require('http'),fs=require('fs'),path=require('path');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+const root=path.join(process.cwd(),'build'),types={'.html':'text/html','.webp':'image/webp','.js':'text/javascript'};
+const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+(async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${srv.address().port}/test.html`;
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,n+'.png')})};
+const mk=async(w,h,g,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:o.motion?'no-preference':'reduce',deviceScaleFactor:process.env.SHOTS?2:1});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+  await p.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());if(o.init)await p.addInitScript(o.init);
+  await p.goto(url);await p.click('text=Prova utan konto');await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);return p};
+const look=p=>p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));return P.kids[P.cur].hz||{}});
+const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&!document.querySelector('.avwait'),{timeout:60000});
+/* the share of the canvas that the figure covers */
+const drawn=p=>p.evaluate(()=>{const c=document.querySelector('.avstage canvas'),k=document.createElement('canvas');k.width=60;k.height=80;const g=k.getContext('2d');g.drawImage(c,0,0,60,80);const d=g.getImageData(0,0,60,80).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n/4800});
+const sum=p=>p.evaluate(()=>document.querySelector('.avstage canvas').toDataURL('image/webp',.5));
+
+const kid=async()=>{const p=await mk(1366,768,5);
+  await p.click('.knav button[data-v="lessons"]');ok(await p.isVisible('.kisle.now .kfig.full img[src*="owl-olle"]'),'Olle is the figure before one is made');
+  await p.click('#hzkme');ok(await p.isVisible('#avopen')&&!(await p.$('.kfiglist [data-a="fig3d"]')),'Min figur offers "Skapa figur"');
+  await p.click('#avopen');await ready(p);await p.waitForTimeout(500);
+  const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
+  ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Ansikte|Hår|Överdel|Nederdel|Skor|Glasögon','six tabs in Swedish');
+  await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===4,{timeout:30000});ok(true,'each choice has a picture of the figure');
+  const s0=await sum(p);await p.focus('.avstage canvas');for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');await p.waitForTimeout(400);ok(s0!==await sum(p),'the figure turns');
+  await p.click('[data-t="hair"]');await p.click('.avopt[data-o="curly"]');await p.click('[data-c="0"]');
+  await p.click('[data-t="top"]');await p.click('.avopt[data-o="stripe"]');await p.click('[data-c="red"]');
+  await p.click('[data-t="bottom"]');await p.click('.avopt[data-o="shorts"]');
+  ok(!(await look(p)).fig,'nothing is saved before Spara');await shot(p,'design-dator');
+  await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
+  const l=await look(p);ok(l.avatar==='fig3d'&&l.fig.hair==='curly'&&l.fig.top==='stripe'&&l.fig.topC==='red'&&l.fig.bottom==='shorts'&&l.fig.botC==='navy','the look is saved with the profile');
+  ok(await p.getAttribute('.kfiglist [data-a="fig3d"]','aria-pressed')==='true'&&await p.isVisible('#hzkme img[src^="data:image/webp"]'),'it is the chosen figure and stands in the bar');await shot(p,'min-figur');
+  await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(400);
+  ok(await p.isVisible('.kisle.now .kfig.person img[src^="data:image/webp"]'),'it stands on the current island');await shot(p,'oar-dator');
+  await p.reload();await p.waitForTimeout(500);await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(400);
+  ok(await p.isVisible('.kisle.now .kfig.person img[src^="data:image/webp"]'),'and after a reload');
+  await p.click('#hzkme');await p.click('.kfiglist [data-a="owl-olle"]');await p.click('#hzkgoisl');await p.waitForTimeout(300);ok(await p.isVisible('.kisle.now .kfig img[src*="owl-olle"]'),'Olle can be chosen again');
+  ok(!p.errs.length,'no page errors '+p.errs.join(';'))};
+
+/* an old or broken look must not stop the page */
+const old=async()=>{const p=await mk(1366,768,5);
+  await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'owl-olle',fig:{hair:'x',skin:99,topC:'constructor'}};localStorage.setItem('larlabbet-kids',JSON.stringify(P));});await p.reload();await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.waitForTimeout(400);
+  ok(await drawn(p)>.05,'an unknown look falls back to the start look');await p.click('#avback');ok(await p.isVisible('.kfiglist'),'Avbryt goes back');
+  ok(!p.errs.length,'no page errors (old look) '+p.errs.join(';'))};
+
+const walk=async()=>{const p=await mk(1366,768,5,{motion:true});
+  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
+  await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(500);
+  /* the first three lessons are done and it stood on the first island: it walks right along the top row, then left on the lower one */
+  await p.evaluate(()=>{const k=[...document.querySelectorAll('.kisle')].map(e=>e.dataset.k);const P=JSON.parse(localStorage.getItem('larlabbet-kids')),K=P.kids[P.cur];K.lessons={};k.slice(0,3).forEach(id=>K.lessons[id]={stars:3,seen:true});K.hzkFig={[k[0]]:k[0]};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);
+  const w=await p.evaluate(()=>new Promise(r=>{document.querySelector('.knav button[data-v="lessons"]').click();const t0=Date.now(),t=setInterval(()=>{const f=document.querySelector('.kfig.walking');if(!f){if(Date.now()-t0>4000){clearInterval(t);r(null)}return}clearInterval(t);
+    const a=document.querySelector('.kscene').getAnimations({subtree:true}).filter(x=>!(x instanceof CSSAnimation)),s=f.querySelector('.kwalk'),c=getComputedStyle(s),to=v=>a.forEach(x=>{x.pause();x.currentTime=v});to(700);const right=c.transform;to(3300);r({n:a.length,shown:c.display,right,left:c.transform,x:c.backgroundPositionX,still:getComputedStyle(f.querySelector('.kfigimg')).visibility})},20)}));
+  ok(w&&w.shown==='block'&&w.still==='hidden','between islands the step pictures are shown '+JSON.stringify(w));ok(w&&/^matrix\(1,/.test(w.right)&&/^matrix\(-1,/.test(w.left),'it faces the way it walks');await shot(p,'gar');
+  await p.evaluate(()=>document.querySelector('.kscene').getAnimations({subtree:true}).filter(x=>!(x instanceof CSSAnimation)).forEach(x=>x.finish()));await p.waitForTimeout(200);
+  ok(!(await p.$('.kfig.walking')),'and it stands still when it has arrived');ok(!p.errs.length,'no page errors (walk) '+p.errs.join(';'))};
+
+const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);
+  await p.click('#avopen');await ready(p);await p.waitForTimeout(500);await shot(p,'design-ak8');await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
+  ok(await p.isVisible('.hzav.fig img[src^="data:image/webp"]'),'grade 8: the figure\'s portrait is the profile picture');await shot(p,'profil-ak8');ok(!p.errs.length,'no page errors (grade 8) '+p.errs.join(';'))};
+
+const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="hair"]');await p.waitForTimeout(400);
+  ok(await p.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return document.documentElement.scrollWidth<=390&&r('#avdone').right<=390&&r('.avstage').height>=200}),'phone: figure and choices fit the width');
+  ok(await p.evaluate(()=>[...document.querySelectorAll('.avend button,.avtabs button')].every(b=>b.getBoundingClientRect().height>=44)),'phone: buttons are easy to tap');
+  if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'))};
+
+/* where 3D does not work the page is not offered, and the other figures still are */
+const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
+  await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
+const all={kid,old,walk,older,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
+await b.close();srv.close()})();
