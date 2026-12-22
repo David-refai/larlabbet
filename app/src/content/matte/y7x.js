@@ -1,8 +1,9 @@
 import {DIVS,L,LESSONS,REDUCED,esc,ixMount,quizCard,svgPoint,t3} from "../../legacy/core.js";
+import {glassBoard} from "../../legacy/glass3d.js";
 /* ===== y7x.js ===== */
 /* =====================================================================
    YEAR 7, the lab (Labbet, 2026-12): each lesson has two rooms.
-   - Klassrummet: the theory on the whiteboard, as before (all the lesson's scenes).
+   - Klassrummet: the theory. eq7 plays on the glass stage (legacy/glass3d.js), ang7 on the whiteboard.
    - Labbet: hands-on experiments in a glass lab room (core labRoom), not on the whiteboard.
      The scene is an svg (viewBox 0 0 560 500) with glossy tools to drag; the glass panel at
      the side shows the live equation or the angle facts and the solution path.
@@ -105,13 +106,24 @@ function scaleBoard({svg,room,api},start,w=3,nr=1){const wt=(b,n)=>b*w+n;
   needle.setAttribute("fill",bal?"#6dffb0":"#ff6b81");dispT.setAttribute("fill",bal?"#6dffb0":"#ff6b81");
   dispT.textContent=bal?"⚖ "+TT("I balans","Balanced","متوازن"):"⚠ "+TT("Tippar","Tipping","يميل")}
  let last=Object.assign({},s);
+ /* the coach: says what to do next and why, and an arrow points at one piece that does it */
+ const point=(side,kind)=>{g.querySelectorAll(".lb-point").forEach(e=>e.remove());if(!side)return;const e=[...g.querySelectorAll(`.lb-item[data-s=${side}][data-k=${kind}]`)].pop();
+  if(e)mk("path",{class:"lb-point",d:kind==="bag"?"M0,-104V-66M-11,-78L0,-65L11,-78":"M0,-84V-46M-11,-58L0,-45L11,-58",fill:"none",stroke:"#ffd166","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none"},e)};
+ function coach(start){const few=s.bR<=s.bL?"R":"L",main=s.bL?"L":"R";
+  if(s.bL&&s.bR){point(few,"bag");
+   api.say(start?T3("Vi vill veta vad ett x väger. Då får x bara finnas på en sida. Ta bort x-påsen till höger och se vad som händer.","We want to know what one x weighs. Then x may be on one side only. Take away the x bag on the right and see what happens.","نريد أن نعرف كم يزن x واحد، لذلك يجب أن يكون x في طرف واحد فقط. احذف كيس x من اليمين وانظر ماذا يحدث.")
+    :T3("Jämnt igen! Det finns fortfarande x på båda sidor. Fortsätt med den sida som har minst x.","Level again! There is still x on both sides. Go on with the side that has fewer x.","عاد التوازن! ما زال x في الطرفين. تابع مع الطرف الذي فيه x أقل."));return}
+  const n=main==="L"?s.nL:s.nR;point(main,"blk");
+  api.say(T3(`Jämnt igen, för vi tog bort lika mycket från båda sidor. Nu är x bara på en sida. Ta bort klossarna som ligger bredvid x (${n} st), en i taget på varje sida.`,`Level again, because we took the same off both sides. Now x is on one side only. Take away the blocks next to x (${n}), one at a time on each side.`,`عاد التوازن لأننا حذفنا الشيء نفسه من الطرفين. الآن x في طرف واحد فقط. احذف المكعبات التي بجانب x (${n})، واحدًا من كل طرف في كل مرة.`))}
  async function take(side,kind,e){if(phase!==1||busy||dead)return;
   e.style.transition="transform .25s, opacity .25s";e.style.opacity="0";
   if(kind==="bag")s[side==="L"?"bL":"bR"]--;else s[side==="L"?"nL":"nR"]--;
   await new Promise(r=>setTimeout(r,REDUCED?0:180));draw();kick();
   const bal=wt(s.bL,s.nL)===wt(s.bR,s.nR);
   if(!s.bL&&!s.bR){dead=true;room.toast("");api.say(T3("Oj, nu finns det inget x kvar att räkna ut! Tryck på Börja om.","Oops, there is no x left to find! Press Start again.","لم يبقَ x! اضغط «ابدأ من جديد»."));return}
-  if(!bal){room.toast(TT("Vågen tippar!","The scales tip!","الميزان يميل!"),TT("Ta bort samma sak på andra sidan.","Take the same off the other side.","أزل الشيء نفسه من الكفّة الأخرى."));return}
+  if(!bal){const o=side==="L"?"R":"L",x=kind==="bag";room.toast(TT("Vågen tippar!","The scales tip!","الميزان يميل!"),TT("Ta bort samma sak på andra sidan.","Take the same off the other side.","أزل الشيء نفسه من الكفّة الأخرى."));point(o,kind);
+   api.say(x?T3("Den ena sidan blev ett x lättare. Ta bort ett x på andra sidan också: alla x väger lika mycket, så då blir det jämnt.","One side is one x lighter. Take one x off the other side too: every x weighs the same, so it becomes level.","صار أحد الطرفين أخفّ بمقدار x. احذف x واحدًا من الطرف الآخر أيضًا: كل x له الوزن نفسه، فيعود التوازن.")
+    :T3("Den ena sidan blev 1 lättare. Ta bort 1 kloss på andra sidan också.","One side is 1 lighter. Take 1 block off the other side too.","صار أحد الطرفين أخفّ بمقدار 1. احذف مكعبًا واحدًا من الطرف الآخر أيضًا."));return}
   room.toast("");
   /* balanced again: the step joins the path with the move that got us here */
   const db=last.bL-s.bL,dn=last.nL-s.nL,mv=[db?`− ${db===1?"x":db+"x"}`:"",dn?`− ${dn}`:""].filter(Boolean).join(" ");last=Object.assign({},s);lines.push(eqS(s));
@@ -119,9 +131,9 @@ function scaleBoard({svg,room,api},start,w=3,nr=1){const wt=(b,n)=>b*w+n;
   const onlyL=s.bL>0&&!s.nL&&!s.bR,onlyR=s.bR>0&&!s.nR&&!s.bL;
   if(onlyL||onlyR){const k=onlyL?s.bL:s.bR,m=onlyL?s.nR:s.nL;
    if(k===1){done(m);return}
-   api.say(T3(`Bra! ${k}x = ${m}. Nu delar vi upp klossarna: dra dem till påsarna så att varje påse får lika många.`,`Good! ${k}x = ${m}. Now share out the blocks: drag them to the bags so each bag gets the same number.`,`أحسنت! ${k}x = ${m}. الآن وزّع المكعبات: اسحبها إلى الأكياس بحيث يأخذ كل كيس العدد نفسه.`));
+   api.say(T3(`Bra! ${k}x = ${m}. Hur mycket väger ett x? Dela ut klossarna lika till påsarna.`,`Good! ${k}x = ${m}. How much does one x weigh? Share the blocks equally between the bags.`,`أحسنت! ${k}x = ${m}. كم يزن x واحد؟ وزّع المكعبات بالتساوي على الأكياس.`));
    api.task(T3("Fördela klossarna lika","Share the blocks equally","وزّع المكعبات بالتساوي"));share(k,m)}
-  else api.say(T3("Vågen väger lika igen, och steget hamnar i lösningen. Fortsätt tills x står ensamt på ena sidan.","The scales balance again, and the step joins the solution. Go on until x is alone on one side.","الميزان متوازن من جديد، والخطوة أُضيفت إلى الحل. تابع حتى يبقى x وحده في طرف."))}
+  else coach()}
  /* phase 2: share m blocks between k bags */
  function share(k,m){phase=2;const sh=mk("g",{"data-share":"1"},g);beam.style.opacity=panL.style.opacity=panR.style.opacity=".05";stand.style.opacity=".12";eqE.textContent=`${k}x = ${m}`;
   const BX=i=>PX+(i-(k-1)/2)*Math.min(150,440/k),groups=[...Array(k)].map(()=>[]);
@@ -144,25 +156,18 @@ function scaleBoard({svg,room,api},start,w=3,nr=1){const wt=(b,n)=>b*w+n;
  P.querySelector("#lpreset").onclick=()=>{if(busy)return;s=Object.assign({},S0);last=Object.assign({},s);dead=false;phase=1;lines=[eqS(s)];
   [...g.children].filter(c=>c.dataset&&c.dataset.share).forEach(c=>c.remove());eqE.classList.remove("win");
   stand.style.opacity=beam.style.opacity=panL.style.opacity=panR.style.opacity="";
-  resetPath();room.toast("");draw();kick();api.task(T3("Få x ensamt på ena sidan","Get x alone on one side","اجعل x وحده في طرف"))};
- resetPath();draw();ang=goalTip();place();
+  resetPath();room.toast("");draw();kick();coach(true);api.task(T3("Få x ensamt på ena sidan","Get x alone on one side","اجعل x وحده في طرف"))};
+ resetPath();draw();ang=goalTip();place();point(s.bR<=s.bL?"R":"L","bag");
  return{stop(){cancelAnimationFrame(raf);dead=true}}}
 
 const eq=LESSONS.find(l=>l.id==="eq7");
-if(eq){const S1={bL:3,nL:2,bR:1,nR:8},S2={bL:4,nL:1,bR:2,nR:9};
- const play={lab:"bench",say:T3("Välkommen till labbet! Här är en riktig våg: 3x + 2 = x + 8. Dra bort en påse eller en kloss, eller tryck på den. Vågen tippar om sidorna inte väger lika, och varje steg hamnar i lösningen till höger.",
-   "Welcome to the lab! Here is a real balance: 3x + 2 = x + 8. Drag a bag or a block away, or tap it. The scales tip if the sides don't weigh the same, and every step joins the solution on the right.",
-   "أهلًا بك في المختبر! هذا ميزان حقيقي: 3x + 2 = x + 8. اسحب كيسًا أو مكعبًا بعيدًا، أو اضغط عليه. يميل الميزان إذا لم يتساوَ الطرفان، وكل خطوة تُضاف إلى الحل على اليمين."),
+if(eq){const S1={bL:3,nL:2,bR:1,nR:8};
+ const play={lab:"bench",say:T3("Nu gör du det själv! Vi vill veta vad ett x väger, och då får x bara finnas på en sida. Ta bort x-påsen till höger och se vad som händer.",
+   "Now you do it! We want to know what one x weighs, and then x may be on one side only. Take away the x bag on the right and see what happens.",
+   "الآن دورك! نريد أن نعرف كم يزن x واحد، لذلك يجب أن يكون x في طرف واحد فقط. احذف كيس x من اليمين وانظر ماذا يحدث."),
   task:T3("Få x ensamt på ena sidan","Get x alone on one side","اجعل x وحده في طرف"),
   draw:()=>[],ix:ctx=>scaleBoard(ctx,S1,3,1)};
- const play2={lab:"bench",say:T3("Experiment 2: 4x + 1 = 2x + 9. Vad väger en påse den här gången? Ta bort lika mycket från båda sidor.",
-   "Experiment 2: 4x + 1 = 2x + 9. What does one bag weigh this time? Take the same off both sides.",
-   "التجربة 2: 4x + 1 = 2x + 9. كم يزن الكيس هذه المرة؟ أزل الشيء نفسه من الطرفين."),
-  task:T3("Lös 4x + 1 = 2x + 9","Solve 4x + 1 = 2x + 9","حلّ 4x + 1 = 2x + 9"),
-  /* x = 4 here: a bag weighs as much as 4 blocks */
-  draw:()=>[],ix:ctx=>scaleBoard(ctx,S2,4,2)};
  /* a short lesson (David 2026-12-20: too many small steps): the idea, the lab, then each new idea with a quick check right after it */
- const th=eq.steps;
  const c1=check(Q(T3("Lös 4x − 3 = x + 9.","Solve 4x − 3 = x + 9.","حلّ 4x − 3 = x + 9."),[T3("x = 4","x = 4","x = 4"),T3("x = 2","x = 2","x = 2"),T3("x = 6","x = 6","x = 6")],0,
    T3("Dra bort x: 3x − 3 = 9. Lägg till 3: 3x = 12. Dela med 3: x = 4.","Subtract x: 3x − 3 = 9. Add 3: 3x = 12. Divide by 3: x = 4.","اطرح x: 3x − 3 = 9. أضف 3: 3x = 12. اقسم على 3: x = 4."),
    T3("Börja med att dra bort x från båda sidor.","Start by subtracting x from both sides.","ابدأ بطرح x من الطرفين.")));
@@ -170,9 +175,38 @@ if(eq){const S1={bL:3,nL:2,bR:1,nR:8},S2={bL:4,nL:1,bR:2,nR:9};
    [T3("200x + 50 = 90","200x + 50 = 90","200x + 50 = 90"),T3("200 + 50x = 90x","200 + 50x = 90x","200 + 50x = 90x"),T3("250x = 90x","250x = 90x","250x = 90x")],1,
    T3("Avgiften betalas en gång, 50 kr för varje gång x. Lös den: 200 = 40x, x = 5 gånger.","The fee is paid once, 50 kr for each visit x. Solve it: 200 = 40x, x = 5 visits.","الرسوم تُدفع مرة واحدة، و50 كرونة لكل زيارة x. الحل: 200 = 40x، إذن x = 5 زيارات."),
    T3("Vad betalar man bara en gång, och vad betalar man för varje gång?","What do you pay only once, and what for every visit?","ما الذي يُدفع مرة واحدة، وما الذي يُدفع لكل زيارة؟")));
- eq.steps=[th[0],play,th[3],c1,th[4],c2];
- eq.extra=[play2];
- eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:1}];
+ /* the theory on the glass stage (David 2026-12-22): the pupil sees the x tiles cancel, join and be shared out; no pen */
+ const b1=glassBoard({say:T3("En ekvation är som en våg: båda sidor väger lika mycket.","An equation is like a balance: both sides weigh the same.","المعادلة مثل الميزان: الطرفان لهما الوزن نفسه."),
+  run:async G=>{await G.show(["3x","+ 2"],["x","+ 8"]);G.line();await G.wait(1600);
+   await G.say(T3("x är ett hemligt tal. Vi vill ha x på bara en sida, så att vi kan räkna ut det.","x is a secret number. We want x on one side only, so that we can work it out.","x عدد مخفي. نريد x في طرف واحد فقط حتى نستطيع حسابه."));
+   await G.split("l",0,["x","x","x"]);await G.say(T3("3x är tre x: x + x + x.","3x is three x: x + x + x.","3x هي ثلاثة x: x + x + x."));
+   await G.say(T3("Vad händer om vi tar bort x bara till höger?","What happens if we take x off the right side only?","ماذا يحدث إذا حذفنا x من اليمين فقط؟"));await G.cancel({label:"− x",r:0});G.tip(-1);
+   await G.say(T3("Det tippar! Höger sida blev ett x lättare, så sidorna är inte lika längre.","It tips! The right side is one x lighter, so the sides are not equal any more.","مال الميزان! صار الطرف الأيمن أخفّ بمقدار x، فلم يعد الطرفان متساويين."));
+   G.move("− x");await G.say(T3("Ta bort ett x till vänster också. Alla x väger lika mycket.","Take one x off the left side too. Every x weighs the same.","احذف x واحدًا من اليسار أيضًا. كل x له الوزن نفسه."));await G.cancel({label:"− x",l:2});G.tip(0);
+   await G.say(T3("Jämnt igen! Därför gör vi alltid samma sak på båda sidor.","Level again! That is why we always do the same thing to both sides.","عاد التوازن! لهذا نفعل دائمًا الشيء نفسه في الطرفين."));
+   await G.join("l",0,2,"2x");G.line();await G.say(T3("Två x är kvar till vänster och inget x till höger: 2x + 2 = 8.","Two x are left on the left side and no x on the right: 2x + 2 = 8.","بقي اثنان من x في اليسار ولا يوجد x في اليمين: 2x + 2 = 8."))}});
+ const b2=glassBoard({say:T3("x är inte ensamt än: talet 2 står bredvid 2x.","x is not alone yet: the number 2 stands next to 2x.","x ليس وحده بعد: العدد 2 يقف بجانب 2x."),
+  run:async G=>{await G.show(["2x","+ 2"],["8"]);G.line();await G.wait(1500);
+   await G.split("r",0,["6","2"]);await G.say(T3("8 är samma sak som 6 + 2. Då ser vi vad som kan tas bort.","8 is the same as 6 + 2. Now we see what can be taken away.","8 هي نفسها 6 + 2. الآن نرى ما يمكن حذفه."));
+   G.move("− 2");await G.say(T3("Ta bort 2 från båda sidor, så är det fortfarande jämnt.","Take 2 off both sides, and it stays level.","احذف 2 من الطرفين فيبقى التوازن."));await G.cancel({label:"− 2",l:1,r:1});G.line();
+   G.move(DIVS()+" 2");await G.say(T3("Två x väger 6. Hur mycket väger ett x? Dela båda sidor i två lika delar.","Two x weigh 6. How much does one x weigh? Share both sides into two equal parts.","اثنان من x يزنان 6. كم يزن x واحد؟ قسّم الطرفين إلى جزأين متساويين."));await G.share(2,"x","3");G.line();G.win();
+   await G.say(T3("x = 3. Kontroll: 3 · 3 + 2 = 11 och 3 + 8 = 11. Det stämmer!","x = 3. Check: 3 · 3 + 2 = 11 and 3 + 8 = 11. It works!","x = 3. للتحقق: 3 · 3 + 2 = 11 و 3 + 8 = 11. صحيح!"))}});
+ const b3=glassBoard({say:T3("Samma sätt med större tal, och nu med ett minus.","The same way with bigger numbers, and now with a minus.","الطريقة نفسها بأعداد أكبر، ومع إشارة ناقص."),
+  run:async G=>{await G.show(["5x","− 4"],["2x","+ 11"]);G.line();await G.wait(1200);
+   await G.split("l",0,["3x","2x"]);await G.say(T3("Höger sida har minst x: 2x. Dela 5x i 3x + 2x, så hittar vi 2x på båda sidor.","The right side has fewer x: 2x. Split 5x into 3x + 2x, and we find 2x on both sides.","الطرف الأيمن فيه x أقل: 2x. نقسم 5x إلى 3x + 2x فنجد 2x في الطرفين."));
+   G.move("− 2x");await G.cancel({label:"− 2x",l:1,r:0});G.line();
+   G.move("+ 4");await G.say(T3("Hur blir vi av med − 4? Vi lägger till 4, för − 4 + 4 = 0. Och samma sak till höger.","How do we get rid of − 4? We add 4, because − 4 + 4 = 0. And the same on the right.","كيف نتخلّص من − 4؟ نضيف 4 لأن − 4 + 4 = 0. ونفعل الشيء نفسه في اليمين."));await G.cancel({label:"+ 4",l:1,r:null});await G.wait(500);await G.join("r",0,2,"15");G.line();
+   G.move(DIVS()+" 3");await G.say(T3("Tre x väger 15. Dela båda sidor i tre lika delar.","Three x weigh 15. Share both sides into three equal parts.","ثلاثة x تزن 15. قسّم الطرفين إلى ثلاثة أجزاء متساوية."));await G.share(3,"x","5");G.line();G.win();
+   await G.say(T3("x = 5. Kontroll: 5 · 5 − 4 = 21 och 2 · 5 + 11 = 21.","x = 5. Check: 5 · 5 − 4 = 21 and 2 · 5 + 11 = 21.","x = 5. للتحقق: 5 · 5 − 4 = 21 و 2 · 5 + 11 = 21."))}});
+ const b4=glassBoard({say:T3("Efter hur många spel x kostar hallarna lika mycket?","After how many games x do the arcades cost the same?","بعد كم لعبة x تتساوى تكلفة الصالتين؟"),
+  cards:[[T3("Spelhall A","Arcade A","صالة A"),T3("60 kr inträde + 15 kr per spel","60 kr entry + 15 kr per game","60 كرونة دخول + 15 كرونة لكل لعبة")],[T3("Spelhall B","Arcade B","صالة B"),T3("25 kr per spel","25 kr per game","25 كرونة لكل لعبة")]],
+  run:async G=>{await G.show(["60","15x"],["25x"]);G.line();await G.wait(2200);
+   await G.split("r",0,["10x","15x"]);await G.say(T3("Vänster sida har minst x: 15x. Dela 25x i 10x + 15x och ta bort 15x från båda sidor.","The left side has fewer x: 15x. Split 25x into 10x + 15x and take 15x off both sides.","الطرف الأيسر فيه x أقل: 15x. نقسم 25x إلى 10x + 15x ونحذف 15x من الطرفين."));
+   G.move("− 15x");await G.cancel({label:"− 15x",l:1,r:1});G.line();
+   G.move(DIVS()+" 10");await G.say(T3("Tio x är 60. Dela båda sidor med 10.","Ten x are 60. Divide both sides by 10.","عشرة x تساوي 60. اقسم الطرفين على 10."));await Promise.all([G.set("l",0,"6"),G.set("r",0,"x")]);await G.wait(500);await G.flip();G.line();G.win();
+   await G.say(T3("x = 6. Efter 6 spel kostar båda hallarna 150 kr.","x = 6. After 6 games both arcades cost 150 kr.","x = 6. بعد 6 ألعاب تكلّف الصالتان 150 كرونة."))}});
+ eq.steps=[b1,b2,play,b3,c1,b4,c2];
+ eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:2}];
  eq.quick=[Q(T3("Lös 5x + 2 = 3x + 10.","Solve 5x + 2 = 3x + 10.","حلّ 5x + 2 = 3x + 10."),[T3("x = 6","x = 6","x = 6"),T3("x = 4","x = 4","x = 4"),T3("x = 2","x = 2","x = 2")],1,T3("2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10، 2x = 8، x = 4.")),
   Q(T3("Lös 7x = 2x + 25.","Solve 7x = 2x + 25.","حلّ 7x = 2x + 25."),[T3("x = 5","x = 5","x = 5"),T3("x = 25","x = 25","x = 25"),T3("x = 3","x = 3","x = 3")],0,T3("5x = 25, x = 5.","5x = 25, x = 5.","5x = 25، x = 5.")),
   Q(T3("Lös 3x − 4 = x + 6.","Solve 3x − 4 = x + 6.","حلّ 3x − 4 = x + 6."),[T3("x = 1","x = 1","x = 1"),T3("x = 10","x = 10","x = 10"),T3("x = 5","x = 5","x = 5")],2,T3("2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6، 2x = 10، x = 5."))];

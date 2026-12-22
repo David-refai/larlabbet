@@ -706,7 +706,7 @@ body.immersive .lesson,body.immersive .lesson:has(.lcard){position:fixed;inset:0
 .irlab{font-weight:700;color:#14a39a}
 .irbtns{justify-content:space-between}.irbtns #irgo{padding:12px 30px;font-size:1.1rem}
 @media (max-width:640px){.immersive .lfoot #prev{padding:6px 12px!important}.immersive .lhead{gap:8px}.immersive .lcard .teacher{padding:8px 12px!important}.immersive #say{font-size:1rem}}
-.immersive .lcard .bubble #say{text-align:start!important}
+.immersive .lcard .bubble #say{text-align:start!important;width:100%}
 .immersive .lboard .ctrl{max-width:1000px;margin:0 auto;border-radius:18px}
 
 /* quick checks (Snabbkoll) and "Jag kan redan" */
@@ -731,3 +731,63 @@ body.immersive .lesson,body.immersive .lesson:has(.lcard){position:fixed;inset:0
 .iskip:hover{filter:brightness(1.06)}
 .progress i.qz{background:rgba(255,154,60,.3)}.progress i.qz.done{background:#ff9a3c}.progress i.qz.now{background:#ff5f8f}
 @media (max-width:640px){.iskip b{display:none}.iskip{padding:8px 11px}}
+
+/* ===================== glass algebra (legacy/glass3d.js) ===================== */
+.labroom.glass{background:linear-gradient(150deg,#2b1f6b 0%,#3a2f9e 35%,#1d5fa8 72%,#0f7f8c 100%)}
+.labin.g3{display:flex;flex-direction:column;align-items:center;padding:2.5cqh 2cqw}
+.g3o{position:absolute;border-radius:50%;pointer-events:none}
+.g3o.a{width:70cqw;height:70cqw;left:-26cqw;top:-34cqw;background:radial-gradient(closest-side,rgba(255,96,176,.75),transparent)}
+.g3o.b{width:64cqw;height:64cqw;right:-24cqw;top:-6cqw;background:radial-gradient(closest-side,rgba(110,140,255,.8),transparent)}
+.g3o.c{width:80cqw;height:50cqw;left:10cqw;bottom:-30cqw;background:radial-gradient(closest-side,rgba(43,224,192,.7),transparent)}
+.g3cards{position:relative;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:1.5cqh}
+.g3cards div{display:flex;flex-direction:column;padding:6px 18px;border-radius:16px;background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.4) inset;line-height:1.3}
+.g3cards b{font-size:clamp(12px,3.4cqh,19px);color:#ffe08a}.g3cards span{font-size:clamp(12px,3.2cqh,17px);font-weight:600}
+.g3hist{position:relative;display:grid;grid-template-columns:1fr auto 1fr;width:min(520px,94%);row-gap:.5cqh;font-size:clamp(14px,4.4cqh,25px);font-weight:700;line-height:1.35;min-height:16cqh;align-content:start}
+.g3hist div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;column-gap:.5em;position:relative;color:rgba(255,255,255,.82)}
+.g3hist .a{text-align:right}.g3hist i{font-style:normal;color:#ffd166}
+.g3hist em{position:absolute;right:0;font-style:normal;font-size:.8em;color:#ffb0bb}
+.g3hist .win{color:#9dffcf}
+.g3view{position:relative;flex:1;width:100%;min-height:0;perspective:130cqw;perspective-origin:50% 20%;cursor:pointer}
+/* --u is one unit in real pixels: everything is drawn at its true size, sharp on a 4K screen */
+.g3fit{position:absolute;left:50%;top:70%;width:0;height:0;transform-style:preserve-3d}
+.g3plane{position:absolute;transform-style:preserve-3d;animation:g3sway 10s ease-in-out infinite alternate}
+@keyframes g3sway{from{transform:rotateX(-8deg)}to{transform:rotateX(-17deg)}}
+.g3beam{position:absolute;transform-style:preserve-3d;transform-origin:0 calc(var(--u)*56);transition:transform .8s cubic-bezier(.3,1.7,.5,1)}
+/* the seesaw: a glass bar the tiles stand on, and its stand under the "=" */
+.g3bar{position:absolute;left:0;top:calc(var(--u)*41);transform-style:preserve-3d}
+.g3bar i{position:absolute;left:calc(var(--u)*var(--half)*-1.08);width:calc(var(--u)*var(--half)*2.16);height:calc(var(--u)*16);border-radius:calc(var(--u)*5);transform:translateZ(calc(var(--u)*30));
+  background:linear-gradient(rgba(255,255,255,.75),rgba(150,190,255,.4));box-shadow:0 0 0 calc(var(--u)*1.4) rgba(255,255,255,.8) inset,0 calc(var(--u)*22) calc(var(--u)*34) rgba(6,8,50,.45)}
+/* the top of the bar, lying flat */
+.g3bar i.t{height:calc(var(--u)*96);top:0;transform-origin:50% 0;transform:translateZ(calc(var(--u)*30)) rotateX(-90deg);background:linear-gradient(rgba(255,255,255,.4),rgba(160,200,255,.14));box-shadow:0 0 0 calc(var(--u)*1.2) rgba(255,255,255,.55) inset}
+.g3stand{position:absolute;top:calc(var(--u)*57);transform-style:preserve-3d}
+.g3stand i{position:absolute;left:calc(var(--u)*-34);width:calc(var(--u)*68);height:calc(var(--u)*46);clip-path:polygon(50% 0,100% 100%,0 100%);transform:translateZ(calc(var(--u)*(20 - var(--i)*5)));background:linear-gradient(rgba(255,225,150,.6),rgba(255,180,90,.25))}
+.labin.tall .g3fit{top:74%}.labin.tall .g3view{perspective-origin:50% 48%}
+.g3c{position:relative;transform-style:preserve-3d;animation:g3turn 9s ease-in-out infinite alternate}
+@keyframes g3turn{from{transform:rotateY(-15deg)}to{transform:rotateY(15deg)}}@keyframes g3turnS{from{transform:rotateY(-8deg)}to{transform:rotateY(8deg)}}.labin.tall .g3c{animation-name:g3turnS}
+.g3t{position:absolute;left:0;top:0;transform-style:preserve-3d;white-space:nowrap}
+.g3c{padding:calc(var(--u)*10) calc(var(--u)*22) calc(var(--u)*12);font-size:calc(var(--u)*58);font-weight:800;line-height:1;color:#fff}
+.g3t{--c:72,118,255}
+.g3t.n{--c:16,196,132}.g3t.op{--c:255,64,96}.g3t.plus{--c:255,160,30}
+/* thick glass: eight clear slices behind a bright front face */
+.g3c>i{position:absolute;inset:0;border-radius:calc(var(--u)*18);transform:translateZ(calc(var(--u)*var(--i,0)*-5));background:rgba(var(--c),.2);box-shadow:0 0 0 calc(var(--u)*1.2) rgba(255,255,255,.3) inset,0 0 calc(var(--u)*12) rgba(var(--c),.45) inset}
+.g3c>i:first-child{background:rgba(var(--c),.55);box-shadow:0 calc(var(--u)*20) calc(var(--u)*36) rgba(6,8,50,.5)}
+.g3c>i.f{background:linear-gradient(150deg,rgba(255,255,255,.6) 0%,rgba(var(--c),.3) 30%,rgba(var(--c),.55) 70%,rgba(255,255,255,.35) 100%);
+  box-shadow:0 0 0 calc(var(--u)*2) rgba(255,255,255,.85) inset,0 0 calc(var(--u)*18) rgba(255,255,255,.35) inset}
+.g3c>i.f::after{content:"";position:absolute;left:9%;right:42%;top:8%;height:16%;border-radius:99em;background:linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.1))}
+.g3c>b{position:relative;display:block;transform:translateZ(calc(var(--u)*7));text-shadow:0 calc(var(--u)*2) 0 rgba(10,14,80,.6),0 0 calc(var(--u)*14) rgba(10,14,80,.7)}
+.g3t.eq .g3c{color:#ffd166;padding:0 calc(var(--u)*6);font-size:calc(var(--u)*66);animation:none}.g3t.eq.bad .g3c{color:#ff7088}
+.g3t.hot i.f{box-shadow:0 0 0 calc(var(--u)*3.5) #ffd166 inset,0 0 calc(var(--u)*38) rgba(255,209,102,.8)}
+.g3t.win i.f{box-shadow:0 0 0 calc(var(--u)*3) #9dffcf inset,0 0 calc(var(--u)*46) rgba(120,255,190,.85)}
+.g3t.new i.f{animation:g3new .9s ease-out}
+@keyframes g3new{from{box-shadow:0 0 0 calc(var(--u)*4) #fff inset,0 0 calc(var(--u)*60) rgba(255,255,255,.95)}}
+.g3plane svg.g3arr{position:absolute;left:calc(var(--u)*-500);top:calc(var(--u)*-300);width:calc(var(--u)*1000);height:calc(var(--u)*600);overflow:visible;transform:translateZ(calc(var(--u)*45));pointer-events:none}
+.g3a{fill:none;stroke:#ffb14d;stroke-width:8;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,170,80,.9))}
+.g3s{position:absolute;left:calc(var(--u)*-13);top:calc(var(--u)*-13);width:calc(var(--u)*26);height:calc(var(--u)*26);clip-path:polygon(50% 0,100% 80%,10% 100%)}
+.g3again{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border:0;border-radius:50%;font-size:1.3rem;color:#fff;background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.45) inset}
+.g3again:hover{background:rgba(255,255,255,.3)}
+@media (prefers-reduced-motion:reduce){.g3plane{animation:none;transform:rotateX(-12deg)}.g3c{animation:none;transform:rotateY(-12deg)}.g3beam{transition:none}}
+/* the lab's coach arrow */
+.lb-point{animation:lbpoint .8s ease-in-out infinite alternate}@keyframes lbpoint{to{transform:translateY(-9px)}}
+/* on the glass stage Olle's line is the whole explanation, so it is never cut, and its box keeps one height */
+.immersive .lesson:has(.labroom.glass) #say,.immersive .lesson:has(.labroom.bench) #say{-webkit-line-clamp:5;min-height:2.9em}
+@media (max-width:640px){.immersive .lesson:has(.labroom.glass) #say{min-height:4.35em;padding-inline-end:0}.immersive .lesson:has(.labroom.bench) #say{min-height:7.25em;padding-inline-end:0;font-size:1rem}}

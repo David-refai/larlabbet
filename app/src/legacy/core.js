@@ -3562,9 +3562,9 @@ function lesson(id,at=0){
     /* a lesson with rooms: Klassrummet (theory, the whiteboard) and Labbet (the hands-on lab) */
     if(Ls.rooms){const r=roomAt(i);document.querySelectorAll("#rooms .room").forEach((b,j)=>{b.classList.toggle("on",j===r);b.setAttribute("aria-selected",j===r)});
       $(".lesson").classList.toggle("labon",i<Ls.steps.length&&isLab(Ls.steps[i]))}
-    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab==="quiz"?"qz ":s.lab?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
+    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab==="quiz"?"qz ":isLab(s)?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
-  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz";
+  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz"&&s.lab!=="glass";
   const roomAt=k=>{for(let j=Math.min(k,Ls.steps.length-1);j>=0;j--){if(Ls.steps[j].lab!=="quiz")return isLab(Ls.steps[j])?1:0}return 0};
   /* the room switch jumps to the next board of that kind (or the first one) */
   const roomGo=r=>{const is=j=>Ls.steps[j].lab!=="quiz"&&(isLab(Ls.steps[j])?1:0)===r;let j=Ls.steps.findIndex((_,k)=>k>i&&is(k));if(j<0)j=Ls.steps.findIndex((_,k)=>is(k));return j<0?0:j};
@@ -3593,7 +3593,7 @@ function lesson(id,at=0){
   let recapped=false;
   const firstS=t=>{const m=String(t).match(/^.*?[.!?](?=\s|$)/);return m?m[0]:String(t)};
   function recap(){recapped=true;const pts=Ls.recap?Ls.recap.map(r=>L(r)):Ls.steps.filter(s=>!s.lab&&!s.drill&&s.say).map(s=>firstS(L(s.say)));
-    const labs=Ls.steps.filter(s=>s.lab).length;
+    const labs=Ls.steps.filter(isLab).length;
     const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard"><div class="irtop">${OWL}<div><b>${esc(L(t3("Sammanfattning","Summary","الملخّص")))}</b><span>${esc(L(Ls.title))}</span></div></div>
       <ol>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${labs?`<p class="irlab">🧪 ${esc(L(t3(`Du klarade ${labs} experiment i labbet.`,`You did ${labs} experiments in the lab.`,`أنجزت ${labs} تجارب في المختبر.`)))}</p>`:""}
       <div class="row irbtns"><button class="btn ghost" id="irback">${T("prev")}</button><button class="btn" id="irgo">${T(Ls.gen?"toPractice":"toChallenge")}</button></div></div>`;

@@ -49,18 +49,30 @@ await p.click('#chest');ok(await p.evaluate(c1=>S.coins===c1+50,c1),'and not twi
 ok(await p.evaluate(()=>{S.fun.act={last:daysAgo(2),n:5,best:5,frz:1};return true}),'set a streak two days ago');
 ok(await p.evaluate(()=>{hud();return document.querySelector('#hud .fire')&&document.querySelector('#hud .fire').textContent.includes('5')}),'a freeze keeps a 5-day streak alive');
 
-/* eq7: Klassrummet (theory on the whiteboard) and Labbet (the lab room) */
+/* eq7: Klassrummet (theory on the 3D glass stage) and Labbet (the lab room) */
 await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 ok((await p.$$('#rooms .room')).length===2&&await p.evaluate(()=>document.querySelector('#rooms .room.on').dataset.k==='0'),'two rooms, the lesson starts in Klassrummet');
 ok(await p.evaluate(()=>document.querySelector('#say').textContent.length>20),'Olle\'s explanation shows whole at once');
+/* the glass boards: moving tiles, no pen; every board solves its equation line by line */
+const glass=async k=>{await p.evaluate(k=>lesson('eq7',k),k);await p.waitForSelector('.g3[data-end="1"]',{timeout:9000});
+  return p.evaluate(()=>({hist:document.querySelector('.g3hist').innerText.replace(/\s+/g,' ').trim(),tiles:[...document.querySelectorAll('.g3t')].map(e=>e.innerText.trim()),pen:!!document.querySelector('.labroom.glass #hand,.labroom.glass .hand')}))};
+const B=[[0,['3x + 2 = x + 8','− x','2x + 2 = 8']],[1,['2x + 2 = 8','− 2','2x = 6','/ 2','x = 3']],[3,['5x − 4 = 2x + 11','− 2x','3x − 4 = 11','+ 4','3x = 15','/ 3','x = 5']],[5,['60 + 15x = 25x','− 15x','60 = 10x','/ 10','x = 6']]];
+for(const [k,want] of B){const r=await glass(k);const h=r.hist.replace(/−\s*/g,'− ').replace(/\s+/g,'');
+  ok(want.every(w=>h.includes(w.replace(/\s+/g,'')))&&!r.pen,`glass board ${k+1}: ${want[0]} gives ${want[want.length-1]}, each move beside its line, no pen`)}
+/* the first board shows WHY: take x off one side only and the beam tips (≠), off both and it is level again */
+const seen=await p.evaluate(()=>new Promise(res=>{const s=[];lesson('eq7',0);const m=new MutationObserver(()=>{const e=document.querySelector('.g3t.eq');if(e){const t=e.innerText.trim();if(s[s.length-1]!==t)s.push(t)}if(document.querySelector('.g3[data-end="1"]')){m.disconnect();res(s)}});m.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});setTimeout(()=>res(s),9000)}));
+ok(seen.filter(Boolean).join(' ')==='= ≠ =','one side only: ≠ and the beam tips; both sides: = again');
+await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 await p.click('#rooms .room[data-k="1"]');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>!!document.querySelector('.lesson.labon')&&!!document.querySelector('#stage .labroom.bench')),'the Labbet tab opens the lab room');
 const pans=()=>p.evaluate(()=>['L','R'].map(sd=>[...document.querySelectorAll(`.labroom .lb-item[data-s=${sd}]`)].map(e=>e.dataset.k==='bag')));
 let pv=await pans();ok(pv[0].filter(Boolean).length===3&&pv[0].length===5&&pv[1].filter(Boolean).length===1&&pv[1].length===9,'3x + 2 = x + 8 on the pans');
+ok(!!(await p.$('.labroom .lb-point')),'an arrow points at the first bag to take away');
 const tap=async(side,bag)=>{await p.evaluate(([side,bag])=>{const its=[...document.querySelectorAll(`.labroom .lb-item[data-s=${side}][data-k=${bag?'bag':'blk'}]`)];const e=its.pop();
   e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:0,clientY:0,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:0,clientY:0,pointerId:1}))},[side,bag]);await p.waitForTimeout(400)};
 await tap('L',true);
 ok((await p.textContent('#lpeq')).includes('≠')&&!(await p.$('.labtoast[hidden]')),'one bag off one side: the scales tip (≠) and the lab says so');
+ok((await p.textContent('#say')).includes('andra sidan'),'and Olle says why it tips and what to do');
 await tap('R',true);await p.waitForTimeout(300);
 ok((await p.textContent('#lppath')).includes('2x + 2 = 8'),'the same off the other side: 2x + 2 = 8 joins the solution path');
 await tap('L',false);await tap('R',false);await tap('L',false);await tap('R',false);await p.waitForTimeout(400);
@@ -75,7 +87,7 @@ await p.evaluate(()=>{const svg=document.querySelector('.labsvg'),m=svg.getScree
 await p.waitForTimeout(800);
 ok((await p.textContent('#lppath')).includes('x = 3')&&(await p.textContent('#task')).includes('✓'),'shared equally: x = 3 and the task is done');
 await p.click('#rooms .room[data-k="0"]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>!document.querySelector('.labroom')&&!document.querySelector('.lesson.labon')),'back to Klassrummet: the whiteboard again');
+ok(await p.evaluate(()=>!!document.querySelector('.labroom.glass')&&!document.querySelector('.lesson.labon')),'back to Klassrummet');
 
 /* the immersive lesson: full screen, options in the settings sheet, the recap before practice */
 ok(await p.evaluate(()=>document.body.classList.contains('immersive')&&getComputedStyle(document.querySelector('.top')).display==='none'),'a lesson with rooms plays full screen');
@@ -91,7 +103,7 @@ ok(await p.evaluate(()=>!document.body.classList.contains('immersive')),'leaving
 
 /* a short lesson: quick checks between boards, and "Jag kan redan" */
 ok(await p.evaluate(()=>LESSONS.find(l=>l.id==='eq7').steps.length<=7&&LESSONS.find(l=>l.id==='ang7').steps.length<=7),'each lesson has at most 7 boards');
-await p.evaluate(()=>lesson('eq7',3));await p.waitForTimeout(400);
+await p.evaluate(()=>lesson('eq7',4));await p.waitForTimeout(400);
 ok(!!(await p.$('.labroom.quiz .qzc')),'a quick check sits between the boards');
 await p.click('.qzb[data-j="1"]');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>document.querySelector('.qzb[data-j="1"]').classList.contains('bad')&&document.querySelector('#next').disabled),'a wrong tap is crossed out and gives a hint');
