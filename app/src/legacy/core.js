@@ -3210,7 +3210,11 @@ function placeBoard(ids,start){const n=ids.length,x=j=>70+j*(660/(n-1)),y=250,o=
   return o}
 /* ---- placement test, daily 5 minutes, mistake notebook: same screen, different question lists ---- */
 const PROBES=["pv4","placevalue","sub","mul","div","fractions","dec","len","time","area","stats","alg"];
+/* "Fri övning" (Horisont, ui/horisont/prov): the pupil picks the area, level and number of questions; runs on the drill screen */
+let FREE=null;
+function freeDrill(items,title,intro){FREE={items,title,intro};drill("free")}
 function planDrill(mode){
+  if(mode==="free")return FREE?FREE.items.map(x=>({id:x.id,lv:x.lv})):[];
   if(mode==="place"){const y=yearNow();let ids=y===4?PROBES:courseOf(y).filter(l=>l.gen).map(l=>l.id);
     if(ids.length>12)ids=[...Array(12)].map((_,i)=>ids[Math.round(i*(ids.length-1)/11)]);
     return ids.filter(id=>LESSONS.some(l=>l.id===id&&l.gen)).map(id=>({id,lv:1}))}
@@ -3224,7 +3228,7 @@ function drill(mode){
   if(!S.name||!S.grade){welcome();return}
   const items=planDrill(mode);if(!items.length){map();return}
   screen=()=>drill(mode);leave();wordsSvOnly=false;
-  const title={place:T("placeTitle"),daily:T("dailyT"),notes:T("notesT")}[mode];
+  const title={place:T("placeTitle"),daily:T("dailyT"),notes:T("notesT"),free:FREE&&FREE.title}[mode];
   app.innerHTML=`<div class="lesson">
    <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${title}</h2><div class="progress" id="prog"></div></div>
    <div class="lcard"><div class="lmain"><div class="lboard"><div class="stage" id="stage"></div><div class="ctrl" id="ctrl"></div></div>
@@ -3244,7 +3248,7 @@ function drill(mode){
   KEYS=e=>{if(aiOn||e.altKey||e.ctrlKey||e.metaKey)return;const tg=e.target;if(tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA"))return;
     if(e.key===(lang==="ar"?"ArrowLeft":"ArrowRight")||e.key==="PageDown"){e.preventDefault();if(!tk.typed())tk.finish();const nx=$("#nx");if(nx)nx.click()}};
   let k=0,right=0,wrongRun=0;const res=[];
-  const intro={place:T("placeIntro"),daily:T("dailyIntro"),notes:T("notesIntro")}[mode];
+  const intro={place:T("placeIntro"),daily:T("dailyIntro"),notes:T("notesIntro"),free:FREE&&FREE.intro}[mode];
   const stopNow=()=>k>=items.length||(mode==="place"&&wrongRun>=2);
   const prog=()=>{$("#prog").innerHTML=items.map((_,j)=>`<i class="${j<k?"done":j===k?"now":""}"></i>`).join("")};
   function ask(){prog();const it=items[k],g=LESSONS.find(l=>l.id===it.id).gen(it.lv);
@@ -3835,4 +3839,4 @@ export function start(){courseMeta();helpMeta();FUN.watchOwls();
   setTimeout(checkBadges,700);
 }
 
-export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,quizCard,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
+export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,quizCard,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,FREE,freeDrill,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
