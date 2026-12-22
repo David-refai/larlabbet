@@ -19,10 +19,10 @@ body.hzk{
     radial-gradient(70vmax 50vmax at 104% -6%,rgba(255,244,214,.95),rgba(255,236,200,.35) 40%,transparent 62%),
     radial-gradient(70vmax 60vmax at 100% 105%,rgba(255,206,196,.75),transparent 60%),
     radial-gradient(60vmax 50vmax at -5% 100%,rgba(255,214,186,.8),transparent 60%),
-    linear-gradient(162deg,#7fa9ea 0%,#a9c6f2 28%,#d5e2f6 52%,#f6e6e0 76%,#fcdcc8 100%);
+    linear-gradient(165deg,#8ec4f2 0%,#b3d6f5 26%,#dbe8f4 50%,#f7e8df 74%,#fcd8c0 100%);
   background-attachment:fixed;
 }
-html:has(body.hzk){background:#cfdcf3;color-scheme:light}
+html:has(body.hzk){background:#dbe8f4;color-scheme:light}
 /* sun rays from the top right corner */
 body.hzk::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background:repeating-conic-gradient(from 200deg at 100% 0%,rgba(255,255,255,.18) 0deg 5deg,rgba(255,255,255,0) 5deg 13deg);
@@ -153,7 +153,7 @@ button.kcard:hover{transform:translateY(-3px);box-shadow:var(--k-edge),0 22px 44
 .ksr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .kpathgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
 .kpathbox{min-width:0;position:relative;z-index:1}
-.klessons{overflow-x:clip}
+body.hzk{overflow-x:clip}
 .kside{position:relative;z-index:2}
 .kchead{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:4px}
 .kchead h1{font-size:clamp(1.3rem,2.4vw,1.8rem);font-weight:900;text-align:center;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -162,17 +162,18 @@ button.kcard:hover{transform:translateY(-3px);box-shadow:var(--k-edge),0 22px 44
 .kround:disabled{opacity:.35;cursor:default}
 /* the scene: one chapter fills the space under the bars */
 .kscene{position:relative;width:100%;min-height:300px}
+.kdecos{position:absolute;top:0;bottom:0;overflow-x:clip;overflow-y:visible;pointer-events:none}
 .kdeco{position:absolute;pointer-events:none;user-select:none;z-index:0}
-.kdeco.c1{width:min(56%,560px);left:-10%;bottom:-24%;opacity:.95}
-.kdeco.c2{width:min(36%,360px);right:-14%;bottom:-18%;opacity:.95}
-.kdeco.c3{width:min(26%,260px);left:34%;top:38%;opacity:.6}
-.kdeco.bal{width:54px;left:22%;top:2%}
-.kdeco.g1{width:28px;left:3%;top:46%;transform:rotate(-10deg)}
-.kdeco.g2{width:40px;right:1%;bottom:6%;transform:rotate(12deg)}
-.kdeco.g3{width:36px;left:46%;top:1%}
-.kdeco.g4{width:44px;left:62%;top:46%;transform:rotate(-8deg)}
-.kdeco.g5{width:30px;left:48%;bottom:22%}
-.kdeco.g6{width:40px;left:4%;top:78%;transform:rotate(14deg)}
+.kdeco.c1{width:min(56%,560px);left:-3%;bottom:-24%;opacity:.95}
+.kdeco.c2{width:min(36%,420px);right:-6%;bottom:-18%;opacity:.95}
+.kdeco.c3{width:min(20%,260px);left:28%;top:38%;opacity:.6}
+.kdeco.bal{width:54px;left:19%;top:2%}
+.kdeco.g1{width:28px;left:4.5%;top:40%;transform:rotate(-10deg)}
+.kdeco.g2{width:40px;right:27%;bottom:6%;transform:rotate(12deg)}
+.kdeco.g3{width:36px;left:36%;top:1%}
+.kdeco.g4{width:44px;left:47%;top:46%;transform:rotate(-8deg)}
+.kdeco.g5{width:30px;left:37%;bottom:22%}
+.kdeco.g6{width:40px;left:6.6%;top:78%;transform:rotate(14deg)}
 @media (prefers-reduced-motion:no-preference){
   .kdeco.c1,.kdeco.c3{animation:kdrift 24s ease-in-out infinite alternate}.kdeco.c2{animation:kdrift 30s ease-in-out infinite alternate-reverse}
   .kdeco.bal,.kdeco.g2,.kdeco.g4,.kdeco.g6{animation:kbob 6s ease-in-out infinite alternate}.kdeco.g1,.kdeco.g3,.kdeco.g5{animation:kbob 8s ease-in-out infinite alternate-reverse}
@@ -188,22 +189,24 @@ button.kcard:hover{transform:translateY(-3px);box-shadow:var(--k-edge),0 22px 44
 .kisimg{position:absolute;max-width:none;pointer-events:none;user-select:none;filter:drop-shadow(0 18px 18px rgba(80,70,140,.18))}
 .kisle.done .kisimg{filter:drop-shadow(0 0 16px rgba(90,220,150,.55)) drop-shadow(0 18px 18px rgba(80,70,140,.16))}
 .kisle.now .kisimg{filter:drop-shadow(0 0 20px rgba(120,120,255,.7)) drop-shadow(0 18px 18px rgba(80,70,140,.18))}
-.kgc{position:absolute;left:0;bottom:calc(var(--kw) * .02);transform:translateX(-50%);width:var(--cw);min-height:calc(var(--cw) * .58);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+.kgc{position:absolute;left:0;bottom:calc(var(--kw) * .07);transform:translateX(-50%);width:var(--cw);min-height:calc(var(--cw) * .58);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   padding:12px 10px 16px;border:2px solid rgba(255,255,255,.95);border-radius:20px;font:inherit;color:var(--hz-ink);text-align:center;cursor:pointer;line-height:1.2;z-index:2;
   background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(240,243,252,.7));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   box-shadow:0 0 0 1px rgba(60,70,120,.10),0 14px 26px rgba(70,80,150,.18);transition:transform .18s}
 .kgc:hover{transform:translateX(-50%) translateY(-5px)}
 .kgc:active{transform:translateX(-50%) scale(.97)}
 .kgc:focus-visible{outline:3px solid var(--hz-blue);outline-offset:4px}
-.kgc::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;transform:translateX(-50%) rotate(45deg);background:inherit;border-right:2px solid rgba(255,255,255,.95);border-bottom:2px solid rgba(255,255,255,.95);border-radius:0 0 4px 0}
+.kisle.now .kgc::after{content:"";position:absolute;left:50%;bottom:-10px;width:18px;height:18px;transform:translateX(-50%) rotate(45deg);background:#5b63e8;border-right:2px solid rgba(255,255,255,.7);border-bottom:2px solid rgba(255,255,255,.7);border-radius:0 0 5px 0;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .kgc b{font-weight:900;font-size:1rem}
 .kgt{font-weight:700;font-size:.98rem;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
 .kgc em{font-style:normal;font-size:.8rem;font-weight:800;margin-top:4px;padding:1px 8px;border-radius:99px}
 .kisle.done .kgc{background:linear-gradient(180deg,rgba(226,250,236,.92),rgba(190,238,210,.85));border-color:#b2ecd0;
   box-shadow:0 0 0 1px rgba(46,160,100,.18),0 0 26px rgba(80,210,140,.5),0 14px 26px rgba(40,120,80,.14)}
-.kisle.now .kgc{background:linear-gradient(180deg,rgba(232,236,255,.95),rgba(190,200,255,.9));border-color:#b4c0ff;
-  box-shadow:0 0 0 1px rgba(80,96,230,.25),0 0 34px rgba(110,120,255,.6),0 16px 30px rgba(60,70,180,.2)}
-.kisle.now .kgc b,.kisle.now .kgt{color:#24307a}
+.kisle.now .kgc{background:linear-gradient(180deg,rgba(128,140,255,.94),rgba(88,96,232,.94));border-color:rgba(255,255,255,.7);color:#fff;
+  box-shadow:0 0 0 1px rgba(70,80,220,.35),0 0 34px rgba(110,120,255,.65),0 16px 30px rgba(60,70,180,.25)}
+.kisle.now .kgc b,.kisle.now .kgt{color:#fff}
+.kisle.now .kgc em{background:rgba(255,255,255,.22);color:#fff}
+.kisle.now .kstart{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .kgtop{position:absolute;left:50%;bottom:calc(100% - 8px);transform:translateX(-50%);display:flex;align-items:flex-end;pointer-events:none}
 .kstars img{width:30px}.kstars img:nth-child(2){width:38px;margin-bottom:10px}
 .ktrophyimg{width:62px}.klockimg{width:34px}
@@ -212,7 +215,10 @@ button.kcard:hover{transform:translateY(-3px);box-shadow:var(--k-edge),0 22px 44
   background:linear-gradient(180deg,#4fd18e,#24a866);box-shadow:0 0 0 3px #fff,0 4px 8px rgba(30,120,70,.3);z-index:2}
 .kisle.exam .kgc{padding-top:24px}
 .kstart{margin-top:8px;pointer-events:none;white-space:nowrap;max-width:calc(var(--cw) - 12px)}
-.kolle{position:absolute;left:calc(var(--cw) * .42);bottom:calc(var(--kw) * -.1);width:calc(var(--kw) * .4);display:flex;flex-direction:column;align-items:center;z-index:3;pointer-events:none}
+.kolle{position:absolute;left:calc(var(--kw) * .35);bottom:calc(var(--kw) * -.2);width:calc(var(--kw) * .37);display:flex;flex-direction:column;align-items:center;z-index:3;pointer-events:none}
+.kscene.tight .kdeco.g4,.kscene.tight .kdeco.g5,.kscene.tight .kdeco.g6{display:none}
+.kscene.tight .kolle{left:calc(var(--kw) * .14);bottom:calc(var(--kw) * -.47);width:calc(var(--kw) * .27)}
+.kolle .kperch{width:110%;margin-top:-16%;position:relative;z-index:-1;filter:drop-shadow(0 10px 10px rgba(80,70,140,.2))}
 .kolle .kowl{width:100%;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28))}
 .kcapimg{width:66%;margin-bottom:-38%;margin-left:6%;position:relative;z-index:2;transform:rotate(-6deg)}
 @media (prefers-reduced-motion:no-preference){

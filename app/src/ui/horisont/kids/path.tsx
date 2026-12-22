@@ -13,7 +13,7 @@ export type Stop = {
 };
 const IMG = (n: string) => `body/hz-${n}.webp`;
 /* where the middle of the island's top sits in its picture (fractions of the picture) */
-const ISLE_AX = 0.5, ISLE_AY = 0.3, ISLE_RATIO = 268 / 480;
+const ISLE_AX = 0.505, ISLE_AY = 0.263, ISLE_RATIO = 0.56;
 
 type Pt = {x: number; y: number};
 /* the stops in rows that turn back and forth (an S), sized to fit W x H */
@@ -21,15 +21,15 @@ function layout(n: number, W: number, H: number, phone: boolean) {
   if (phone) {
     const iw = Math.min(230, W * 0.62), step = iw * 1.05 + 70;
     const pts = Array.from({length: n}, (_, i) => ({x: W * (i % 2 ? 0.64 : 0.36), y: 150 + i * step}));
-    return {pts, iw, H: 150 + (n - 1) * step + iw * 0.5 + 40};
+    return {pts, iw, H: 150 + (n - 1) * step + iw * 0.5 + 40, tight: false};
   }
   const rows = n <= 3 ? 1 : n <= 8 ? 2 : 3, per = Math.ceil(n / rows);
   /* the right edge keeps room for Olle, who stands to the right of the current island */
-  const pad = Math.min(130, W * 0.11), padR = pad + Math.min(70, W * 0.07), colW = per > 1 ? (W - pad - padR) / (per - 1) : 0;
-  let iw = Math.max(150, Math.min(240, (per > 1 ? colW : W) * 0.8));
-  const top = 150, bottom = iw * 0.42 + 10;
+  const pad = Math.min(150, W * 0.13), padR = pad + Math.min(70, W * 0.07), colW = per > 1 ? (W - pad - padR) / (per - 1) : 0;
+  let iw = Math.max(190, Math.min(330, (per > 1 ? colW : W * 0.5) * 1.12));
+  const top = 160, bottom = iw * 0.5;
   const rowGap = rows > 1 ? (H - top - bottom) / (rows - 1) : 0;
-  if (rows > 1) iw = Math.max(140, Math.min(iw, rowGap * 0.9));
+  if (rows > 1) iw = Math.max(180, Math.min(iw, rowGap * 1.2));
   const pts = Array.from({length: n}, (_, i) => {
     const r = Math.floor(i / per), k = i % per;
     /* a short last row is centred under the turn, so the road still makes an S */
@@ -38,7 +38,7 @@ function layout(n: number, W: number, H: number, phone: boolean) {
     const y = (rows > 1 ? top + r * rowGap : H * 0.52) + (k % 2 ? 22 : -14);
     return {x, y};
   });
-  return {pts, iw, H};
+  return {pts, iw, H, tight: per >= 4};
 }
 /* a smooth curve through the points; on a turn between rows it swings out past the edge, like the mockup's S */
 function curve(pts: Pt[]) {
@@ -68,10 +68,10 @@ function stones(segs: [Pt, Pt, Pt, Pt][], gap: number, clear: number) {
 }
 
 function IslandStop({s, p, iw}: {s: Stop; p: Pt; iw: number}) {
-  const ih = iw * ISLE_RATIO, cw = Math.max(156, Math.min(178, iw * 0.7));
+  const ih = iw * ISLE_RATIO, cw = Math.max(150, Math.min(178, iw * 0.52));
   return <div className={"kisle " + s.kind + (s.locked ? " locked" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
-    {s.kind === "now" && <span className="kolle"><img className="kcapimg" src={IMG("cap")} alt="" /><img className="kowl" src="body/owl-olle-point.webp" alt="" /></span>}
+    {s.kind === "now" && <span className="kolle"><img className="kcapimg" src={IMG("cap")} alt="" /><img className="kowl" src="body/owl-olle-point.webp" alt="" /><img className="kperch" src={IMG("perch")} alt="" /></span>}
     <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={s.onOpen}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}
       {s.kind === "exam" && <span className="kgtop"><img className="ktrophyimg" src={IMG("trophy")} alt="" /></span>}
@@ -86,28 +86,30 @@ function IslandStop({s, p, iw}: {s: Stop; p: Pt; iw: number}) {
 }
 
 export function IslandPath({stops, empty}: {stops: Stop[]; empty?: ReactNode}) {
-  const box = useRef<HTMLDivElement>(null), [sz, setSz] = useState({w: 900, h: 560});
+  const box = useRef<HTMLDivElement>(null), [sz, setSz] = useState({w: 900, h: 560, l: 0, vw: 1200});
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    const f = () => { const r = el.getBoundingClientRect(); setSz({w: Math.round(r.width), h: Math.round(Math.max(480, innerHeight - r.top - 16))}); }; f();
+    const f = () => { const r = el.getBoundingClientRect(); setSz({w: Math.round(r.width), h: Math.round(Math.max(480, innerHeight - r.top - 16)), l: Math.round(r.left), vw: document.documentElement.clientWidth}); }; f();
     const ro = window.ResizeObserver ? new ResizeObserver(f) : null; if (ro) ro.observe(el);
     addEventListener("resize", f);
     return () => { if (ro) ro.disconnect(); removeEventListener("resize", f); };
   }, []);
   const phone = sz.w < 600, n = stops.length;
-  const {pts, iw, H} = layout(n, sz.w, sz.h, phone);
+  const {pts, iw, H, tight} = layout(n, sz.w, sz.h, phone);
   const road = pts.map(p => ({x: p.x, y: p.y + iw * 0.05}));
   const segs = phone ? road.slice(1).map((p, i) => { const a = road[i]; return [a, {x: a.x, y: a.y + 90}, {x: p.x, y: p.y - 90}, p] as [Pt, Pt, Pt, Pt]; }) : curve(road);
   const allDone = stops.every(s => s.kind === "done" || s.kind === "exam");
   /* like the mockup: a paved road through the lessons, stepping stones only up to a closed chapter test at the end */
   const examLast = stops[n - 1]?.kind === "exam", cut = examLast && !allDone ? segs.length - 1 : segs.length;
   const paved = dOf(segs.slice(0, cut)), stoneAt = stones(segs.slice(cut), Math.max(46, iw * 0.24), iw * 0.42);
-  return <div className="kscene" ref={box} style={{height: n ? H : 300}}>
-    {/* the sky's own pieces: big soft clouds low down, a balloon, and 3D numbers and signs */}
-    <img className="kdeco c1" src={IMG("cloud-3")} alt="" /><img className="kdeco c2" src={IMG("cloud-1")} alt="" /><img className="kdeco c3" src={IMG("cloud-2")} alt="" />
-    <img className="kdeco bal" src={IMG("balloon")} alt="" />
-    <img className="kdeco g1" src={IMG("glyph-1")} alt="" /><img className="kdeco g2" src={IMG("glyph-2")} alt="" /><img className="kdeco g3" src={IMG("glyph-plus")} alt="" />
-    <img className="kdeco g4" src={IMG("glyph-eq")} alt="" /><img className="kdeco g5" src={IMG("glyph-div")} alt="" /><img className="kdeco g6" src={IMG("star")} alt="" />
+  return <div className={"kscene" + (tight ? " tight" : "")} ref={box} style={{height: n ? H : 300}}>
+    {/* the sky's pieces (big soft clouds, a balloon, 3D numbers and signs) sit in a strip that reaches the window edge, clipped so the page never scrolls sideways */}
+    <div className="kdecos" aria-hidden="true" style={{left: -sz.l, width: sz.vw}}>
+      <img className="kdeco c1" src={IMG("cloud-3")} alt="" /><img className="kdeco c2" src={IMG("cloud-1")} alt="" /><img className="kdeco c3" src={IMG("cloud-2")} alt="" />
+      <img className="kdeco bal" src={IMG("balloon")} alt="" />
+      <img className="kdeco g1" src={IMG("glyph-1")} alt="" /><img className="kdeco g2" src={IMG("glyph-2")} alt="" /><img className="kdeco g3" src={IMG("glyph-plus")} alt="" />
+      <img className="kdeco g4" src={IMG("glyph-eq")} alt="" /><img className="kdeco g5" src={IMG("glyph-div")} alt="" /><img className="kdeco g6" src={IMG("star")} alt="" />
+    </div>
     {!n ? empty : <>
       <svg className="kroad" width={sz.w} height={H} aria-hidden="true">
         <defs><linearGradient id="kroadg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#eef0f8" /></linearGradient>
