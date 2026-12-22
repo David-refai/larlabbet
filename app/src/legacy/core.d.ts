@@ -192,6 +192,8 @@ export declare const poseProblem: any;
 export declare const makeTalk: any;
 export declare const placeBoard: any;
 export declare const PROBES: any;
+export declare const FREE: any;
+export declare const freeDrill: any;
 export declare const planDrill: any;
 export declare const drill: any;
 export declare const examItems: any;
