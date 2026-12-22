@@ -387,7 +387,8 @@ let watching: MutationObserver | null = null;
 function frame(el: HTMLElement) {
   const id = el.dataset.id || "", l = byId(id);
   if (!l || el.dataset.hz) return; el.dataset.hz = "1";
-  if (l.year && l.year >= 7) { S.hzLast = id; saveLocal(); }
+  if (l.year && l.year >= (S.grade || 7)) { S.hzLast = id; saveLocal(); }
+  const warm = !!(l.year && S.grade && l.year < S.grade); // grundsteg from an earlier year: never say so
   if (document.body.classList.contains("immersive") || l.exam) return;
   const {s, c, k} = crumbs(l);
   const lh = el.querySelector(".lhead"), h2 = lh && lh.querySelector("h2"), back = el.querySelector("#back") as HTMLButtonElement | null;
@@ -396,9 +397,9 @@ function frame(el: HTMLElement) {
     const a = (t: string, f?: () => void) => { const b = document.createElement(f ? "button" : "span"); b.textContent = t; if (f) (b as HTMLButtonElement).onclick = f; return b; };
     const sep = () => { const i = document.createElement("i"); i.textContent = "›"; return i; };
     nav.append(a(sName(s), () => go("lessons", {subject: s})));
-    if (c && !auto(c)) { nav.append(sep(), a(`Kapitel ${k}: ${c.title}`, () => go("lessons", {subject: s, chapter: c.id}))); }
+    if (c && !auto(c) && !warm) { nav.append(sep(), a(`Kapitel ${k}: ${c.title}`, () => go("lessons", {subject: s, chapter: c.id}))); }
     nav.append(sep()); lh.insertBefore(nav, h2); nav.appendChild(h2);
-    const yr = document.createElement("span"); yr.className = "hzpill hzyr"; yr.textContent = `Åk ${l.year || S.grade}`; lh.appendChild(yr);
+    const yr = document.createElement("span"); yr.className = "hzpill hzyr"; yr.textContent = `Åk ${S.grade || l.year}`; lh.appendChild(yr);
     if (back) back.title = "Tillbaka till lektionerna";
   }
   /* the side panel under Olle: progress through the lesson, and the lesson's key words */
