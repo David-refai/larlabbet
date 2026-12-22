@@ -1,6 +1,6 @@
 /* Horisont (grades 7-9): calm frosted glass on a soft pastel sky, line icons, one blue for actions.
    Everything here is scoped under body.hz, so grades 1-6 and the immersive lesson view keep styles.css as it is. */
-body.hz{
+body.hz,body.hzpar{
   --hz-ink:#17223b; --hz-sub:#4d5770; --hz-faint:#7b8499; --hz-line:rgba(23,34,59,.08);
   --hz-blue:#3d6fe6; --hz-blue2:#2b5bd6; --hz-blue-l:#5288f2; --hz-blue-d:#1f3f99; --hz-mint:#6fd0bb; --hz-violet:#8f7cf6; --hz-ok:#2e9461; --hz-okbg:#e2f4ea; --hz-amber:#b8741c; --hz-amberbg:#fff2dd;
   --hz-glass:rgba(255,255,255,.72); --hz-glass2:rgba(255,255,255,.80); --hz-edge:rgba(255,255,255,.9);
@@ -25,18 +25,18 @@ body.hz{
   background-attachment:fixed;
 }
 /* the big soft "bubbles" of the mockups: two thin rings behind everything */
-html:has(body.hz){background:#eef3f9;color-scheme:light}
-body.hz .btn,body.hz button,body.hz input,body.hz select{font-family:var(--hz-font)}
-body.hz .muted{color:var(--hz-sub)}
-body.hz{margin:0;min-height:100vh}
-body.hz::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+html:has(body.hz),html:has(body.hzpar){background:#eef3f9;color-scheme:light}
+body.hz .btn,body.hz button,body.hz input,body.hz select,body.hzpar .btn,body.hzpar button,body.hzpar input,body.hzpar select{font-family:var(--hz-font)}
+body.hz .muted,body.hzpar .muted{color:var(--hz-sub)}
+body.hz,body.hzpar{margin:0;min-height:100vh}
+body.hz::before,body.hzpar::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
   background:
     radial-gradient(circle at 12% 18%,transparent 21vmax,rgba(255,255,255,.55) 21.1vmax,rgba(255,255,255,.0) 21.8vmax),
     radial-gradient(circle at 92% 12%,transparent 16vmax,rgba(255,255,255,.5) 16.1vmax,rgba(255,255,255,0) 16.8vmax),
     radial-gradient(circle at 78% 96%,transparent 24vmax,rgba(255,255,255,.45) 24.1vmax,rgba(255,255,255,0) 24.8vmax)}
-body.hz .wrap{max-width:1280px;padding-inline:clamp(12px,3vw,40px)}
-body.hz .top{display:none}
-body.hz h1,body.hz h2,body.hz h3{font-family:"Figtree",system-ui,sans-serif;letter-spacing:-.01em;color:var(--hz-ink)}
+body.hz .wrap,body.hzpar .wrap{max-width:1280px;padding-inline:clamp(12px,3vw,40px)}
+body.hz .top,body.hzpar .top{display:none}
+body.hz h1,body.hz h2,body.hz h3,body.hzpar h1,body.hzpar h2,body.hzpar h3{font-family:"Figtree",system-ui,sans-serif;letter-spacing:-.01em;color:var(--hz-ink)}
 body.hz .hzi{flex:none;display:block}
 body.hz .hzi.gold{color:#6f7cf0}
 
