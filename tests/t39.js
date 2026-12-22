@@ -84,6 +84,14 @@ const d=await q.evaluate(()=>new Promise(r=>{document.querySelector('.knav butto
  setTimeout(()=>{const g=f.getBoundingClientRect(),i=document.querySelector('.kisle.done').getBoundingClientRect();r([Math.round(g.left+g.width/2-i.left),Math.round(g.bottom-i.top)])},400)},10);setTimeout(()=>{clearInterval(t);r(null)},3000)}));
 ok(!!d&&Math.abs(d[0])<=12&&d[1]>=-12&&d[1]<=30,'the figure walks from the finished island, on the road ('+d+')');await c.close();}
 
+/* a tap on a touch screen: the island bounces, then the lesson opens. The islands never stand still, so tap by position */
+{const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'no-preference'}),q=await c.newPage();
+await q.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());await q.goto(p.url());await q.waitForTimeout(500);await join(q,4);
+await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(700);
+const at=await q.evaluate(()=>{const k=document.querySelector('.kisle.here .kgc');k.scrollIntoView({block:'center',behavior:'instant'});const i=document.querySelector('.kisle.here .kisimg');window.__s=[1,1];const f=()=>{if(!i.isConnected)return;const v=parseFloat(getComputedStyle(i).scale)||1;__s=[Math.min(__s[0],v),Math.max(__s[1],v)];requestAnimationFrame(f)};f();const r=k.getBoundingClientRect();return [r.left+r.width/2,r.top+20]});
+await q.touchscreen.tap(at[0],at[1]);await q.waitForTimeout(900);
+const sc=await q.evaluate(()=>__s);ok(sc[0]<.96&&sc[1]>1&&await q.isVisible('.lesson'),'phone: a tap makes the island bounce, then the lesson opens ('+sc.map(x=>x.toFixed(2))+')');await c.close();}
+
 /* phone */
 const m=await mk(390,844);await join(m,5);
 ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone Hem: no sideways scroll');

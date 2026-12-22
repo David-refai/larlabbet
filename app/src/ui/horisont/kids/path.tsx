@@ -3,7 +3,7 @@
    stored as transparent pictures in body/hz-*.webp. Titles, progress and buttons stay live HTML on top.
    The scene fits the space it is given (one chapter on one screen); on a phone it becomes a zigzag down the page.
    It knows nothing about lessons: any page (grades 2-6 today, maybe 7-9 later) passes the stops to show. */
-import {useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode} from "react";
+import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode} from "react";
 
 export type Stop = {
   key: string; kind: "done" | "now" | "todo" | "exam";
@@ -72,13 +72,25 @@ function stones(segs: [Pt, Pt, Pt, Pt][], gap: number, clear: number) {
   return out;
 }
 
+/* ms the island bounces before it opens (the same time as kpop in kids.css): long enough to see, short enough to feel instant */
+const POP = 190;
 function IslandStop({s, p, iw, fig, here, flip, party}: {s: Stop; p: Pt; iw: number; fig: Figure; here: boolean; flip: boolean; party?: boolean}) {
   const ih = iw * ISLE_RATIO, cw = Math.max(150, Math.min(178, iw * 0.52));
-  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (here ? " here" : "") + (flip ? " flip" : "") + (party ? " lit" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
+  const [pop, setPop] = useState(false), t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  /* a tap makes the island dip, spring back and flash before it opens. The CSS :active state alone is not enough:
+     a quick tap on a phone never shows it. With reduced motion the stop opens at once. */
+  const open = () => {
+    if (t.current) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { s.onOpen(); return; }
+    setPop(true);
+    t.current = window.setTimeout(() => { t.current = 0; setPop(false); s.onOpen(); }, POP);
+  };
+  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (here ? " here" : "") + (flip ? " flip" : "") + (party ? " lit" : "") + (pop ? " pop" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
     {here && <span className="kolle"><span className={"kfig " + fig.kind}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" /></span><img className="kperch" src={IMG("perch")} alt="" /></span>}
     {party && <span className="kparty" aria-hidden="true">{Array.from({length: 14}, (_, i) => <i key={i} style={{["--a" as string]: (i * 360 / 14 + (i % 2) * 12) + "deg", ["--r" as string]: (0.55 + (i % 3) * 0.17).toFixed(2)}} className={i % 3 ? "dot" : "st"} />)}</span>}
-    <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={s.onOpen}>
+    <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={open}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}
       {s.kind === "exam" && <span className="kgtop"><img className="ktrophyimg" src={IMG("trophy")} alt="" /></span>}
       {s.kind === "todo" && s.locked && <span className="kgtop"><img className="klockimg" src={IMG("lock")} alt="" /></span>}
