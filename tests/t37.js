@@ -65,6 +65,16 @@ await p.evaluate(()=>lesson('eq7'));await p.waitForTimeout(800);
 ok(!(await p.$('.hzcrumbs'))&&await p.evaluate(()=>document.body.classList.contains('immersive')),'eq7 plays full screen, without the frame');
 await p.evaluate(()=>map());await p.waitForTimeout(300);
 
+/* Min profil: picture, colour and theme, kept with the child */
+await p.click('#hzme');await p.waitForTimeout(300);
+ok(!!(await p.$('.hzprof'))&&(await p.textContent('.hzme-card h1')).includes('Lukas'),'the picture in the bar opens Min profil');
+await p.click('.hzpick[data-a="av-sara"]');await p.click('.hzacc[data-c="teal"]');await p.click('.hztheme[data-t="woods"]');await p.waitForTimeout(200);
+ok(await p.evaluate(()=>S.hz.avatar==='av-sara'&&S.hz.accent==='teal'&&S.hz.theme==='woods'),'the choices are saved with the child');
+ok(await p.evaluate(()=>document.body.style.getPropertyValue('--hz-blue')==='#12988e'&&document.body.dataset.hzt==='woods'&&document.querySelectorAll('#hzart img').length===2),'colour, background and pictures change at once');
+ok(await p.evaluate(()=>document.querySelector('#hzbar .hzav img').getAttribute('src').includes('av-sara')),'the bar shows the new picture');
+await p.click('.hztheme[data-t="clean"]');await p.waitForTimeout(100);
+ok(!(await p.$('#hzart')),'a calm theme has no pictures');
+
 /* off and on again; other grades */
 await p.click('.hznav button[data-v="home"]');await p.waitForTimeout(200);
 await p.click('#hzoff');await p.waitForTimeout(300);
@@ -75,6 +85,8 @@ ok(p.errs.length===0,'no errors '+p.errs.join(' | '));
 
 const q=await mk(1366,768);await join(q,5);
 ok(!(await q.evaluate(()=>document.body.classList.contains('hz')))&&await q.evaluate(()=>document.body.classList.contains('hzk')),'grade 5 gets the playful look (body.hzk), not the grade 7-9 one');
+const d=await b.newPage({viewport:{width:1366,height:768},colorScheme:'dark'});await d.route(/fonts|jsdelivr/,r=>r.abort());await d.goto('file://'+process.cwd()+'/build/test.html');await d.waitForTimeout(600);await join(d,7);
+ok(await d.evaluate(()=>getComputedStyle(document.querySelector('.hzwelcome h1')).color==='rgb(23, 34, 59)'&&getComputedStyle(document.body).getPropertyValue('--ink').trim()==='#17223b'),'a computer in dark mode still gets dark text');
 
 /* phone */
 const m=await mk(390,844);await join(m,8);
