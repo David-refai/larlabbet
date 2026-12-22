@@ -19,6 +19,8 @@ for(const [w,h,tag,scheme] of [[1440,900,'laptop','light'],[1440,900,'dark','dar
   S.rev=Object.assign({},S.rev,{[ls[2].id]:{due:daysAgo(5),lv:1}});
   [30,0,45,20,60,40,15].forEach((m,j)=>S.days[daysAgo(6-j)]={sec:m*60,q:10,ok:8});
   [20,20,20,20,20,20,20].forEach((m,j)=>S.days[daysAgo(13-j)]={sec:m*60,q:5,ok:4});
+  const low=LESSONS.filter(l=>l.subject==='math'&&l.year===6).slice(0,2).map(l=>l.id);
+  S.level={math:{est:7.4,self:'C',at:daysAgo(1),warm:low,start:ls[3].id,n:12,right:8,hist:[]}};
   S.exams={[ls[0].id]:{best:90,last:80,at:daysAgo(2),tries:2,right:12,n:15}};save()});
  await p.evaluate(()=>parents());await p.waitForTimeout(300);
  ok(!!(await p.$('#pportal'))&&await p.evaluate(()=>document.body.classList.contains('hzpar')),tag+' the portal opens with body.hzpar');
@@ -28,6 +30,7 @@ for(const [w,h,tag,scheme] of [[1440,900,'laptop','light'],[1440,900,'dark','dar
  const ex=await p.$eval('#pp-exam .pp-sv',e=>e.textContent);ok(ex==='80 %',tag+' test average from the last tries: '+ex);
  const right=await p.$eval('#pp-streak .pp-ss',e=>e.textContent);ok(/80 % rätt/.test(right),tag+' right answers this week: '+right);
  const subs=await p.$$eval('#pp-subj .pp-sr',e=>e.map(x=>x.dataset.s));ok(subs.includes('math')&&subs.includes('swedish')&&!subs.includes('kemi'),tag+' grade 8 subjects only: '+subs);
+ const lvt=await p.$eval('#pp-level',e=>e.innerText);ok(/Åk 7,4/.test(lvt)&&/under sin årskurs/.test(lvt)&&/8 av 12/.test(lvt)&&(await p.$$('#pp-level li')).length===2,tag+' level test: real level, warm-up steps');
  ok((await p.$$('#pp-needs li')).length>=2,tag+' needs practice lists review and the 1-star lesson');
  /* no invented parts of the mockup */
  const txt=await p.$eval('#pportal',e=>e.innerText);ok(!/Abonnemang|Meddelanden|Skriv till lärare|\bSO\b|skärmgräns|PDF/i.test(txt),tag+' no subscription, teacher, SO, screen limit or PDF');
@@ -39,6 +42,7 @@ for(const [w,h,tag,scheme] of [[1440,900,'laptop','light'],[1440,900,'dark','dar
  await p.screenshot({path:`${D}/${tag}-prov.png`,fullPage:true});
  await p.click('#pptab-over');await p.click('#pkids button:not([aria-pressed=true])');await p.waitForTimeout(300);
  ok(await p.$eval('#pportal h1',e=>e.textContent)==='Elin',tag+' switching to Elin');
+ ok(/Inget nivåtest/.test(await p.$eval('#pp-level',e=>e.textContent)),tag+' no level test yet says so');
  ok(/Ingen studietid/.test(await p.$eval('#pp-week',e=>e.textContent)),tag+' an empty week says so instead of an empty chart');
  await p.click('#back');await p.waitForTimeout(300);ok(!(await p.evaluate(()=>document.body.classList.contains('hzpar'))),tag+' leaving the portal removes body.hzpar');
  await p.evaluate(()=>parents());await p.waitForTimeout(200);await p.click('#pp-oldview');await p.waitForTimeout(300);

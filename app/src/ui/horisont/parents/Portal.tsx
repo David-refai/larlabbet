@@ -94,6 +94,24 @@ function WeekChart({d}: {d: Day[]}) {
     })}</svg>;
 }
 
+/* the level test (PR 6 writes S.level.math): the real year level is for the parent only, the pupil never sees it */
+type Lvl = {est: number; self?: string; at: string; warm?: string[]; start?: string | null; n?: number; right?: number};
+function LevelCard() {
+  const lv = ((S.level || {}) as Record<string, Lvl>).math, G: number = S.grade;
+  const yr = (n: number) => n.toFixed(1).replace(".", ","), title = (id: string) => { const l = byId(id); return l ? String(L(l.title)) : id; };
+  return <section className="hzcard pp-level" id="pp-level">
+    <div className="pp-h"><h2>Nivåtest i matte</h2>{lv && <span className="pp-mut">{lv.at}</span>}</div>
+    {!lv ? <p className="pp-empty">Inget nivåtest gjort än. Barnet hittar det under Övningar &amp; Prov.</p> : <>
+      <div className="pp-lv"><b>Åk {yr(lv.est)}</b><span className={"pp-lvd " + (lv.est >= G - .3 ? "ok" : "warn")}>
+        {lv.est >= G + .3 ? "över sin årskurs" : lv.est >= G - .3 ? "i nivå med sin årskurs" : "under sin årskurs"} (åk {G})</span></div>
+      <p className="pp-mut">{lv.n ? `${lv.right ?? 0} av ${lv.n} rätt` : ""}{lv.self ? ` · egen bedömning: ${lv.self}` : ""}</p>
+      {lv.warm && lv.warm.length > 0 && <div className="pp-lvw"><b>Grundsteg att repetera</b><ul>{lv.warm.map(id => <li key={id}>{title(id)}</li>)}</ul></div>}
+      {lv.start && <p className="pp-mut">Börjar i årskursen med: <b>{title(lv.start)}</b></p>}
+      <p className="pp-note">Barnet ser aldrig årskursen, bara ”grundsteg”.</p>
+    </>}
+  </section>;
+}
+
 /* ---------- Översikt ---------- */
 function Over({go}: {go: (t: Tab) => void}) {
   const w = week(0), w0 = week(7), sec = sum(w, "sec"), sec0 = sum(w0, "sec"), q = sum(w, "q"), ok = sum(w, "ok");
@@ -143,6 +161,8 @@ function Over({go}: {go: (t: Tab) => void}) {
         <button className="pp-cr" id="pp-acc" onClick={() => ACC.par ? parentHome() : who()}><span><b>{ACC.par ? "Familjens konton" : "Profiler"}</b><em>{ACC.par ? "Barn, PIN-koder och familjekod." : "Byt barn eller lägg till ett barn."}</em></span><Ic n="chevR" s={16} /></button>
         <p className="pp-save"><Ic n="lock" s={14} />{CLOUD.on ? "Framstegen sparas i ert konto och syns på alla enheter." : "Framstegen sparas bara i den här webbläsaren."}</p>
       </section>
+
+      <LevelCard />
 
       <section className="hzcard pp-needs" id="pp-needs">
         <div className="pp-h"><h2>Behöver öva</h2>{needs.length > 5 && <button className="hzlink" onClick={() => go("lessons")}>Visa alla</button>}</div>

@@ -134,3 +134,13 @@ body.hzpar .wrap{max-width:1280px}
   .pp-table td{padding:8px 6px}
 }
 .pp-who .hzlink{white-space:nowrap}
+
+/* the level test */
+.pp-lv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pp-lv b{font-size:1.7rem;font-weight:700;letter-spacing:-.02em}
+.pp-lvd{font-size:.9rem;font-weight:600;color:var(--hz-ok)}
+.pp-lvd.warn{color:var(--hz-amber)}
+.pp-lvw{margin-top:10px}
+.pp-lvw b{font-size:.92rem}
+.pp-lvw ul{margin:4px 0 0;padding-inline-start:18px;color:var(--hz-ink);font-size:.92rem}
+.pp-note{margin:10px 0 0;font-size:.82rem;color:var(--hz-faint)}
