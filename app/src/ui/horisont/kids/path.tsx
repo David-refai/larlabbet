@@ -72,11 +72,11 @@ function stones(segs: [Pt, Pt, Pt, Pt][], gap: number, clear: number) {
   return out;
 }
 
-function IslandStop({s, p, iw, fig, party}: {s: Stop; p: Pt; iw: number; fig: Figure; party?: boolean}) {
+function IslandStop({s, p, iw, fig, here, flip, party}: {s: Stop; p: Pt; iw: number; fig: Figure; here: boolean; flip: boolean; party?: boolean}) {
   const ih = iw * ISLE_RATIO, cw = Math.max(150, Math.min(178, iw * 0.52));
-  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (party ? " lit" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
+  return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (here ? " here" : "") + (flip ? " flip" : "") + (party ? " lit" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
-    {s.kind === "now" && <span className="kolle"><span className={"kfig " + fig.kind}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" /></span><img className="kperch" src={IMG("perch")} alt="" /></span>}
+    {here && <span className="kolle"><span className={"kfig " + fig.kind}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" /></span><img className="kperch" src={IMG("perch")} alt="" /></span>}
     {party && <span className="kparty" aria-hidden="true">{Array.from({length: 14}, (_, i) => <i key={i} style={{["--a" as string]: (i * 360 / 14 + (i % 2) * 12) + "deg", ["--r" as string]: (0.55 + (i % 3) * 0.17).toFixed(2)}} className={i % 3 ? "dot" : "st"} />)}</span>}
     <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={s.onOpen}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}
@@ -117,16 +117,24 @@ export function IslandPath({stops, empty, figure = OLLE, from, onArrive}: {stops
   /* like the mockup: a paved road through the lessons, stepping stones only up to a closed chapter test at the end */
   const examLast = stops[n - 1]?.kind === "exam", cut = examLast && !allDone ? segs.length - 1 : segs.length;
   const paved = dOf(segs.slice(0, cut)), stoneAt = stones(segs.slice(cut), Math.max(46, iw * 0.24), iw * 0.42);
-  const cur = stops.findIndex(s => s.kind === "now"), curKey = cur >= 0 ? stops[cur].key : "", gone = useRef(""), [party, setParty] = useState("");
+  /* the figure stands on the lesson to do next; when every lesson is done it waits at the last stop (the chapter test, if there is one) */
+  const nowAt = stops.findIndex(s => s.kind === "now"), cur = nowAt >= 0 ? nowAt : allDone ? n - 1 : -1;
+  const curKey = cur >= 0 ? stops[cur].key : "", gone = useRef(""), [party, setParty] = useState("");
   useLayoutEffect(() => {
     if (!curKey || gone.current === curKey || sz.l === 0 && sz.vw === 1200) return;
     gone.current = curKey;
     const a = from ? stops.findIndex(s => s.key === from) : -1, el = box.current?.querySelector<HTMLElement>(".kfig");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* on a phone the path is longer than the screen: bring the figure into view (after the page has put itself at the top) */
+    if (phone) setTimeout(() => {
+      const c = box.current?.querySelector(".kisle.here .kgc"), r = c?.getBoundingClientRect();
+      if (c && r && (r.top < 0 || r.bottom > innerHeight - 90)) c.scrollIntoView({block: "center", behavior: still ? "auto" : "smooth"});
+    }, 60);
     if (el && a >= 0 && a < cur && !still && el.animate) {
+      /* the stone and the cap have fixed proportions in the CSS, so this is right even before their pictures have loaded */
       const sr = box.current!.getBoundingClientRect(), fr = el.getBoundingClientRect();
       const fx = fr.left + fr.width / 2 - sr.left, fy = fr.bottom - sr.top;
-      const path = walk(segs, a, cur);
+      const path = walk(segs, a, cur).slice(0, -3); /* the last hop goes from the road straight to the stone, not over the card */
       const frames = path.map((q, i) => ({transform: `translate(${q.x - fx}px, ${q.y - fy - (i % 3 === 1 ? 14 : 0)}px)`}));
       frames.push({transform: "translate(0, 0)"});
       const go = el.animate(frames, {duration: Math.min(3200, 900 + path.length * 60), easing: "ease-in-out"});
@@ -156,7 +164,7 @@ export function IslandPath({stops, empty, figure = OLLE, from, onArrive}: {stops
         {paved && <><path d={paved} className="rsh" filter="url(#kroadb)" /><path d={paved} className="rside" /><path d={paved} className="rtop" stroke="url(#kroadg)" /><path d={paved} className="rshine" /></>}
       </svg>
       {stoneAt.map((p, i) => <img key={i} className="kstone" src={IMG("stone")} alt="" style={{left: p.x, top: p.y, width: Math.max(44, iw * 0.25)}} />)}
-      {stops.map((s, i) => <IslandStop key={s.key} s={s} p={pts[i]} iw={iw} fig={figure} party={party === s.key} />)}
+      {stops.map((s, i) => <IslandStop key={s.key} s={s} p={pts[i]} iw={iw} fig={figure} here={i === cur} flip={phone && pts[i].x > sz.w / 2} party={party === s.key} />)}
     </>}
   </div>;
 }

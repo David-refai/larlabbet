@@ -65,8 +65,9 @@ const g1=await mk(1366,768);await join(g1,1);ok(!(await cls(g1,'hzk')),'grade 1 
 
 /* the pupil's own picture stands on the path instead of Olle, and its place is remembered so it can walk on */
 {const q=await mk(1344,756);await join(q,5);
-await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'av-amir'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
-await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
+await q.click('#hzkme');await q.waitForTimeout(300);
+ok(await q.$$eval('.kfiglist button',e=>e.length)===22&&await q.getAttribute('.kfiglist [data-a="owl-olle"]','aria-pressed')==='true','Min figur: 22 figures, Olle chosen from the start');
+await q.click('.kfiglist [data-a="av-amir"]');await q.click('#hzkgoisl');await q.waitForTimeout(500);
 ok(await q.isVisible('.kisle.now .kfig.face img[src*="av-amir"]'),'the chosen portrait stands on the current island');
 await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'nat-fox'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
 await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
@@ -74,11 +75,23 @@ ok(await q.isVisible('.kisle.now .kfig.full img[src*="nat-fox"]'),'a chosen anim
 ok(await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));const f=P.kids[P.cur].hzkFig;return !!f&&Object.keys(f).length>0}),'the figure\'s place on the path is remembered');
 ok(q.errs.length===0,'figure: no errors '+q.errs.join(' | '));}
 
+/* after a finished lesson the figure starts at the island it stood on and walks along the road */
+{const c=await b.newContext({viewport:{width:1344,height:756},reducedMotion:'no-preference'}),q=await c.newPage();
+await q.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());await q.goto(p.url());await q.waitForTimeout(500);await join(q,4);
+await q.click('.knav button[data-v="lessons"]');await q.waitForTimeout(500);
+await q.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids')),k=P.kids[P.cur],id=document.querySelector('.kisle.now').dataset.k;k.lessons=Object.assign(k.lessons||{},{[id]:{stars:3,seen:true}});localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await q.reload();await q.waitForTimeout(1200);
+const d=await q.evaluate(()=>new Promise(r=>{document.querySelector('.knav button[data-v="lessons"]').click();const t=setInterval(()=>{const f=document.querySelector('.kfig'),a=f&&f.getAnimations().find(x=>!(x instanceof CSSAnimation));if(!a)return;clearInterval(t);a.pause();a.currentTime=0;
+ setTimeout(()=>{const g=f.getBoundingClientRect(),i=document.querySelector('.kisle.done').getBoundingClientRect();r([Math.round(g.left+g.width/2-i.left),Math.round(g.bottom-i.top)])},400)},10);setTimeout(()=>{clearInterval(t);r(null)},3000)}));
+ok(!!d&&Math.abs(d[0])<=12&&d[1]>=-12&&d[1]<=30,'the figure walks from the finished island, on the road ('+d+')');await c.close();}
+
 /* phone */
 const m=await mk(390,844);await join(m,5);
 ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone Hem: no sideways scroll');
 ok(await m.isVisible('.knav')&&await m.evaluate(()=>getComputedStyle(document.querySelector('.knav')).position)==='fixed','phone: menu at the bottom');
 await m.click('.knav button[data-v="lessons"]');await m.waitForTimeout(300);
 ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone path: no sideways scroll');
+await m.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids')),k=P.kids[P.cur];k.lessons=Object.assign(k.lessons||{},{[document.querySelector('.kisle').dataset.k]:{stars:3,seen:true}});k.hz={avatar:'nat-moose'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await m.reload();await m.waitForTimeout(1200);
+await m.click('.knav button[data-v="lessons"]');await m.waitForTimeout(500);
+ok(await m.evaluate(()=>{const f=document.querySelector('.kisle.here.flip .kfigimg');if(!f)return false;const r=f.getBoundingClientRect();return r.left>=0&&r.right<=390&&innerWidth===390&&document.documentElement.scrollWidth<=390&&r.top>=0&&r.bottom<=innerHeight}),'phone: the figure on a right-hand island is on screen');
 ok(m.errs.length===0,'phone: no errors '+m.errs.join(' | '));
 await b.close()})();

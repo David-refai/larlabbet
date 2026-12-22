@@ -32,7 +32,7 @@ const OFF = "horisont-off";
 const offHere = () => { try { return localStorage.getItem(OFF) === "1"; } catch { return false; } };
 export const kidsOn = () => !!S.grade && S.grade >= 2 && S.grade <= 6 && !offHere();
 
-type View = "home" | "lessons" | "practice" | "old";
+type View = "home" | "lessons" | "practice" | "me" | "old";
 let view: View = "home";
 let subjNow = "math", chapNow: Record<string, string> = {};
 function go(v: View, opts: {subject?: string; chapter?: string} = {}) {
@@ -103,7 +103,7 @@ function Bar() {
       <button className="kpill kicon" id="hzksnd" title="Ljud" aria-pressed={SFX.on} onClick={() => { S.sound = !SFX.on; save(); hud(); if (!S.sound) SFX.level(0); }}><Ic n={SFX.on ? "sound" : "mute"} s={17} /></button>
       <button className="kpill" id="hzkpts" title="Olles butik" onClick={() => shop()}><Star s={19} /><span>{S.xp.toLocaleString("sv-SE")} poäng</span></button>
       <span className={"kpill" + (st ? " fire" : "")} title="Dagar i rad"><span aria-hidden="true">🔥</span><span>{st} {st === 1 ? "dag" : "dagar"}</span></span>
-      <button className="kme" id="hzkme" title="Byt profil" onClick={() => who()}>{name.slice(0, 1).toUpperCase()}</button>
+      <button className={"kme" + (myPic() ? " pic" : "")} id="hzkme" title="Min figur" aria-label="Min figur" aria-current={view === "me" ? "page" : undefined} onClick={() => go("me")}>{myPic() ? <img src={`body/${myPic()}.webp`} alt="" /> : name.slice(0, 1).toUpperCase()}</button>
     </div>
   </header>;
 }
@@ -196,12 +196,31 @@ function Home() {
   </div>;
 }
 
+/* ---------- Min figur: who travels along the islands ---------- */
+/* the same pictures as on Min profil in ../hz.tsx */
+const FIGS: [string, string][] = [["owl-olle", "Olle"], ["nat-fox", "Räven"], ["nat-squirrel", "Ekorren"], ["nat-hare", "Haren"], ["nat-bear", "Björnen"], ["nat-moose", "Älgen"],
+  ["nat-woodpecker", "Hackspetten"], ["nat-frog", "Grodan"], ["nat-butterfly", "Fjärilen"], ["nat-perch", "Abborren"],
+  ...["Amir", "Sara", "Elsa", "Leo", "Moa", "Noah", "Yasmin", "Ibrahim", "Karin", "Tor", "Idun", "Loke"].map(n => ["av-" + n.toLowerCase(), n] as [string, string])];
+function Me() {
+  const [, upd] = useState(0), now = myPic() || "owl-olle";
+  const pick = (id: string) => { S.hz = Object.assign({}, S.hz, {avatar: id}); save(); upd(x => x + 1); drawBar(true); };
+  return <div className="kpage">
+    <section className="kcard kfigs">
+      <h1>Välj din figur</h1>
+      <p className="ksub">Figuren reser med dig från ö till ö när du klarar lektioner.</p>
+      <div className="kfiglist">{FIGS.map(([id, n]) => <button key={id} data-a={id} aria-pressed={now === id} onClick={() => pick(id)}><img src={`body/${id}.webp`} alt="" /><span>{n}</span></button>)}</div>
+      <div className="kfigend"><button className="kbtn" id="hzkgoisl" onClick={() => go("lessons")}>Till öarna</button><button className="klink" id="hzkwho" onClick={() => who()}>Byt profil</button></div>
+    </section>
+  </div>;
+}
+
 /* ---------- Lektioner: the island path ---------- */
 type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
-/* the figure on the island path: the picture the pupil chose on Min profil, Olle if none.
+/* the figure on the island path: the picture the pupil chose (Min figur here, Min profil in grades 7-9), Olle if none.
    Story characters are portraits (head and shoulders), so they stand on the island as a round pin; animals are whole figures. */
+const myPic = () => String((S.hz && S.hz.avatar) || "");
 function myFigure(): Figure {
-  const a = String((S.hz && S.hz.avatar) || "");
+  const a = myPic();
   if (!a || a === "owl-olle") return OLLE;
   return {src: `body/${a}.webp`, kind: a.startsWith("av-") ? "face" : "full"};
 }
@@ -338,6 +357,7 @@ export function showKids() {
   if (view === "old") { openOldImpl(oldMode); return; }
   if (view === "lessons") showReact(<Lessons />);
   else if (view === "practice") showReact(<Practice />);
+  else if (view === "me") showReact(<Me />);
   else showReact(<Home />);
   window.scrollTo(0, 0);
 }
