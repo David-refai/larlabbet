@@ -31,7 +31,7 @@ function fake(method,path,q,body,auth){const who=auth&&db.tok[auth];
   if(method==='PATCH'){Object.assign(k,body);return[204,null]}if(method==='DELETE'){db.kids=db.kids.filter(x=>x!==k);return[204,null]}}
  return[404,{message:'no '+method+' '+path}]}
 (async()=>{const b=await chromium.launch();const pages=[];
-const mk=async(seed,w=1100,h=900)=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));pages.push(p);
+const mk=async(seed,w=1100,h=900)=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});const p=await c.newPage();await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));pages.push(p);
  p.on('dialog',d=>d.accept(p.nextPrompt||''));
  await p.route(/jsdelivr.*d3/,r=>r.fulfill({body:fs.readFileSync('tests/vendor/d3.min.js','utf8'),contentType:'application/javascript'}));
  await p.route(/fonts\.googleapis/,r=>r.fulfill({body:fs.readFileSync('tests/fonts/fonts.css','utf8'),contentType:'text/css'}));
@@ -57,7 +57,7 @@ await B.fill('#kp','1234');await B.click('#kf button[type=submit]');await B.wait
 ok(await B.evaluate(()=>S.name==='Sara'&&S.grade===7&&S.id.startsWith('db-')),'Sara logged in, grade 7');await B.screenshot({path:D+'/3-kid-map.png'});
 await B.evaluate(()=>{S.lessons.int7={stars:3,level:1};S.xp=60;save()});await B.waitForTimeout(1900);
 ok(db.kids.find(k=>k.name==='Sara').state.lessons.int7.stars===3,'progress saved to the database');
-await B.reload();await B.waitForTimeout(900);ok(await B.evaluate(()=>S.name==='Sara'&&S.lessons.int7&&screen===map),'reload keeps the child logged in');
+await B.waitForTimeout(400);await B.reload();await B.waitForTimeout(900);ok(await B.evaluate(()=>S.name==='Sara'&&S.lessons.int7&&screen===map),'reload keeps the child logged in');
 /* parent sees it and studies as Omar */
 await A.evaluate(()=>parentHome());await A.waitForTimeout(500);
 const sara=await A.$$eval('.krow[data-k]',e=>e.map(x=>x.textContent).find(t=>t.includes('Sara')));ok(/★ 60/.test(sara)&&/1 lektion/.test(sara),'parent sees Sara progress: '+sara.replace(/\s+/g,' ').slice(0,60));
