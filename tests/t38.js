@@ -1,0 +1,73 @@
+// Horisont, the playful look for grades 2-6 (David's mockups 2026-12-22): the bar, Hem with Olle and the subject cards,
+// Lektioner as a path of islands, Övningar & Prov, and the frame around a lesson. Year 1 keeps Lilla labbet, grades 7-9 keep the glass look.
+const {chromium}=require(process.env.PW);
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();
+const mk=async(w,h,scheme='light')=>{const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:'reduce',colorScheme:scheme});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+  await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());await p.route(/jsdelivr/,r=>r.abort());
+  await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(600);return p};
+const join=async(p,g)=>{await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400)};
+const cls=(p,c)=>p.evaluate(c=>document.body.classList.contains(c),c);
+
+const p=await mk(1366,768);await join(p,5);
+/* Hem */
+ok(await cls(p,'hzk')&&!(await cls(p,'hz')),'grade 5: body.hzk on, body.hz off');
+ok(await p.isVisible('#hzkbar .kbar')&&!(await p.isVisible('.top')),'the playful bar replaces the old top bar');
+ok((await p.$$eval('.knav button',b=>b.map(x=>x.textContent).join('|')))==='Hem|Lektioner|Övningar & Prov|Föräldrar','nav: Hem, Lektioner, Övningar & Prov, Föräldrar');
+ok(/Välkommen.*Elias/.test(await p.textContent('.kwelcome h1')),'welcome names the child');
+ok(await p.isVisible('.kwelcome .kowl'),'Olle is on Hem');
+ok((await p.$$eval('.ksubj',b=>b.map(x=>x.dataset.s).join()))==='math,swedish,no,english','subject cards: Matematik, Svenska, NO, Engelska');
+ok(await p.evaluate(()=>{const i=document.querySelector('.kgoal .kprog');return !!i&&i.getBoundingClientRect().height>=10}),'today\'s goal bar is visible');
+ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.kwelcome h1')).color)==='rgb(27, 35, 64)','headline is dark ink');
+
+/* Lektioner: the island path */
+await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(300);
+const isl=await p.$$eval('.kisle',e=>e.map(x=>x.className));
+ok(isl.length>=2&&isl.length<=7,'a path of 2-7 islands ('+isl.length+')');
+ok(isl.filter(c=>/\bnow\b/.test(c)).length===1&&await p.isVisible('.kisle.now .kowl')&&await p.isVisible('#hzkstart'),'Olle stands on the one island to do next, with a start button');
+ok(await p.isVisible('#hzkover')&&/Kapitelframsteg/.test(await p.textContent('#hzkover')),'chapter progress beside the path');
+ok(await p.evaluate(()=>{const r=[...document.querySelectorAll('.kisle')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>r.every((c,j)=>i===j||a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top))}),'islands do not overlap');
+const parts=await p.$$eval('#hzkchap option',o=>o.length);ok(parts>=3,'a year without chapters is cut into parts ('+parts+')');
+await p.click('.ksubtabs button[data-s="bio"]');await p.waitForTimeout(200);
+ok(await p.isVisible('.kisle.exam'),'Biologi chapter ends with the chapter test (trophy island)');
+await p.click('.ksubtabs button[data-s="math"]');await p.waitForTimeout(200);
+
+/* a lesson in the frame */
+await p.click('#hzkstart');await p.waitForTimeout(900);
+ok(await p.isVisible('.lesson .kcrumbs')&&/Matematik/.test(await p.textContent('.kcrumbs')),'breadcrumb over the lesson');
+ok(await p.isVisible('.klside')&&/Sammanfattning/.test(await p.textContent('.klside')),'summary panel beside the board');
+ok(await p.evaluate(()=>{const s=document.querySelector('#stage').getBoundingClientRect(),n=document.querySelector('#next').getBoundingClientRect();return s.width>300&&n.bottom<=innerHeight}),'board is large and Nästa is on screen');
+await p.click('#next');await p.waitForTimeout(300);
+ok(/Steg 2/.test(await p.textContent('#hzklstep')),'summary follows the steps');
+await p.click('#hzkback');await p.waitForTimeout(300);
+ok(await p.isVisible('.kpath'),'Tillbaka till stigen goes back to the path');
+
+/* Övningar & Prov */
+await p.click('.knav button[data-v="practice"]');await p.waitForTimeout(300);
+ok((await p.$$('.kpcard')).length===2&&await p.isVisible('.kanal'),'practice page: free practice, tests, and what to practise');
+ok((await p.$$('.kexrow')).length>=2,'chapter tests listed');
+await p.click('.kpcard .kbtn.ghost');await p.waitForTimeout(300);
+ok(await p.isVisible('#hzkbar .kbar')&&(await p.$$('.qtopic')).length>0,'Snabbmatte opens under the playful bar');
+ok(p.errs.length===0,'no errors '+p.errs.join(' | '));
+
+/* Gamla vyn turns it off */
+await p.click('#hzkhome');await p.waitForTimeout(300);await p.click('#hzkoff');await p.waitForTimeout(300);
+ok(!(await cls(p,'hzk'))&&await p.isVisible('#hzon'),'Gamla vyn: old look with a button back');
+await p.click('#hzon');await p.waitForTimeout(300);ok(await cls(p,'hzk'),'and back on');
+
+/* dark mode on the computer: text stays dark */
+const d=await mk(1366,768,'dark');await join(d,4);
+ok(await d.evaluate(()=>getComputedStyle(document.querySelector('.ksubj b')).color)==='rgb(27, 35, 64)','dark mode: subject names stay dark');
+
+/* other grades */
+const g8=await mk(1366,768);await join(g8,8);ok(await cls(g8,'hz')&&!(await cls(g8,'hzk')),'grade 8 keeps the glass look');
+const g1=await mk(1366,768);await join(g1,1);ok(!(await cls(g1,'hzk')),'grade 1 keeps Lilla labbet');
+
+/* phone */
+const m=await mk(390,844);await join(m,5);
+ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone Hem: no sideways scroll');
+ok(await m.isVisible('.knav')&&await m.evaluate(()=>getComputedStyle(document.querySelector('.knav')).position)==='fixed','phone: menu at the bottom');
+await m.click('.knav button[data-v="lessons"]');await m.waitForTimeout(300);
+ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone path: no sideways scroll');
+ok(m.errs.length===0,'phone: no errors '+m.errs.join(' | '));
+await b.close()})();

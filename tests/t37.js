@@ -74,7 +74,7 @@ ok(await p.evaluate(()=>document.body.classList.contains('hz'))&&!!(await p.$('.
 ok(p.errs.length===0,'no errors '+p.errs.join(' | '));
 
 const q=await mk(1366,768);await join(q,5);
-ok(!(await q.evaluate(()=>document.body.classList.contains('hz')))&&!!(await q.$('#mode')),'grade 5 keeps the current look');
+ok(!(await q.evaluate(()=>document.body.classList.contains('hz')))&&await q.evaluate(()=>document.body.classList.contains('hzk')),'grade 5 gets the playful look (body.hzk), not the grade 7-9 one');
 
 /* phone */
 const m=await mk(390,844);await join(m,8);
