@@ -222,7 +222,7 @@ class WB{
     m.appendChild(t);return}
   if(a.t==="wipe"){const kids=[...this.ink.children];if(!this.fast&&!REDUCED&&kids.length){kids.forEach(k=>{k.style.transition="opacity .35s";k.style.opacity="0"});await this.anim(380,tok,()=>{})}if(tok===this.tok)this.clear();return}
   if(a.t==="band"){this.el("rect",{x:a.x,y:a.y,width:a.w,height:a.h,rx:12,fill:c,"fill-opacity":.07});return}
-  if(a.t==="path"){const p=this.el("path",{d:a.d,fill:"none",stroke:c,"stroke-width":a.w||4.5,"stroke-linecap":"round","stroke-linejoin":"round"});
+  if(a.t==="path"){if(!a.d)return;const p=this.el("path",{d:a.d,fill:"none",stroke:c,"stroke-width":a.w||4.5,"stroke-linecap":"round","stroke-linejoin":"round"});
     if(this.fast)return;const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;
     const p0=p.getPointAtLength(0);this.penC=c;await this.travel(p0.x,p0.y,tok);
     await this.anim(Math.max(380,L/.6),tok,q=>{p.style.strokeDashoffset=L*(1-q);const pt=p.getPointAtLength(L*q);this.penAt(pt.x,pt.y,c);if(q>=1){p.style.strokeDasharray="";p.style.strokeDashoffset=""}});return}
@@ -3548,7 +3548,7 @@ function lesson(id,at=0){
   let helpOn=false;helpBtn.hidden=!(Ls.help||Ls.gen);
   let i=0,typed=false,taskDone=true,busy=false,typeT,full="",finish=()=>{};
   function talk(text,cb){let tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
-    finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d\u00a0 ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
+    finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/((?:[−+] )?\d[\dx\u00a0 ,.:\/·×÷+−=≈<>□²-]*[\dx]|(?:[−+] )?\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
     /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
     say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish();chkMore()}
   say.onclick=()=>{if(!typed)finish();const m=$("#imore");if(imm&&m&&!m.hidden)m.click()};
@@ -3564,7 +3564,7 @@ function lesson(id,at=0){
       $(".lesson").classList.toggle("labon",i<Ls.steps.length&&isLab(Ls.steps[i]))}
     $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab==="quiz"?"qz ":isLab(s)?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
-  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz"&&s.lab!=="glass";
+  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz"&&s.lab!=="board";
   const roomAt=k=>{for(let j=Math.min(k,Ls.steps.length-1);j>=0;j--){if(Ls.steps[j].lab!=="quiz")return isLab(Ls.steps[j])?1:0}return 0};
   /* the room switch jumps to the next board of that kind (or the first one) */
   const roomGo=r=>{const is=j=>Ls.steps[j].lab!=="quiz"&&(isLab(Ls.steps[j])?1:0)===r;let j=Ls.steps.findIndex((_,k)=>k>i&&is(k));if(j<0)j=Ls.steps.findIndex((_,k)=>is(k));return j<0?0:j};

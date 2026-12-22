@@ -1,5 +1,5 @@
-import {DIVS,L,LESSONS,REDUCED,esc,ixMount,quizCard,svgPoint,t3} from "../../legacy/core.js";
-import {glassBoard} from "../../legacy/glass3d.js";
+import {DIVS,L,LESSONS,MUL,REDUCED,esc,ixMount,quizCard,svgPoint,t3} from "../../legacy/core.js";
+import {writeBoard} from "../../legacy/writeboard.js";
 /* ===== y7x.js ===== */
 /* =====================================================================
    YEAR 7, the lab (Labbet, 2026-12): each lesson has two rooms.
@@ -175,46 +175,52 @@ if(eq){const S1={bL:3,nL:2,bR:1,nR:8};
    [T3("200x + 50 = 90","200x + 50 = 90","200x + 50 = 90"),T3("200 + 50x = 90x","200 + 50x = 90x","200 + 50x = 90x"),T3("250x = 90x","250x = 90x","250x = 90x")],1,
    T3("Avgiften betalas en gång, 50 kr för varje gång x. Lös den: 200 = 40x, x = 5 gånger.","The fee is paid once, 50 kr for each visit x. Solve it: 200 = 40x, x = 5 visits.","الرسوم تُدفع مرة واحدة، و50 كرونة لكل زيارة x. الحل: 200 = 40x، إذن x = 5 زيارات."),
    T3("Vad betalar man bara en gång, och vad betalar man för varje gång?","What do you pay only once, and what for every visit?","ما الذي يُدفع مرة واحدة، وما الذي يُدفع لكل زيارة؟")));
- /* the theory on the glass stage (David 2026-12-22): the pupil sees the x tiles cancel, join and be shared out; no pen */
- const b1=glassBoard({say:T3("En ekvation är som en våg: båda sidor väger lika mycket.","An equation is like a balance: both sides weigh the same.","المعادلة مثل الميزان: الطرفان لهما الوزن نفسه."),
-  run:async G=>{await G.show(["3x","+ 2"],["x","+ 8"]);G.line();await G.wait(1600);
-   await G.say(T3("x är ett hemligt tal. Vi vill ha x på bara en sida, så att vi kan räkna ut det.","x is a secret number. We want x on one side only, so that we can work it out.","x عدد مخفي. نريد x في طرف واحد فقط حتى نستطيع حسابه."));
-   await G.split("l",0,["x","x","x"]);await G.say(T3("3x är tre x: x + x + x.","3x is three x: x + x + x.","3x هي ثلاثة x: x + x + x."));
-   await G.say(T3("Vad händer om vi tar bort x bara till höger?","What happens if we take x off the right side only?","ماذا يحدث إذا حذفنا x من اليمين فقط؟"));await G.cancel({label:"− x",r:0});G.tip(-1);
-   await G.say(T3("Det tippar! Höger sida blev ett x lättare, så sidorna är inte lika längre.","It tips! The right side is one x lighter, so the sides are not equal any more.","مال الميزان! صار الطرف الأيمن أخفّ بمقدار x، فلم يعد الطرفان متساويين."));
-   G.move("− x");await G.say(T3("Ta bort ett x till vänster också. Alla x väger lika mycket.","Take one x off the left side too. Every x weighs the same.","احذف x واحدًا من اليسار أيضًا. كل x له الوزن نفسه."));await G.cancel({label:"− x",l:2});G.tip(0);
-   await G.say(T3("Jämnt igen! Därför gör vi alltid samma sak på båda sidor.","Level again! That is why we always do the same thing to both sides.","عاد التوازن! لهذا نفعل دائمًا الشيء نفسه في الطرفين."));
-   await G.join("l",0,2,"2x");G.line();await G.say(T3("Två x är kvar till vänster och inget x till höger: 2x + 2 = 8.","Two x are left on the left side and no x on the right: 2x + 2 = 8.","بقي اثنان من x في اليسار ولا يوجد x في اليمين: 2x + 2 = 8."))}});
- const b2=glassBoard({say:T3("x är inte ensamt än: talet 2 står bredvid 2x.","x is not alone yet: the number 2 stands next to 2x.","x ليس وحده بعد: العدد 2 يقف بجانب 2x."),
-  run:async G=>{await G.show(["2x","+ 2"],["8"]);G.line();await G.wait(1500);
-   await G.split("r",0,["6","2"]);await G.say(T3("8 är samma sak som 6 + 2. Då ser vi vad som kan tas bort.","8 is the same as 6 + 2. Now we see what can be taken away.","8 هي نفسها 6 + 2. الآن نرى ما يمكن حذفه."));
-   G.move("− 2");await G.say(T3("Ta bort 2 från båda sidor, så är det fortfarande jämnt.","Take 2 off both sides, and it stays level.","احذف 2 من الطرفين فيبقى التوازن."));await G.cancel({label:"− 2",l:1,r:1});G.line();
-   G.move(DIVS()+" 2");await G.say(T3("Två x väger 6. Hur mycket väger ett x? Dela båda sidor i två lika delar.","Two x weigh 6. How much does one x weigh? Share both sides into two equal parts.","اثنان من x يزنان 6. كم يزن x واحد؟ قسّم الطرفين إلى جزأين متساويين."));await G.share(2,"x","3");G.line();G.win();
-   await G.say(T3("x = 3. Kontroll: 3 · 3 + 2 = 11 och 3 + 8 = 11. Det stämmer!","x = 3. Check: 3 · 3 + 2 = 11 and 3 + 8 = 11. It works!","x = 3. للتحقق: 3 · 3 + 2 = 11 و 3 + 8 = 11. صحيح!"))}});
- const b3=glassBoard({say:T3("Samma sätt med större tal, och nu med ett minus.","The same way with bigger numbers, and now with a minus.","الطريقة نفسها بأعداد أكبر، ومع إشارة ناقص."),
-  run:async G=>{await G.show(["5x","− 4"],["2x","+ 11"]);G.line();await G.wait(1200);
-   await G.split("l",0,["3x","2x"]);await G.say(T3("Höger sida har minst x: 2x. Dela 5x i 3x + 2x, så hittar vi 2x på båda sidor.","The right side has fewer x: 2x. Split 5x into 3x + 2x, and we find 2x on both sides.","الطرف الأيمن فيه x أقل: 2x. نقسم 5x إلى 3x + 2x فنجد 2x في الطرفين."));
-   G.move("− 2x");await G.cancel({label:"− 2x",l:1,r:0});G.line();
-   G.move("+ 4");await G.say(T3("Hur blir vi av med − 4? Vi lägger till 4, för − 4 + 4 = 0. Och samma sak till höger.","How do we get rid of − 4? We add 4, because − 4 + 4 = 0. And the same on the right.","كيف نتخلّص من − 4؟ نضيف 4 لأن − 4 + 4 = 0. ونفعل الشيء نفسه في اليمين."));await G.cancel({label:"+ 4",l:1,r:null});await G.wait(500);await G.join("r",0,2,"15");G.line();
-   G.move(DIVS()+" 3");await G.say(T3("Tre x väger 15. Dela båda sidor i tre lika delar.","Three x weigh 15. Share both sides into three equal parts.","ثلاثة x تزن 15. قسّم الطرفين إلى ثلاثة أجزاء متساوية."));await G.share(3,"x","5");G.line();G.win();
-   await G.say(T3("x = 5. Kontroll: 5 · 5 − 4 = 21 och 2 · 5 + 11 = 21.","x = 5. Check: 5 · 5 − 4 = 21 and 2 · 5 + 11 = 21.","x = 5. للتحقق: 5 · 5 − 4 = 21 و 2 · 5 + 11 = 21."))}});
- const b4=glassBoard({say:T3("Efter hur många spel x kostar hallarna lika mycket?","After how many games x do the arcades cost the same?","بعد كم لعبة x تتساوى تكلفة الصالتين؟"),
-  cards:[[T3("Spelhall A","Arcade A","صالة A"),T3("60 kr inträde + 15 kr per spel","60 kr entry + 15 kr per game","60 كرونة دخول + 15 كرونة لكل لعبة")],[T3("Spelhall B","Arcade B","صالة B"),T3("25 kr per spel","25 kr per game","25 كرونة لكل لعبة")]],
-  run:async G=>{await G.show(["60","15x"],["25x"]);G.line();await G.wait(2200);
-   await G.split("r",0,["10x","15x"]);await G.say(T3("Vänster sida har minst x: 15x. Dela 25x i 10x + 15x och ta bort 15x från båda sidor.","The left side has fewer x: 15x. Split 25x into 10x + 15x and take 15x off both sides.","الطرف الأيسر فيه x أقل: 15x. نقسم 25x إلى 10x + 15x ونحذف 15x من الطرفين."));
-   G.move("− 15x");await G.cancel({label:"− 15x",l:1,r:1});G.line();
-   G.move(DIVS()+" 10");await G.say(T3("Tio x är 60. Dela båda sidor med 10.","Ten x are 60. Divide both sides by 10.","عشرة x تساوي 60. اقسم الطرفين على 10."));await Promise.all([G.set("l",0,"6"),G.set("r",0,"x")]);await G.wait(500);await G.flip();G.line();G.win();
-   await G.say(T3("x = 6. Efter 6 spel kostar båda hallarna 150 kr.","x = 6. After 6 games both arcades cost 150 kr.","x = 6. بعد 6 ألعاب تكلّف الصالتان 150 كرونة."))}});
+ /* the theory, written line by line on the board (David 2026-12-22): arrows and moving terms show how, the notes and Olle say why */
+ const CHECK=T3("Kontroll, x = ","Check, x = ","التحقق، x = "),ck=n=>T3(L(CHECK)+n+":",L(CHECK)+n+":",L(CHECK)+n+":");
+ const b1=writeBoard({gaps:[1.15,1.35],say:T3("x finns på båda sidor av likhetstecknet. Målet är att få x på bara en sida.","x is on both sides of the equals sign. The goal is to get x on one side only.","x موجود في طرفي علامة المساواة. الهدف أن يبقى x في طرف واحد فقط."),
+  run:async B=>{await B.eq(["3x","+ 2"],["x","+ 8"]);await B.ring("l0","r0");await B.wait(1500);
+   await B.say(T3("Likhetstecknet betyder att sidorna är värda lika mycket. Gör vi samma sak på båda sidor är de fortfarande lika.","The equals sign means that both sides are worth the same. If we do the same thing to both sides, they are still equal.","علامة المساواة تعني أن الطرفين متساويان في القيمة. إذا فعلنا الشيء نفسه في الطرفين يبقيان متساويين."));
+   await B.foot(T3("Varför?","Why?","لماذا؟"),["10 = 10","10 − 4 = 10 − 4","6 = 6"]);await B.wait(900);
+   await B.note("− x");await B.say(T3("Till höger finns bara ett x. Vi tar bort x från båda sidor: skriv − x till vänster och − x till höger.","There is only one x on the right. We take x away from both sides: write − x on the left and − x on the right.","في اليمين x واحد فقط. نحذف x من الطرفين: نكتب − x في اليسار و− x في اليمين."));
+   await B.next(["3x<l0","+ 2<l1","− x!"],["x<r0","+ 8<r1","− x!"]);
+   await B.say(T3("Till höger blir x − x = 0. Därför kan vi stryka båda: x är borta från höger sida.","On the right x − x = 0. So we can cross out both: x is gone from the right side.","في اليمين x − x = 0، لذلك نشطبهما: اختفى x من الطرف الأيمن."));await B.strike("r0","r2");await B.why("x − x = 0");
+   await B.say(T3("Till vänster hör 3x och − x ihop. Tre x minus ett x är två x.","On the left 3x and − x belong together. Three x minus one x is two x.","في اليسار نجمع 3x مع − x. ثلاثة x ناقص x واحد يساوي اثنين x."));await B.next(["2x<l0,l2","+ 2<l1"],["8<r1"]);await B.why("3x − x = 2x");await B.ring("l0");
+   await B.say(T3("Nu finns x bara till vänster: 2x + 2 = 8.","Now x is only on the left: 2x + 2 = 8.","الآن x في اليسار فقط: 2x + 2 = 8."))}});
+ const b2=writeBoard({gaps:[.95,1.4,1.25,1.2],say:T3("Nu ska x bli ensamt. Först tar vi bort talet 2.","Now x has to stand alone. First we take away the number 2.","الآن نريد x وحده. أولًا نحذف العدد 2."),
+  run:async B=>{await B.eq(["2x","+ 2"],["8"]);await B.ring("l1");await B.wait(1200);
+   await B.note("− 2");await B.say(T3("Motsatsen till + 2 är − 2. Vi skriver − 2 på båda sidor.","The opposite of + 2 is − 2. We write − 2 on both sides.","عكس + 2 هو − 2. نكتب − 2 في الطرفين."));
+   await B.next(["2x<l0","+ 2<l1","− 2!"],["8<r0","− 2!"]);await B.strike("l1","l2");await B.why("2 − 2 = 0");
+   await B.say(T3("Till vänster blir 2 − 2 = 0. Till höger räknar vi 8 − 2 = 6.","On the left 2 − 2 = 0. On the right we work out 8 − 2 = 6.","في اليسار 2 − 2 = 0. وفي اليمين نحسب 8 − 2 = 6."));await B.next(["2x<l0"],["6<r0,r1"]);
+   await B.note(DIVS()+" 2");await B.say(T3("2x betyder 2 gånger x. Motsatsen är att dela med 2, och det gör vi på båda sidor.","2x means 2 times x. The opposite is dividing by 2, and we do that on both sides.","2x تعني 2 ضرب x. العكس هو القسمة على 2، ونفعل ذلك في الطرفين."));
+   await B.next(["2x/2<l0"],["6/2<r0"]);await B.shorten("l0");await B.why("2 "+DIVS()+" 2 = 1");await B.wait(700);await B.next(["x<l0"],["3<r0"]);await B.win();
+   await B.say(T3("x = 3. Vi kontrollerar i den första ekvationen: 3x + 2 = x + 8.","x = 3. We check in the first equation: 3x + 2 = x + 8.","x = 3. نتحقق في المعادلة الأولى: 3x + 2 = x + 8."));
+   await B.foot(ck(3),["3 "+MUL()+" 3 + 2 = 11","3 + 8 = 11","11 = 11 ✓"])}});
+ const b3=writeBoard({gaps:[1.6,1.55,1.1],say:T3("Ett snabbare sätt att skriva samma sak: flytta termen till andra sidan och byt tecken.","A quicker way to write the same thing: move the term to the other side and change its sign.","طريقة أسرع لكتابة الشيء نفسه: ننقل الحد إلى الطرف الآخر ونغيّر إشارته."),
+  run:async B=>{await B.eq(["5x","− 4"],["2x","+ 11"]);await B.wait(1200);await B.border();await B.next(["5x<l0","− 2x~r0"],["11<r1","+ 4~l1"]);
+   await B.say(T3("Vi samlar x till vänster. 2x går över likhetstecknet och blir − 2x.","We collect x on the left. 2x crosses the equals sign and becomes − 2x.","نجمع x في اليسار. ينتقل 2x عبر علامة المساواة ويصبح − 2x."));await B.hop("l1");
+   await B.say(T3("Varför? Vi tog bort 2x från båda sidor. Till höger blev det 0, till vänster står − 2x.","Why? We took 2x away from both sides. On the right it became 0, on the left it says − 2x.","لماذا؟ لأننا حذفنا 2x من الطرفين. في اليمين صار 0، وفي اليسار بقي − 2x."));
+   await B.say(T3("Talen samlar vi till höger. − 4 går över och blir + 4, för − 4 + 4 = 0.","We collect the numbers on the right. − 4 crosses over and becomes + 4, because − 4 + 4 = 0.","نجمع الأعداد في اليمين. ينتقل − 4 ويصبح + 4، لأن − 4 + 4 = 0."));await B.hop("r1");
+   await B.say(T3("Räkna ihop varje sida: 5x − 2x = 3x och 11 + 4 = 15.","Work out each side: 5x − 2x = 3x and 11 + 4 = 15.","نحسب كل طرف: 5x − 2x = 3x و 11 + 4 = 15."));await B.next(["3x<l0,l1"],["15<r0,r1"]);
+   await B.note(DIVS()+" 3");await B.say(T3("Dela båda sidor med 3, så står x ensamt.","Divide both sides by 3, and x stands alone.","نقسم الطرفين على 3 فيبقى x وحده."));await B.next(["x<l0"],["5<r0"]);await B.win();
+   await B.foot(ck(5),["5 "+MUL()+" 5 − 4 = 21","2 "+MUL()+" 5 + 11 = 21","21 = 21 ✓"]);
+   await B.say(T3("x = 5. Båda sidor blir 21, så svaret stämmer.","x = 5. Both sides become 21, so the answer is right.","x = 5. الطرفان يساويان 21، إذن الجواب صحيح."))}});
+ const b4=writeBoard({gaps:[1.5,1.5,1.1],head:[T3("Spelhall A: 60 kr inträde + 15 kr per spel","Arcade A: 60 kr entry + 15 kr per game","صالة A: 60 كرونة دخول + 15 كرونة لكل لعبة"),T3("Spelhall B: 25 kr per spel","Arcade B: 25 kr per game","صالة B: 25 كرونة لكل لعبة")],
+  say:T3("Efter hur många spel kostar hallarna lika mycket? Kalla antalet spel för x.","After how many games do the arcades cost the same? Call the number of games x.","بعد كم لعبة تتساوى التكلفة في الصالتين؟ نسمّي عدد الألعاب x."),
+  run:async B=>{await B.wait(1200);await B.eq(["60","+ 15x"],["25x"]);await B.say(T3("A kostar 60 + 15x och B kostar 25x. Lika mycket betyder likhetstecken mellan dem.","A costs 60 + 15x and B costs 25x. The same cost means an equals sign between them.","تكلفة A هي 60 + 15x وتكلفة B هي 25x. تساوي التكلفة يعني علامة مساواة بينهما."));
+   await B.border();await B.next(["60<l0"],["25x<r0","− 15x~l1"]);await B.say(T3("Höger sida har flest x, så vi samlar x där. + 15x går över och blir − 15x.","The right side has more x, so we collect x there. + 15x crosses over and becomes − 15x.","الطرف الأيمن فيه x أكثر، لذلك نجمع x هناك. ينتقل + 15x ويصبح − 15x."));await B.hop("r1");await B.wait(500);
+   await B.next(["60<l0"],["10x<r0,r1"]);await B.note(DIVS()+" 10");await B.say(T3("Dela båda sidor med 10, så blir det 6 = x. Det är samma sak som x = 6.","Divide both sides by 10, and we get 6 = x. That is the same as x = 6.","نقسم الطرفين على 10 فنحصل على 6 = x، وهي نفسها x = 6."));await B.next(["6<l0"],["x<r0"]);await B.win();
+   await B.foot(ck(6),["60 + 15 "+MUL()+" 6 = 150","25 "+MUL()+" 6 = 150"]);
+   await B.say(T3("Efter 6 spel kostar båda hallarna 150 kr.","After 6 games both arcades cost 150 kr.","بعد 6 ألعاب تكلّف كل صالة 150 كرونة."))}});
  eq.steps=[b1,b2,play,b3,c1,b4,c2];
  eq.rooms=[{icon:"🏫",name:T3("Klassrummet","Classroom","الصف"),at:0},{icon:"🧪",name:T3("Labbet","The lab","المختبر"),at:2}];
  eq.quick=[Q(T3("Lös 5x + 2 = 3x + 10.","Solve 5x + 2 = 3x + 10.","حلّ 5x + 2 = 3x + 10."),[T3("x = 6","x = 6","x = 6"),T3("x = 4","x = 4","x = 4"),T3("x = 2","x = 2","x = 2")],1,T3("2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10, 2x = 8, x = 4.","2x + 2 = 10، 2x = 8، x = 4.")),
   Q(T3("Lös 7x = 2x + 25.","Solve 7x = 2x + 25.","حلّ 7x = 2x + 25."),[T3("x = 5","x = 5","x = 5"),T3("x = 25","x = 25","x = 25"),T3("x = 3","x = 3","x = 3")],0,T3("5x = 25, x = 5.","5x = 25, x = 5.","5x = 25، x = 5.")),
   Q(T3("Lös 3x − 4 = x + 6.","Solve 3x − 4 = x + 6.","حلّ 3x − 4 = x + 6."),[T3("x = 1","x = 1","x = 1"),T3("x = 10","x = 10","x = 10"),T3("x = 5","x = 5","x = 5")],2,T3("2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6, 2x = 10, x = 5.","2x − 4 = 6، 2x = 10، x = 5."))];
  /* the recap at the end of the lesson: the whole idea in a few lines */
- eq.recap=[T3("En ekvation är som en våg: båda sidor väger lika mycket.","An equation is like a balance: both sides weigh the same.","المعادلة مثل الميزان: الطرفان يزنان الشيء نفسه."),
-  T3("Gör alltid samma sak på båda sidor, då är vågen kvar i balans.","Always do the same thing to both sides, and the balance stays level.","افعل دائمًا الشيء نفسه في الطرفين، فيبقى الميزان متوازنًا."),
-  T3("Samla x på ena sidan: ta bort det minsta antalet x från båda sidor.","Collect x on one side: take the smaller number of x off both sides.","اجمع x في طرف واحد: أزل العدد الأصغر من x من الطرفين."),
-  T3("Ta sedan bort talen, så att x står ensamt med sina tal.","Then take away the numbers, so x stands alone with its numbers.","ثم أزل الأعداد حتى يبقى x وحده."),
+ eq.recap=[T3("Likhetstecknet betyder att båda sidor är värda lika mycket.","The equals sign means that both sides are worth the same.","علامة المساواة تعني أن الطرفين متساويان في القيمة."),
+  T3("Gör alltid samma sak på båda sidor, då är de fortfarande lika.","Always do the same thing to both sides, and they are still equal.","افعل دائمًا الشيء نفسه في الطرفين، فيبقيان متساويين."),
+  T3("Samla x på ena sidan och talen på den andra.","Collect x on one side and the numbers on the other.","اجمع x في طرف والأعداد في الطرف الآخر."),
+  T3("En term som flyttar över likhetstecknet byter tecken: 2x blir − 2x.","A term that crosses the equals sign changes its sign: 2x becomes − 2x.","الحد الذي ينتقل عبر علامة المساواة تتغير إشارته: 2x يصبح − 2x."),
   T3("Dela till sist: 2x = 6 ger x = 3.","Divide at the end: 2x = 6 gives x = 3.","اقسم في النهاية: 2x = 6 يعطي x = 3."),
   T3("Kontrollera genom att sätta in x i båda sidor: de ska bli lika.","Check by putting x into both sides: they must be equal.","تحقّق بالتعويض عن x في الطرفين: يجب أن يتساويا.")];
  eq.mount=ixMount({steps:eq.steps});}
