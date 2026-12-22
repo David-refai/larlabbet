@@ -26,10 +26,10 @@ const isl=await p.$$eval('.kisle',e=>e.map(x=>x.className));
 ok(isl.length>=2&&isl.length<=7,'a path of 2-7 islands ('+isl.length+')');
 ok(isl.filter(c=>/\bnow\b/.test(c)).length===1&&await p.isVisible('.kisle.now .kowl')&&await p.isVisible('#hzkstart'),'Olle stands on the one island to do next, with a start button');
 ok(await p.isVisible('#hzkover')&&/Kapitelframsteg/.test(await p.textContent('#hzkover')),'chapter progress beside the path');
-ok(await p.evaluate(()=>{const r=[...document.querySelectorAll('.kisle')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>r.every((c,j)=>i===j||a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top))}),'islands do not overlap');
+ok(await p.evaluate(()=>{const r=[...document.querySelectorAll('.kgc')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>r.every((c,j)=>i===j||a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top))}),'lesson cards on the islands do not overlap');
 const parts=await p.$$eval('#hzkchap option',o=>o.length);ok(parts>=3,'a year without chapters is cut into parts ('+parts+')');
 await p.click('.ksubtabs button[data-s="bio"]');await p.waitForTimeout(200);
-ok(await p.isVisible('.kisle.exam'),'Biologi chapter ends with the chapter test (trophy island)');
+ok(await p.isVisible('.kisle.exam .kgc'),'Biologi chapter ends with the chapter test (trophy island)');
 await p.click('.ksubtabs button[data-s="math"]');await p.waitForTimeout(200);
 
 /* a lesson in the frame */

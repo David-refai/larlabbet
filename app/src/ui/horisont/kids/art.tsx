@@ -198,3 +198,50 @@ export function Pad({s = 76}: {s?: number}) {
     <g transform="rotate(38 56 46)"><rect x="50" y="18" width="10" height="46" rx="2" fill="#ffc94a" /><rect x="50" y="18" width="10" height="7" rx="2" fill="#ff8f8f" /><path d="M50 64l5 9 5-9z" fill="#f4d7b0" /><path d="M53.6 70.5l1.4 2.5 1.4-2.5z" fill="#2c3550" /></g>
   </svg>;
 }
+
+/* ---------- a floating island of the lesson path: a thick slab on a rock, with clouds hugging it (220 x 170, slab centre at 110,58) ---------- */
+const ISLE: Record<string, [string, string, string, string]> = {
+  /* top light, top dark, side, side shade */
+  done: ["#e9fbf1", "#bfeed3", "#9edcbb", "#86cfa8"],
+  now: ["#eef0ff", "#c3cbff", "#a3adf6", "#8e98ec"],
+  todo: ["#ffffff", "#eef1f8", "#dfe3ee", "#cfd5e3"],
+  exam: ["#fffaf0", "#f4ecdc", "#e6dcc8", "#d8ccb6"],
+};
+export function Island({kind = "todo", w = 200}: {kind?: keyof typeof ISLE; w?: number}) {
+  const p = useP(), [t1, t2, s1, s2] = ISLE[kind], cx = 110, cy = 58, a = 94, b = 36, t = 20;
+  const puff = (x: number, y: number, r: number) => <circle cx={x} cy={y} r={r} fill={`url(#${p}c)`} />;
+  return <svg className="kisland" width={w} height={w * 170 / 220} viewBox="0 0 220 170" aria-hidden="true">
+    <defs>
+      <linearGradient id={p + "t"} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={t1} /><stop offset="1" stopColor={t2} /></linearGradient>
+      <linearGradient id={p + "r"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f2d9c4" /><stop offset=".55" stopColor="#dcb596" /><stop offset="1" stopColor="#c39675" /></linearGradient>
+      <radialGradient id={p + "c"} cx=".4" cy=".3" r=".75"><stop offset="0" stopColor="#fff" /><stop offset=".7" stopColor="#fbf5f6" /><stop offset="1" stopColor="#eadfe6" /></radialGradient>
+      <filter id={p + "s"} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="8" floodColor="#5a4a7a" floodOpacity=".16" /></filter>
+    </defs>
+    <g filter={`url(#${p}s)`}>
+      {/* the rock under the island */}
+      <path d={`M${cx - a + 4} ${cy + t + 2}C${cx - 84} ${cy + 52} ${cx - 52} ${cy + 80} ${cx - 16} ${cy + 104}Q${cx} ${cy + 116} ${cx + 14} ${cy + 102}C${cx + 46} ${cy + 80} ${cx + 78} ${cy + 50} ${cx + a - 4} ${cy + t + 2}z`} fill={`url(#${p}r)`} />
+      <path d={`M${cx - 76} ${cy + 34}C${cx - 64} ${cy + 56} ${cx - 44} ${cy + 74} ${cx - 22} ${cy + 88}C${cx - 30} ${cy + 64} ${cx - 34} ${cy + 46} ${cx - 30} ${cy + 36}z`} fill="#f8e7d8" opacity=".75" />
+      <path d={`M${cx + 20} ${cy + 92}C${cx + 44} ${cy + 74} ${cx + 66} ${cy + 54} ${cx + 76} ${cy + 36}C${cx + 56} ${cy + 46} ${cx + 36} ${cy + 64} ${cx + 20} ${cy + 92}z`} fill="#b48766" opacity=".35" />
+      <path d={`M${cx - 4} ${cy + 108}C${cx - 2} ${cy + 90} ${cx + 2} ${cy + 74} ${cx + 8} ${cy + 60}`} stroke="#b08262" strokeOpacity=".35" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* the slab */}
+      <g strokeLinejoin="round" strokeWidth="14">
+        <path d={`M${cx - a} ${cy}L${cx} ${cy + b}L${cx} ${cy + b + t}L${cx - a} ${cy + t}z`} fill={s1} stroke={s1} />
+        <path d={`M${cx} ${cy + b}L${cx + a} ${cy}L${cx + a} ${cy + t}L${cx} ${cy + b + t}z`} fill={s2} stroke={s2} />
+        <path d={`M${cx} ${cy - b}L${cx + a} ${cy}L${cx} ${cy + b}L${cx - a} ${cy}z`} fill={`url(#${p}t)`} stroke={t1} />
+      </g>
+      <path d={`M${cx - 64} ${cy - 4}L${cx - 4} ${cy - 30}`} stroke="#fff" strokeOpacity=".8" strokeWidth="5" strokeLinecap="round" />
+      {/* clouds hugging it */}
+      <g>{puff(22, 84, 20)}{puff(44, 96, 17)}{puff(8, 100, 12)}{puff(188, 92, 18)}{puff(206, 104, 13)}{puff(168, 104, 14)}</g>
+    </g>
+  </svg>;
+}
+
+/* the graduation cap Olle wears on the path (drawn, so it sits on any picture of him) */
+export function Cap({w = 70}: {w?: number}) {
+  return <svg className="kcap" width={w} height={w * 0.7} viewBox="0 0 100 70" aria-hidden="true">
+    <path d="M28 30v18c0 6 10 11 22 11s22-5 22-11V30" fill="#2b2f45" />
+    <path d="M50 6 96 24 50 42 4 24z" fill="#3a3f5c" /><path d="M50 6 96 24 50 30 4 24z" fill="#4a5070" />
+    <path d="M50 24 82 30v20" stroke="#f5b82e" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    <path d="M78 50l4 14 4-14z" fill="#f5b82e" /><circle cx="50" cy="24" r="3.2" fill="#f5b82e" />
+  </svg>;
+}
