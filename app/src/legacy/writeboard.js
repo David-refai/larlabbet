@@ -17,8 +17,9 @@ import {L,REDUCED,t3} from "./core.js";
      B.hop(ref), B.border()    see above; the border is the dashed line through the "="
      B.strike(a,b)             crosses out two terms that make 0; B.shorten(ref) crosses out the same factor in a fraction
      B.ring(...refs)           a circle around terms, gone after the next line
-     B.note("− x"), B.why(s)   beside the current line: the move, and the small calculation behind it
-     B.foot(title,items)       a small card: the reason in numbers, or the check
+     B.note("− x")             the move, beside the current line
+     B.words(t3)               the step in words, beside the current line; it stays there
+     B.check(t3,a,b)           the answer put into both sides; B.example(t3) a sentence at the bottom (def.foot keeps room for it)
      B.say(t3)                 Olle says it, and the board waits while it is read (a tap on the board goes on at once)
      B.win(), B.wait(ms)
    ===================================================================== */
@@ -42,7 +43,7 @@ function engine(box,api,def){
  svg.addEventListener("click",()=>{if(skip)skip()});
  const tween=async(d,f)=>{await new Promise(r=>{if(!ms(d)){f(1);r();return}const t0=performance.now(),tick=n=>{if(dead){r();return}const k=Math.max(0,Math.min(1,(n-t0)/d));f(k);k<1?requestAnimationFrame(tick):r()};requestAnimationFrame(tick)});chk()};
  /* ---- layout: line heights from the room there is ---- */
- const headH=def.head?(narrow?def.head.length*30+14:54):0,footH=narrow?122:0,sum=def.gaps.reduce((a,b)=>a+b,0);
+ const headH=def.head?(narrow?def.head.length*30+14:54):0,footH=narrow?106:def.foot?44:0,sum=def.gaps.reduce((a,b)=>a+b,0);
  const F0=narrow?50:70,P=Math.min(narrow?112:100,(H-headH-F0*1.1-footH-(narrow?26:36))/sum),F1=Math.min(F0,P*.88),Y=[headH+F1*1.1];let F=F1;def.gaps.forEach(g=>Y.push(Y[Y.length-1]+g*P));
  /* ---- terms ---- */
  function term(o,first){let s=o.s;if(first)s=s.replace(/^\+ /,"");else if(!/^[+−]/.test(s))s="+ "+s;
@@ -72,10 +73,19 @@ function engine(box,api,def){
   const pt=k=>p.getPointAtLength(n*k),draw=k=>{const a=pt(k),b=pt(Math.max(0,k-.04));p.setAttribute("stroke-dasharray",`${n*k} ${n*1.1}`);h.setAttribute("transform",`translate(${a.x},${a.y}) rotate(${k<.02?90:Math.atan2(a.y-b.y,a.x-b.x)*57.2958})`)};draw(0);
   return{draw,pt,dim(){[p,h].forEach(e=>e.setAttribute("opacity",.38))}}}
  const top=t=>t.y-F*(t.f?1.02:.72),bot=t=>t.y+F*(t.f?.56:.2);
+ /* on a phone the words are under the line, and the arrow starts below them */
+ const from=(t,ln)=>Math.max(bot(t)+2,ln.wb||0);
  const ghost=t=>{const c={g:t.g.cloneNode(true),w:t.w,bx:t.bx};c.g.setAttribute("opacity",1);over.appendChild(c.g);return c};
  let rings=[];const clearRings=()=>{const a=rings;rings=[];if(a.length)tween(300,k=>a.forEach(e=>e.setAttribute("opacity",1-k))).then(()=>a.forEach(e=>e.remove()),()=>{})};
  const slash=(x1,y1,x2,y2,w=.075)=>{const p=el("path",{d:`M${x1},${y1}L${x2},${y2}`,stroke:RED,"stroke-width":F*w,"stroke-linecap":"round",fill:"none"},over),n=Math.hypot(x2-x1,y2-y1);p.setAttribute("stroke-dasharray",`0 ${n*2}`);return k=>p.setAttribute("stroke-dasharray",`${n*k} ${n*2}`)};
  const label=(s,x,y,fs,{fill=MUTE,font=TEXT,weight=600,anchor="start"}={})=>{const g=el("g",{transform:`translate(${x},${y})`,opacity:0},ink),e=el("text",{x:0,y:0,"font-size":fs,style:`font-family:${font};font-weight:${weight}`,fill,"text-anchor":anchor},g);if(/[؀-ۿ]/.test(s)){e.setAttribute("direction","rtl");e.setAttribute("text-anchor",anchor==="start"?"end":anchor==="end"?"start":anchor)}e.textContent=s;const w=e.getComputedTextLength();return{g,w,x0:anchor==="start"?0:anchor==="end"?-w:-w/2,fs,rtl:/[؀-ۿ]/.test(s)}};
+ /* prose with the maths in it kept together and bold. wrap: rows of words that fit in max; prose: one row as text */
+ const MATH=/((?:[−+] )?(?:\d+x?|x(?![a-zåäö]))(?: [−+·×÷=\/] (?:\d+x?|x(?![a-zåäö])))*)/;
+ const fill=(e,row,lead)=>row.forEach((c,i)=>{if(i)e.appendChild(document.createTextNode(" "));c.forEach(([w,m])=>{const q=el("tspan",m?{style:"font-weight:700",fill:/x/.test(w)?BLUE:INK}:lead&&!i?{style:"font-weight:700",fill:lead}:{},e);q.textContent=w})});
+ function wrap(str,fs,max){const cs=[[]];str.split(MATH).forEach((p,i)=>{if(i%2)cs[cs.length-1].push([p,1]);else p.split(" ").forEach((w,j)=>{if(j)cs.push([]);if(w)cs[cs.length-1].push([w,0])})});
+  const wide=row=>{const e=el("text",{"font-size":fs,style:`font-family:${TEXT};font-weight:500`,opacity:0});fill(e,row);const w=e.getComputedTextLength();e.remove();return w},rs=[[]];
+  cs.filter(c=>c.length).forEach(c=>{const r=rs[rs.length-1];if(r.length&&wide([...r,c])>max)rs.push([c]);else r.push(c)});return rs}
+ function prose(row,x,y,fs,lead){const g=el("g",{class:"wrw",transform:`translate(${x},${y})`,opacity:0},ink),e=el("text",{"font-size":fs,style:`font-family:${TEXT};font-weight:500`,fill:"#33405f"},g);fill(e,row,lead);return{g,w:e.getComputedTextLength(),x0:0,fs}}
  const show=b=>reveal(b.g,b.x0,b.w,120+b.w*1.7,b.fs,b.rtl);
  const B={wait,
   async say(t){chk();if(api.say)api.say(t);await read(Math.min(6500,1300+L(t).length*46))},
@@ -93,27 +103,29 @@ function engine(box,api,def){
    const neu=all.filter(t=>t.o.neu);if(neu.length){const n=a.note;await tween(780,k=>{const e=ease(k);neu.forEach(t=>{vis(t,1);const x0=n?n.x:t.x,y0=n?n.y:t.y-40;at(t,x0+(t.x-x0)*e,y0+(t.y-y0)*e)})})}
    const den=all.filter(t=>t.den);if(den.length)await tween(420,k=>den.forEach(t=>t.den.setAttribute("opacity",k)));
    /* terms that belong together run along arrows and become one */
-   for(const t of all.filter(t=>t.o.src.length>1)){const fs=t.o.src.map(s=>ref(s,a)),as=fs.map((f,i)=>arrow(mid(f),bot(f)+2,mid(t)+(i-(fs.length-1)/2)*F*.46,top(t)-F*.08)),gs=fs.map(ghost);
+   for(const t of all.filter(t=>t.o.src.length>1)){const fs=t.o.src.map(s=>ref(s,a)),as=fs.map((f,i)=>arrow(mid(f),from(f,a),mid(t)+(i-(fs.length-1)/2)*F*.46,top(t)-F*.08)),gs=fs.map(ghost);
     await tween(900,k=>{const e=ease(k);as.forEach((q,i)=>{q.draw(Math.min(1,e*1.12));const p=q.pt(e);gs[i].g.setAttribute("transform",`translate(${p.x-(gs[i].bx+gs[i].w)/2},${p.y+F*.25+e*F*.4}) `);gs[i].g.setAttribute("opacity",e<.75?.9:(1-e)*3.6)})});
     gs.forEach(g=>g.g.remove());await write(t);as.forEach(q=>q.dim())}},
   /* a term crosses the "=" and changes sign on the way */
-  async hop(k){const t=ref(k),a=lines[lines.length-2],f=ref(t.o.src[0],a),q=arrow(mid(f),bot(f)+2,mid(t),top(t)-F*.08,RED),g=ghost(f),h=ghost(t);h.g.setAttribute("opacity",0);h.g.querySelectorAll("text").forEach(e=>e.setAttribute("fill",RED));
+  async hop(k){const t=ref(k),a=lines[lines.length-2],f=ref(t.o.src[0],a),q=arrow(mid(f),from(f,a),mid(t),top(t)-F*.08,RED),g=ghost(f),h=ghost(t);h.g.setAttribute("opacity",0);h.g.querySelectorAll("text").forEach(e=>e.setAttribute("fill",RED));
    const side=Math.sign(mid(f)-EQ);
    await tween(1500,k2=>{const e=ease(k2);q.draw(Math.min(1,e*1.1));const p=q.pt(e),over2=Math.sign(p.x-EQ)!==side;[g,h].forEach(c=>c.g.setAttribute("transform",`translate(${p.x-(c.bx+c.w)/2},${p.y+F*.25+e*F*.55})`));g.g.setAttribute("opacity",over2?0:1);h.g.setAttribute("opacity",over2?1:0)});
    g.g.remove();h.g.remove();t.g.querySelectorAll("text").forEach(e=>e.setAttribute("fill",RED));vis(t,1);vis(f,.35);q.dim()},
-  async border(){const y2=Y[Math.min(lines.length,Y.length-1)]+F*.3,p=el("path",{d:`M${EQ},${Y[0]-F*.95}V${Y[0]-F*.55}M${EQ},${Y[0]+F*.02}V${y2-F*.85}`,stroke:"#9aa8c4","stroke-width":2,"stroke-dasharray":"7 7",fill:"none",opacity:0},back);await tween(400,k=>p.setAttribute("opacity",k))},
+  async border(){const y2=Y[Math.min(lines.length,Y.length-1)]+F*.3,p=el("path",{d:`M${EQ},${Y[0]-F*.95}V${Y[0]-F*.55}M${EQ},${Math.max(Y[0]+F*.02,cur().wb||0)}V${y2-F*.85}`,stroke:"#9aa8c4","stroke-width":2,"stroke-dasharray":"7 7",fill:"none",opacity:0},back);await tween(400,k=>p.setAttribute("opacity",k))},
   async strike(...ks){const ts=ks.map(k=>ref(k)),d=ts.map(t=>slash(t.x-F*.04,t.y+F*.08,t.x+t.w+F*.06,t.y-F*.58));for(const f of d)await tween(320,f);ts.forEach(t=>vis(t,.45))},
   async shorten(k){const t=ref(k),n=t.f.n,c=/^\d+/.exec(n[2])[0].length/n[2].length,fs=F*.78,y=t.y;
    for(const f of [slash(t.x+n[0]-fs*.08,y-F*.36,t.x+n[0]+n[1]*c+fs*.04,y-F*.42-fs*.56,.05),slash(t.x+t.f.d[0]-fs*.08,y+F*.48,t.x+t.f.d[0]+t.f.d[1]+fs*.08,y+F*.42-fs*.56,.05)])await tween(300,f)},
   async ring(...ks){const es=ks.map(k=>{const t=ref(k),x=t.x+t.bx,w=t.w-t.bx,cx=x+w/2,cy=t.y-F*.24,rx=w/2+F*.24,ry=F*.52,p=el("path",{d:`M${cx+rx*.5},${cy-ry*.98}C${cx-rx*.7},${cy-ry*1.35} ${cx-rx*1.25},${cy-ry*.2} ${cx-rx*.95},${cy+ry*.4}C${cx-rx*.55},${cy+ry*1.25} ${cx+rx*.75},${cy+ry*1.2} ${cx+rx},${cy+ry*.2}C${cx+rx*1.1},${cy-ry*.55} ${cx+rx*.5},${cy-ry*1.1} ${cx-rx*.1},${cy-ry*1.02}`,fill:"none",stroke:ORANGE,"stroke-width":F*.06,"stroke-linecap":"round"},over),n=p.getTotalLength();p.setAttribute("stroke-dasharray",`0 ${n}`);rings.push(p);return[p,n]});
    await tween(650,k=>es.forEach(([p,n])=>p.setAttribute("stroke-dasharray",`${n*k} ${n}`)))},
   async note(s){const y=cur().y,x=narrow?W-10:556;const l=label(s,narrow?x:x+16,y,F*.86,{fill:RED,font:HAND,weight:700,anchor:narrow?"end":"start"}),lx=narrow?x-l.w-12:x;el("path",{d:`M${lx},${y-F*.62}V${y+F*.16}`,stroke:"#b7c1d6","stroke-width":2.5,"stroke-linecap":"round"},ink);cur().note={x:narrow?x-l.w:x+16,y};await show(l)},
-  async why(t){const s=L(t),y=cur().y;await show(narrow?label(s,EQ,y+F*(cur().l.some(q=>q.f)?.98:.66),18,{anchor:"middle"}):label(s,636,y-F*.08,25))},
-  /* wide screens: a card in the right column; phones: under the lines */
-  async foot(title,items){const x=narrow?14:786,y0=narrow?H-footH+16:Y[0]-F*.2,fs=narrow?31:29,dy=narrow?32:44;
-   if(!narrow){const c=el("rect",{x:x-20,y:y0-34,width:W-x+6,height:items.length*dy+58,rx:16,fill:"#eef6f1",opacity:0},back);await tween(250,k=>c.setAttribute("opacity",k))}
-   await show(label(L(title),x,y0,narrow?17:20,{fill:GREEN,weight:700}));
-   for(let i=0;i<items.length;i++){await show(label(L(items[i]),x,y0+dy*(i+1)-(narrow?2:4),fs,{fill:INK,font:HAND,weight:700}));await wait(350)}},
+  /* the step in words: beside the line on a wide screen, under it on a phone */
+  async words(t){const ln=cur();if(!narrow){const fs=20.5,dy=26,rs=wrap(L(t),fs,W-660-12),y0=ln.y-F*.22+fs*.35-(rs.length-1)*dy/2;for(let i=0;i<rs.length;i++)await show(prose(rs[i],660,y0+i*dy,fs));return}
+   const fs=17,dy=21,rs=wrap(L(t),fs,W-26),y0=ln.y+F*([...ln.l,...ln.r].some(q=>q.f)?1.02:.68);for(let i=0;i<rs.length;i++)await show(prose(rs[i],14,y0+i*dy,fs));ln.wb=y0+(rs.length-1)*dy+8},
+  /* the answer put into both sides, beside the last line (at the bottom on a phone) */
+  async check(t,a,b){const x=narrow?14:556,y=narrow?H-footH+22:cur().y-F*.52,items=[a,b+"  ✓"];await show(prose(wrap(L(t),narrow?17:20.5,900)[0],x,y,narrow?17:20.5,GREEN));let q=x;
+   for(let i=0;i<2;i++){const l=label(items[i],q,narrow?y+34+i*34:y+38,narrow?32:31,{fill:INK,font:HAND,weight:700});await show(l);if(!narrow)q+=l.w+30;await wait(300)}},
+  /* one sentence at the bottom of the board */
+  async example(t){const fs=narrow?17:21,rs=wrap(L(t),fs,W-(narrow?26:120)),y0=narrow?H-footH+26:H-22-(rs.length-1)*26;for(let i=0;i<rs.length;i++)await show(prose(rs[i],narrow?14:40,y0+i*(narrow?23:26),fs,i?null:GREEN))},
   async win(){const ln=cur(),a=ln.l[0],b=ln.r[ln.r.length-1],p=el("rect",{x:a.x-F*.3,y:ln.y-F*.76,width:b.x+b.w-a.x+F*.6,height:F*1.08,rx:F*.2,fill:"rgba(30,158,90,.10)",stroke:GREEN,"stroke-width":F*.055,opacity:0},back);
    [...ln.l,...ln.r].forEach(t=>t.g.querySelectorAll("text").forEach(e=>e.setAttribute("fill",GREEN)));await tween(450,k=>p.setAttribute("opacity",k))}};
  let ro=null;if(window.ResizeObserver){ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;if(!dead&&w&&h&&(w<h*1.15)!==narrow&&def.replay)def.replay()});ro.observe(box)}

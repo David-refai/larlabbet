@@ -56,10 +56,13 @@ ok(await p.evaluate(()=>document.querySelector('#say').textContent.length>20),'O
 /* the written boards: line by line, no pen; every board ends with its answer */
 const board=async k=>{await p.evaluate(k=>lesson('eq7',k),k);await p.waitForSelector('.wr[data-end="1"]',{timeout:9000});
   return p.evaluate(()=>{const e=document.querySelector('.wr'),sb=e.querySelector('svg').getBoundingClientRect(),out=[...e.querySelectorAll('svg text')].filter(t=>{const r=t.getBoundingClientRect();return r.width&&(r.left<sb.left-1||r.right>sb.right+1||r.bottom>sb.bottom+1||r.top<sb.top-12)}).map(t=>t.textContent);
-   return{lines:e.dataset.lines,text:[...e.querySelectorAll('svg text')].map(t=>t.textContent).join(' '),arrows:e.querySelectorAll('svg path[stroke-dasharray]').length,out,pen:!!e.querySelector('image')}})};
-const B=[[0,'3x + 2 = x + 8 | 3x + 2 − x = x + 8 − x | 2x + 2 = 8','x − x = 0'],[1,'2x + 2 = 8 | 2x + 2 − 2 = 8 − 2 | 2x = 6 | 2x/2 = 6/2 | x = 3','3 · 3 + 2 = 11'],[3,'5x − 4 = 2x + 11 | 5x − 2x = 11 + 4 | 3x = 15 | x = 5','5 · 5 − 4 = 21'],[5,'60 + 15x = 25x | 60 = 25x − 15x | 60 = 10x | 6 = x','25 · 6 = 150']];
+   /* the words stay beside their line and touch neither the maths nor each other */
+   const R=t=>t.getBoundingClientRect(),W=[...e.querySelectorAll('.wrw')],all=[...e.querySelectorAll('svg text')],hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>Math.min(a.height,b.height)*.45;
+   W.forEach(w=>all.forEach(t=>{if(!w.contains(t)&&R(t).width&&hit(R(w),R(t)))out.push('['+w.textContent.slice(0,24)+' / '+t.textContent.slice(0,16)+']')}));
+   return{lines:e.dataset.lines,text:all.map(t=>t.textContent).join(' '),words:W.map(w=>w.textContent).join(' '),arrows:e.querySelectorAll('svg path[stroke-dasharray]').length,out,pen:!!e.querySelector('image')}})};
+const B=[[0,'3x + 2 = x + 8 | 3x + 2 − x = x + 8 − x | 2x + 2 = 8','Ta bort x från båda sidor'],[1,'2x + 2 = 8 | 2x + 2 − 2 = 8 − 2 | 2x = 6 | 2x/2 = 6/2 | x = 3','Dela båda sidor med 2'],[3,'5x − 4 = 2x + 11 | 5x − 2x = 11 + 4 | 3x = 15 | x = 5','Flytta en term till andra sidan'],[5,'60 + 15x = 25x | 60 = 25x − 15x | 60 = 10x | 6 = x','x är antalet spel']];
 for(const vp of [[1366,768],[390,844]]){await p.setViewportSize({width:vp[0],height:vp[1]});
- for(const [k,want,note] of B){const r=await board(k);ok(r.lines===want&&r.text.includes(note)&&r.arrows>1&&!r.out.length&&!r.pen,`written board ${k+1} at ${vp[0]} px: ${want.split(' | ').pop()}, notes and arrows, all inside the board ${r.out.join(' ')}`)}}
+ for(const [k,want,note] of B){const r=await board(k);ok(r.lines===want&&r.words.includes(note)&&(k===0||/11|21|150/.test(r.text)&&r.words.includes('Kontroll'))&&r.arrows>1&&!r.out.length&&!r.pen,`written board ${k+1} at ${vp[0]} px: ${want.split(' | ').pop()}, explained in words, arrows, nothing outside or on top of each other ${r.out.join(' ')}`)}}
 await p.setViewportSize({width:1366,height:768});
 await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 await p.click('#rooms .room[data-k="1"]');await p.waitForTimeout(500);
