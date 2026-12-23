@@ -49,16 +49,13 @@ DRAPES = dict(wide=d_wide, baggy=d_baggy, flare=d_flare, chino=d_chino)
 FOLDS = dict(wide=(.036, .011, .008, .003), baggy=(.032, .013, .010, .0), flare=(.040, .007, .008, .003), chino=(.100, .006, .0, .005))     # bottom, stacking rings, pipes, knee
 def shell(n):
     """a garment from the cache (fine enough for the folds: on the coarser grid they were lost)"""
-    c = Shell.__new__(Shell); z = np.load(os.path.join(CACHE, "tr-" + n + ".npz")); c.v, c.q, c.arm = z["v"].astype(float), z["q"].astype(int), z["arm"].astype(bool); c.cut(c.v[:, 2] < .866); c.v = waisted(c.v)
+    c = Shell("tr-" + n); c.cut(c.v[:, 2] < .866); c.v = waisted(c.v)
     if n in FOLDS: b, *f = FOLDS[n]; wrinkle(c, b, *f)
     return c
 
-def hemin(p, L, deep=.022):
-    """the inside of a plain hem: the cloth turns in at the edge and goes up behind it, following the cloth (straight up it would come out through a fold)"""
-    V, N = p["V"], p["N"]; D = edgedist(V, p["T"], L); up = np.where(np.abs(D - deep) < .004)[0]; P = V[L]
-    if not len(up): up = np.argsort(np.abs(D - deep))[:50]
-    j = up[cKDTree(V[up]).query(P + [0, 0, deep])[1]]; Q = V[j] - N[j] * .0042; R1 = P - N[L] * .0024 + unit(Q - P) * .002
-    return inside(p, L, [(lambda q: R1, .30), (lambda q: (R1 + Q) / 2 - N[L] * .0006, .18), (lambda q: Q, .12)])
+def hemin(p, L, deep=.024):
+    """the inside of a plain hem"""
+    return lining(p, np.asarray(L), deep)
 def gridhem(p, m, n, k=2):
     """the same for a skirt laid as rows of n points: the inside goes up behind the edge to the row k higher, column by column"""
     V, N = p["V"], p["N"]; L = np.arange((m - 1) * n, m * n); U = L - k * n; P, Q = V[L], V[U] - N[U] * .0042; R1 = P - N[L] * .0024 + unit(Q - P) * .002

@@ -9,6 +9,7 @@ import {tip, tipFor, underPeak} from "./peak";
 import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
+import type {Stuff} from "./fabric";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
@@ -16,10 +17,10 @@ import {BASES, GESTURES, type Base, type Gesture, type Layer, type Rig} from "./
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
-type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
+type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number};
-type Item = {slot: string; mat: string; probes?: number[][]; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?][]};
+type Item = {slot: string; mat: string; stuff?: Stuff; probes?: number[][]; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?][]};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull; files?: Record<string, [string, number[]]>; size?: number; in?: Record<string, string>};
@@ -68,6 +69,8 @@ export function geometry(d: Data, name: string): THREE.BufferGeometry {
     g.setAttribute("position", buf(pos, 3)); g.setAttribute("rest", buf(pos, 3)); g.setAttribute("tint", buf(rows(raw, m.c, m.n, 4, 1), 4, true));
     if (m.si != null) { g.setAttribute("skinIndex", buf(rows(raw, m.si, m.n, 4, 1), 4)); g.setAttribute("skinWeight", buf(rows(raw, m.sw!, m.n, 4, 1), 4, true)); }
     g.setAttribute("huv", m.uv == null ? buf(new Uint8Array(m.n * 2), 2, true) : m.us ? buf(Float32Array.from(rows(raw, m.uv, m.n, 2, 2), (v, i) => m.us![i % 2 * 2] + v / 65535 * m.us![i % 2 * 2 + 1]), 2) : buf(rows(raw, m.uv, m.n, 2, 2), 2, true));
+    /* loose clothes lie in folds: `cut` is where each point lay before the cloth fell. Seams, stripes and prints are drawn there, so that they follow the folds */
+    if (m.f != null) { const q = rows(raw, m.f, m.n, 3, 2), c = new Float32Array(m.n * 3), l = m.fl!; for (let i = 0; i < c.length; i++) c[i] = l[i % 3] + q[i] / 65536 * l[3 + i % 3]; g.setAttribute("cut", buf(c, 3)); } else g.setAttribute("cut", g.getAttribute("rest"));
     if (m.al != null) { const q = signed(rows(raw, m.al, m.n, 3, 1)), l = new Int8Array(m.n * 4); for (let i = 0; i < q.length; i++) l[Math.floor(i / 3) * 4 + i % 3] = q[i]; g.setAttribute("along", buf(l, 4, true)); }
     g.setIndex(buf(rows(raw, m.i, m.t, 1, 2), 1)); if (m.nm != null) g.setAttribute("normal", buf(signed(rows(raw, m.nm, m.n, 3, 1)), 3, true)); else g.computeVertexNormals();
   }
@@ -433,7 +436,7 @@ export class Figure3 {
     });
   }
   private put(name: string, kind: Kind) {
-    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const mt = material(kind, this.d.h.items[name]?.seam); let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
+    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, it?.stuff); let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
     if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
     else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; }
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = name; m.userData.kind = kind; m.renderOrder = kind === "hair" ? 2 : kind === "lash" ? 1 : 0; this.mesh[name] = m; return m;

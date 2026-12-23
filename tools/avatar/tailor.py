@@ -1,0 +1,140 @@
+"""Loose clothes. Each one is cut larger than the body, put on with the arms raised and the legs a little apart, and hangs while the body goes to its place.
+That is what makes a garment a layer of its own, with the folds a worn garment has: under the arm, inside the elbow, over the cuff, over the hem, behind the knee and on the shoe.
+Each result is kept in cache/ as a net of squares.   python3 tailor.py hoodie jeans ...   (needs the bpy package)"""
+import sys
+from drape import *
+W0 = weights(P0)
+JOINT = {n: np.array(h) for n, h, t, p in BONES}
+def turn(axis, a):
+    """a turn by a radians round an axis"""
+    x, y, z = unit(np.asarray(axis, float)); c, s = np.cos(a), np.sin(a); return np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s], [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s], [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+def moves(up=0., out=0., apart=0., bend=0.):
+    """how each bone goes when the arms are raised by `up` radians to the sides, the elbows stretched by `out`, the legs `apart` and the knees bent by `bend`: bone -> (turn, shift)"""
+    M = {}
+    for s, q in ((1, "L"), (-1, "R")):
+        sh, el, hip = (JOINT[b + q] for b in ("arm", "fore", "leg")); A = turn([0, -s, 0], up); a = (A, sh - A @ sh); up_, fo = unit(el - sh), unit(JOINT["hand" + q] - el); B = turn(np.cross(fo, up_), out); f = (A @ B, A @ (el - B @ el) + a[1]); L = turn([0, -s, 0], apart) @ turn([1, 0, 0], -.5 * bend); l = (L, hip - L @ hip); kn = JOINT["shin" + q]; K = turn([1, 0, 0], bend); low = (L @ K, L @ (kn - K @ kn) + l[1])
+        M["arm" + q] = a
+        for b in ("fore", "hand", *FINGERS): M[b + q] = f
+        M["leg" + q] = l; M["shin" + q] = M["foot" + q] = low
+    return M
+STILL = (np.eye(3), np.zeros(3)); STEP0 = {}
+def posed(P, W, M): return sum(W[:, IX[n]][:, None] * (P @ M.get(n, STILL)[0].T + M.get(n, STILL)[1]) for n in NAMES if W[:, IX[n]].any())
+def unposed(V, W, M):
+    """the other way round: from the pose M back to the figure's own"""
+    on = [n for n in NAMES if W[:, IX[n]].any()]; A = sum(W[:, IX[n]][:, None, None] * M.get(n, STILL)[0] for n in on); t = sum(W[:, IX[n]][:, None] * M.get(n, STILL)[1] for n in on); return np.linalg.solve(A, (V - t)[..., None])[..., 0]
+def carried(P, on, bone, A, B):
+    """points that go rigidly with one bone, taken from pose A to pose B"""
+    (Ra, ta), (Rb, tb) = A.get(bone, STILL), B.get(bone, STILL); P = P.copy(); P[on] = (P[on] - ta) @ Ra @ Rb.T + tb; return P
+class Cut(Cloth):
+    """a piece of the body's surface on its way to a garment. home = the place on the body each point belongs to, w = how it goes with the bones, both kept when the net is made finer.
+    flat = where each point lies on the garment as it is cut, in the figure's own pose, before it falls into folds: what is sewn or printed is drawn there (clothes.py)"""
+    def __init__(s, keep, M, off): Cloth.__init__(s, keep, off); s.home, s.w = P0[s.src], W0[s.src]; s.v = posed(s.v, s.w, M)
+    def refine(s, times=1):
+        for _ in range(times):
+            n = len(s.v); H = np.concatenate([s.q[:, [i, (i + 1) % 4]] for i in range(4)]); key, inv = np.unique(np.sort(H, 1), axis=0, return_inverse=True); S, _, _ = subdivide(n, s.q); inv = inv.reshape(4, -1).T; ne, nf = len(key), len(s.q); f = n + ne + np.arange(nf)
+            s.arm = (S @ s.arm.astype(float)) > .5; s.v, s.home, s.w = S @ s.v, S @ s.home, S @ s.w; s.q = np.concatenate([np.c_[s.q[:, i], n + inv[:, i], f, n + inv[:, i - 1]] for i in range(4)])
+        return s
+BODY = []
+def finernet(q, *A):
+    """every square becomes four; A = what belongs to the points (places, weights ...)"""
+    n = int(q.max()) + 1; H = np.concatenate([q[:, [i, (i + 1) % 4]] for i in range(4)]); key, inv = np.unique(np.sort(H, 1), axis=0, return_inverse=True); S, _, _ = subdivide(n, q); inv = inv.reshape(4, -1).T; f = n + len(key) + np.arange(len(q)); return np.concatenate([np.c_[q[:, i], n + inv[:, i], f, n + inv[:, i - 1]] for i in range(4)]), *[S @ a for a in A]
+_SHOES = []
+def shoes():
+    """both pairs of shoes at once, for trousers that fall down over them"""
+    if not _SHOES: from shoes import sneaker, hightop; a, b = sneaker(), hightop(); _SHOES.append((np.r_[a["V"], b["V"]], np.r_[a["T"], b["T"] + len(a["V"])]))
+    return _SHOES[0]
+def hang(c, steps, pin, rest, path=None, legs=False, again=0, detail={}, **kw):
+    """lets the cloth fall: steps = the poses from the first one to the figure's own (see moves), path = where the pinned points are in each of them. The options are weave.simulate's.
+    again = that many frames more with a net twice as fine, which gives the small folds (detail = its options)"""
+    import weave
+    if not BODY: q, x = finernet(Q, P0); BODY.append((quads2tris(x, q), subdivide(N0, Q)[0]))
+    T, S = BODY[0]; body = [S @ posed(P0, W0, M) for M in steps]; arm = S @ ARM.astype(float) > .5; x = (S @ P0)[:, 0]; parts = [np.where(~arm & (x > 0))[0], np.where(~arm & (x <= 0))[0]] if legs else [np.where(~arm)[0], np.where(arm)[0]]
+    if legs:
+        v, t = shoes(); n = len(S @ P0); body = [np.r_[b, carried(carried(v, v[:, 0] > 0, "footL", STEP0, M), v[:, 0] < 0, "footR", STEP0, M)] for b, M in zip(body, steps)]; T = np.r_[T, t + n]; bare = (S @ P0)[:, 2] < .075; parts = [p[~bare[p]] for p in parts] + [n + np.where(v[:, 0] > 0)[0], n + np.where(v[:, 0] < 0)[0]]      # the feet are inside the shoes
+    c.v = weave.simulate(c.v, c.q, pin, path or [c.v], rest, body, T, parts, **kw)
+    if again:
+        q, v, r, p, h, w, a, c.flat = finernet(c.q, c.v, rest, (np.asarray(pin) > 0) * 1., c.home, c.w, c.arm * 1., c.flat); k = {**kw, "thick": kw.get("thick", .0035) * .7, "still": 0, "move": 0, "calm": again, "noise": .0002, **detail}; c.coarse = (c.v, c.q); c.v, c.q, c.home, c.w, c.arm = weave.simulate(v, q, p > .99, [v], r, body[-1:], T, parts, **k), q, h, w, a > .5
+    return c
+def armline(P, pose_):
+    """for points of the left or the right sleeve: how far down the arm they are (metres), the point on the arm's middle line there, and which way that line goes"""
+    s = np.where(P[:, 0] >= 0, 1., -1.); A = P * np.c_[s, np.ones((len(P), 2))]; sh, el, wr = pose_; L1, L2 = np.linalg.norm(el - sh), np.linalg.norm(wr - el); d1, d2 = unit(el - sh), unit(wr - el); t1, t2 = (A - sh) @ d1, (A - el) @ d2; low = t2 > 0; mid = np.where(low[:, None], el + d2 * t2[:, None], sh + d1 * t1[:, None]); t = np.where(low, L1 + t2, t1)
+    f = np.c_[s, np.ones((len(P), 2))]; return t, mid * f, np.where(low[:, None], d2, d1) * f
+def girth(c, sel, ref, wide=.20):
+    """how far out the cloth is all the way round at the height `ref`: a function of the angle (0 = forward)"""
+    o = np.array([0, .025]); d = c.v[:, :2] - o; a, r = np.arctan2(d[:, 0], -d[:, 1]), np.hypot(d[:, 0], d[:, 1]); b = sel & (np.abs(c.v[:, 2] - ref) < .02); q = np.linspace(-np.pi, np.pi, 49)
+    R = np.array([np.max(r[b][np.abs(np.angle(np.exp(1j * (a[b] - t)))) < wide], initial=0) for t in q]); R = np.convolve(np.r_[R[-3:-1], R, R[1:3]], np.ones(5) / 5, "valid"); return lambda x: np.interp(x, q, R)
+def trunk(V, w, f):
+    """moves points out from or in to the body's middle line: f(angle, height, distance) = the new distance, w = how much of it"""
+    o = np.array([0, .025]); d = V[:, :2] - o; a, r = np.arctan2(d[:, 0], -d[:, 1]), np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6); V = V.copy(); V[:, :2] = o + d * (1 + w * (f(a, V[:, 2], r) / r - 1))[:, None]; return V
+def clear(V, body, least=.006, E=None, it=3):
+    """moves the points of a cloth that are nearer to the body than `least`, or inside it, out to that distance"""
+    N = normals(body, T0); tree = cKDTree(body); V = V.copy()
+    for i in range(it):
+        d, j = tree.query(V, k=5); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; n = unit((N[j] * w[..., None]).sum(1)); h = ((V - (body[j] * w[..., None]).sum(1)) * n).sum(1); m = np.maximum(least - h, 0) * (d[:, 0] < .05); V = V + n * m[:, None]
+        if E is not None and i < it - 1: V = lap(V, E, np.minimum(m / .002, 1), 2)
+    return V
+def level(c, loop, h, to, start):
+    """makes an open edge even: h = how far along the garment each point is (metres), `to` = where the edge should be, start = where the change begins"""
+    L = np.asarray(loop); d = np.zeros(len(c.v)); nb = cKDTree(c.v[L]).query(c.v, k=6); w = 1 / (nb[0] + 1e-4) ** 2; w /= w.sum(1)[:, None]; edge = (h[L][nb[1]] * w).sum(1); return np.clip((h - start) / np.where(np.abs(edge - start) < 1e-4, 1e-4, edge - start), 0, 1.02) * (to - edge)
+def top(sleeve=.385, hem=.800, neck=1.300, oval=None, ease=.026, arm=(.070, .060, .054), cuff=.036, waist=.012, long=.06, crook=.035, drop=.028, up=.45, out=.25, swing=((.30, -.35), (.12, -.55), (.02, -.25)), fine=2, pinned=1.268, **kw):
+    """a top with sleeves. ease = how far it stands off the body, arm = the sleeve's radius at the shoulder, the elbow and above the cuff, cuff = the radius of the cuff (0 = an open sleeve), waist = how far the band at the hem stands off the hips (None = an open hem),
+    long and drop = how much longer than the arm and the body the cloth is cut: that much gathers above the cuffs and above the band; crook = the same inside the elbow.
+    It is put on with the arms raised by `up` and the elbows stretched by `out`, and goes through the poses of `swing` (raised, stretched; below 0 = bent) to the figure's own: the elbows bend once on the way, which leaves folds in them"""
+    k = inset(6, 256, 258, 259, 260, 262, 263); al = along(P0); k &= (ZB < neck) & ~(TRUNK & (ZB < hem)) & ~(ARM & (al > sleeve)); M = moves(up, out)
+    if oval: k &= (ZB < 1.30) & ~((ZB > 1.18) & (neckr(P0, *oval)[0] < 1.02) & TRUNK)
+    off = np.where(ARM, .014, .018); off = np.where(ZB > 1.215, off * (1 - .7 * ss(1.215, 1.29, ZB)), off); c = Cut(k, M, off).smooth(12); c.refine(fine); al, z, side_ = along(c.home), c.home[:, 2], c.home[:, 0] >= 0; aw = lap(c.arm.astype(float)[:, None], edges_of(c.q), 1., 12)[:, 0]
+    J = lambda b: posed(JOINT[b][None], np.eye(len(NAMES))[[IX[b]]], M)[0]; sh, el, wr = J("armL"), J("foreL"), J("handL"); t, mid, d = armline(c.v, (sh, el, wr)); rad = c.v - mid; rad -= d * (rad * d).sum(1)[:, None]; r = np.linalg.norm(rad, axis=1); end = t[c.arm].max()
+    R = np.interp(t, [.06, .20, .34], arm); cw = ss(end - .030, end - .010, t) * c.arm if cuff else 0 * t; R = R * (1 - cw) + (cuff or 0) * cw; w = ss(.05, .12, t) * ss(.3, .9, aw); c.v = c.v + unit(rad) * ((R - r) * w)[:, None]                                     # the sleeve: round, wide, and drawn in at the cuff
+    G = girth(c, ~c.arm, 1.08); low = (1 - ss(1.02, 1.12, c.v[:, 2])) * (1 - aw); c.v = trunk(c.v, low, lambda a, z, r: np.maximum(r, G(a) + ease - .018)); hw = (1 - ss(hem + .010, hem + .045, z)) * ~c.arm if waist is not None else 0 * z
+    if waist is not None: H = hipline(); c.v = trunk(c.v, hw, lambda a, z, r: H(a) + waist)
+    for q in (side_, ~side_): L = c.rim(lambda p: np.abs(p[:, 0]) > .26); L = next(l for l in L if (q[l]).all()); m = c.arm & q; c.v = c.v + d * (level(c, L, t, end - .004, end - .05) * m)[:, None]
+    L = c.rim(lambda p: (np.abs(p[:, 0]) < .22) & (p[:, 2] < 1.0))[0]; c.v[:, 2] += level(c, L, c.v[:, 2], hem, hem + .06) * ~c.arm
+    E = edges_of(c.q); c.smooth(4, 1 - np.maximum(ss(end - .012, end - .004, t) * c.arm, 1 - ss(hem + .004, hem + .010, z))); c.v = clear(c.v, posed(P0, W0, M), .0055, E, 6)
+    c.flat = unposed(c.v, c.w, M); L1 = np.linalg.norm(el - sh); front = .5 - .5 * unit(rad)[:, 1]; t2 = long * ss(.06, end - .01, t) + crook * front * ss(L1 - .055, L1 + .055, t); rest = c.v + d * (t2 * ss(.2, .9, aw))[:, None]      # more cloth in front of the elbow: that is where it creases
+    rest[:, 2] -= drop * (1 - ss(hem + .01, 1.12, z)) * (1 - ss(.1, .8, aw))
+    nw = (z > pinned) * 1. if not oval else (neckr(c.home, *oval)[0] < 1.12) * (z > 1.17) * 1.; cp = (al > sleeve - .010) * c.arm * 1. if cuff else 0 * z; hp = (z < hem + .010) * ~c.arm * 1. if waist is not None else 0 * z; pin = np.maximum.reduce([nw, cp, hp])
+    steps = [M] + [moves(*q) for q in swing] + [moves()]; path = []
+    far = c.arm & (al > .2); A = posed(c.home, c.w, M)
+    for S in steps: X = np.where(far[:, None], c.v, c.v + posed(c.home, c.w, S) - A); X = carried(X, far & side_, "foreL", M, S); path.append(carried(X, far & ~side_, "foreR", M, S))      # what is held goes with the body
+    return hang(c, steps, pin, rest, path, **kw)
+def evened(c, loop, it=8, reach=.020):
+    """a hem is stiff with its seams: its edge runs in one calm line, and the cloth just above goes along"""
+    P = Q = c.v[loop]
+    for _ in range(it): Q = .25 * np.roll(Q, 1, 0) + .5 * Q + .25 * np.roll(Q, -1, 0)
+    d, i = cKDTree(P).query(c.v, k=4); w = 1 / (d + 1e-5) ** 2; w /= w.sum(1)[:, None]; c.v = c.v + ((Q - P)[i] * w[..., None]).sum(1) * fall(d[:, 0], 0, reach)[:, None]; return c
+_HIP = None
+def hipline():
+    """how far out the hips and what is worn on them reach at the height of a top's band, by the angle"""
+    global _HIP
+    if _HIP is None: from clothes import waistr; a = np.linspace(-np.pi, np.pi, 73); r = waistr(a, np.full(73, .80)); _HIP = lambda x: np.interp(x, a, r)
+    return _HIP
+def legline(M=None):
+    """the middle of the left leg from the hip to the ankle: heights and places, on the body in the pose M"""
+    hs = np.linspace(.09, .62, 20); m = (P0[:, 0] > 0) & TRUNK; C = np.array([P0[m & (np.abs(ZB - max(h, .12)) < .03)].mean(0) for h in hs]); C[:, 2] = hs; return hs, C
+def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.0, .0), ease=.012, waist=.80, apart=.10, kneel=.7, cuff=0, lift=.030, pinned=.735, thigh=.66, fine=1, **kw):
+    """trousers or jeans. width = the radius of a leg under the hip, at the knee and at the hem, hem = the height it reaches down to, long = how much longer it is cut (that much stacks on the shoe), crook = more cloth behind the knee and in front of it, cuff = the radius of a band at the ankle (0 = an open leg, which falls over the shoe),
+    lift = how much shorter an open leg is in front, where it lies on the shoe,
+    ease = how far it stands off the hips. They are put on with the legs `apart`, and the knees bend once by `kneel` on the way, which leaves the folds behind the knee. Above `pinned` nothing moves: that part stays plain"""
+    k = inset(256, 257, 258, 288, 259) & (ZB < waist + .06) & (ZB > max(start - .03, .055)); M = moves(0, 0, apart); off = ease * (1 - .5 * ss(.66, .74, ZB)); c = Cut(k, STEP0, off).smooth(10, .9); c.refine(fine); s = np.where(c.home[:, 0] >= 0, 1., -1.); z = c.home[:, 2]
+    hs, C = legline(); f = np.c_[s, np.ones((len(s), 2))]; A = c.v * f; mid = np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1); d = A[:, :2] - mid; r = np.linalg.norm(d, axis=1) + 1e-9; w = 1 - ss(thigh - .12, thigh, A[:, 2]); R = np.interp(A[:, 2], [.10, .45, .60], width[::-1]); d *= (1 + w * (np.maximum(R, r + .003) / r - 1))[:, None]; A[:, :2] = mid + d; c.v = A * f; c.smooth(3)
+    for q in (s > 0, s < 0): L = next(l for l in c.rim(lambda p: p[:, 2] < .5) if q[l].all()); c.v[:, 2] += level(c, L, c.v[:, 2], start, start + .10) * q * (c.v[:, 2] < .45)
+    if cuff: k = 1 - ss(start + .008, start + .040, c.v[:, 2]); A = c.v * f; d = A[:, :2] - C[0, :2]; r = np.linalg.norm(d, axis=1) + 1e-9; A[:, :2] = C[0, :2] + d * (1 + k * (cuff / r - 1))[:, None]; c.v = A * f
+    c.v = clear(c.v, P0, .005, edges_of(c.q), 4); z = c.v[:, 2]; low = 1 - ss(start, .62, z); rest = c.v.copy(); ph = -(d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-9)); rest[:, 2] -= (start - hem - lift * np.maximum(ph, 0) ** 2) * (1 - ss(start, start + .16, z)) * (not cuff) + long * low + (crook[0] * (.5 - .5 * ph) + crook[1] * (.5 + .5 * ph)) * (1 - ss(.385, .505, z)); A0 = posed(c.home, c.w, STEP0); c.flat = c.v.copy()
+    go = lambda S: c.v + posed(c.home, c.w, S) - A0; v0 = go(M); steps = [M, moves(0, 0, apart * .8, kneel), moves(0, 0, apart * .4, kneel * .5), moves()]; end = (z < start + .010) & bool(cuff); path = []
+    for S in steps:
+        X = go(S)
+        if cuff: X = carried(carried(np.where(end[:, None], c.v, X), end & (s > 0), "shinL", STEP0, S), end & (s < 0), "shinR", STEP0, S)
+        path.append(X)
+    c.v = v0; hang(c, steps, (z > pinned) | end, rest, path, legs=True, **kw); E = edges_of(c.q); k = fall(np.hypot(c.flat[:, 0], (c.flat[:, 2] - .705) * .8), .025, .085); c.v, c.flat = lap(c.v, E, k, 40), lap(c.flat, E, k, 40)      # calm where the legs meet
+    if not cuff: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < .4)[:2]]
+    return c
+DENIM = dict(bend=(16., 36.), rub=2., damp=4., still=8, calm=30); KNIT = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); JERSEY = dict(thick=.0032, bend=(20., 40.), rub=2., damp=4.); FLEECE = dict(thick=.0045, bend=(8., 18.), rub=2., damp=4.)           # how stiff the cloth is: denim bends in few, large folds
+ALL = {"hoodie": lambda: top(fine=1, ease=.020, drop=.026, long=.065, crook=.03, sleeve=.376, arm=(.066, .050, .044), **FLEECE),
+       "sweater": lambda: top(fine=1, hem=.785, sleeve=.388, oval=(.072, .072, .060), ease=.021, drop=.030, long=.060, crook=.030, arm=(.067, .052, .046), waist=.014, **KNIT),
+       "longtee": lambda: top(fine=1, hem=.775, sleeve=.392, oval=OVAL, ease=.013, drop=0., long=.045, crook=.026, arm=(.058, .047, .040), cuff=.031, waist=None, **JERSEY),
+       "tee": lambda: top(fine=1, hem=.772, sleeve=.170, oval=OVAL, ease=.018, drop=0., long=.0, crook=.0, arm=(.066, .068, .068), cuff=0, waist=None, **JERSEY),
+       "jog": lambda: trousers(width=(.080, .067, .058), start=.128, cuff=.045, long=.060, crook=(.030, .010), **FLEECE),
+       "tr-jeans": lambda: trousers(width=(.075, .066, .066), long=.045, crook=(.035, .012), **DENIM)}
+def keep(n, c, path=None): np.savez_compressed(path or os.path.join(CACHE, n + ".npz"), v=c.v.astype(np.float32), q=c.q.astype(np.uint16), arm=c.arm, flat=c.flat.astype(np.float32))
+if __name__ == "__main__":
+    for n in sys.argv[1:] or ALL: c = ALL[n](); keep(n, c); print(n, len(c.v), "points", flush=True)

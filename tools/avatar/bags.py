@@ -13,7 +13,7 @@ def surf():
     """what a bag lies on: the T-shirt, the jeans and the skin of the arms' roots, as rays"""
     global _SURF
     if _SURF is None:
-        t, j = tee(), jeans(); _SURF = Rays((t["V"], t["T"]), (j["V"], j["T"]))
+        t, j = tee(), scanned(); _SURF = Rays((t["V"], t["T"]), (j["V"], j["T"]))
     return _SURF
 SPINE = [((0, .026, .78), (0, .026, 1.20))]
 def core(p):

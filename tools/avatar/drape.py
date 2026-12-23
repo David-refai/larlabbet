@@ -100,6 +100,7 @@ def maxi(): return skirt(.105, .20, rows=46, frames=50)
 ALL = dict(hoodie=hoodie, sweater=sweater, longtee=longtee, jog=jog, short=short, maxi=maxi)
 def load(n):
     z = np.load(os.path.join(CACHE, n + ".npz")); return z["v"].astype(float), z["q"].astype(int), z["arm"].astype(bool)
+def unfolded(n): z = np.load(os.path.join(CACHE, n + ".npz")); return z["flat"].astype(float) if "flat" in z else None      # where each point lay before the cloth fell (tailor.py)
 if __name__ == "__main__":
     os.makedirs(CACHE, exist_ok=True)
     for n in sys.argv[1:] or ALL: c = ALL[n](); np.savez_compressed(os.path.join(CACHE, n + ".npz"), v=c.v.astype(np.float32), q=c.q.astype(np.uint16), arm=c.arm); print(n, len(c.v), len(c.q), c.v.min(0).round(3), c.v.max(0).round(3), flush=True)
