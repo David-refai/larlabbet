@@ -66,7 +66,7 @@ export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", 
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
 /* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
-export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Knapptröja"], ["cardigan", "Kofta"]]);
+export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
 export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
 export const TRACK_TOPS = opts([]);
 export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"]]);
