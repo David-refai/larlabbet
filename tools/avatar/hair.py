@@ -3,18 +3,23 @@
 P (m, n, 3) points, N (m, n, 3) outward normals, W and H (m, n) half width and height, K points round each lock,
 tone (m) = lighter or darker, seed (m) = which strands, tip = from where to where along the lock the tip colour comes in, ao (m, n) = light."""
 from rig import *
-from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.ndimage import map_coordinates, gaussian_filter, gaussian_filter1d
 C = np.array([0., .012, 1.520])                                      # the middle of the skull
 def direction(az, th):
     """az: degrees from straight ahead towards the figure's left; th: degrees down from the top"""
     a, t = np.radians(az), np.radians(th); return np.stack([np.sin(a) * np.sin(t), -np.cos(a) * np.sin(t), np.cos(t) * np.ones_like(a)], -1)
 def angles(d): return np.degrees(np.arctan2(d[..., 0], -d[..., 1])), np.degrees(np.arccos(np.clip(d[..., 2], -1, 1)))
 class Skull:
-    """a smooth hull of the head without ears and nose: how far out the surface is in every direction"""
+    """a smooth hull of the head without ears and nose: how far out the surface is in every direction. nape = how far down from the top (degrees) the skull goes at the back before the neck begins"""
     def __init__(s, V, T):
         r = Rays((V, T)); az, th = np.meshgrid(np.arange(-180, 180, 4.), np.arange(0, 181, 4.)); d = direction(az, th).reshape(-1, 3); R = (.6 - r.dist(C + d * .6, -d)).reshape(az.shape)
         earish = (np.abs(np.abs(az) - 100) < 30) & (np.abs(th - 98) < 34); nose = (np.abs(az) < 24) & (np.abs(th - 116) < 26); lim = gaussian_filter(np.where(earish | nose, 0, R), 3, mode=("nearest", "wrap")) / np.maximum(gaussian_filter(np.where(earish | nose, 0., 1), 3, mode=("nearest", "wrap")), 1e-3)
         R = np.where(earish, np.minimum(R, lim + .002), np.where(nose, np.minimum(R, lim), R)); s.R = gaussian_filter(R, 1.2, mode=("nearest", "wrap"))
+        # low at the back, seen from outside, the shoulders are in the way: there the skin is found from the inside, and evened out less, so that the hollow of the neck is kept
+        s.R += ss(118, 128, th) * ss(104, 116, np.abs(az)) * (1 / gaussian_filter(1 / np.minimum(r.dist(np.broadcast_to(C, d.shape), d), .3).reshape(az.shape), .7, mode=("nearest", "wrap")) - s.R)
+        # the outline of the back of the neck, level by level, from five sides: the neck begins where it is most hollow
+        z = np.arange(1.325, 1.48, .001); a = np.radians(np.arange(140, 221, 20.))[:, None]; w = np.stack(np.broadcast_arrays(np.sin(a), -np.cos(a), 0 * z), -1).reshape(-1, 3); q = gaussian_filter1d((.4 - r.dist(np.c_[C[0], C[1], 0] + np.c_[0 * w[:, :2], np.tile(z, 5)] + w * .4, -w)).reshape(5, -1).mean(0), 7)
+        g = np.gradient(q, z); k = np.gradient(g, z) / (1 + g * g) ** 1.5; i = np.argmax(np.where((z > 1.34) & (z < 1.44), k, -1)); s.neck = float(z[i]); s.nape = round(float(np.degrees(np.arctan2(q[i], s.neck - C[2]))), 1)
     def r(s, d): az, th = angles(d); return map_coordinates(s.R, [np.ravel(th) / 4, (np.ravel(az) + 180) / 4], order=1, mode="grid-wrap").reshape(np.shape(az))
     def at(s, d, off): d = unit(d); return C + d * (s.r(d) + off)[..., None]
     def off(s, p): q = p - C; l = np.linalg.norm(q, axis=-1); return l - s.r(q / l[..., None])
@@ -63,7 +68,7 @@ def lit(groups, solid, far=.07, gain=1.2):
         else: n = g["K"]; q = np.arange(a, b).reshape(-1, n); top = q[:, (n - 2) // 2]; o = ambient(r, V[top], N[top], far=far, k=64, off=.002)
         g["ao"] = np.clip(o * gain, 0, 1).reshape(g["P"].shape[:2])
     return groups
-LINE = dict(front=56, temple=57.5, side=93, nape=128, burn=100)
+LINE = dict(front=56, temple=57.5, side=93, nape=128, burn=100); NAPE = 2.      # build.py sets nape from the head itself: the hair goes down to NAPE degrees above the neck (Skull.nape)
 AT = [0, 28, 42, 46, 50, 60, 69, 77, 87, 108, 122, 140, 180]
 def hairline(az, th, front=56, temple=57.5, side=93, nape=128, burn=100, arch=0):
     """> 0 where hair grows: straight over the forehead, a corner at the temple, down in front of the ears (burn), over the ears, low at the nape. arch = a rounder forehead with a small peak in the middle, for hair that is combed back. The app does the same sums (`scalp` in shade.ts)"""
@@ -73,11 +78,15 @@ def out_of(body, P, lim):
     tr, bp, bn = body; q = P.reshape(-1, 3); d, i = tr.query(q, k=4); w = 1 / (d + 1e-4) ** 2; w /= w.sum(1, keepdims=True); hp, hn = (bp[i] * w[..., None]).sum(1), unit((bn[i] * w[..., None]).sum(1)); s = ((q - hp) * hn).sum(1); L = np.broadcast_to(lim, P.shape[:2]).reshape(-1)
     return (q + hn * np.maximum(L - s, 0)[:, None]).reshape(P.shape)
 
+def overear(az):
+    """hair that is combed away from the ear starts above it, and behind it again further down"""
+    return np.interp(np.abs(az), [74, 86, 113, 123], [101, 91.5, 92.5, 180])
 def gatherpath(sk, tie=(180, 58), line=None, thick=.012, n=30, lay_=0., rise=.0, start=2., fan=0.):
-    """hair pulled back from the whole hairline to one place on the head; fan = over the forehead it first spreads a little to the sides"""
-    e = direction(*tie); L = {**LINE, **(line or {})}
+    """hair pulled back from the whole hairline to one place on the head: p = 0..360, evenly along the line from the forehead round the figure's left; fan = over the forehead it first spreads a little to the sides"""
+    e = direction(*tie); L = {**LINE, **(line or {})}; low = lambda az: np.minimum(hairline(az, 0 * az, **L) * 30, overear(az)) - start
+    q = np.linspace(0, 180, 721); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(direction(q, low(q)), axis=0), axis=1))]; far *= 180 / far[-1]
     def path(p, mid):
-        p = np.asarray(p, float) % 360; az = np.where(p > 180, p - 360, p); hl = hairline(az, 0 * az, **L) * 30; hl = np.minimum(hl, np.interp(np.abs(az), [74, 86, 113, 122], [101, 91.5, 92.5, 130])) - start; t = np.linspace(0, 1, n)[None]; a = direction(az, hl)[:, None]; d = slerp(a, np.broadcast_to(e, (len(p), 1, 3)), t[..., None] * .985); u = np.radians(az)[:, None]; d = unit(d + fan * (np.sign(az) * ss(0, 9, np.abs(az)) * fall(np.abs(az), 26, 80))[:, None, None] * np.sin(np.pi * np.clip(t / .8, 0, 1))[..., None] * np.stack([np.cos(u), np.sin(u), 0 * u], -1))
+        p = np.asarray(p, float) % 360; az = np.where(p > 180, -np.interp(360 - p, far, q), np.interp(p, far, q)); hl = low(az); t = np.linspace(0, 1, n)[None]; a = direction(az, hl)[:, None]; d = slerp(a, np.broadcast_to(e, (len(p), 1, 3)), t[..., None] * .985); u = np.radians(az)[:, None]; d = unit(d + fan * (np.sign(az) * ss(0, 9, np.abs(az)) * fall(np.abs(az), 26, 80))[:, None, None] * np.sin(np.pi * np.clip(t / .8, 0, 1))[..., None] * np.stack([np.cos(u), np.sin(u), 0 * u], -1))
         return sk.at(d, .0012 + thick * ss(0, .35, t) + .010 * ss(.55, 1, t) + .008 * lay_ + rise * np.sin(np.pi * t) * fall(np.abs(az), 30, 90)[:, None])
     return path
 def axisframe(A):

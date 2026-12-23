@@ -4,7 +4,7 @@ import sys, time; from shoes import *; from hair import *; from faces import *; 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar.bin"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items = {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
-W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03); S, T, src = subdivide(N0, Q, fine); P = S @ P0; W = S @ W0; N = normals(P, T); skin = (P, T)
+W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03); S, T, src = subdivide(N0, Q, fine); P = S @ P0; W = S @ W0; N = normals(P, T); skin = (P, T); sk = Skull(P, T); LINE["nape"] = sk.nape - NAPE
 ao = ambient(Rays(skin), P, N, far=.12); q = S @ finish(girl(), 2); k_ = S @ (fall(AROUND, 7, 9) * 1.); ao += (ambient(Rays((q, T)), q, normals(q, T), far=.12) - ao) * k_             # round the eyes the light of the calmest kind, as the folds are painted for each kind
 inm = S @ INMOUTH.astype(float); ear = S @ EAR.astype(float)
 x, y, z = P.T; frontw = ss(.01, -.04, y) * ss(1.285, 1.32, z) * (1 - ss(.7, 1, ear)); UV = to_uv(P)
@@ -13,11 +13,11 @@ f = FS[src]; ct = P[T].mean(1); reg = np.full(len(T), -1); reg[np.isin(f, (6, 27
 al = along(ct); reg[np.isin(f, (262, 263))] = 2; reg[np.isin(f, (262, 263)) & (al < .095)] = 1; reg[(f >= 272) & (f <= 286) | (f == 359)] = 3; reg[(f == 257) | ((f == 256) & (ct[:, 2] < .52))] = 4; reg[(f == 288) | ((f >= 316) & (f <= 322))] = 5
 o = np.argsort(reg, kind="stable"); o = o[reg[o] >= 0]; Tk = T[o]; parts = [[n_, int((reg[o] < k).sum()) * 3, int((reg == k).sum()) * 3] for k, n_ in enumerate(("head", "upper", "fore", "hands", "legs", "feet", "yoke"))]
 FM = morphs(); KINDS = [P0] + [FM[f"eye{k}"] for k in range(1, len(EYES))]; MO = {k: S @ (q - P0) for k, q in FM.items()}; SHUT = [finish_shut(k) for k in range(len(EYES))]; MO.update({f"shut{k}": S @ (q - KINDS[k]) for k, q in enumerate(SHUT)})
-fl = P0.copy(); q_ = unit(fl - C); o_ = Skull(P, T).off(fl); fl = np.where((EAR & (o_ > .0035))[:, None], C + q_ * (np.linalg.norm(fl - C, axis=1) - (o_ - .0035) * 1.)[:, None], fl); MO["flat"] = S @ (lap(fl, E0, EAR * .6, 6) - P0)                    # the ears lie flat under a hijab
+fl = P0.copy(); q_ = unit(fl - C); o_ = sk.off(fl); fl = np.where((EAR & (o_ > .0035))[:, None], C + q_ * (np.linalg.norm(fl - C, axis=1) - (o_ - .0035) * 1.)[:, None], fl); MO["flat"] = S @ (lap(fl, E0, EAR * .6, 6) - P0)                    # the ears lie flat under a hijab
 yk = np.zeros(len(P)); yk[np.unique(T[reg == 6])] = 1; P = P - N * (.014 * yk * ss(1.290, 1.262, z))[:, None]          # the neckline goes in under the clothes
 q = (P * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]); a_ = along(P); ax_ = SHOULDER + a_[:, None] * ARMD; k_ = (S @ ARM.astype(float)) * ss(.150, .118, a_) * .14; q = q + (ax_ - q) * k_[:, None]; P = q * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]      # and the arm goes in under the sleeve
 seen = (P, T[(reg == 0) | (reg == 2) | (reg == 3)])                                                    # the skin that shades the clothes
-pk.add("skin", P, Tk, np.c_[ao, frontw, np.where(hairline(*angles(unit(P - C)), side=101, burn=112) > -.12, 1 - ss(.0, .5, ear), beard(P)), ss(.5, 1, inm)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
+pk.add("skin", P, Tk, np.c_[ao, frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "side": 101, "burn": 112}) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, ear), beard(P)), ss(.5, 1, inm)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
 LA = [lashes((S @ q, T), k) for k, q in enumerate(KINDS)]; v, t, uv = LA[0]; pk.add("lash", v, t, np.ones((len(v), 4)), uv=uv, bone="head", morphs={**{f"face{k}": lashes((S @ FM[f"face{k}"], T))[0] - v for k in FACES}, **{f"eye{k}": LA[k][0] - v for k in range(1, len(EYES))}, **{f"shut{k}": lashes((S @ q, T), k, 1.)[0] - LA[k][0] for k, q in enumerate(SHUT)}}); items["lash"] = dict(slot="lash", mat="lash")
 v, t, col = teeth(FM["mouth1"]); pk.add("teeth", v, t, col, bone="head", morphs={f"face{k}": teeth(FM["mouth1"] + FM[f"face{k}"] - P0)[0] - v for k in FACES}); items["teeth"] = dict(slot="teeth", mat="plain")
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
@@ -29,7 +29,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003]); wearit("top-tee", tee, "cloth", ["upper"], seam=[.016, .0125]); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003]); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003]); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2]); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0]); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)
 from hats import add_hats; pk.extra["skull"] = add_hats(pk, items, skin, [P0, *[FM[k] for k in FM if k[:4] in ("face", "chin")]], ONLY)       # the ten hats (hats.py)
-sk = Skull(S @ P0, T); body = (cKDTree(S @ P0), S @ P0, N)
+body = (cKDTree(S @ P0), S @ P0, N)
 for n_ in cuts.STYLES:                                                                                # the hairstyles (cuts.py)
     if not ONLY or "hair-" + n_ in ONLY: print(f"hair-{n_:9s} {cuts.add_hair(pk, items, n_, sk, body, skin):6d} t  {time.time() - T1:5.1f}s", flush=True)
 from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
