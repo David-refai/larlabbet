@@ -31,7 +31,7 @@ export function meshes(): Promise<Data> {
 /* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
 export type Pics = {face: string; body: string; walk: string};
 export const WALK = 12;
-const KEY = "horisont-figpics", VER = 22, KEEP = 4;
+const KEY = "horisont-figpics", VER = 23, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
