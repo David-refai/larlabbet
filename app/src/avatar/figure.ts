@@ -172,6 +172,8 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
     /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor */
     if (below < 1 && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - .004; if (l > lim) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
       if (q < inner.length && i >= inner[q][0] * 3 && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6, 1, below), step(.05, .5, above))); }
+    /* well inside a closed hat nobody sees the hair, so it goes in under the skin: a thin or low crown must not let it through */
+    if (span == null && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k; }
