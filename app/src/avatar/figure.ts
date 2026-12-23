@@ -11,7 +11,7 @@ import {markPicture} from "./brands";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo};
 /* a group of locks of hair: m paths of n points, k points round each lock; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; fit?: (number | null)[]; logo?: string; bare?: number};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; tuck?: boolean; fit?: (number | null)[]; logo?: string; bare?: number};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -140,15 +140,19 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
 /* hair under a hat: every point of the hair that lies where the hat sits is pulled in until it is just inside the hat, and below the band
    the hair gets back its own shape within a few degrees, so it still hangs out under the hat. fit = [band at the forehead, band at the nape
    (degrees down from the top), how far above the band the hat reaches (null = over the whole top), room under the hat in metres, degrees below the band to let go] */
-function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull) {
+function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = false) {
   if (!fit || !sk) return; const [f, b, span, room, flare] = fit as number[], [cx, cy, cz] = sk.c, D = 180 / Math.PI;
   const R = (az: number, th: number) => { const x = (az + 180) / sk.step, y = Math.min(th / sk.step, sk.rows - 1.001), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, c = sk.cols, at = (p: number, q: number) => sk.R[q * c + ((p % c) + c) % c];
     return ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v) / 10000; };
   for (let i = 0; i < a.length; i += 3) {
     const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, l = Math.hypot(x, y, z); if (l < 1e-6) continue;
     const th = Math.acos(Math.max(-1, Math.min(1, y / l))) * D, az = Math.atan2(x, z) * D, band = f + (b - f) * (1 - Math.cos(az / D)) / 2;
-    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span - th) / 5; if (below >= 1 || above >= 1) continue;
-    const lim = R(az, th) + room + .06 * (below * below + above * above); if (l <= lim) continue; const k = lim / l; a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k;
+    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span - th) / 5, r = R(az, th); let to = l;
+    /* the outer hair stays outside the inner, a few millimetres are enough */
+    if (below < 1 && above < 1) { const lim = r + room + .06 * (below * below + above * above) - .004; if (l > lim) to = lim + .004 * (1 - Math.exp((lim - l) / .012)); }
+    /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
+    if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
+    const k = to / l; if (k !== 1) { a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k; }
   }
 }
 /* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards */
@@ -160,7 +164,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
   if (B) build(a, BUILD[B]);
-  if (press) underHat(a, d.h.items[press]?.fit, d.h.skull);
+  if (press) underHat(a, d.h.items[press]?.fit, d.h.skull, d.h.items[name]?.tuck);
   g.userData.key = key; p.needsUpdate = true; if (soft) g.computeVertexNormals();
 }
 const shade = (hex: string, k: number, to = "#000000") => "#" + new THREE.Color(hex).lerp(new THREE.Color(to), k).getHexString();
@@ -224,9 +228,8 @@ export class Figure3 {
     want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.slot === "beard") setCol(mt, hc.brow || hc.c, hc.c); else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh"); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
+        if (it.slot === "beard") setCol(mt, hc.brow || hc.c, hc.brow ? hc.c : hc.tip); else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh"); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
-
     if (cover) use(cover, l.coverC); else if (l.hair) { for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     if (l.glass) use("glass-" + l.glass, l.glassC);
