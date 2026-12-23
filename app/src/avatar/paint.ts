@@ -132,7 +132,10 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     soft(g, 3 * u, rgba(ink, .5), () => swell(g, cut(low, .74, 1), t => (.6 + 2 * t) * u));
   });
   /* brows: a soft shape that fades in by the nose, and hundreds of hairs that grow up at the start and outwards along the rest */
-  const br = mix(col.hair, "#1a0f0b", .25), bb = BROW[l.brow] || BROW[0], [cb, gb] = mk();
+  /* a light brow on dark skin is darkened until it is clearly darker than the skin, else it disappears (blond hair on the darkest skin) */
+  const lum = (h: string) => { const [a, b, c] = rgb(h); return (.3 * a + .59 * b + .11 * c) / 255; }, br0 = mix(col.hair, "#1a0f0b", .25), need = lum(col.c) - .12;
+  let dk = 0; while (dk < .9 && lum(mix(br0, "#1a0f0b", dk)) > need) dk += .05;
+  const br = mix(br0, "#1a0f0b", dk), bb = BROW[l.brow] || BROW[0], [cb, gb] = mk();
   both(s => {
     const base = P(k.brow, s), p0 = base[0], p1 = base[base.length - 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * bb.len, ux = (p1[0] - p0[0]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), uy = (p1[1] - p0[1]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
     /* the middle line: the measured start and direction, our own arch, and the start pulled down for tilted shapes */
