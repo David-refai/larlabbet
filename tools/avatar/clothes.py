@@ -126,10 +126,10 @@ def band(L, up, h, out=.003, puff=.0045, tight=1., n=110, ribs=0, col=(0, 0), pr
     u = np.repeat(np.arange(n) / n, k); uv = np.c_[u, np.tile(np.linspace(0, 1, k), n)]
     # one more row, so that the ribs meet where the loop closes
     V = np.r_[V, V[:k]]; uv = np.c_[np.r_[uv[:, 0], np.ones(k)] * ribs / 256, np.r_[uv[:, 1], uv[:k, 1]]]; T = grid(n + 1, k); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (V[T[:, 0]] - c - np.outer((V[T[:, 0]] - c) @ up, up))).sum() > 0 else T[:, ::-1]
-    return piece(V, T, col[0], col[1], 1., uv)
+    p = piece(V, T, col[0], col[1], 1., uv); p["N"][:k] = p["N"][-k:] = unit(p["N"][:k] + p["N"][-k:]); return p
 def fold(c, L, depth=.006, thick=.0026):
     """turns an open edge inwards, so that the cloth shows a thickness"""
-    L = np.asarray(L); A = adj(len(c.v), edges_of(c.q)); n = normals(c.v, quads2tris(c.v, c.q))[L]; inn = np.ones(len(c.v)); inn[L] = 0; w = np.maximum(np.asarray(A[L] @ inn).ravel(), 1e-9); d = unit(np.asarray(A[L] @ (c.v * inn[:, None])) / w[:, None] - c.v[L]); p = c.v[L]
+    L = np.asarray(L); A = adj(len(c.v), edges_of(c.q)); n = normals(c.v, quads2tris(c.v, c.q))[L]; inn = np.ones(len(c.v)); inn[L] = 0; w = np.maximum(np.asarray(A[L] @ inn).ravel(), 1e-9); d = unit(np.asarray(A[L] @ (c.v * inn[:, None])) / w[:, None] - c.v[L]) * (w > .5)[:, None]; p = c.v[L]      # a corner point has only the edge beside it: it goes the way its neighbours go
     for _ in range(4): n = unit(np.roll(n, 1, 0) + n + np.roll(n, -1, 0)); d = unit(np.roll(d, 1, 0) + d + np.roll(d, -1, 0))
     V = np.stack([p, p - d * .0015 - n * thick * .5, p + d * .001 - n * thick, p + d * depth - n * (thick + .001)], 1).reshape(-1, 3); T = grid(len(L), 4, True); m = len(L); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (-d[T[:, 0] // 4] + 0 * n[T[:, 0] // 4])).sum() > 0 else T[:, ::-1]; return piece(V, T, ao=np.tile([-.95, -.9, -.6, -.4], m))
 class Shell:
@@ -228,10 +228,11 @@ def bot_shorts(hem=.492):
     for l in legs_: c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c: c + (q - c) * [.965, .965, 1] + [0, 0, .003], .35), (lambda q, c=c: c + (q - c) * [.93, .93, 1] + [0, 0, .040], .1)]))
     return glue(*out)
 
+def soft(p, q, it=3): p["N"] = unit(lap(p["N"], edges_of(q), 1., it)); return p       # calmer light on sharp pleats
 def bot_skirt():
-    c = Shell("short"); return parted(("skirt", glue(c.p(), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .745)), ("ankle", tights(.068, .138)))
+    c = Shell("short"); return parted(("skirt", glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .745)), ("ankle", tights(.068, .138)))
 def bot_maxi():
-    c = Shell("maxi"); return glue(c.p(), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
+    c = Shell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
 def tights(lo, hi):
     """dark tights belong to the short skirt: they cover the legs all the way up. High shoes hide the ankles"""
     c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); s = piece(c.v, quads2tris(c.v, c.q)); s["c"][:, 1] = 1.; return s

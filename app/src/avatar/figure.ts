@@ -118,7 +118,8 @@ function build(p: Float32Array | number[], B: Build) {
     if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = fat * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
       dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
     if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)), lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1, pad = fat * step(.12, .30, y) * (.6 + .4 * step(.40, .68, y)) / r;
-      dx += leg * lx * (m + pad) + leg * f * B.hip * .06; dz += leg * lz * (m + pad); }
+      /* less towards the middle, so the thighs don't go into each other and a skirt doesn't fold over itself there */
+      dx += (leg * lx * (m + pad) + leg * f * B.hip * .06) * (lx < 0 ? step(0, .05, x) : 1); dz += leg * lz * (m + pad); }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }

@@ -25,6 +25,7 @@ def follow(P, skinP, skinW, T=None, it=6, k=8):
     """weights for a garment: from the nearest skin points, then smoothed over the cloth"""
     d, ix = cKDTree(skinP).query(P, k=k); w = 1 / (d + .004) ** 2; w /= w.sum(1)[:, None]; X = (skinW[ix] * w[..., None]).sum(1)
     if T is not None and it: X = lap(X, edges_of(T), 1., it)
+    j = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); S = np.zeros((j.max() + 1, X.shape[1])); np.add.at(S, j, X); X = S[j]      # points in the same place move together, or the seam would open
     return X / X.sum(1, keepdims=True)
 def skirted(W, V, on, w):
     """a skirt hangs from one leg to the other: its points go evenly over from the right leg to the left one, and the feet don't pull at it"""
