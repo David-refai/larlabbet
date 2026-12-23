@@ -75,6 +75,7 @@ body.hzk #hzkbar{position:sticky;top:8px;z-index:20;margin-block:6px 20px}
   background:#fff;box-shadow:0 0 0 1px rgba(60,70,120,.12),0 2px 6px rgba(70,80,150,.08)}
 button.kpill:hover{background:#fffaf0}
 .kpill.fire{color:#c2541f}
+.kday{font-style:normal}
 .kicon{padding:7px 9px}
 .kme{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.1rem;color:#fff!important;position:relative;
   background:linear-gradient(135deg,#ffb36b,#ff7a7a)!important;box-shadow:0 0 0 3px #fff,0 0 0 4.5px #ffc94a,0 4px 10px rgba(255,122,122,.35)}
@@ -425,4 +426,11 @@ body.hzk:not(.immersive) .lesson #say b.n{color:var(--hz-blue-d)}
   .kfl{display:none}
   .kcrumbs button,.kcrumbs i{display:none}
 }
+/* small phones: the bar keeps the pupil's figure inside its edge */
+@media (max-width:430px){
+  .kbar{gap:6px}.kbrand{padding:2px 0;gap:6px}
+  .kbar .kpill,.kbar .kgrade{padding:6px 9px!important}
+}
+@media (max-width:385px){.kday{display:none}}
+@media (max-width:340px){.kbrand b{display:none}}
 @media (prefers-reduced-motion:reduce){body.hzk *{transition:none!important;animation:none!important}}

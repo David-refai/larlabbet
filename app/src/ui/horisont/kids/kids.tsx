@@ -107,7 +107,7 @@ function Bar() {
         <button key={l} data-l={l} aria-pressed={tr === l} onClick={() => setLang(l)}>{l === "sv" ? "SV" : l === "en" ? "EN" : "ع"}</button>)}</div>
       <button className="kpill kicon" id="hzksnd" title="Ljud" aria-pressed={SFX.on} onClick={() => { S.sound = !SFX.on; save(); hud(); if (!S.sound) SFX.level(0); }}><Ic n={SFX.on ? "sound" : "mute"} s={17} /></button>
       <button className="kpill" id="hzkpts" title="Olles butik" onClick={() => shop()}><Star s={19} /><span>{S.xp.toLocaleString("sv-SE")} poäng</span></button>
-      <span className={"kpill" + (st ? " fire" : "")} title="Dagar i rad"><span aria-hidden="true">🔥</span><span>{st} {st === 1 ? "dag" : "dagar"}</span></span>
+      <span className={"kpill" + (st ? " fire" : "")} title="Dagar i rad"><span aria-hidden="true">🔥</span><span>{st}<i className="kday"> {st === 1 ? "dag" : "dagar"}</i></span></span>
       <button className={"kme" + (face ? " pic" : "")} id="hzkme" title="Min figur" aria-label="Min figur" aria-current={view === "me" ? "page" : undefined} onClick={() => go("me")}>{face ? <img src={face} alt="" /> : name.slice(0, 1).toUpperCase()}</button>
     </div>
   </header>;
