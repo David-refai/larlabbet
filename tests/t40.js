@@ -106,9 +106,18 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
   ok(await p.evaluate(()=>[...document.querySelectorAll('.avend button,.avtabs button')].every(b=>b.getBoundingClientRect().height>=44)),'phone: buttons are easy to tap');
   if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'))};
 
+/* every piece is a file of its own. Only what is shown is fetched; without a connection the figure keeps what it has on and says so, and the choice comes when it can */
+const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(path.join(root,'body/avatar')).length;p.on('request',r=>{const m=/body\/avatar\/(.+)\.bin\?\w+$/.exec(r.url());if(m)got.push(m[1])});
+  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});
+  ok(got[0]==='index'&&got.includes('skin')&&got.length<files/2&&new Set(got).size===got.length,`the suggestions fetch ${got.length} of ${files} files, each once`);
+  const n=got.length;await p.click('[data-t="wear"]');await p.waitForFunction(()=>[...document.querySelectorAll('.avopts')].every(e=>e.querySelectorAll('.avopt').length===e.querySelectorAll('.avpic img').length),{timeout:50000});ok(got.slice(n).every(f=>f.startsWith('top-')||f==='hair-crop'),'the wardrobe fetches only the tops: '+got.slice(n).join());
+  await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await sum(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
+  ok(s0===await sum(p),'without a connection the figure keeps what it has on, and the page says so');await shot(p,'utan-natet');
+  await p.unroute(/body\/avatar\/cover-/);await p.waitForSelector('.avload',{state:'detached'});await p.waitForTimeout(300);ok(s0!==await sum(p),'and with one again it is put on by itself');await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===9,{timeout:50000});ok(true,'and all the small pictures come');ok(!p.errs.length,'no page errors (pieces) '+p.errs.join(';'))};
+
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
   await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
-const all={kid,old,walk,older,kind,specs,covers,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+const all={kid,old,walk,older,kind,specs,covers,phone,parts,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
 for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
 await b.close();srv.close()})();

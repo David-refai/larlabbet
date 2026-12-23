@@ -1,12 +1,21 @@
-"""Writes the meshes in one gzipped file: 4-byte header length, JSON header, then the arrays. Every array is stored as differences to the row before,
-with the byte planes apart, which more than halves the size. Blender's axes become three.js axes here (x, z, -y)."""
-import json, gzip, struct, numpy as np
+"""Writes the meshes, gzipped. Every array is stored as differences to the row before, with the byte planes apart, which more than halves the size. Blender's axes become three.js axes here (x, z, -y).
+save("x.bin")   one file with everything, to look at with view.mjs: 4-byte header length, JSON header, then the arrays
+save("folder")  what the app loads: index.bin (header length and header) and one file for each piece with its arrays, so that a page only fetches what is worn or shown. A place in the header counts from the start
+                of all arrays laid one after the other (`size` long); `files` says for each file its mark (changes when its content does) and where its arrays belong: place, length, place, length ..."""
+import json, gzip, hashlib, os, struct, numpy as np
+class At(int): pass                                                    # a place among the arrays, as it stands in the header
+def places(q): return [q] if isinstance(q, At) else [p for r in (q.values() if isinstance(q, dict) else q) for p in places(r)] if isinstance(q, (dict, list, tuple)) else []
+TOGETHER = {"cap": "hair", "tie": "hair", "lens": "glass", "hatlogo": "hat"}                   # these lie in the file of the piece they are worn with, as does what every figure has (lash, teeth) in the skin's
+def fileof(name): k, _, rest = name.partition("-"); return "skin" if name in ("lash", "teeth") else TOGETHER.get(k, k) + "-" + rest if rest else name
+def zipped(path, *parts):
+    with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f:
+        for p in parts: f.write(p)
 def ax(a): return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 class Pack:
     def __init__(s): s.meshes, s.buf, s.n, s.extra, s.side = {}, [], 0, {}, {}     # extra: more fields for the header (the skull for hats). side: which half of the figure each point of a piece is on
     def _add(s, a):
         a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
-        b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return o
+        b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return At(o)
     def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, **info):
         """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded)."""
         assert len(v) < 65536, name
@@ -50,5 +59,21 @@ class Pack:
                 q=s._add(np.c_[np.round(ax(g["out"]) * 127).astype(np.int8).view(np.uint8), np.round(g["R"] / r * 255).astype(np.uint8), (np.round(g["spin"] / (2 * np.pi) * 127).astype(int) + 128 * (g["way"] < 0)).astype(np.uint8), np.round(np.clip(np.c_[g["tone"], g["seed"], g["light"]], 0, 1) * 255).astype(np.uint8)])))
         s.meshes[name] = dict(curls=out, bone="head", **info)
     def save(s, path, **extra):
-        h = json.dumps(dict(meshes=s.meshes, **s.extra, **extra), separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
-        with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f: f.write(struct.pack("<I", len(h)) + h + b"".join(s.buf))
+        head = dict(meshes=s.meshes, **s.extra, **extra); raw = b"".join(s.buf)
+        def packed(h): h = json.dumps(h, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); return struct.pack("<I", len(h)) + h
+        if path.endswith(".bin"): zipped(path, packed(head), raw); return
+        at = {o: len(b) for o, b in zip(np.cumsum([0] + [len(b) for b in s.buf]).tolist(), s.buf)}; use = {}
+        for q in (s.meshes, extra["items"]):
+            for name, info in q.items():
+                for p in places(info): use.setdefault(int(p), set()).add(fileof(name))
+        lost = [o for o in at if len(use.get(o, ())) != 1]; assert not lost, f"{len(lost)} arrays belong to no piece, or to two files: {[(o, use.get(o)) for o in lost[:4]]}"
+        os.makedirs(path, exist_ok=True); files = {}
+        for f in sorted({f for q in use.values() for f in q}):
+            mine = [o for o in sorted(at) if f in use[o]]; r = []
+            for o in mine:
+                if r and r[-2] + r[-1] == o: r[-1] += at[o]
+                else: r += [o, at[o]]
+            data = b"".join(raw[a:a + n] for a, n in zip(r[::2], r[1::2])); files[f] = [hashlib.sha1(data).hexdigest()[:8], r]; zipped(os.path.join(path, f + ".bin"), data)
+        zipped(os.path.join(path, "index.bin"), packed(dict(head, files=files, size=len(raw), **{"in": {n: fileof(n) for n in s.meshes if fileof(n) != n}})))
+        for f in os.listdir(path):
+            if f.endswith(".bin") and f != "index.bin" and f[:-4] not in files: os.remove(os.path.join(path, f))          # a piece that is gone

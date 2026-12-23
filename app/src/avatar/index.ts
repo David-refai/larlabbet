@@ -9,9 +9,7 @@ import type {Data} from "./figure";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
 const WITH3D = import.meta.env.VITE_WITH3D !== "0";
-/* a copy of the app opened from a folder can't fetch files, so there the meshes may come as a data: address in window.HZ_AVATAR */
-const SRC = () => (window as {HZ_AVATAR?: string}).HZ_AVATAR || "body/avatar.bin";
-export const can3D = () => WITH3D && (/^http/.test(location.protocol) || /^data:/.test(SRC())) && typeof DecompressionStream !== "undefined" && want3D();
+export const can3D = () => WITH3D && /^http/.test(location.protocol) && typeof DecompressionStream !== "undefined" && want3D();
 export const engine = () => WITH3D ? import("./figure") : Promise.reject(new Error("no 3D"));
 
 /* girl or boy counts in grades 7-9 only, and is saved only there: a pupil who comes up to grade 7 with a figure is asked once */
@@ -21,9 +19,11 @@ export const usesMine = () => !!(S.hz && S.hz.avatar === MINE && S.hz.fig);
 export function saveLook(l: Partial<Look3>) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
 export const firstLook = (): Look3 => ({...READY[0]});
 
+/* every piece of the figure is a file of its own in body/avatar/ (tools/avatar/pack.py), and only what is worn or shown is fetched. The mark changes with what is in the file, so that a device never mixes two versions */
+const file = async (name: string, mark: string | number) => { const r = await fetch(`body/avatar/${name}.bin?${mark}`); if (!r.ok) throw new Error(`${name}.bin ${r.status}`); return r.arrayBuffer(); };
 let data: Promise<Data> | null = null;
 export function meshes(): Promise<Data> {
-  if (!data) { data = (async () => { const [e, r] = await Promise.all([engine(), fetch(SRC())]); if (!r.ok) throw new Error("avatar.bin " + r.status); return e.unpack(await r.arrayBuffer()); })(); data.catch(() => { data = null; }); }
+  if (!data) { data = (async () => { const [e, b] = await Promise.all([engine(), file("index", VER)]); return e.unpack(b, file); })(); data.catch(() => { data = null; }); }
   return data;
 }
 
@@ -31,7 +31,7 @@ export function meshes(): Promise<Data> {
 /* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
 export type Pics = {face: string; body: string; walk: string};
 export const WALK = 12;
-const KEY = "horisont-figpics", VER = 26, KEEP = 4;
+const KEY = "horisont-figpics", VER = 27, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
