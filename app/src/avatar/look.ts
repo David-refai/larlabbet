@@ -1,49 +1,64 @@
 /* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
 export type Look3 = {
-  skin: number; face: number; nose: number; eyes: number; brow: number; freck?: boolean; lash?: boolean;
+  skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
   hair: string; hairC: number; scarfC: string; glass: string; glassC: string;
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
 };
 export const SKIN = [
-  {c: "#f6dccd", lip: "#dc8f8b", blush: "#ef9a90", glow: "#ffb59c"}, {c: "#edc8b0", lip: "#cd8279", blush: "#e59383", glow: "#ffae90"},
+  {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8"}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c"},
   {c: "#dcae8f", lip: "#bb7266", blush: "#d28672", glow: "#f59c78"}, {c: "#c69370", lip: "#a5614f", blush: "#bb7059", glow: "#e88c66"},
   {c: "#ab7753", lip: "#8d5242", blush: "#9f5d45", glow: "#d67f58"}, {c: "#8c5b3e", lip: "#784438", blush: "#834a36", glow: "#c0704c"},
   {c: "#6c4430", lip: "#653a32", blush: "#683829", glow: "#a86044"}, {c: "#4f3225", lip: "#543029", blush: "#502c22", glow: "#935540"},
 ];
 export const HAIRC = [
-  {c: "#1d1816", tip: "#3a302b"}, {c: "#3a2418", tip: "#5d3d29"}, {c: "#5d3a22", tip: "#85583a"}, {c: "#8a5a34", tip: "#b27d4e"},
-  {c: "#c18f4e", tip: "#dfb878", brow: "#8d6435"}, {c: "#e6c481", tip: "#f6e0ae", brow: "#a98146"}, {c: "#a83f1c", tip: "#d0672f", brow: "#84371c"}, {c: "#8a8a92", tip: "#c4c4cc"},
+  {c: "#1d1816", tip: "#3a302b"}, {c: "#3a2418", tip: "#5d3d29"}, {c: "#553626", tip: "#855a42"}, {c: "#8a5a34", tip: "#b27d4e"},
+  {c: "#a47640", tip: "#d8ae74", brow: "#8d6435"}, {c: "#cfa45f", tip: "#f3dda8", brow: "#a07a44"}, {c: "#9a4522", tip: "#cc7a44", brow: "#84371c"}, {c: "#8a8a92", tip: "#c4c4cc"},
   {c: "#2c5fd0", tip: "#5f95f2", brow: "#2a2c44"}, {c: "#c8488f", tip: "#ef86bd", brow: "#4a2438"},
 ];
-export const EYEC = ["#6b3d1e", "#3f2413", "#7d8a3c", "#3f8f63", "#3b7fc4", "#7f98a8"];
+export const EYEC = ["#8a4d20", "#4a2a16", "#7d8a3c", "#3f8f63", "#3b7fc4", "#7f98a8"];
 export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
-  white: {c: "#f3f2ef", b: "#d3d3d8"}, black: {c: "#26272d", b: "#494b55"}, grey: {c: "#9a9ea8", b: "#d6d9df"}, navy: {c: "#27365f", b: "#e9ecf5"}, blue: {c: "#2f6fe0", b: "#dce8ff"},
-  sky: {c: "#7db8ee", b: "#ffffff"}, teal: {c: "#17897f", b: "#c9f0ea"}, green: {c: "#3f9b57", b: "#dff5df"}, yellow: {c: "#f3b52b", b: "#fff0c4"}, orange: {c: "#ee7433", b: "#ffe2cd"},
-  red: {c: "#d43a3f", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#7a56cf", b: "#e6dcff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
-  denim: {c: "#3f6292", b: "#c98f4a"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#86a9cf", b: "#d9a763"},
+  white: {c: "#ecebe9", b: "#d3d3d8"}, black: {c: "#26272d", b: "#494b55"}, grey: {c: "#9a9ea8", b: "#d6d9df"}, navy: {c: "#27365f", b: "#e9ecf5"}, blue: {c: "#2f6fe0", b: "#dce8ff"},
+  sky: {c: "#7db8ee", b: "#ffffff"}, teal: {c: "#17897f", b: "#c9f0ea"}, green: {c: "#56a06a", b: "#dff5df"}, yellow: {c: "#f3b52b", b: "#fff0c4"}, orange: {c: "#ee7433", b: "#ffe2cd"},
+  red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
+  denim: {c: "#3f6292", b: "#c98f4a"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
-export const START: Look3 = {skin: 2, face: 0, nose: 0, eyes: 0, brow: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1};
+export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1};
 
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
-export const HAIRS: Opt[] = [["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"]].map(([id, name]) => ({id, name}));
-export const TOPS: Opt[] = [["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]].map(([id, name]) => ({id, name}));
-export const BOTTOMS: Opt[] = [["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]].map(([id, name]) => ({id, name}));
-export const SHOES: Opt[] = [["sneak", "Låga"], ["high", "Höga"]].map(([id, name]) => ({id, name}));
-export const GLASSES: Opt[] = [["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"]].map(([id, name]) => ({id, name}));
-export const FACES = ["Oval", "Rund", "Smal", "Bred"], NOSES = ["Liten", "Lång", "Bred"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka"], HEIGHTS = ["Kort", "Mellan", "Lång"];
+const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
+export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"]]);
+export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
+export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
+export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
+export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
+export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
+/* the numbered choices: the place in the list is the number that is saved, so new ones go last */
+export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"], CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"], EYES = ["Stora", "Mandel", "Avlånga", "Runda", "Milda", "Små"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka", "Tunna"],
+  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 3;
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
 export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];
 
-const num = (v: unknown, n: number, d: number) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;
+const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;
 const one = (v: unknown, o: Opt[], d: string) => o.some(x => x.id === v) ? String(v) : d;
 const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn(CLOTH, v) ? v : d;
 /* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
 export function clean(l: Partial<Look3>): Look3 {
   const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom);
-  return {skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length, 0), nose: num(l.nose, NOSES.length, 0), eyes: num(l.eyes, EYEC.length, 0), brow: num(l.brow, BROWS.length, 0), freck: !!l.freck, lash: !!l.lash,
-    hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC), glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
-    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHT.length, 1)};
+  return {skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
+    freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss, hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC), glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
+    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1)};
 }
+/* ready figures to start from, so nobody begins with an empty page */
+export const READY: Look3[] = ([
+  {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
+  {skin: 1, face: 3, hair: "short", hairC: 2, brow: 2, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
+  {skin: 3, hair: "hijab", scarfC: "teal", lash: true, gloss: true, brow: 1, eye: 1, eyes: 2, top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoesC: "white"},
+  {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 2, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
+  {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 3, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
+  {skin: 2, face: 3, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 1, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
+  {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 4, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
+  {skin: 0, face: 3, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
+] as Partial<Look3>[]).map(clean);

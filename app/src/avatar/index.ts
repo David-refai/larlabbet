@@ -4,7 +4,7 @@
    In the claude.ai artifact build (VITE_WITH3D=0) and where WebGL is missing the design page is hidden. */
 import {S, save} from "../legacy/core.js";
 import {want3D} from "../explorer/webgl";
-import {START, clean, type Look3} from "./look";
+import {READY, clean, type Look3} from "./look";
 import type {Data} from "./figure";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
@@ -17,7 +17,7 @@ export const engine = () => WITH3D ? import("./figure") : Promise.reject(new Err
 export const myLook = (): Look3 | null => S.hz && S.hz.fig ? clean(S.hz.fig) : null;
 export const usesMine = () => !!(S.hz && S.hz.avatar === MINE && S.hz.fig);
 export function saveLook(l: Look3) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
-export const firstLook = (): Look3 => ({...START});
+export const firstLook = (): Look3 => ({...READY[0]});
 
 let data: Promise<Data> | null = null;
 export function meshes(): Promise<Data> {
@@ -29,7 +29,7 @@ export function meshes(): Promise<Data> {
 /* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
 export type Pics = {face: string; body: string; walk: string};
 export const WALK = 12;
-const KEY = "horisont-figpics", VER = 1, KEEP = 4;
+const KEY = "horisont-figpics", VER = 4, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();

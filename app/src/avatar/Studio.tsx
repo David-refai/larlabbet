@@ -1,110 +1,151 @@
 /* The design page: the figure in 3D (drag to turn it) beside the choices, each shown as a small picture on the pupil's own figure.
-   Used by Min figur (grades 2-6) and Min profil (grades 7-9). All clothes here are free. */
+   Used by Min figur (grades 2-6) and Min profil (grades 7-9, who can also choose a light beard). All clothes here are free. */
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BOTTOMS, BROWS, CLOTH, COLOURS, DENIMS, EYEC, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HAIR_NAMES, HEIGHTS, NOSES, SHOES, SKIN, TOPS, clean, type Look3, type Opt} from "./look";
+import {BEARDS, BODIES, BOTTOMS, BROWS, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 
-type Tab = "face" | "hair" | "top" | "bottom" | "shoes" | "glass";
-const TABS: [Tab, string][] = [["face", "Ansikte"], ["hair", "Hår"], ["top", "Överdel"], ["bottom", "Nederdel"], ["shoes", "Skor"], ["glass", "Glasögon"]];
-type Engine = Awaited<ReturnType<typeof engine>>;
-type Kit = {e: Engine; d: Awaited<ReturnType<typeof meshes>>};
+type Tab = "ready" | "face" | "hair" | "body" | "wear";
+type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "top" | "bottom" | "shoes" | "glass";
+const TABS: [Tab, string, string][] = [
+  ["ready", "Förslag", "M11 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9zM18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"],
+  ["face", "Ansikte", "M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.01M15 10h.01M8.4 14.4c1 1.3 2.2 1.9 3.6 1.9s2.6-.6 3.6-1.9"],
+  ["hair", "Hår", "M5 21v-9a7 7 0 0114 0v9M8.5 21v-8.2c2.6-.3 4.6-1.5 5.8-3.6.8 1.9 1 3 1.2 4.2V21"],
+  ["body", "Kropp", "M12 2.8a2.6 2.6 0 110 5.2 2.6 2.6 0 010-5.2zM8.6 21v-6.4L6.4 11.8A1.6 1.6 0 017.8 9.4h8.4a1.6 1.6 0 011.4 2.4l-2.2 2.8V21M12 15v6"],
+  ["wear", "Kläder", "M8.6 4L4 6.4l1.5 4.5 2-.7V20h9v-9.8l2 .7L20 6.4 15.4 4c-.6 1.4-1.9 2.2-3.4 2.2S9.2 5.4 8.6 4z"]];
+const PARTS: Partial<Record<Tab, [Part, string][]>> = {
+  face: [["shape", "Form"], ["eyes", "Ögon"], ["brow", "Bryn"], ["nose", "Näsa"], ["mouth", "Mun"], ["beard", "Skägg"]],
+  wear: [["top", "Överdel"], ["bottom", "Nederdel"], ["shoes", "Skor"], ["glass", "Glasögon"]]};
+type Kit = {e: Awaited<ReturnType<typeof engine>>; d: Awaited<ReturnType<typeof meshes>>};
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const random = (): Look3 => {
-  const bottom = pickOne(BOTTOMS).id, n = (k: number) => Math.floor(Math.random() * k), c = () => pickOne(COLOURS)[0];
-  return clean({skin: n(SKIN.length), face: n(4), nose: n(3), eyes: n(EYEC.length), brow: n(4), freck: Math.random() < .25, lash: Math.random() < .4, hair: pickOne(HAIRS).id, hairC: n(HAIRC.length), scarfC: c(), glass: Math.random() < .3 ? pickOne(GLASSES).id : "", glassC: "black",
-    top: pickOne(TOPS).id, topC: c(), bottom, botC: bottom === "jeans" ? pickOne(DENIMS)[0] : c(), shoes: pickOne(SHOES).id, shoesC: c(), h: n(3)});
-};
+const same = (a: Look3, b: Look3) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
 
-/* the big figure */
-function Stage({kit, look, cheer}: {kit: Kit | null; look: Look3; cheer: number}) {
-  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3): void; move(m: Move, s: number): void} | null>(null);
+/* a chance look, but one that goes together: natural hair most of the time, and one colour at a time against calm trousers */
+const oneOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)], chance = (p: number) => Math.random() < p, upTo = (k: number) => Math.floor(Math.random() * k);
+function random(): Look3 {
+  const skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS).id, topC = oneOf(COLOURS)[0], lash = chance(.5), hair = oneOf(HAIRS).id;
+  return clean({skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
+    freck: skin < 4 && chance(.3), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), glass: chance(.25) ? oneOf(["round", "square"]) : "", glassC: oneOf(["black", "black", "navy", "red"]),
+    top: oneOf(TOPS).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
+}
+
+/* ---------- the big figure ---------- */
+type Focus = "body" | "face" | "hair" | "shoes";
+/* what the camera looks at: height, how much is seen from top to bottom, and how much has to fit across */
+const FOCUS: Record<Focus, [number, number, number]> = {body: [.93, 2.06, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
+function Stage({kit, look, cheer, focus}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus}) {
+  const [up, setUp] = useState(false), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3): void; move(m: Move, s: number): void; look(f: Focus): void} | null>(null);
   useEffect(() => {
     if (!kit || !cv.current || !box.current) return;
-    const {e, d} = kit, room = box.current, st = e.studio(cv.current, 10, 10, Math.min(2, devicePixelRatio || 1)), f = new e.Figure3(d); st.s.add(f.root);
-    let yaw = 16, vel = 0, mv: Move = "idle", until = 0, t0 = performance.now(), raf = 0, w = 0, h = 0, nextBlink = 2, down: number | null = null, dirty = true; const quiet = still();
+    const {e, d} = kit, room = box.current; let quiet = still(), ratio = Math.min(2, devicePixelRatio || 1);
+    const st = e.studio(cv.current, 10, 10, ratio), f = new e.Figure3(d); st.s.add(f.root, e.podium());
+    let yaw = 14, vel = 0, mv: Move = "idle", until = 0, t0 = performance.now(), last = 0, raf = 0, w = 0, h = 0, lid = 2, down: number | null = null, dirty = true, aim: Focus = focus, y = 0, see = 0, slow = 0;
     const size = () => { const r = room.getBoundingClientRect(); w = r.width; h = r.height; st.r.setSize(w, h, false); dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(room); size();
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw); if (!w || !h || document.hidden) return;
-      if (quiet && !dirty) return; dirty = false;
-      const t = (now - t0) / 1000; if (mv !== "idle" && t > until) mv = "idle";
+      const [gy0, gs0, across] = FOCUS[aim], [gy, k] = aim === "body" || aim === "shoes" ? [gy0, 1] : f.place(gy0), gs = Math.max(gs0 * k, across / (w / h)), gone = see && Math.abs(see - gs) + Math.abs(y - gy) > .004;
+      /* a figure that only breathes needs half the pictures, and none at all while the small pictures are being drawn */
+      const dt = now - last, calm = !dirty && !gone; if (quiet ? calm : mv === "idle" && down === null && !vel && calm && (waiting > 0 || dt < 30)) return;
+      /* a device that can't keep up gets a coarser picture instead of a jerky one, and if that doesn't help a figure that only moves when something is changed */
+      if (!quiet && last && !waiting) { slow = slow * .9 + Math.min(dt, 400) * .1; if (slow > 52 && ratio > .75) { ratio = Math.max(.75, ratio * .75); st.r.setPixelRatio(ratio); st.r.setSize(w, h, false); slow = 0; } else if (slow > 120) quiet = true; }
+      last = now; dirty = false; const t = (now - t0) / 1000; if (mv !== "idle" && t > until) mv = "idle";
       if (down === null) { yaw += vel; vel *= .93; if (Math.abs(vel) < .02) vel = 0; }
-      f.pose(quiet ? "idle" : mv, quiet ? 0 : t); if (!quiet) { f.blink(t > nextBlink && t < nextBlink + .12); if (t > nextBlink + .12) nextBlink = t + 2.2 + Math.random() * 3; }
-      e.frame(st, f, "body", w / h); f.root.rotation.y = yaw * Math.PI / 180; st.r.render(st.s, st.cam);
+      const g = !see || quiet ? 1 : 1 - Math.exp(-Math.min(dt, 60) * .0075); y += (gy - y) * g; see = see ? see + (gs - see) * g : gs;
+      f.pose(quiet ? "idle" : mv, quiet ? 0 : t); if (!quiet) { const b = (t - lid) / .17; f.blink(b > 0 && b < 1 ? 1 - Math.abs(2 * b - 1) * .7 : 0); if (b >= 1) lid = t + 2.4 + Math.random() * 3; }
+      e.aim(st, f, y, see, yaw, w / h); st.r.render(st.s, st.cam);
     };
     const el = cv.current;
     const pd = (v: PointerEvent) => { down = v.clientX; vel = 0; el.setPointerCapture(v.pointerId); }, pm = (v: PointerEvent) => { if (down === null) return; vel = (v.clientX - down) * .55; yaw += vel; down = v.clientX; dirty = true; }, pu = () => { down = null; };
     const key = (v: KeyboardEvent) => { if (v.key === "ArrowLeft" || v.key === "ArrowRight") { yaw += v.key === "ArrowLeft" ? -15 : 15; dirty = true; v.preventDefault(); v.stopPropagation(); } };
     el.addEventListener("pointerdown", pd); el.addEventListener("pointermove", pm); el.addEventListener("pointerup", pu); el.addEventListener("pointercancel", pu); el.addEventListener("keydown", key);
-    live.current = {wear(l) { f.wear(l); dirty = true; }, move(m, s) { mv = m; t0 = performance.now(); until = s; nextBlink = s + 1; }};
-    live.current.wear(look); live.current.move("wave", 1.8); raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); live.current = null; el.removeEventListener("pointerdown", pd); el.removeEventListener("pointermove", pm); el.removeEventListener("pointerup", pu); el.removeEventListener("pointercancel", pu); el.removeEventListener("keydown", key); f.dispose(); st.dispose(); };
+    live.current = {wear(l) { f.wear(l); dirty = true; }, move(m, s) { mv = m; t0 = performance.now(); until = s; lid = s + 1; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
+    /* the graphics card gets its programs ready in the background, so the page never stops */
+    let off = false; live.current.wear(look); e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("wave", 1.8); raf = requestAnimationFrame(draw); });
+    return () => { off = true; cancelAnimationFrame(raf); ro.disconnect(); live.current = null; el.removeEventListener("pointerdown", pd); el.removeEventListener("pointermove", pm); el.removeEventListener("pointerup", pu); el.removeEventListener("pointercancel", pu); el.removeEventListener("keydown", key); f.dispose(); st.dispose(); };
   }, [kit]);
   useEffect(() => { live.current?.wear(look); }, [look]);
+  useEffect(() => { live.current?.look(focus); }, [focus]);
   useEffect(() => { if (cheer) live.current?.move("cheer", 1.3); }, [cheer]);
-  return <div className="avstage" ref={box}><span className="avfloor" aria-hidden="true" /><canvas ref={cv} tabIndex={0} role="img" aria-label="Din figur. Dra för att vrida på den." />
-    {!kit && <p className="avwait" role="status">Hämtar din figur …</p>}</div>;
+  return <div className="avstage" ref={box}><canvas ref={cv} tabIndex={0} role="img" aria-label="Din figur. Dra för att vrida på den." />
+    {!up && <p className="avwait" role="status"><img src="body/fig-start.webp" alt="" />Hämtar din figur …</p>}</div>;
 }
 
-/* one choice with a picture; the pictures are drawn one at a time so the page stays quick */
-let queue: Promise<unknown> = Promise.resolve();
+/* ---------- the choices ---------- */
+/* what a small picture needs: a close-up shows the face without glasses and hair in the way, and skips what is outside it */
+function forView(l: Look3, v: View): Look3 {
+  if (v === "eye" || v === "brow" || v === "nose") return {...l, glass: "", hair: "crop", top: "", bottom: "", shoes: "", h: 1, body: 0};
+  if (v === "mouth" || v === "chin" || v === "beard") return {...l, glass: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0};
+  if (v === "shape") return {...l, glass: "", bottom: "", shoes: "", h: 1};
+  if (v === "hair" || v === "glass") return {...l, bottom: "", shoes: "", h: 1};
+  if (v === "top") return {...l, glass: "", hair: l.hair === "hijab" ? "hijab" : "crop", h: 1};
+  return v === "body" ? l : {...l, h: 1};
+}
+/* the pictures are drawn one at a time, so the page stays quick, and are kept while the page is in use */
+const drawn = new Map<string, string>(); let queue: Promise<unknown> = Promise.resolve(), waiting = 0;
 function Thumb({kit, look, view, name, on, pick, id}: {kit: Kit | null; look: Look3; view: View; name: string; on: boolean; pick: () => void; id: string}) {
-  const [src, setSrc] = useState(""), k = JSON.stringify(look);
+  const l = forView(look, view), k = view + JSON.stringify(l), [src, setSrc] = useState(() => drawn.get(k) || ""), tall = view === "body";
   useEffect(() => {
-    if (!kit) return; let stop = false;
-    queue = queue.then(() => new Promise<void>(ok => setTimeout(() => {
-      if (!stop) try { setSrc(kit.e.booth(kit.d, look, "idle", 0, view, 176, 176).toDataURL("image/webp", .85)); } catch (e) { console.warn("avatar picture", e); }
-      ok();
+    const have = drawn.get(k); if (have) { setSrc(have); return; }
+    if (!kit) return; let stop = false; waiting++;
+    queue = queue.then(() => stop ? undefined : kit.e.warmBooth(kit.d, l)).then(() => new Promise<void>(ok => setTimeout(() => {
+      if (!stop) try { const u = kit.e.booth(kit.d, l, "idle", 0, view, tall ? 168 : 184, tall ? 238 : 184).toDataURL("image/webp", .86); drawn.set(k, u); if (drawn.size > 150) drawn.delete(drawn.keys().next().value!); setSrc(u); } catch (e) { console.warn("avatar picture", e); }
+      waiting--; ok();
     })));
     return () => { stop = true; };
-  }, [kit, k, view]);
-  return <button className="avopt" data-o={id} aria-pressed={on} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span><span>{name}</span></button>;
+  }, [kit, k]);
+  return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{!tall && <span className="avname">{name}</span>}</button>;
 }
 const Dots = ({label, list, now, pick}: {label: string; list: {id: string | number; c: string; name: string}[]; now: string | number; pick: (id: never) => void}) =>
   <fieldset className="avset"><legend>{label}</legend><div className="avdots">{list.map(x => <button key={x.id} data-c={x.id} title={x.name} aria-label={x.name} aria-pressed={x.id === now} style={{background: x.c}} onClick={() => pick(x.id as never)} />)}</div></fieldset>;
 const Words = ({label, list, now, pick}: {label: string; list: string[]; now: number; pick: (i: number) => void}) =>
   <fieldset className="avset"><legend>{label}</legend><div className="avwords">{list.map((n, i) => <button key={n} aria-pressed={i === now} onClick={() => pick(i)}>{n}</button>)}</div></fieldset>;
+const cloth = (l: [string, string][]) => l.map(([id, name]) => ({id, name, c: CLOTH[id].c}));
 
-export function Studio({onDone}: {onDone: () => void}) {
+export function Studio({onDone, older = false}: {onDone: () => void; older?: boolean}) {
   const [kit, setKit] = useState<Kit | null>(null), [bad, setBad] = useState(false), [look, setLook] = useState<Look3>(() => myLook() || firstLook());
-  const [tab, setTab] = useState<Tab>("face"), [cheer, setCheer] = useState(0), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<Tab>(() => myLook() ? "face" : "ready"), [at, setAt] = useState<Partial<Record<Tab, Part>>>({face: "shape", wear: "top"}), [cheer, setCheer] = useState(0), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
   const load = () => { setBad(false); Promise.all([engine(), meshes()]).then(([e, d]) => alive.current && setKit({e, d})).catch(() => alive.current && setBad(true)); };
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false; }; }, []);
-  const set = (p: Partial<Look3>) => setLook(l => ({...l, ...p}));
+  const set = (p: Partial<Look3>) => setLook(l => ({...l, ...p})), whole = (l: Look3) => { setLook(l); setCheer(x => x + 1); };
   const done = async () => {
-    if (saving) return; setSaving(true); saveLook(look); setCheer(x => x + 1);
+    if (saving) return; setSaving(true); saveLook(look); setTab("ready"); setCheer(x => x + 1);
     /* the pictures for the islands and the top bar are made while the figure celebrates */
     await Promise.all([pics(look).catch(() => null), new Promise(r => setTimeout(r, still() ? 0 : 1100))]);
     if (alive.current) onDone();
   };
-  const cloth = (l: [string, string][]) => l.map(([id, name]) => ({id, name, c: CLOTH[id].c}));
-  const opts = (list: Opt[], view: View, f: "hair" | "top" | "bottom" | "shoes" | "glass", extra: (id: string) => Partial<Look3> = () => ({})) =>
-    <div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div>;
-  let panel: ReactNode;
-  if (tab === "face") panel = <>
-    <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(skin: number) => set({skin})} />
-    <fieldset className="avset"><legend>Ansiktsform</legend><div className="avopts">{FACES.map((n, i) => <Thumb key={n} id={"face" + i} kit={kit} view="face" look={{...look, face: i}} name={n} on={look.face === i} pick={() => set({face: i})} />)}</div></fieldset>
-    <Dots label="Ögon" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />
-    <Words label="Näsa" list={NOSES} now={look.nose} pick={nose => set({nose})} /><Words label="Ögonbryn" list={BROWS} now={look.brow} pick={brow => set({brow})} />
-    <Words label="Längd" list={HEIGHTS} now={look.h} pick={h => set({h})} />
-    <fieldset className="avset"><legend>Detaljer</legend><div className="avwords"><button aria-pressed={!!look.freck} onClick={() => set({freck: !look.freck})}>Fräknar</button><button aria-pressed={!!look.lash} onClick={() => set({lash: !look.lash})}>Ögonfransar</button></div></fieldset></>;
-  if (tab === "hair") panel = <>{look.hair === "hijab" ? <Dots label="Hijabens färg" list={cloth(COLOURS)} now={look.scarfC} pick={(scarfC: string) => set({scarfC})} /> : <Dots label="Hårfärg" list={HAIRC.map((h, i) => ({id: i, c: h.c, name: HAIR_NAMES[i]}))} now={look.hairC} pick={(hairC: number) => set({hairC})} />}{opts(HAIRS, "hair", "hair")}</>;
-  if (tab === "top") panel = <><Dots label="Färg" list={cloth(COLOURS)} now={look.topC} pick={(topC: string) => set({topC})} />{opts(TOPS, "top", "top")}</>;
-  if (tab === "bottom") panel = <><Dots label="Färg" list={cloth(look.bottom === "jeans" ? DENIMS : COLOURS)} now={look.botC} pick={(botC: string) => set({botC})} />
-    {opts(BOTTOMS, "bottom", "bottom", id => (id === "jeans") === (look.bottom === "jeans") ? {} : {botC: id === "jeans" ? "denim" : "navy"})}</>;
-  if (tab === "shoes") panel = <><Dots label="Färg" list={cloth(COLOURS)} now={look.shoesC} pick={(shoesC: string) => set({shoesC})} />{opts(SHOES, "shoes", "shoes")}</>;
-  if (tab === "glass") panel = <>{look.glass && <Dots label="Färg" list={cloth(COLOURS)} now={look.glassC} pick={(glassC: string) => set({glassC})} />}{opts(GLASSES, "face", "glass")}</>;
+  /* choices that are saved as a number (the shape of something) and as a word (hair and clothes) */
+  const shapes = (label: string, list: string[], f: "face" | "chin" | "eye" | "brow" | "nose" | "mouth" | "beard" | "body", view: View) =>
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map((n, i) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
+  const kinds = (label: string, list: Opt[], view: View, f: "hair" | "top" | "bottom" | "shoes" | "glass", extra: (id: string) => Partial<Look3> = () => ({})) =>
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div></fieldset>;
+  const flip = (label: string, f: "freck" | "lash" | "gloss") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
+  const colour = (label: string, f: "topC" | "botC" | "shoesC" | "glassC" | "scarfC", list = COLOURS) => <Dots label={label} list={cloth(list)} now={look[f]} pick={(c: string) => set({[f]: c})} />;
+  const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
+  const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
+  const show: Record<Part, () => ReactNode> = {
+    shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{flip("Fräknar", "freck")}</>,
+    eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}{flip("Ögonfransar", "lash")}</>,
+    brow: () => shapes("Ögonbryn", BROWS, "brow", "brow"), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
+    mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => shapes("Skägg", BEARDS, "beard", "beard"),
+    top: () => <>{colour("Färg", "topC")}{kinds("Överdel", TOPS, "top", "top")}</>,
+    bottom: () => <>{colour("Färg", "botC", look.bottom === "jeans" ? DENIMS : COLOURS)}{kinds("Nederdel", BOTTOMS, "bottom", "bottom", id => (id === "jeans") === (look.bottom === "jeans") ? {} : {botC: id === "jeans" ? "denim" : "navy"})}</>,
+    shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,
+    glass: () => <>{look.glass && colour("Färg", "glassC")}{kinds("Glasögon", GLASSES, "glass", "glass")}</>};
+  const panel = part ? show[part]() : tab === "ready" ? <fieldset className="avset"><legend>Börja med en figur och ändra sedan vad du vill</legend><div className="avopts big">{READY.map((l, i) => <Thumb key={i} id={"ready" + i} kit={kit} view="body" look={l} name={"Förslag " + (i + 1)} on={same(l, look)} pick={() => whole(l)} />)}</div></fieldset>
+    : tab === "hair" ? <>{look.hair === "hijab" ? colour("Hijabens färg", "scarfC") : <Dots label="Hårfärg" list={HAIRC.map((q, i) => ({id: i, c: q.c, name: HAIR_NAMES[i]}))} now={look.hairC} pick={(hairC: number) => set({hairC})} />}{TIED.includes(look.hair) && colour("Hårsnodd", "scarfC")}{kinds("Frisyr", HAIRS, "hair", "hair")}</>
+    : <>{skin}<Words label="Längd" list={HEIGHTS} now={look.h} pick={h => set({h})} />{shapes("Kroppsform", Array.from({length: BODIES}, (_, i) => "Form " + (i + 1)), "body", "build")}</>;
+  const focus: Focus = tab === "face" || part === "glass" ? "face" : tab === "hair" ? "hair" : part === "shoes" ? "shoes" : "body";
   const arrow = (e: React.KeyboardEvent) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const i = (TABS.findIndex(t => t[0] === tab) + d + TABS.length) % TABS.length; setTab(TABS[i][0]); tabs.current?.querySelectorAll("button")[i].focus(); };
   if (bad) return <section className="avstudio bad"><p>Det gick inte att hämta figuren. Kontrollera att du är uppkopplad.</p><button className="avbtn" onClick={load}>Försök igen</button><button className="avbtn plain" onClick={onDone}>Tillbaka</button></section>;
   return <section className="avstudio" aria-label="Skapa din figur">
-    <Stage kit={kit} look={look} cheer={cheer} />
+    <Stage kit={kit} look={look} cheer={cheer} focus={focus} />
     <div className="avside">
-      <div className="avtabs" role="tablist" aria-label="Vad vill du ändra?" ref={tabs} onKeyDown={arrow}>{TABS.map(([id, n]) => <button key={id} role="tab" data-t={id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{n}</button>)}</div>
-      <div className="avpanel" role="tabpanel" key={tab}>{panel}</div>
-      <div className="avend"><button className="avbtn plain" id="avrand" onClick={() => setLook(random())}>Slumpa</button><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn" id="avdone" disabled={!kit || saving} onClick={done}>{saving ? "Sparar …" : "Spara figuren"}</button></div>
+      <div className="avtabs" role="tablist" aria-label="Vad vill du ändra?" ref={tabs} onKeyDown={arrow}>{TABS.map(([id, n, d]) => <button key={id} role="tab" data-t={id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{n}</span></button>)}</div>
+      {part && <div className="avchips" role="group" aria-label={TABS.find(t => t[0] === tab)![1]}>{parts.map(([id, n]) => <button key={id} data-p={id} aria-pressed={part === id} onClick={() => setAt(a => ({...a, [tab]: id}))}>{n}</button>)}</div>}
+      <div className="avpanel" role="tabpanel" key={tab + part}>{panel}</div>
+      <div className="avend"><button className="avbtn plain" id="avrand" onClick={() => whole(random())}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.6 0 2.7.8 3.6 2.2l2.4 3.6c.9 1.4 2 2.2 3.6 2.2H20M17 12l3 3-3 3M4 17h3.2c1.2 0 2.1-.4 2.9-1.2M13.9 8.2C14.7 7.4 15.6 7 16.8 7H20M17 4l3 3-3 3" /></svg>Slumpa</button><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn" id="avdone" disabled={!kit || saving} onClick={done}>{saving ? "Sparar …" : "Spara figuren"}</button></div>
     </div>
   </section>;
 }

@@ -1,26 +1,43 @@
-"""Every array is stored as differences to the previous row, byte planes apart: that halves the gzipped size.
-Writes the meshes in one gzipped file: 4-byte header length, JSON header, then the quantised arrays."""
+"""Writes the meshes in one gzipped file: 4-byte header length, JSON header, then the arrays. Every array is stored as differences to the row before,
+with the byte planes apart, which more than halves the size. Blender's axes become three.js axes here (x, z, -y)."""
 import json, gzip, struct, numpy as np
+def ax(a): return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 class Pack:
     def __init__(s): s.meshes, s.buf, s.n = {}, [], 0
     def _add(s, a):
-        a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16, 4: np.uint32}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
+        a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
         b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return o
-    def add(s, name, v, t, n, col, W, morphs=None, uv=None):
-        """col: (N,4) 0..1 = light in the folds, second colour, third colour, extra"""
-        lo, hi = v.min(0), v.max(0); sc = np.maximum(hi - lo, 1e-6)
-        ids, first = np.unique(t.reshape(-1), return_index=True); order = ids[np.argsort(first)]; new = np.zeros(len(v), np.int64); new[order] = np.arange(len(order))   # vertices in drawing order
-        v, n, col, W, t = v[order], n[order], col[order], W[order], new[t]; uv = uv[order] if uv is not None else None; morphs = {k: x[order] for k, x in morphs.items()} if morphs else None
-        q = (np.round((v - lo) / sc * 4095) * 16).astype(np.uint16); 
-        i4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, i4, 1); w4 = w4 / w4.sum(1, keepdims=True); wq = np.round(w4 * 255).astype(int); wq[:, 0] += 255 - wq.sum(1)
-        m = dict(n=len(v), t=len(t) * 3, lo=lo.tolist(), sc=sc.tolist(), p=s._add(q), nm=s._add(np.round(n * 127).astype(np.int8)),
-                 c=s._add(np.round(np.clip(col, 0, 1) * 255).astype(np.uint8)), si=s._add(i4.astype(np.uint8)), sw=s._add(wq.astype(np.uint8)),
-                 i=s._add(t.reshape(-1, 1).astype(np.uint16)))
-        if uv is not None: m["uv"] = s._add(np.round(np.clip(uv, 0, 1) * 65535).astype(np.uint16))
+    def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, **info):
+        """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded)."""
+        assert len(v) < 65536, name
+        ids, first = np.unique(t.reshape(-1), return_index=True); order = ids if keep else ids[np.argsort(first)]; new = np.zeros(len(v), np.int64); new[order] = np.arange(len(order)); t = new[t]   # points in drawing order
+        v = ax(v[order]); lo, hi = v.min(0), v.max(0); sc = np.maximum(hi - lo, 1e-6); q = (np.round((v - lo) / sc * (2 ** bits - 1)) * 2 ** (16 - bits)).astype(np.uint16)
+        m = dict(n=len(v), t=len(t) * 3, lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * (65536 / 65535 if bits == 16 else (2 ** 16) / (2 ** 16 - 2 ** (16 - bits))), 6) for x in sc], p=s._add(q), c=s._add(np.round(np.clip(col[order], 0, 1) * 255).astype(np.uint8)), i=s._add(t.reshape(-1, 1).astype(np.uint16)), **info)
+        if W is not None:
+            W = W[order]; i4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, i4, 1); w4 = w4 / w4.sum(1, keepdims=True); wq = np.round(w4 * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); i4 = np.where(wq > 0, i4, 0)
+            m.update(si=s._add(i4.astype(np.uint8)), sw=s._add(wq.astype(np.uint8)))
+        if nm is not None: m["nm"] = s._add(np.round(ax(nm[order]) * 127).astype(np.int8))
+        if al is not None: m["al"] = s._add(np.round(ax(al[order]) * 127).astype(np.int8))
+        if wide: a, b = uv.min(0), np.ptp(uv, 0); m["us"] = [round(float(x), 5) for x in (a[0], b[0], a[1], b[1])]; uv = (uv - a) / b      # coordinates in metres instead of 0..1
+        if uv is not None: m["uv"] = s._add(np.round(np.clip(uv[order], 0, 1) * 65535).astype(np.uint16))
         if morphs:
             m["mo"] = {}
-            for k, dv in morphs.items(): r = float(np.abs(dv).max()) or 1; m["mo"][k] = [r, s._add(np.round(dv / r * 32767).astype(np.int16))]
-        s.meshes[name] = m
+            for k, dv in morphs.items():
+                dv = ax(dv[order]); hit = np.where(np.abs(dv).max(1) > 2e-5)[0]
+                if not len(hit): continue
+                a, b = int(hit[0]), int(hit[-1]) + 1; r = float(np.abs(dv).max()); m["mo"][k] = [round(r, 6), s._add(np.round(dv[a:b] / r * 2047).astype(np.int16)), a, b - a]
+        s.meshes[name] = m; return order
+    def locks(s, name, groups, **info):
+        """hair: only the paths of the locks; the app lays the rounded locks along them (hair.py explains the numbers)"""
+        out = []
+        for g in groups:
+            if g.get("sheet"):
+                m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); out.append(dict(m=m, n=n, k=0, c=g["c"], flip=g["flip"], tip=list(g["tip"]), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc],
+                    p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), x=s._add(np.round(g["ao"].reshape(-1, 1) * 255).astype(np.uint8)), q=s._add(np.round(np.clip(np.c_[g["tone"], g["seed"], g["hw"] / .06], 0, 1) * 255).astype(np.uint8)))); continue
+            m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); w, h = float(g["W"].max()), float(g["H"].max())
+            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
+                x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.round(np.c_[g["tone"], g["seed"]] * 255).astype(np.uint8))))
+        s.meshes[name] = dict(locks=out, bone="head", **info)
     def save(s, path, **extra):
         h = json.dumps(dict(meshes=s.meshes, **extra), separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
-        with gzip.GzipFile(path, "wb", 9, mtime=0) as f: f.write(struct.pack("<I", len(h)) + h + b"".join(s.buf))
+        with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f: f.write(struct.pack("<I", len(h)) + h + b"".join(s.buf))

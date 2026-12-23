@@ -320,7 +320,7 @@ function Profile() {
   const mine = useMine(), [edit, setEdit] = useState(false);
   const Pic = ({id, label, src}: {id: string; label: string; src?: string}) => <button className={"hzpick" + (lk.avatar === id ? " on" : "")} data-a={id || "init"} aria-pressed={lk.avatar === id} title={label} onClick={() => pick({avatar: id})}>
     {id ? <img src={src || pic(id)} alt={label} /> : <b>{String(S.name || "?").slice(0, 1).toUpperCase()}</b>}</button>;
-  if (edit) return <div className="hzpage"><Studio onDone={() => { setEdit(false); re(); }} /></div>;
+  if (edit) return <div className="hzpage"><Studio older onDone={() => { setEdit(false); re(); }} /></div>;
   return <div className="hzpage hzprof">
     <section className="hzcard hzme-card">
       <div className="hzme-big"><Avatar s={112} /></div>

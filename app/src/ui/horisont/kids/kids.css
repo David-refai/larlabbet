@@ -241,7 +241,7 @@ body.hzk{overflow-x:clip}
 .kscene.tight .kfig.full .kfigimg{height:calc(var(--kw) * .25)}
 /* a portrait is a round picture on a pin, the way map games show a player */
 /* people are taller than Olle and the animals; the walking pictures lie over the standing one */
-.kfig.person .kfigimg{height:calc(var(--kw) * .54)}.kscene.tight .kfig.person .kfigimg{height:calc(var(--kw) * .4)}
+.kfig.person .kfigimg{height:calc(var(--kw) * .64)}.kscene.tight .kfig.person .kfigimg{height:calc(var(--kw) * .47)}
 .kfig.person{margin-bottom:-3%}
 .kwalk{display:none;position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:162/240;translate:-50% 0;background-size:1200% 100%;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28))}
 .kfig.walking .kwalk{display:block}.kfig.walking .kfigimg{visibility:hidden}

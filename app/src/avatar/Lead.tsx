@@ -10,5 +10,5 @@ export function useMine(): Pics | null {
 export function Lead({open}: {open: () => void}) {
   if (!can3D()) return null;
   const l = myLook(), p = picsNow(l);
-  return <div className="avlead"><img src={p ? p.body : "body/fig-start.webp"} alt="" /><div><h2>{l ? "Din egen figur" : "Skapa en egen figur"}</h2><p>{l ? "Byt frisyr, kläder eller färger när du vill." : "Välj ansikte, frisyr och kläder. Sedan är det din figur som går mellan öarna."}</p><button className="avbtn" id="avopen" onClick={open}>{l ? "Ändra figuren" : "Skapa figur"}</button></div></div>;
+  return <div className={"avlead" + (l ? "" : " first")}><img src={l ? p ? p.body : "body/fig-start.webp" : "body/fig-group.webp"} alt="" /><div><h2>{l ? "Din egen figur" : "Skapa en egen figur"}</h2><p>{l ? "Byt frisyr, kläder eller färger när du vill." : "Välj ansikte, frisyr och kläder. Sedan är det din figur som går mellan öarna."}</p><button className="avbtn" id="avopen" onClick={open}>{l ? "Ändra figuren" : "Skapa figur"}</button></div></div>;
 }

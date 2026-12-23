@@ -1,0 +1,34 @@
+"""The skeleton and how the skin follows it. Clothes take their weights from the skin under them."""
+from face import *
+BONES = [("hips", (0, .025, .79), (0, .020, .90), None), ("spine", (0, .020, .90), (0, .022, 1.05), "hips"), ("chest", (0, .022, 1.05), (0, .040, 1.22), "spine"), ("neck", (0, .040, 1.22), (0, .038, 1.315), "chest"), ("head", (0, .038, 1.315), (0, .0, 1.69), "neck")]
+for s, q in ((1, "L"), (-1, "R")):
+    BONES += [("shoulder" + q, (.030 * s, .030, 1.205), (.148 * s, .038, 1.185), "chest"), ("arm" + q, (.148 * s, .038, 1.185), (.249 * s, .036, 1.000), "shoulder" + q), ("fore" + q, (.249 * s, .036, 1.000), (.339 * s, -.022, .840), "arm" + q), ("hand" + q, (.339 * s, -.022, .840), (.360 * s, -.033, .715), "fore" + q),
+              ("leg" + q, (.080 * s, .025, .745), (.0936 * s, .041, .43), "hips"), ("shin" + q, (.0936 * s, .041, .43), (.1105 * s, .061, .10), "leg" + q), ("foot" + q, (.1105 * s, .061, .10), (.128 * s, -.10, .02), "shin" + q)]
+NAMES = [b[0] for b in BONES]; IX = {n: i for i, n in enumerate(NAMES)}
+ARM = inset(262, 263, *range(272, 287), 359)
+def weights(P):
+    """weights for the points of the base mesh (N0 x bones)"""
+    D = np.zeros((N0, len(BONES))); sx = P[:, 0]; z = P[:, 2]
+    for i, (nm, h, t, p) in enumerate(BONES):
+        h, t = np.array(h), np.array(t); d = t - h; k = np.clip((P - h) @ d / (d @ d), 0, 1); q = np.linalg.norm(P - h - k[:, None] * d, axis=1)
+        side = {"L": 1, "R": -1}.get(nm[-1], 0) if nm not in ("head",) else 0; limb = nm[:3] in ("arm", "for", "han"); leg = nm[:3] in ("leg", "shi", "foo"); sho = nm[:3] == "sho"; w = 1 / (q + .006) ** 5
+        if side: w = w * (ss(-.012, .012, sx * side) if leg else (sx * side > 0))
+        if limb: w = w * (ARM | ((np.abs(sx) > .165) & (z > 1.06)))
+        elif sho: w = w * np.where(ARM, .4, .25)
+        else: w = w * ~ARM
+        if leg: w = w * (1 - ss(.70, .81, z))
+        elif nm == "hips": w = w * ss(.62, .75, z)
+        elif not limb and not sho: w = w * (z > .74)
+        D[:, i] = w
+    W = D / np.maximum(D.sum(1), 1e-9)[:, None]; hd = z > 1.350; W[hd] = 0; W[hd, IX["head"]] = 1; W = lap(W, E0, np.where(hd, 0, 1.), 14); return W / np.maximum(W.sum(1), 1e-6)[:, None]
+def follow(P, skinP, skinW, T=None, it=6, k=8):
+    """weights for a garment: from the nearest skin points, then smoothed over the cloth"""
+    d, ix = cKDTree(skinP).query(P, k=k); w = 1 / (d + .004) ** 2; w /= w.sum(1)[:, None]; X = (skinW[ix] * w[..., None]).sum(1)
+    if T is not None and it: X = lap(X, edges_of(T), 1., it)
+    return X / X.sum(1, keepdims=True)
+def skirted(W, V, on, w):
+    """a skirt hangs from one leg to the other: its points go evenly over from the right leg to the left one, and the feet don't pull at it"""
+    W = W.copy(); k = .5 + .5 * np.sin(np.pi / 2 * np.clip(V[on, 0] / w, -1, 1))
+    for q in "LR": W[on, IX["shin" + q]] += W[on, IX["foot" + q]]; W[on, IX["foot" + q]] = 0
+    for a in ("leg", "shin"): L, R = IX[a + "L"], IX[a + "R"]; s = W[on, L] + W[on, R]; W[on, L], W[on, R] = s * k, s * (1 - k)
+    return W
