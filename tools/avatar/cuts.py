@@ -74,40 +74,64 @@ LONG = [[(.4, 56.6, 0), (13, 53, 12), (29, 59, 18), (40, 73, 18), (.122, -.092, 
     [(.6, 40, 0), (35, 32, 18), (66, 50, 25), (77, 74, 27), (.172, -.020, 1.49, 0), (.192, -.020, 1.40, 0), (.196, -.036, 1.31, 0), (.188, -.060, 1.22, 0), (.180, -.066, 1.13, 0)], [(1, 20, 4), (68, 25, 19), (89, 50, 27), (95, 77, 29), (.180, .030, 1.48, 0), (.198, .034, 1.39, 0), (.204, .040, 1.30, 0), (.200, .060, 1.21, 0), (.190, .080, 1.13, 0)],
     [(170, 5, 5), (112, 28, 20), (113, 55, 26), (116, 81, 27), (.152, .090, 1.46, 0), (.166, .100, 1.37, 0), (.170, .108, 1.28, 0), (.165, .125, 1.19, 0), (.155, .140, 1.10, 0)], [(179, 25, 0), (142, 42, 20), (140, 66, 25), (142, 91, 25), (.100, .138, 1.42, 0), (.108, .150, 1.33, 0), (.110, .165, 1.24, 0), (.108, .170, 1.14, 0), (.106, .172, 1.06, 0)],
     [(179.6, 40, 0), (176, 54, 19), (178, 77, 23), (181, 99, 23), (-.006, .160, 1.40, 0), (-.008, .176, 1.31, 0), (-.008, .190, 1.22, 0), (-.008, .192, 1.12, 0), (-.008, .192, 1.04, 0)]]
+# long hair that hangs loose, one half of it: FRONT falls beside the face, not over it, so that its whole round shows from the front (David 2026-12-23), and goes in front of the shoulder; BACK goes down behind it. They meet over the ear and part on the shoulder
+FRONT = [[(.4, 56.6, 0), (15, 55.5, 7), (32, 59, 10), (47, 69, 10), (58, 84, 8), (64, 98, 8), (.131, -.048, 1.43, 0), (.138, -.052, 1.36, 0), (.129, -.074, 1.28, 0), (.110, -.096, 1.20, 0), (.098, -.104, 1.10, 0)],
+    [(.4, 50, 0), (22, 44, 9), (46, 54, 14), (62, 72, 16), (74, 93, 17), (.156, -.016, 1.43, 0), (.161, -.022, 1.36, 0), (.154, -.052, 1.28, 0), (.137, -.086, 1.20, 0), (.122, -.098, 1.10, 0)],
+    [(.6, 38, 0), (36, 36, 10), (66, 52, 16), (80, 74, 20), (88, 94, 22), (.170, .012, 1.43, 0), (.174, .012, 1.36, 0), (.172, -.014, 1.285, 0), (.159, -.070, 1.20, 0), (.144, -.088, 1.10, 0)],
+    [(1, 20, 4), (70, 28, 10), (88, 52, 16), (98, 76, 21), (102, 95, 23), (.172, .042, 1.43, 0), (.176, .046, 1.36, 0), (.176, .034, 1.29, 0), (.174, -.020, 1.225, 0), (.164, -.066, 1.13, 0)]]
+BACK = [[(1, 20, 4), (70, 28, 9), (88, 52, 15), (98, 76, 20), (102, 95, 22), (.169, .042, 1.43, 0), (.171, .050, 1.36, 0), (.168, .070, 1.29, 0), (.158, .110, 1.22, 0), (.148, .128, 1.12, 0)],
+    [(170, 5, 5), (112, 28, 10), (115, 55, 15), (119, 81, 19), (123, 102, 21), (.142, .106, 1.41, 0), (.144, .118, 1.34, 0), (.142, .134, 1.27, 0), (.136, .146, 1.19, 0), (.128, .150, 1.09, 0)],
+    [(179, 25, 0), (142, 40, 11), (142, 65, 16), (145, 91, 19), (148, 109, 21), (.088, .150, 1.39, 0), (.092, .162, 1.32, 0), (.093, .172, 1.24, 0), (.090, .176, 1.15, 0), (.086, .172, 1.05, 0)],
+    [(179.6, 40, 0), (176, 52, 11), (178, 76, 16), (181, 97, 20), (181, 112, 22), (-.006, .168, 1.375, 0), (-.008, .180, 1.30, 0), (-.008, .188, 1.22, 0), (-.008, .190, 1.13, 0), (-.008, .186, 1.03, 0)]]
 def halves(sk, body, lines, up=1., wide=0., turn=0., room=.027):
     """both halves of long hair that falls from a parting; up = how high it lies on the head, wide = how much further out it hangs at the sides (metres), turn = the parting moved to one side (degrees)"""
     def fit(l, s): return [((s * q[0] + turn * fall(q[1], 30, 75) * fall(abs(q[0]), 60, 130), q[1], q[2] * up) if len(q) == 3 else (s * (q[0] + wide * ss(1.52, 1.40, q[2]) * ss(.02, .12, q[0])), *q[1:])) for q in l]
     def root(l, s): return [(l[0][0] - 1.8 * s * ss(12, 30, l[0][1]), *l[0][1:]), *l[1:]]
     return [guided(sk, [root(fit(l, s), s) for l in lines], body=body, n=72, room=room) for s in (1, -1)]
+def loose(sk, body, seed, back, front, side, n=(13, 11, 5), low=.03, tip=(.010, .026), lines=(FRONT, BACK), up=1., wide=0., turn=0., calm=1., **k):
+    """long hair in layers: back, front and side = between which heights it ends down the back, in front of the shoulder and on the shoulder itself. Under the back and the front lies one more layer, `low` metres longer, so that the ends are not one row of teeth.
+    tip = how far the ends turn to the side: outwards at the back, inwards in front; calm = how much of the waves' swing outwards is left at the back (long waves cut through each other there)"""
+    G = []; q = dict(lift=(-.009, -.006), t0=(0, .1), tone=(.2, .5), K=6, width=k["w"], **{a: b for a, b in k.items() if a in ("thick", "soft", "bend", "taper", "point", "pts", "dense", "roll", "root", "rise", "start", "wave", "flick")}); less = lambda c: (c[0] - low, c[1] - low)
+    for i, (f, b) in enumerate(zip(*(halves(sk, body, l, up=up, wide=wide, turn=turn) for l in lines))):
+        to = lambda u, v, i=i: (-v, -u) if i else (u, v); out, in_ = to(*tip), to(-tip[1], -tip[0])
+        if k.get("wave"): w = dict(k["wave"], phase=(seed + 2.1 * i, 0), turn=k["wave"].get("turn", 0) * (2 * i - 1)); kf, qf = dict(k, wave=w), dict(q, wave=w); w = dict(w, phase=(seed + 2.1 * i, f.p1), out=w["out"] * calm); kb, qb = dict(k, wave=w), dict(q, wave=w)
+        else: kf, qf, kb, qb = k, q, k, q
+        G += coat(b, n[0], seed + i, cut=back, side=out, **kb) + [strew(b, n[0] - 1, cut=less(back), side=out, seed=seed + 10 + i, **qb)]
+        G += coat(f, n[1], seed + 2 + i, b=f.on(2.6), cut=front, side=in_, inner=(.05, 9), **kf) + [strew(f, int(n[1] * .7), b=f.on(2.4), cut=less(front), side=in_, seed=seed + 12 + i, **qf)] + coat(f, n[2], seed + 4 + i, a=f.on(2.1), cut=side, **kf)
+    return G
 def long_(sk, body):
-    """straight and smooth, a middle parting, down over the shoulders (no. 7)"""
-    L = [[(.4, 56.6, 0), (12, 56, 7), (27, 62, 10), (42, 77, 9), (.117, -.086, 1.50, 0), (.124, -.088, 1.40, 0), (.118, -.098, 1.30, 0), (.104, -.110, 1.17, 0)], [(.4, 50, 0), (20, 44, 8), (45, 55, 11), (60, 76, 12), (.141, -.060, 1.50, 0), (.152, -.064, 1.40, 0), (.148, -.084, 1.30, 0), (.134, -.100, 1.17, 0)], [(.6, 40, 0), (35, 36, 9), (65, 52, 12), (78, 76, 14), (.160, -.022, 1.50, 0), (.174, -.022, 1.40, 0), (.176, -.040, 1.30, 0), (.166, -.066, 1.18, 0)],
-        [(1, 20, 4), (70, 28, 9), (88, 52, 13), (95, 78, 15), (.166, .024, 1.49, 0), (.181, .030, 1.40, 0), (.186, .036, 1.30, 0), (.180, .060, 1.17, 0)], [(170, 5, 5), (110, 28, 10), (112, 55, 14), (115, 81, 16), (.142, .084, 1.46, 0), (.153, .096, 1.37, 0), (.157, .110, 1.27, 0), (.150, .132, 1.14, 0)], [(179, 25, 0), (140, 40, 11), (138, 65, 15), (140, 91, 16), (.098, .146, 1.42, 0), (.104, .160, 1.33, 0), (.104, .172, 1.23, 0), (.100, .176, 1.10, 0)], [(179.6, 40, 0), (176, 52, 11), (178, 76, 15), (181, 97, 18), (-.006, .172, 1.40, 0), (-.008, .183, 1.31, 0), (-.008, .192, 1.21, 0), (-.008, .194, 1.08, 0)]]
-    k = dict(w=.027, thick=.17, soft=.45, bend=(.001, .004), lift=(-.002, .002), over=(.002, .005), taper=.88, point=.05, cut=(1.145, 1.200), clump=(1.0, .62, .70), under_up=.050, small=.8, small_t0=(0, .4), small_w=.015, small_t1=(.95, 1.), pts=37, dense=(1.56, 1.44, 2.5), sink=.007, roll=(.05, .12), **PART)
-    G = []
-    for i, f in enumerate(halves(sk, body, L)): G += coat(f, 27, 71 + i, **k)
+    """straight and smooth, a middle parting; it falls beside the face and parts at the shoulder (no. 7)"""
+    k = dict(w=.025, thick=.26, soft=.4, bend=(.001, .004), taper=(.76, .92), point=(.02, .10), roll=(.05, .12), pts=34, dense=(1.56, 1.44, 2.5), **PART)
+    G = loose(sk, body, 71, (1.05, 1.15), (1.09, 1.17), (1.23, 1.27), clump=(36, .55, .60), lift=(-.002, .003), over=(.002, .005), under_up=.09, small=.5, small_t0=(0, .4), small_w=.012, small_t1=(.93, 1.), small_taper=.86, sink=.007, **k)
+    for i, f in enumerate(halves(sk, body, FRONT)): G.append(strew(f, 4, a=f.on(.1), b=f.on(1.5), cut=(1.30, 1.37), side=(-.012, -.004) if i else (.004, .012), lift=(.003, .006), tone=(.35, .7), seed=79 + i, width=.021, **{**{a: b for a, b in k.items() if a != "w"}, "thick": .34}))
     return G, dict(scalp=[-.01, .12], ears=1)
+WAVES = dict(w=.0265, thick=.38, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=(.80, .92), point=(.02, .07), under_up=.080, small=.55, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=44, dense=(1.52, 1.08, 2.2), sink=.0085, inner_n=30, **PART)
 def wavy(sk, body):
-    """big soft waves from a parting just beside the middle, down to the chest (no. 8)"""
-    k = dict(w=.0225, thick=.40, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=.90, point=.04, cut=(1.15, 1.205), clump=(.86, .80, .70), under_up=.050, small=.42, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=42, sink=.0085, inner_n=30, wave=dict(l=.128, a=.0195, out=.005, same=1., grow=(.18, .46), lag=.007), flick=(0, .014), **PART); G = []
-    for i, f in enumerate(halves(sk, body, LONG)): G += coat(f, 30, 81 + i, **k)
-    return G, dict(scalp=[-.01, .12], ears=1)
+    """big soft waves from a middle parting, down to the chest (no. 8)"""
+    return loose(sk, body, 81, (1.09, 1.16), (1.12, 1.18), (1.23, 1.27), up=1.35, wide=.010, wave=dict(l=.155, a=.0200, out=.0110, same=1., grow=(.24, .50), lag=.005, turn=1.57), flick=(0, .012), clump=(44, .5, .55), n=(11, 9, 4), tip=(.002, .012), **WAVES), dict(scalp=[-.01, .12], ears=1)
 def bangs(sk, seed, lines, n=12, **k): return coat(guided(sk, lines), n, seed, **{**dict(w=.020, thick=.30, soft=.25, bend=(.001, .004), lift=(-.001, .004), over=(.002, .006), t1=(.92, 1.), taper=.66, point=.03, small=.6, small_w=.011, small_t1=(.88, 1.), pts=20, inner=(.1, 9), inner_t=(.02, .72)), **k})
 def wavyfringe(sk, body):
     """long waves with soft bangs, open in the middle (no. 20)"""
-    k = dict(w=.0225, thick=.40, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=.90, point=.04, cut=(1.19, 1.25), clump=(.86, .80, .70), under_up=.050, small=.42, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=40, sink=.0085, inner_n=30, wave=dict(l=.118, a=.0180, out=.005, same=1., grow=(.22, .48), lag=.007), flick=(0, .018), **PART); G = []
-    for i, f in enumerate(halves(sk, body, LONG, turn=-5)): G += coat(f, 30, 91 + i, **k)
-    B = [[(.5, 34, 4), (1, 48, 18), (2, 60, 22), (6, 76, 15)], [(1, 34, 4), (8, 49, 20), (13, 66, 23), (22, 84, 14)], [(2, 34, 4), (17, 47, 21), (27, 67, 23), (38, 91, 14)], [(3, 34, 4), (27, 43, 22), (41, 64, 24), (50, 98, 16)]]; q = dict(n=11, w=.021, taper=.62, small_t1=(.70, .92), clump=(.42, .75, .45), bend=(.001, .003), t1=(.90, 1.))
+    G = loose(sk, body, 91, (1.14, 1.20), (1.17, 1.22), (1.24, 1.28), up=1.30, wide=.008, wave=dict(l=.140, a=.0185, out=.0100, same=1., grow=(.26, .52), lag=.005, turn=1.57), flick=(0, .014), clump=(44, .5, .55), n=(11, 8, 4), tip=(.002, .012), **{**WAVES, "pts": 42, "dense": (1.52, 1.12, 2.3)})
+    B = [[(.5, 34, 4), (1, 48, 18), (2, 60, 22), (6, 76, 15)], [(1, 34, 4), (8, 49, 20), (13, 66, 23), (22, 84, 14)], [(2, 34, 4), (17, 47, 21), (27, 67, 23), (38, 91, 14)], [(3, 34, 4), (27, 43, 22), (41, 64, 24), (52, 98, 16)]]; q = dict(n=10, w=.021, taper=.62, small_t1=(.70, .92), clump=(.42, .75, .45), bend=(.001, .003), t1=(.90, 1.))
     return G + bangs(sk, 93, B, **q) + bangs(sk, 94, mirror(B), **q), dict(scalp=[-.01, .12], ears=1)
 def shoulder(sk, body):
     """loose waves that end at the shoulders, a side parting"""
-    k = dict(w=.021, thick=.38, soft=.25, bend=(.001, .004), lift=(-.004, .004), over=(.003, .008), taper=.88, point=.04, cut=(1.26, 1.31), clump=(.86, .80, .66), under_up=.045, small=.7, small_t0=(0, .45), small_w=.013, small_t1=(.95, 1.), pts=32, sink=.010, inner_n=26, wave=dict(l=.150, a=.014, out=.004, same=1., grow=(.2, .5), lag=.007), flick=(.004, .024), **PART); G = []
-    for i, f in enumerate(halves(sk, body, LONG, turn=22, up=.95)): G += coat(f, 28, 101 + i, **k)
-    return G, dict(scalp=[-.01, .12], ears=1)
+    return loose(sk, body, 101, (1.25, 1.30), (1.25, 1.30), (1.25, 1.29), up=1.20, wide=.006, turn=22, wave=dict(l=.160, a=.0150, out=.0080, same=1., grow=(.24, .52), lag=.005, turn=1.57), flick=(.002, .018), clump=(44, .5, .55), n=(11, 8, 4), tip=(.002, .012), **{**WAVES, "pts": 32, "dense": (1.54, 1.24, 1.7)}), dict(scalp=[-.01, .12], ears=1)
+def layers(sk, body):
+    """long and layered: curtain bangs that open in the middle and sweep out to the cheekbones, a layer that turns out at the chin, soft ends on the chest (after the Snapchat picture David compared with, 2026-12-23)"""
+    k = {**WAVES, "pts": 36, "dense": (1.56, 1.42, 2.)}; w = dict(l=.27, a=.015, out=.014, same=1., grow=(.33, .62), lag=.003, turn=1.57)
+    G = loose(sk, body, 191, (1.07, 1.14), (1.09, 1.16), (1.22, 1.27), up=1.30, wide=.008, wave=w, calm=.25, flick=(.004, .024), clump=(46, .5, .55), n=(11, 9, 4), tip=(.004, .016), **k)
+    for i, f in enumerate(halves(sk, body, FRONT, up=1.30, wide=.008)):
+        to = lambda u, v, i=i: (-v, -u) if i else (u, v); q = dict(wave=dict(w, phase=(191 + 2.1 * i, 0), turn=1.57 * (2 * i - 1)), t0=(.08, .15), thick=.42, taper=.80, point=.03, soft=.25, bend=(.001, .003), big=3, pts=25, tone=(.35, .75), **PART)
+        G += [strew(f, 5, a=f.on(.7), b=f.on(2.), cut=(1.31, 1.36), width=.026, lift=(.008, .013), flick=(.032, .050), side=to(-.004, .010), seed=205 + i, **q), strew(f, 4, a=f.on(.05), b=f.on(.9), cut=(1.26, 1.31), width=.025, lift=(.006, .010), flick=(.014, .024), side=to(-.034, -.018), seed=211 + i, **q)]
+    B = [[(.4, 49, 4), (2.6, 55.5, 17), (8, 63.5, 26), (18, 73.5, 29), (33, 85, 26), (49, 96, 24)], [(.6, 39, 3), (9, 45, 23), (22, 55, 31), (36, 68, 32), (51, 82, 29), (64, 96, 30)], [(.8, 31, 3), (17, 37, 23), (38, 47, 32), (56, 61, 35), (70, 78, 35), (80, 95, 38)]]
+    q = dict(n=9, w=.024, thick=.34, over=(.004, .008), taper=.72, point=.03, small_t1=(.80, .98), clump=(40, .6, .5), bend=(.001, .003), t1=(.90, 1.), flick=(.004, .014), pts=24)
+    return G + bangs(sk, 207, B, **q) + bangs(sk, 208, mirror(B), **q), dict(scalp=[-.01, .12], ears=1, fringe=90)
 def bob(sk, body):
     """a smooth bob to the jaw that turns in at the ends, with bangs swept to one side (no. 6)"""
-    L = [[(0, 46, 4), (28, 45, 14), (46, 61, 18), (54, 80, 20), (.131, -.086, 1.47, 0), (.142, -.090, 1.41, 0), (.132, -.098, 1.35, 0), (.100, -.098, 1.312, 0)], [(0, 36, 4), (45, 38, 15), (70, 60, 21), (78, 84, 27), (.176, -.024, 1.45, 0), (.188, -.024, 1.39, 0), (.170, -.036, 1.345, 0), (.136, -.044, 1.318, 0)], [(0, 24, 4), (80, 34, 16), (96, 62, 23), (98, 88, 30), (.182, .040, 1.44, 0), (.192, .045, 1.38, 0), (.172, .045, 1.340, 0), (.136, .040, 1.322, 0)],
-        [(120, 12, 6), (125, 36, 17), (128, 66, 22), (129, 92, 25), (.140, .116, 1.42, 0), (.148, .122, 1.37, 0), (.130, .114, 1.337, 0), (.100, .096, 1.320, 0)], [(170, 16, 8), (160, 42, 18), (159, 72, 21), (159, 98, 21), (.062, .156, 1.41, 0), (.066, .164, 1.365, 0), (.058, .150, 1.334, 0), (.046, .126, 1.318, 0)], [(179, 22, 9), (180, 46, 18), (180, 76, 20), (180, 102, 19), (-.006, .163, 1.40, 0), (-.006, .170, 1.360, 0), (-.006, .154, 1.332, 0), (-.006, .130, 1.316, 0)]]
+    L = [[(0, 46, 4), (28, 45, 14), (46, 61, 18), (57, 80, 18), (.136, -.066, 1.47, 0), (.147, -.069, 1.41, 0), (.139, -.078, 1.35, 0), (.110, -.082, 1.312, 0)], [(0, 36, 4), (45, 38, 15), (70, 60, 21), (78, 84, 27), (.176, -.024, 1.45, 0), (.188, -.024, 1.39, 0), (.170, -.036, 1.345, 0), (.136, -.044, 1.318, 0)], [(0, 24, 4), (80, 34, 16), (96, 62, 23), (98, 88, 30), (.182, .040, 1.44, 0), (.192, .045, 1.38, 0), (.172, .045, 1.340, 0), (.136, .040, 1.322, 0)],
+        [(170, 5, 5), (122, 34, 17), (128, 66, 22), (129, 92, 25), (.140, .116, 1.42, 0), (.148, .122, 1.37, 0), (.130, .114, 1.337, 0), (.100, .096, 1.320, 0)], [(178, 15, 6), (160, 41, 18), (159, 72, 21), (159, 98, 21), (.062, .156, 1.41, 0), (.066, .164, 1.365, 0), (.058, .150, 1.334, 0), (.046, .126, 1.318, 0)], [(179, 22, 9), (180, 46, 18), (180, 76, 20), (180, 102, 19), (-.006, .163, 1.40, 0), (-.006, .170, 1.360, 0), (-.006, .154, 1.332, 0), (-.006, .130, 1.316, 0)]]
     k = dict(w=.028, thick=.17, soft=.45, bend=(.001, .003), lift=(-.002, .002), over=(.002, .005), t1=(.97, 1.), taper=.90, point=.30, small=.8, small_t0=(0, .4), small_w=.015, small_t1=(.93, .985), small_taper=.86, pts=36, dense=(1.56, 1.32, 2.), sink=.007, inner_t=(.02, .90), roll=(.05, .12), start=.6); G = []
     for i, m in enumerate((L, mirror(L))): G += coat(guided(sk, m, n=60), 23, 111 + i, **k)
     return G + bangs(sk, 113, [[(-14, 45, 6), (-11, 54, 17), (-7, 66, 20), (3, 81, 13)], [(-13, 43, 6), (-3, 50, 19), (9, 64, 21), (23, 82, 13)], [(-12, 41, 6), (6, 44, 20), (24, 59, 22), (39, 83, 14)], [(-11, 38, 6), (16, 37, 20), (40, 54, 23), (54, 86, 18)]], n=13) + bangs(sk, 115, [[(-15, 45, 6), (-20, 54, 16), (-27, 66, 18), (-38, 85, 12)], [(-16, 43, 6), (-27, 50, 18), (-39, 63, 20), (-52, 87, 16)]], n=6, inner=(.1, 1)), dict(scalp=[-.01, .12], ears=1)
@@ -255,7 +279,7 @@ def spacebuns_low(sk, body):
 # ---------- curls, twists, locs and cornrows ----------
 def curly(sk, body):
     """a big round head of loose ringlets, with one curl over the forehead (no. 10)"""
-    L = [[(0, 57, 0), (8, 49, 26), (24, 55, 38), (38, 70, 38), (.140, -.102, 1.50, 0), (.154, -.106, 1.42, 0), (.138, -.112, 1.345, 0), (.106, -.116, 1.285, 0)], [(0, 48, 0), (24, 36, 38), (46, 50, 48), (60, 72, 52), (.192, -.074, 1.49, 0), (.208, -.078, 1.41, 0), (.186, -.088, 1.335, 0), (.142, -.096, 1.275, 0)], [(0, 36, 10), (42, 26, 42), (70, 48, 55), (82, 74, 63), (.226, -.020, 1.47, 0), (.238, -.020, 1.395, 0), (.212, -.032, 1.325, 0), (.160, -.046, 1.27, 0)],
+    L = [[(0, 57, 0), (8, 49, 26), (24, 55, 38), (42, 70, 34), (.147, -.074, 1.50, 0), (.159, -.077, 1.42, 0), (.143, -.086, 1.345, 0), (.112, -.094, 1.285, 0)], [(0, 48, 0), (24, 36, 38), (46, 50, 48), (60, 72, 52), (.192, -.074, 1.49, 0), (.208, -.078, 1.41, 0), (.186, -.088, 1.335, 0), (.142, -.096, 1.275, 0)], [(0, 36, 10), (42, 26, 42), (70, 48, 55), (82, 74, 63), (.226, -.020, 1.47, 0), (.238, -.020, 1.395, 0), (.212, -.032, 1.325, 0), (.160, -.046, 1.27, 0)],
         [(0, 16, 18), (78, 20, 44), (94, 50, 57), (98, 78, 66), (.222, .046, 1.45, 0), (.230, .052, 1.375, 0), (.204, .052, 1.31, 0), (.158, .048, 1.265, 0)], [(170, 8, 22), (116, 25, 45), (117, 55, 55), (119, 82, 58), (.168, .122, 1.43, 0), (.176, .136, 1.355, 0), (.156, .138, 1.295, 0), (.126, .130, 1.255, 0)], [(178, 24, 16), (146, 38, 44), (144, 67, 52), (145, 92, 50), (.098, .174, 1.40, 0), (.102, .190, 1.335, 0), (.090, .190, 1.285, 0), (.078, .176, 1.25, 0)],
         [(179.5, 38, 16), (178, 50, 42), (180, 78, 48), (181, 100, 45), (-.005, .194, 1.385, 0), (-.005, .208, 1.325, 0), (-.005, .206, 1.275, 0), (-.005, .190, 1.245, 0)]]
     G = []; w = dict(l=.084, a=.0145, out=.0080, same=.86, lag=.030, grow=(.03, .20), vary=.20)
@@ -326,15 +350,17 @@ def cornrows(sk, body):
     return G, dict(scalp=[.02, 2.6], tie=joined(ties), tint="grey")
 def sidebraid(sk, body):
     """long waves from a side parting, the sides drawn back in soft rolls, and a loose braid in front of one shoulder (no. 14)"""
-    k = dict(w=.0225, thick=.40, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=.90, point=.05, under_up=.050, small=.42, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=40, sink=.0085, inner_n=30, wave=dict(l=.135, a=.0150, out=.004, same=1., grow=(.26, .50), lag=.007), flick=(-.010, .006), **PART)
-    ear = [[(5, 57, 0), (14, 53, 10), (30, 61, 15), (50, 76, 16), (78, 88, 17), (103, 98, 18), (.150, .062, 1.42, 0), (.160, .060, 1.34, 0), (.160, .056, 1.25, 0), (.150, .054, 1.14, 0)], [(5, 48, 0), (24, 42, 15), (50, 56, 20), (76, 76, 21), (100, 92, 20), (.144, .072, 1.45, 0), (.160, .078, 1.37, 0), (.166, .080, 1.29, 0), (.160, .082, 1.20, 0), (.152, .084, 1.12, 0)], [(6, 34, 2), (50, 30, 18), (80, 50, 24), (98, 74, 25), (112, 94, 23), (.140, .094, 1.42, 0), (.154, .104, 1.34, 0), (.158, .110, 1.25, 0), (.150, .116, 1.12, 0)],
-        [(165, 6, 8), (118, 26, 21), (117, 54, 26), (120, 80, 27), (.136, .110, 1.45, 0), (.144, .122, 1.36, 0), (.146, .132, 1.27, 0), (.142, .140, 1.18, 0), (.136, .142, 1.10, 0)], *LONG[5:]]
-    slim = [[q if len(q) == 3 else (q[0] * (1 - .10 * ss(1.44, 1.30, q[2])), *q[1:]) for q in l] for l in LONG]
-    G = coat(halves(sk, body, ear, turn=20, up=.95)[0], 25, 221, cut=(1.17, 1.225), clump=(.86, .80, .70), **k) + coat(halves(sk, body, slim, turn=20, up=1.05)[1], 30, 223, cut=(1.155, 1.205), clump=(.86, .80, .70), **k)
+    k = dict(w=.0265, thick=.38, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=(.80, .92), point=(.02, .07), under_up=.070, small=.55, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=40, dense=(1.52, 1.10, 2.), sink=.0085, inner_n=30, flick=(-.006, .008), clump=(44, .5, .55), **PART)
+    ear = [[(3, 57, 0), (14, 53, 10), (30, 61, 15), (50, 76, 16), (78, 88, 17), (103, 98, 18), (.150, .062, 1.42, 0), (.160, .060, 1.34, 0), (.160, .056, 1.25, 0), (.150, .054, 1.14, 0)], [(3, 47, 0), (24, 42, 15), (50, 56, 20), (76, 76, 21), (100, 92, 20), (.144, .072, 1.45, 0), (.160, .078, 1.37, 0), (.166, .080, 1.29, 0), (.160, .082, 1.20, 0), (.152, .084, 1.12, 0)], [(2, 30, 3), (52, 29, 18), (80, 50, 24), (98, 74, 25), (112, 94, 23), (.140, .094, 1.42, 0), (.154, .104, 1.34, 0), (.158, .110, 1.25, 0), (.150, .116, 1.12, 0)],
+        [(170, 5, 5), (118, 26, 21), (117, 54, 26), (120, 80, 27), (.136, .110, 1.45, 0), (.144, .122, 1.36, 0), (.146, .132, 1.27, 0), (.142, .140, 1.18, 0), (.136, .142, 1.10, 0)], *LONG[5:]]
+    w = dict(l=.150, a=.0165, out=.0080, same=1., grow=(.26, .50), lag=.005)
+    G = coat(halves(sk, body, ear, turn=20, up=.95)[0], 22, 221, cut=(1.15, 1.21), side=(.002, .012), wave=dict(w, phase=(221, 0), turn=-1.57), **k)
+    f, b = halves(sk, body, FRONT, turn=20, up=1.25)[1], halves(sk, body, BACK, turn=20, up=1.25)[1]
+    G += coat(f, 11, 223, cut=(1.20, 1.25), side=(.002, .010), inner=(.05, 9), wave=dict(w, phase=(223, 0), turn=1.57), **k) + coat(b, 12, 224, cut=(1.14, 1.20), side=(-.012, -.002), wave=dict(w, phase=(223, f.p1), turn=1.57), **k)
     A = np.array([[-.140, -.058, 1.445], [-.146, -.094, 1.395], [-.148, -.126, 1.330], [-.142, -.140, 1.260], [-.134, -.144, 1.195]]); r = np.interp(np.linspace(0, 1, 56), [0, .22, .55, .85, 1], [.012, .032, .037, .032, .018]); G += woven(A, r, 225, turns=4.4, seg=56, thick=.74, h=.60); e, d = A[-1], unit(A[-1] - A[-2])
     G += tail(sk, [e - d * .010, e + d * .018, e + d * .050 + [0, .002, 0], e + d * .085 + [.006, .004, 0], e + d * .115 + [-.004, .004, 0]], [(0, .013), (.3, .024), (.65, .021), (1, .005)], 226, n=12, w=.011, small=.6, small_w=.007, pts=18, inner_t=(0, .7), sink=.004, wave=dict(l=.09, a=.006, out=.001, same=1., grow=(.2, .6)))
     R = []
-    for s, rows_ in ((1, ((64, 13), (77, 13))), (-1, ((64, 23), (76, 24)))):
+    for s, rows_ in ((1, ((64, 19), (77, 19))), (-1, ((64, 27), (76, 28)))):
         for t, h in rows_: R.append(curve_([at(sk, 50 * s, t - 5, h - 9), at(sk, 64 * s, t - 1, h + 3), at(sk, 84 * s, t + 4, h + 7), at(sk, 110 * s, t + 6, h + 6), at(sk, 138 * s, t + 5, h + 2)], 30))
     R = np.array(R); G.append(twine(R, unit(R - C), .0165, pitch=.075, seed=227, tone=(.35, .65), soft=.2, K=8, round_=.05, tight=.64))
     return G, dict(scalp=[-.01, .12])
@@ -344,7 +370,7 @@ def crop(sk, body):
 def bald(sk, body):
     """no hair (no. 22)"""
     return [], dict()
-STYLES = dict(short=short, messy=messy, quiff=quiff, curtain=curtain, bob=bob, long=long_, wavy=wavy, wavyfringe=wavyfringe, shoulder=shoulder, sidefringe=sidefringe, spiky=spiky, pony=pony, bun=bun, updo=updo, braids=braids, spacebuns=spacebuns, curly=curly, afro=afro, fade=fade, twists=twists, locs=locs, cornrows=cornrows, sidebraid=sidebraid, crop=crop, bald=bald, **{"pony-hat": pony_low, "bun-hat": bun_low, "updo-hat": updo_low, "spacebuns-hat": spacebuns_low})
+STYLES = dict(short=short, messy=messy, quiff=quiff, curtain=curtain, bob=bob, long=long_, wavy=wavy, wavyfringe=wavyfringe, shoulder=shoulder, sidefringe=sidefringe, spiky=spiky, pony=pony, bun=bun, updo=updo, braids=braids, spacebuns=spacebuns, curly=curly, afro=afro, fade=fade, twists=twists, locs=locs, cornrows=cornrows, sidebraid=sidebraid, layers=layers, crop=crop, bald=bald, **{"pony-hat": pony_low, "bun-hat": bun_low, "updo-hat": updo_low, "spacebuns-hat": spacebuns_low})
 def calm(groups):
     """where a lock comes out from under another, the dark of the inside doesn't follow it out"""
     for g in groups:
