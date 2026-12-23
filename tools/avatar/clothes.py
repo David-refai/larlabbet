@@ -30,7 +30,19 @@ def inside(p, L, rows):
     return piece(W, T, N=np.tile(N[L], (k, 1)), ao=np.concatenate(ao), x=np.tile(p["c"][L, 2], k))
 def edgedist(V, t, L):
     """how far every point lies from an edge, along the straight line"""
-    return cKDTree(V[L]).query(V)[0]
+    P = V[L]; q = np.roll(P, -1, 0); k = np.linspace(0, 1, 9)[:-1, None, None]; return cKDTree((P + (q - P) * k).reshape(-1, 3)).query(V)[0]
+def finer(v, t, n, near, least=.0065, it=2):
+    """splits the triangles where near is true until their sides are short, so that a seam beside an edge runs straight"""
+    for _ in range(it):
+        E = np.unique(np.sort(np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=0); w = near(v); E = E[(w[E[:, 0]] | w[E[:, 1]]) & (np.linalg.norm(v[E[:, 0]] - v[E[:, 1]], axis=1) > least)]; new = {(a, b): len(v) + i for i, (a, b) in enumerate(E.tolist())}; v = np.r_[v, v[E].mean(1)]; n = np.r_[n, unit(n[E].sum(1))]; T = []
+        for f in t.tolist():
+            m = [new.get((min(f[i], f[(i + 1) % 3]), max(f[i], f[(i + 1) % 3]))) for i in range(3)]; k = sum(x is not None for x in m)
+            if k == 0: T.append(f)
+            elif k == 3: T += [[f[0], m[0], m[2]], [m[0], f[1], m[1]], [m[2], m[1], f[2]], [m[0], m[1], m[2]]]
+            elif k == 1: i = next(i for i in range(3) if m[i] is not None); a, b, c = f[i], f[(i + 1) % 3], f[(i + 2) % 3]; T += [[a, m[i], c], [m[i], b, c]]
+            else: i = next(i for i in range(3) if m[i] is None); a, b, c = f[i], f[(i + 1) % 3], f[(i + 2) % 3]; p, q = m[(i + 1) % 3], m[(i + 2) % 3]; T += [[p, c, q], [a, b, p], [a, p, q]]
+        t = np.array(T)
+    return v, t, n
 def twohalves(v, t, n, s=-1, snap=.002):
     """keeps the half on side s and makes the other one its mirror image"""
     v, n = v.copy(), n.copy(); v[np.abs(v[:, 0]) < snap, 0] = 0; x = v[:, 0] * s; V, N, T, new = list(v), list(n), [], {}
@@ -57,7 +69,7 @@ def atneck(v, t, n, near=.0045, least=.0030):
         v = v + hn * D[:, None]
     return v, t, unit(n + (normals(v, t) - n0))
 def tee():
-    v, t, n = atneck(*twohalves(*RAW("tee"))); p = piece(v, t, N=n, x=.5 * ((np.abs(v[:, 0]) > .150) & (along(v) > .02))); Ls = loops(t); hem = Ls[0]; neck = max(Ls[1:4], key=lambda l: v[l, 2].mean()); sl = [l for l in Ls[1:4] if l is not neck]
+    v, t, n = atneck(*twohalves(*RAW("tee"))); e = [v[l] for l in loops(t)[:4]]; tr = cKDTree(np.concatenate(e)); v, t, n = finer(v, t, n, lambda q: tr.query(q)[0] < .024); p = piece(v, t, N=n, x=.5 * ((np.abs(v[:, 0]) > .150) & (along(v) > .02))); Ls = loops(t); hem = Ls[0]; neck = max(Ls[1:4], key=lambda l: v[l, 2].mean()); sl = [l for l in Ls[1:4] if l is not neck]
     D = np.stack([edgedist(v, t, l) for l in [hem, neck, *sl]], 1); p["uv"] = np.c_[np.minimum(D[:, [0, 2, 3]].min(1), .06) / .06, np.minimum(D[:, 1], .06) / .06]      # metres from the hems and from the neck, for the seams
     out = [p, inside(p, hem, [(lambda q: q * [.975, .97, 1] + [0, 0, .010], .3), (lambda q: q * [.955, .95, 1] + [0, .001, .045], .1)]), inside(p, neck, [(lambda q: (q - [0, NC[1], 0]) * [.97, .97, 1] + [0, NC[1], -.012], .5), (lambda q: (q - [0, NC[1], 0]) * [1.02, 1.02, 1] + [0, NC[1], -.040], .3)])]
     for l in sl: s = np.sign(v[l, 0].mean()); d = ARMD * [s, 1, 1]; c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c, d=d: c + (q - c) * .94 - d * .008, .3), (lambda q, c=c, d=d: c + (q - c) * .90 - d * .045, .1)]))
@@ -65,22 +77,19 @@ def tee():
 def waistup(p, L):
     """the waist goes on up under the top"""
     m = p["V"][L].mean(0); q = inside(p, L, [(lambda q: m + (q - m) * [.965, .955, 1] + [0, 0, .018], 1.), (lambda q: m + (q - m) * [.935, .92, 1] + [0, 0, .040], 1.), (lambda q: m + (q - m) * [.90, .88, 1] + [0, 0, .062], 1.)]); q["ao"][:] = 1; q["N"] = normals(q["V"], q["T"]); return q
+def turnup(v, t, l, h=.036, out=.0036, n=80):
+    """a turned-up leg: the cloth folds outwards at the hem and shows its lighter inside (extra = .5); uv = metres from its upper edge (6 cm = 1), and once round"""
+    P = around(v[l], n, 14); P = turned(P, [0, 0, 1]); c = P.mean(0); d = P - c; d[:, 2] = 0; d = unit(d); r = Rays((v, t)); zs = np.linspace(-.002, h + .004, 9); R = np.stack([np.minimum(r.dist(c + [0, 0, 1.] * (P[:, 2:] - c[2] + z), d, .02), .09) for z in zs], 1); R = np.maximum.accumulate(R, 1); R[R < .02] = np.median(R)
+    for _ in range(10): R = .25 * np.roll(R, 1, 0) + .5 * R + .25 * np.roll(R, -1, 0)
+    R = np.maximum(R, R.mean(1, keepdims=True) * .5 + R * .5); at = lambda z: np.array([np.interp(z, zs, q) for q in R]); pr = [(.010, -.0055), (.002, -.0035), (-.0010, .0004), (.0000, out * .75), (.0030, out), (h * .5, out * 1.10), (h - .0030, out), (h, out * .55), (h - .0010, -.0006)]
+    V = np.stack([np.c_[c[:2] + d[:, :2] * (at(max(z, .002)) + o)[:, None], P[:, 2] + z] for z, o in pr], 1).reshape(-1, 3); k = len(pr); T = grid(n, k, True); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); g = T[:, 0] % k == 5; T = T if (f[g] * (V[T[g, 0]] - c)).sum() > 0 else T[:, ::-1]
+    e = np.array([h - z for z, _ in pr]); e[-1] = 0; a = np.arange(n) / n; V = np.r_[V, V[:k]]; T = np.where((T[:, [0]] // k == n - 1) & (T < k) if False else np.zeros_like(T, bool), T + n * k, T); w = np.zeros(len(T), bool)
+    for i, q in enumerate(T): w[i] = (q // k).max() - (q // k).min() > 1
+    T[w] = np.where(T[w] < k, T[w] + n * k, T[w]); N_ = normals(np.asarray(V), T); N_[:k] = N_[-k:] = unit(N_[:k] + N_[-k:]); return piece(V, T, x=.5, N=N_, uv=np.c_[np.tile(np.minimum(e, .06) / .06, n + 1), np.repeat(np.r_[a, 1], k)])
 def jeans():
     v, t, n = RAW("jeans"); Ls = loops(t); w = max(Ls[:3], key=lambda l: v[l, 2].mean()); cuffs = [l for l in Ls[:3] if l is not w]; D = np.stack([edgedist(v, t, l) for l in cuffs], 1).min(1)
-    p = piece(v, t, N=n, uv=np.c_[np.minimum(D, .06) / .06, np.zeros(len(v))]); body = cKDTree(P0); out = [p]
-    out.append(waistup(p, w))
-    for l in cuffs: c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c: c + (q - c) * [.92, .92, 1] + [0, 0, .004], .3), (lambda q, c=c: c + (q - c) * [.76, .76, 1] + [0, 0, .016], .1)]))
-    return glue(*out)
+    p = piece(v, t, N=n, uv=np.c_[np.minimum(D, .06) / .06, np.zeros(len(v))]); return glue(p, waistup(p, w), *[turnup(v, t, l) for l in cuffs])
 def mirrored(p): q = dict(p); s = np.array([-1, 1, 1]); q["V"], q["N"], q["T"] = p["V"] * s, p["N"] * s, p["T"][:, ::-1]; return glue(p, q)
-def laces(u, tu, high=False):
-    """five laces across the instep and a small bow"""
-    r = Rays((u, tu)); top = lambda x, y, up: (lambda p, n, ok: p + n * up)(*r.hit(np.stack([x, y, np.full_like(x, .30)], -1), [0, 0, -1.])); out = []; k = np.linspace(-1, 1, 11)
-    for i in range(5):
-        y0 = -.068 + .0150 * i; w = .0205 - .0010 * i; y = y0 + .0030 * k * k; p = top(footline(y) + k * w, y, .0014); p[[0, -1], 2] -= .0040; out.append(tube(p, .0031, 7, x=.5))
-    if high: return dict(glue(*out), c=np.tile([0, 1., .5], (sum(len(p["V"]) for p in out), 1)))
-    y0 = -.004; c = top(np.array([footline(y0)]), np.array([y0]), .004)[0]; out.append(tube([c + [-.006, 0, 0], c + [0, 0, .003], c + [.006, 0, 0]], .0055, 8, x=.5)); a = np.linspace(0, 1, 13)
-    for s in (1, -1): out.append(tube(c + np.stack([s * (.004 + .026 * np.sin(np.pi * a) ** .8), -.004 - .012 * np.sin(2 * np.pi * a), .003 + .009 * np.sin(np.pi * a) - .008 * a], -1), .0030, 7, x=.5)); out.append(tube(c + np.stack([s * (.004 + .022 * a), -.004 - .022 * a, .002 + .004 * np.sin(np.pi * a) - .012 * a], -1), .0030, 7, x=.5))
-    return glue(*out)
 def parted(*named):
     """glues pieces and remembers where each one starts, so that others can hide it"""
     k, parts = 0, []
@@ -98,16 +107,6 @@ def sock(top=.158, low=.070):
     for i, z in enumerate(hs): out.append(np.c_[[.110, .068] + D * (legr(a, z) + .0030 + (.0014 if 7 <= i < 10 else 0) - (.003 if i == 11 else 0))[:, None], np.full(40, z)])
     return rows_(out, x=.75, ao=np.tile(np.r_[np.linspace(.45, 1, 4) if low < .1 else np.ones(4), np.ones(len(hs) - 4)], 40))
 LEGA = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-def shoes(high=False):
-    """extra: 1 sole, .75 sock, .5 laces, 0 upper; third colour = 1 on high shoes; on the upper uv = along the foot from the toes to the heel, and across it"""
-    v, t, n = RAW("sole"); s = piece(v, t, N=n, x=1., uv=np.c_[(v[:, 1] + .13) / .27, np.clip(v[:, 2] / .04, 0, 1)]); u, tu, nu = RAW("upper"); m_ = fall(np.abs(u[:, 0] - footline(u[:, 1])), .020, .032) * ss(-.095, -.080, u[:, 1]) * ss(.014, .0, u[:, 1]) * (nu[:, 2] > .2); u = lap(u, edges_of(tu), m_, 24); nu = unit(nu * (1 - m_[:, None]) + normals(u, tu) * m_[:, None]); along_ = lambda q: np.c_[(q[:, 1] + .13) / .27, .5 + (q[:, 0] - footline(q[:, 1])) / .2]; low = glue(s, piece(u, tu, N=nu, c=float(high), uv=along_(u)), laces(u, tu, high))
-    if not high: return parted(("shoe", mirrored(low)), ("sock", mirrored(sock())))
-    K = around(u[max(loops(tu)[:2], key=lambda l: u[l, 2].mean())], 72, 3); c0 = K.mean(0); a = np.arctan2(K[:, 0] - c0[0], -(K[:, 1] - c0[1])); o = np.argsort(a); K, a = K[o], a[o]; fr = .5 + .5 * np.cos(a); goal = np.c_[.110 + .0418 * np.sin(a), .066 - np.where(np.cos(a) > 0, .0440, .0450) * np.cos(a), .131 + .009 * (1 - fr) ** 2 - .004 * np.sin(a) ** 2]; d = np.c_[np.sin(a), -np.cos(a), 0 * a]; R = [K - d * .0030 - [0, 0, .006], K - d * .0004]
-    for q in np.linspace(.12, 1, 11):
-        k = ss(0, .9, q); p = K * (1 - k) + goal * k; p[:, 2] = K[:, 2] * (1 - q) + goal[:, 2] * q; e = p[:, :2] - [.110, .068]; r = np.linalg.norm(e, axis=1); want = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_ := legr(LEGA, p[:, 2].mean()), l_[0]]) + .0052; p[:, :2] = [.110, .068] + e * (1 + (np.maximum(want / r, 1) - 1) * ss(0, .45, q))[:, None]; R.append(p + d * (.0016 * np.sin(np.pi * min(q * 1.2, 1)) + .0030 * np.exp(-((q - .90) / .11) ** 2)))
-    e = R[-1]; R += [e - d * .0022 + [0, 0, .0022], e - d * .0052 + [0, 0, .0016], e - d * .0066 - [0, 0, .006], e - d * .0066 - [0, 0, .030]]; m = len(R); q = rows_(R, c=1.); q["uv"] = along_(q["V"]); q["ao"] = np.tile(np.r_[np.ones(m - 3), .8, .4, .2], 72); q["c"][:, 2] = np.tile(np.r_[np.zeros(m - 7), np.ones(7) * .5], 72); out = [q]; r = Rays((q["V"], q["T"])); k = np.linspace(-1, 1, 11)
-    for z in (.101, .114, .127): x = .1125 + k * .0150; h, nn, _ = r.hit(np.c_[x, np.full(11, -.10), z + .0030 * k * k], [0, 1., 0]); out.append(tube(h + nn * .0012, .0030, 7, c=1., x=.5))
-    return parted(("shoe", mirrored(low)), ("shaft", mirrored(glue(*out))), ("sock", mirrored(sock(.172, .122))))
 def footline(y): return np.interp(y, [-.12, -.06, 0, .06, .12], [.139, .134, .125, .114, .107])     # the middle of the left foot, seen from above
 
 # ---------- pieces that are added to the draped shapes ----------
@@ -223,7 +222,7 @@ def top_stripe():
     c = calm(loose(Shell("longtee")), .392); return glue(c.p(), fold(c, c.rim(HEMSIDE)[0]), *[band(c.v[c.rim(side(s))[0]], FORE * [s, 1, 1], .024, out=-.0015, tight=.95, n=56, prof=CREW) for s in (1, -1)], neckband(c, .017, out=.0005, tight=.955, n=90, it=2, prof=FLAT_))
 LEGSIDE = lambda s: (lambda p: (p[:, 2] < .6) & (p[:, 0] * s > 0))
 def bot_jog():
-    c = lowshell("jog"); return glue(c.p(), *[band(c.v[c.rim(LEGSIDE(s))[0]], [0, 0, 1], .034, out=-.001, tight=.93, n=60, prof=CUFF) for s in (1, -1)])
+    c = lowshell("jog"); c.smooth_(60, fall(np.hypot(c.v[:, 0], (c.v[:, 2] - .690) * .8), .030, .100)); return glue(c.p(), *[band(c.v[c.rim(LEGSIDE(s))[0]], [0, 0, 1], .034, out=-.001, tight=.93, n=60, prof=CUFF) for s in (1, -1)])
 def clip(v, t, n, h):
     """a clean cut: keeps what lies where h >= 0"""
     V, N, T, new = list(v), list(n), [], {}; h = np.where(np.abs(h) < 4e-4, 0, h)
@@ -252,8 +251,9 @@ def bot_skirt():
 def bot_maxi():
     c = Shell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
 def tights(lo, hi):
-    """dark tights belong to the short skirt: they cover the legs all the way up. High shoes hide the ankles"""
-    c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); s = piece(c.v, quads2tris(c.v, c.q)); s["c"][:, 1] = 1.; return s
+    """dark tights belong to the short skirt: they cover the legs all the way up and go down inside the shoes. High shoes hide the ankles"""
+    c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); e = np.c_[np.abs(c.v[:, 0]), c.v[:, 1]] - [.110, .068]; r = np.linalg.norm(e, axis=1); l_ = legr(LEGA, .100); most = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_, l_[0]]) + .0030; k = fall(c.v[:, 2], .100, .128); e *= (1 - k + k * np.minimum(1, most / r))[:, None]
+    c.v[:, :2] = np.c_[np.sign(c.v[:, 0]) * (.110 + e[:, 0]), .068 + e[:, 1]]; s = piece(c.v, quads2tris(c.v, c.q)); s["c"][:, 1] = 1.; return s
 
 def chains(c, sel):
     """open rows of edge points, from the top down"""

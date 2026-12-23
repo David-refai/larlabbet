@@ -1,6 +1,6 @@
 """Builds the figure's file.   python3 build.py                       everything -> app/public/body/avatar.bin
                              python3 build.py part.bin hair-long,top-tee   only these pieces, to look at them with view.mjs"""
-import sys, time; from clothes import *; from hair import *; from faces import *; from pack import Pack; import styles
+import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import styles
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar.bin"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items = {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
@@ -26,7 +26,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "parts" in g: pt = dict(parts=[[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
     pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); log(name, g["V"], g["T"])
-wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003]); wearit("top-tee", tee, "cloth", ["upper"]); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.018, 0]); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003]); wearit("bot-jog", bot_jog, "cloth", ["legs"]); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0]); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock"]); wearit("shoe-sneak", shoes, "shoe", ["feet"]); wearit("shoe-high", lambda: shoes(True), "shoe", ["feet", "ankle"])
+wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003]); wearit("top-tee", tee, "cloth", ["upper"], seam=[.016, .0125]); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003]); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003]); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2]); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0]); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)
 from hats import add_hats; pk.extra["skull"] = add_hats(pk, items, skin, [P0, *[FM[k] for k in FM if k[:4] in ("face", "chin")]], ONLY)       # the ten hats (hats.py)
 sk = Skull(S @ P0, T); body = (cKDTree(S @ P0), S @ P0, N)
