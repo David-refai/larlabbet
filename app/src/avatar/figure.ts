@@ -2,6 +2,7 @@
    and separate pieces for hair, clothes and glasses that all follow the same skeleton. A look is a small record of choices,
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
+import {liftBag, overBag} from "./bags"; /*TMPBAG*/
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
 import {seenRings} from "./rings";
 import {tip, tipFor, underPeak} from "./peak";
@@ -408,8 +409,8 @@ export class Figure3 {
     want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.copy(beard(.2)); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + hair]; scalp(mt, st?.line, st?.scalp); const dim = cover ? items[cover].dim : hat ? undefined : st?.dim; dimmed(mt, dim != null ? rows(this.d.raw, dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); uni(mt).stub.value = l.beard === 1 ? stubble() : null; };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
-    if (l.top) use("top-" + l.top, l.topC); if (l.kind === "girl" && l.top === "tee") hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
+        if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else if (it.mat === "bag") setCol(mt, k.c, shade(k.c, .42), "#26272c"); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
+    if (l.top) use("top-" + l.top, l.topC); if (l.kind === "girl" && l.top === "tee") hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC); if ((l as any).bag) use("bag-" + (l as any).bag, (l as any).bagC || "navy"); /*TMPBAG*/
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     /* glasses with their lenses, and earrings where the ears can be seen (rings.ts) */
@@ -438,19 +439,22 @@ export class Figure3 {
     this.under = {hat, tipped, hair: items["hair-" + hair]?.tuck ? [] : onHead};      // the head gives way under pressed hair, also while the eyes are shut (blink)
     for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, hood, tipped, n === "skin" ? this.under.hair : onHead);
     if (sit) this.listen(ph, sit, cover);
+    const bagn = Object.keys(this.mesh).find(n => n.startsWith("bag-")); if (bagn) liftBag(this.geo[bagn], items[bagn].probes, Object.keys(this.mesh).filter(n => /^(top|bot)-/.test(n)).map(n => this.geo[n])); /*TMPBAG*/
+    for (const n of Object.keys(this.mesh)) if (/^(hair|cap|tie|cover)-/.test(n)) overBag(this.geo[n], bagn ? this.geo[bagn] : null); /*TMPBAG*/
     this.ears(l, low, [...onHead, "tie-" + hair, sit && !sit.neck ? ph : ""], !cover && !!items["hair-" + hair]?.ears);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.eyeball(this.lid, l.eyes);
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
+    this.spread = (bagn && items[bagn].arms) || [0, 0]; /*TMPBAG*/
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
   }
-  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
+  /* a bag under the arm holds it out a little (`arms` in the bag's row: radians for the left and the right arm) */ private spread = [0, 0]; private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
   place(y: number): [number, number] { const T = this.tall, j = this.rest.head.y; return y > j ? [T.k * j + T.head * (y - j), T.head] : [T.k * y, T.k]; }
   /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
   pose(mv: Move, t: number) {
     const b = this.bones, S = Math.sin, C = Math.cos, w = t * Math.PI * 2, rx = (n: string, x: number, y = 0, z = 0) => b[n].rotation.set(x, y, z);
-    const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * (out < 0 ? out + wide : out)); };
+    const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * ((out < 0 ? out + wide : out) + this.spread[side === "L" ? 0 : 1])); };
     /* grades 7-9: a girl (g) stands with her feet closer and one leg at ease, a boy (m) broader and straighter; `near` = how far a leg leans towards the other, more than on the shared body */
     const g = +(this.who === 1), m = +(this.who === 2), near = g * .032 - m * .026;
     for (const n in b) b[n].rotation.set(0, 0, 0);
