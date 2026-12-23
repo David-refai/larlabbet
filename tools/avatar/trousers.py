@@ -96,7 +96,7 @@ def bot_para():
     c = shell("para"); p = c.p(); w = c.rim(lambda q: q[:, 2] > .8)[0]; rims = [c.v[c.rim(LEGSIDE(s))[0]] for s in (1, -1)]
     return glue(p, waistup(p, w), *[band(r, [0, 0, 1], .026, out=.0005, tight=.97, n=84, ribs=56, prof=CUFF) for r in rims], *[toggle(around(r, 72, 8), s) for r, s in zip(rims, (1, -1))])
 
-OVER, ANKLE = ["legs", "shaft", "sock", "bow"], ["legs"]
+OVER, ANKLE = ["legs", "shaft", "sock", "bow"], []        # an ankle-length leg hides nothing: skin shows between it and a low shoe
 PIECES = [
     ("bot-wide", bot_wide, "denim", OVER, dict(seam=[1, 0, 0])),
     ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 0])),
