@@ -56,11 +56,11 @@ export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe"
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
-export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["bucket", "Buckethatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
-export const BRANDABLE = ["cap", "snap", "visor", "bucket"];
+export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
+export const BRANDABLE = ["cap", "snap", "visor", "plain", "bucket"];
 /* the colour a hat starts with when it is picked (straw and felt look best in their own colours) */
-export const HAT_START: Record<string, string> = {cap: "midnight", snap: "charcoal", visor: "white", bucket: "khaki", fedora: "tan", straw: "straw", fez: "wine", beret: "olive", flat: "charcoal", cowboy: "brown", beanie: "charcoal"};
-export const HAT_COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["charcoal", "Mörkgrå"], ["black", "Svart"], ["midnight", "Mörkblå"], ["navy", "Marinblå"], ["blue", "Blå"], ["red", "Röd"], ["wine", "Vinröd"], ["pink", "Rosa"], ["green", "Grön"], ["olive", "Olivgrön"], ["khaki", "Khaki"], ["straw", "Halm"], ["sand", "Sand"], ["tan", "Ljusbrun"], ["brown", "Brun"]];
+export const HAT_START: Record<string, string> = {cap: "midnight", snap: "charcoal", visor: "white", plain: "beige", bucket: "khaki", fedora: "tan", straw: "straw", fez: "wine", beret: "olive", flat: "charcoal", cowboy: "brown", beanie: "charcoal"};
+export const HAT_COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["charcoal", "Mörkgrå"], ["black", "Svart"], ["midnight", "Mörkblå"], ["navy", "Marinblå"], ["blue", "Blå"], ["red", "Röd"], ["wine", "Vinröd"], ["pink", "Rosa"], ["green", "Grön"], ["olive", "Olivgrön"], ["khaki", "Khaki"], ["straw", "Halm"], ["beige", "Beige"], ["sand", "Sand"], ["tan", "Ljusbrun"], ["brown", "Brun"]];
 /* glasses, sunglasses, headphones and earrings in the order of David's sheet of ten (tools/avatar/specs.py) */
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["bold", "Kraftiga"], ["cat", "Kattögon"], ["brow", "Halvbågar"], ["aviator", "Pilot"], ["sun", "Solglasögon"], ["sport", "Sport"]]);
 export const PHONES = opts([["", "Inga"], ["over", "Hörlurar"]]);
