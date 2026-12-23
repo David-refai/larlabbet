@@ -398,7 +398,7 @@ def evened(a, hidden, T, low, n=12, m=5):
     return a
 def touch(cover, skin):
     """how much light the cloth leaves for the skin round it: dark in the corner where they meet, and out over a few centimetres. The same 128 x 48 numbers round the head as for hair (`shadow` in cuts.py, `dim` in shade.ts)"""
-    P, T = skin; N = normals(P, T); o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 120); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1))
+    P, T = skin; N = normals(P, T); o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 135); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1))
     R = Rays(cover); a = ambient(R, p, unit(n + [0, -.10, .50]), far=.09, off=.002, k=72) * (.20 + .80 * ambient(R, p, n, far=.040, off=.001, k=72)); return np.clip(.04 + 1.0 * gaussian_filter(a.reshape(48, 128), 1.2, mode=("nearest", "wrap")), 0, 1)
 def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
     """called from build.py: every head cloth as cover-<id>, and the beanie as hat-beanie"""
