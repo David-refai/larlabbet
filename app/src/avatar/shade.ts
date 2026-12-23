@@ -104,11 +104,12 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     }
     if (kind === "hat") {
       /* tint.a = the stuff (tools/avatar/hats.py STUFF): 0 cotton twill, .2 mesh, .4 felt, .6 straw, .8 tweed, 1 leather; uv = metres round the head and along the rows.
-         seam.x = how many panels a cap has (stitched lines from the top), seam.y = metres between stitched rings on a brim */
+         seam.x = how many panels a cap has (stitched lines from the top), seam.y = metres between stitched rings on a brim (only where uv.y < seam.z, if that is set);
+         with seam.y = 0, seam.z = metres between the rows of stitches along the edge of a peak (tint.g = PEAK in hats.py, uv.y = 1 at the edge) */
       head += "uniform vec3 seam; float hb;\n#define LINE(o, d, w, on) { float e_ = fwidth(d) * .8 + .0002; o = max(o, (on) * smoothstep(w + e_, w - e_ * .3, abs(d))); }\n";
       col = `float st = floor(vTint.a * 5. + .5), ink = 0.; hb = 0.; vec2 w = vUvH; diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b);
         vec3 q = vRest - vec3(0., 1.520, -.012); float az = atan(q.x, q.z), up = q.y / length(q);
-        if (st < .5) { float m = n3(vRest * 48.), t = n3(vec3(w.x * 900. + w.y * 900., w.y * 300., 1.)) * .6 + n3(vRest * 1300.) * .4, k = (w.x + w.y) / .0026, tw = sin(k * 6.2832) * clamp(1.5 - fwidth(k) * 2.5, 0., 1.);   /* cotton: slanting twill lines, fine threads and soft, slightly worn patches */
+        if (st < .5) { float m = n3(vRest * 48.), rd = az / 6.2831853, t = n3(vec3(rd * 906. + w.y * 900., w.y * 300., 1.)) * .6 + n3(vRest * 1300.) * .4, k = rd * 387. + w.y / .0026, tw = sin(k * 6.2832) * clamp(1.5 - fwidth(k) * 2.5, 0., 1.);   /* cotton: slanting twill lines, fine threads and soft, slightly worn patches */
           diffuseColor.rgb *= mix(.91, 1.05, m) * mix(.92, 1.06, t) * (1. + .07 * tw); hb = t * .00016 + m * .0010 + tw * .00010; }
         else if (st < 1.5) { vec2 g = fract(w * 260.) - .5; float h = smoothstep(.30, .18, length(g)); diffuseColor.rgb *= 1. - .25 * h; hb = -h * .0002; }
         else if (st < 2.5) { float m = n3(vRest * 70.), t = n3(vRest * 600.) * .45 + n3(vRest * 2600.) * .35 + n3(vRest * 7000.) * .2; diffuseColor.rgb *= mix(.90, 1.05, m) * mix(.90, 1.07, t); hb = t * .00020 + m * .00025; }   /* felt: a soft, fuzzy wool with a slightly mottled nap */

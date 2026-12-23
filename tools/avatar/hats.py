@@ -27,7 +27,7 @@ class Grid:
         T = np.concatenate([np.c_[q(i, j), q(i + 1, j), q(i + 1, j + 1)], np.c_[q(i, j), q(i + 1, j + 1), q(i, j + 1)]])
         a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); T = T[a > 1e-11]
         N = normals(V, T).reshape(NA + 1, m, 3); N[0] = N[-1] = unit(N[0] + N[-1]); N = N.reshape(-1, 3)
-        al = np.c_[np.zeros(NA + 1), np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2), 1)]; ar = np.r_[np.zeros((1, m)), np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2), 0)]
+        al = np.c_[np.zeros(NA + 1), np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2), 1)]; ar = np.r_[np.zeros((1, m)), np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2), 0)]; ar = ar - ar[NA // 2]      # counted from the middle of the front, so a weave is straight where one looks
         uv = np.stack([ar, al], -1).reshape(-1, 2)              # metres round the head and along the rows
         return dict(V=V, T=T, N=N, c=c, uv=uv, ao=np.ones(len(V)))
 def brim(g, B, O, U, e, w, h, t=.0055, b=0., c=0., x="twill", under=None, n=7, ahead=0.):
@@ -97,7 +97,7 @@ def cap(hd, flat=False):
     return [p, btn, *holes], dict(fit=[f, b, None, off - .003, 22], seam=[6, 0, .0062], logo=(0, f - 19, .044, .034, off + .010))
 def visor(hd):
     """3 a sun visor: only a band and a peak, the top of the head is open"""
-    f, b, off, H = 64, 98, .008, .052; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()
+    f, b, off, H = 64, 98, .0108, .052; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()
     brim(g, B, O, U, e, np.clip(1 - (AZ / 88) ** 2, 0, 1) ** 1.7 * .100, lambda u: -(.034 * u + .008 * u * u) * np.clip(1 - (AZ / 80) ** 2, 0, 1) ** .8, t=.0050, b=PEAK, under=0., ahead=.75)
     up = [hd.at(unit(slerp(d0, np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape), k)), off + .002) for k in (.0, .18, .26)]
     hb = np.linalg.norm(up[2] - up[0], axis=1); s_ = H / np.maximum(hb, 1e-6) * (.75 + .25 * np.cos(np.radians(AZ)))
@@ -106,7 +106,7 @@ def visor(hd):
     g.add(top[0] + n_ * .0008); g.add(top[1] - t_ * .002 + n_ * .0006)
     for q in np.linspace(.25, .75, 3) * np.pi: g.add(top[1] - t_ * .002 + t_ * (T / 2 + .0005) * np.sin(q) - n_ * (T / 2) * (1 - np.cos(q)))
     g.add(top[1] - t_ * .002 - n_ * T); g.add(top[0] - n_ * T); g.add(B - unit(B - C) * T)
-    p = peak_uv(g.piece()); return [p], dict(fit=[f, b, 34, off, 14], seam=[0, 0, .0062], logo=(0, f - 9, .044, .020, off + .003))
+    p = peak_uv(g.piece()); return [p], dict(fit=[f, b, 34, .008, 14], seam=[0, 0, .0062], logo=(0, f - 9, .044, .020, off + .003))
 def bucket(hd):
     """4 bucket (boonie) hat: soft cotton crown with a belt in loops, air holes, a limp brim that hangs at the sides with stitched rings, and a chin cord"""
     f, b, off = 70, 92, .010; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ); sd = np.sin(a) ** 2
