@@ -27,6 +27,8 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 
 **A new garment or hairstyle:** write its function, add a `wearit(...)` line in `build.py` (or a line in `STYLES`), build, then add its id and Swedish name last in the list in `look.ts`.
 
+**Body builds:** `BUILD` in `figure.ts` (8 since 2026-12-23, from David's sheet of ten bodies): thin, average, broader, sporty, strong, chubby, round, heavy. `build()` moves skin, clothes and joints by the same sums, so every garment and the walk fit each build; `out` holds the arms further from a wider body. Names and the order on the page (thin to heavy) are `BODY_NAMES` and `BODY_ORDER` in `look.ts`. Builds stay child-like: no muscles drawn, no grown-up waist, hips or seat.
+
 **Rules that must stay:** the figure is a child or a young teenager and is always dressed. Torso and hips are not in the file at all, only head, neck, arms, hands, legs and feet; a short skirt comes with tights.
 
 **Origin and licence:** the base mesh is CC0. David made the three models himself with an AI tool and gave them to this project on 2026-12-23. Before the app is sold or opened to the public, check that tool's licence. The original models and the scripts that fitted the base mesh to them are not in the repo; they are in the project's files (`horisont/avatar/ny3`).

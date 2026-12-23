@@ -36,7 +36,9 @@ export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"], CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"], EYES = ["Stora", "Mandel", "Avlånga", "Runda", "Milda", "Små"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka", "Tunna"],
-  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 3;
+  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 8;
+/* the builds (BUILD in figure.ts): the name of each saved number, and the order on the design page from thin to heavy */
+export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
 export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];

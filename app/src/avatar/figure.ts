@@ -81,24 +81,37 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", buf(pos, 3)); g.setAttribute("rest", buf(pos, 3)); g.setAttribute("normal", buf(nor, 3)); g.setAttribute("along", buf(tan, 4, true)); g.setAttribute("tint", buf(tint, 4, true)); g.setAttribute("huv", buf(uv, 2)); g.setIndex(buf(idx, 1)); return g;
 }
 /* the build of the body: every point of the skin, the clothes and the skeleton is moved by the same sums, so everything still fits.
-   shoulder = metres outwards, hip, waist, limb and neck = thicker or thinner */
-type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number};
-export const BUILD: Build[] = [{shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .09, waist: .19, limb: .14, neck: .09}];
+   shoulder = metres outwards; hip, waist, limb and neck = thicker or thinner (a part of the width they have);
+   chest = a broader, deeper chest; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body */
+type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number};
+export const BUILD: Build[] = [
+  {shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .09, waist: .19, limb: .14, neck: .09},
+  /* added 2026-12-23 from David's sheet of ten bodies: thin, sporty, broad and strong, chubby, heavy */
+  {shoulder: -.010, hip: -.10, waist: -.13, limb: -.17, neck: -.07, chest: -.07, calf: -.04},
+  {shoulder: .022, hip: -.04, waist: -.03, limb: .08, neck: .12, chest: .14, arm: .14, thigh: .06, calf: .04, out: .04},
+  {shoulder: .036, hip: .04, waist: .12, limb: .22, neck: .26, chest: .22, arm: .16, thigh: .14, calf: .06, out: .09},
+  {shoulder: .022, hip: .10, waist: .32, limb: .28, neck: .18, chest: .10, belly: .032, thigh: .12, calf: .04, out: .14},
+  {shoulder: .032, hip: .14, waist: .48, limb: .40, neck: .26, chest: .16, belly: .05, thigh: .16, calf: .06, out: .22},
+];
 const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const line = (y: number, l: number[][]) => { let i = 0; while (i < l.length - 2 && y < l[i + 1][0]) i++; const [a, u] = l[i], [b, v] = l[i + 1]; return u + (v - u) * Math.max(0, Math.min(1, (y - a) / (b - a))); };
+const bell = (y: number, m: number, w: number) => Math.exp(-(((y - m) / w) ** 2));
 /* the middle of an arm and of a leg at each height (the joints of the skeleton) */
 const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.185, -.038], [1, -.036], [.84, .022], [.715, .033]], LEGX = [[.745, .080], [.43, .0936], [.10, .1105]], LEGZ = [[.745, -.025], [.43, -.041], [.10, -.061]];
 function build(p: Float32Array | number[], B: Build) {
+  const chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i + 1]; if (y > 1.36) continue;
     const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y);
     let dx = 0, dz = 0;
     /* the trunk */
-    const h = Math.exp(-(((y - .80) / .11) ** 2)), w = Math.exp(-(((y - .97) / .13) ** 2)), k = B.hip * h + B.waist * w; dx += body * x * k; dz += body * (z + .026) * k * 1.15;
+    const k = B.hip * bell(y, .80, .11) + B.waist * bell(y, .97, .13) + chest * bell(y, 1.09, .085) * low; dx += body * x * k; dz += body * (z + .026) * k * (z < -.026 ? .8 : 1.15); /* less at the back, so no grown-up seat */
+    /* a round tummy: forwards in the middle, a little to the sides */
+    if (belly && z > -.06) { const t = body * bell(y, .97, .16) * step(-.06, .04, z); dz += t * belly * bell(x, 0, .17); dx += t * belly * .4 * step(0, .12, x) * bell(x, .11, .09); }
     dx += B.shoulder * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
     /* an arm gets thicker round its own line, a leg round its own */
-    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y); dx += arm * (x - line(y, ARMX)) * B.limb * t; dz += arm * (z - line(y, ARMZ)) * B.limb * t; }
-    if (leg > 0 && y > .10) { const f = step(.10, .24, y); dx += leg * f * ((x - line(y, LEGX)) * B.limb + B.hip * .06); dz += leg * f * (z - line(y, LEGZ)) * B.limb; }
+    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)); dx += arm * (x - line(y, ARMX)) * m; dz += arm * (z - line(y, ARMZ)) * m; }
+    if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)); dx += leg * (x - line(y, LEGX)) * m + leg * f * B.hip * .06; dz += leg * (z - line(y, LEGZ)) * m; }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.085, .125, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }
@@ -192,7 +205,7 @@ export class Figure3 {
   /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
   pose(mv: Move, t: number) {
     const b = this.bones, S = Math.sin, C = Math.cos, w = t * Math.PI * 2, rx = (n: string, x: number, y = 0, z = 0) => b[n].rotation.set(x, y, z);
-    const bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * out); };
+    const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * (out < 0 ? out + wide : out)); };
     for (const n in b) b[n].rotation.set(0, 0, 0);
     b.hips.position.copy(this.rest.hips); const br = S(t * 1.9) * .012;
     if (mv === "walk") {
