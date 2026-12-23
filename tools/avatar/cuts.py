@@ -190,9 +190,9 @@ def sidepath(sk, tie, s, thick=.009, n=30):
 def core(c, up, R):
     """a dark ball inside a puff, so that nothing shines through"""
     p, nrm = ball(c, R, unit(np.asarray(up, float)), turns=0, squash=.92); f = Flow(p, 0, 360, step=30, n=12, calm=0); return under(f, 0, t=(0, 1), cols=13, n=12)
-def curls(c, up, R, seed, n=74, r=(.0135, .0185), squash=.92, stand=.10):
-    """a puff: a ball covered with small round curls"""
-    i = np.arange(n) + .5; th = np.arccos(1 - 2 * i / n); a = np.pi * (1 + 5 ** .5) * i; up = unit(up); e1 = unit(np.cross(up, [.1, .9, .2])); e2 = np.cross(up, e1); d = (e1 * np.cos(a)[:, None] + e2 * np.sin(a)[:, None]) * np.sin(th)[:, None] + up * (np.cos(th) * squash)[:, None]; g = np.random.default_rng(seed); d = unit(d + g.normal(0, .06, d.shape)); return knots(c + d * R * g.uniform(1 - stand, 1 + stand * .6, n)[:, None], d, g.uniform(*r, n), seed)
+def curls(c, up, R, seed, n=74, r=(.0135, .0185), squash=.92, stand=.10, below=9):
+    """a puff: a ball covered with small round curls, all of them below a height"""
+    i = np.arange(n) + .5; th = np.arccos(1 - 2 * i / n); a = np.pi * (1 + 5 ** .5) * i; up = unit(up); e1 = unit(np.cross(up, [.1, .9, .2])); e2 = np.cross(up, e1); d = (e1 * np.cos(a)[:, None] + e2 * np.sin(a)[:, None]) * np.sin(th)[:, None] + up * (np.cos(th) * squash)[:, None]; g = np.random.default_rng(seed); d = unit(d + g.normal(0, .06, d.shape)); P = c + d * R * g.uniform(1 - stand, 1 + stand * .6, n)[:, None]; r = g.uniform(*r, n); P[:, 2] = np.minimum(P[:, 2], below - r); return knots(P, d, r, seed)
 def knots(P, N, R, seed, rings=6, segs=10, turns=1.5):
     """small round curls: each a soft ball wound of one thick strand, dark where it goes down between the others. P = middles, N = outwards, R = radii. The app builds them itself (curls.ts); the mesh here is for the light"""
     r = np.random.default_rng(seed); m = len(P); R = np.broadcast_to(R, m).astype(float); N = unit(N + r.normal(0, .30, N.shape)); way, spin = np.where(r.uniform(size=m) < .5, -1., 1.), r.uniform(0, 2 * np.pi, m); a = unit(np.cross(N, np.where(np.abs(N[:, 2:]) < .9, [[0, 0, 1.]], [[1., 0, 0]]))); e1 = a * np.cos(spin)[:, None] + np.cross(N, a) * np.sin(spin)[:, None]; e2 = np.cross(N, e1)
@@ -222,13 +222,13 @@ def bun_low(sk, body):
     """a round knot at the neck, soft locks in front of the ears"""
     c = at(sk, 180, 121.5, 9); o = unit(np.array([0, 1., -.16])); q = c + o * .029 + [0, 0, -.004]; p, nrm = ball(q, .047, o, turns=.9, open_=2); f = Flow(p, 0, 360, step=12, n=44); f.N = nrm(f.G)
     B = coat(f, 15, 332, w=.020, thick=.42, soft=.25, bend=(.002, .006), lift=(-.004, .003), over=(.001, .004), t0=(0, .12), t1=(.95, 1.), taper=.8, point=.15, small=1., small_w=.010, small_t0=(0, .5), small_t1=(.6, 1.), edge=(), inner=(0, 99), inner_t=(0, 1), sink=.008, root=-.002, rise=.004, pts=26)
-    return low(sk, 331) + free(B + [core(q, o, .038)]) + [front_locks(sk, 133, w=.0052, low=1.385, curl=.0045, l=.085)], dict(scalp=[-.02, .07], line=ARCH, tie=band(c + o * .003, o, .030, .0062))
+    return low(sk, 331) + free(B + [core(q, o, .031)]) + [front_locks(sk, 133, w=.0052, low=1.385, curl=.0045, l=.085)], dict(scalp=[-.02, .07], line=ARCH, tie=band(c + o * .003, o, .030, .0062))
 def updo_low(sk, body):
     """a loose knot at the neck, soft locks round the face"""
     c = at(sk, 180, 120, 16); o = unit(np.array([0, 1., -.12])); q = c + o * .020; p, nrm = ball(q, .053, o, turns=.75, squash=.76, open_=3); f = Flow(p, 0, 360, step=12, n=44); f.N = nrm(f.G)
-    K = coat(f, 12, 352, w=.023, thick=.45, soft=.2, bend=(.004, .012), lift=(-.005, .006), over=(.002, .008), t0=(0, .2), t1=(.82, 1.), taper=.7, point=.1, small=1., small_w=.011, small_t0=(0, .5), small_t1=(.6, 1.), edge=(), inner=(0, 99), inner_t=(0, 1), sink=.009, root=-.002, rise=.004, pts=26)
+    K = coat(f, 12, 352, w=.023, thick=.45, soft=.2, bend=(.004, .012), lift=(-.005, .006), over=(.002, .008), t0=(0, .2), t1=(.93, 1.), taper=.76, point=.12, small=1., small_w=.011, small_t0=(0, .5), small_t1=(.6, 1.), edge=(), inner=(0, 99), inner_t=(0, 1), sink=.009, root=-.002, rise=.004, pts=26)
     loops = [[at(sk, 118 * s, b, 3), at(sk, 132 * s, b + 7, 16), at(sk, 150 * s, b + 11, 20), at(sk, 168 * s, b + 12, 14)] for s, b in ((1, 100), (-1, 101), (1, 109), (-1, 108))]
-    return low(sk, 351, w=.019, thick=.24, bend=(.001, .005), lift=(-.0015, .0025), over=(.0020, .0055), base=0, sink=.003, wave=dict(l=.13, a=.003, out=.001, same=.6, grow=(.2, .5))) + free(K + [core(q, o, .040)]) + [tendril(loops, [.0034, .0032, .0030, .0032], seed=353, curl=.003), front_locks(sk, 148, w=.0078, low=1.335, spread_=.012, curl=.0060, l=.115)], dict(scalp=[-.01, .10], line=ARCH)
+    return low(sk, 351, w=.019, thick=.24, bend=(.001, .005), lift=(-.0015, .0025), over=(.0020, .0055), start=.25, wave=dict(l=.13, a=.003, out=.001, same=.6, grow=(.2, .5))) + free(K + [core(q, o, .030)]) + [tendril(loops, [.0034, .0032, .0030, .0032], seed=353, curl=.003), front_locks(sk, 148, w=.0078, low=1.335, spread_=.012, curl=.0060, l=.115)], dict(scalp=[-.01, .10], line=ARCH)
 SIDE = [[(179, 126.8, 0), (169, 126, 2), (155, 124, 4), (140, 121, 6), (134.5, 119.5, 13)], [(179.4, 114, 0), (168, 115, 3), (153, 117, 4), (140, 118.8, 6), (134.3, 119, 13)], [(179.6, 96, 0), (167, 101, 4), (152, 109, 5), (139, 117, 6), (134, 118.6, 13)], [(179.6, 74, 0), (165, 81, 4), (149, 96, 5), (137, 115, 6), (133.7, 118.2, 13)], [(179.6, 46, 0), (155, 55, 4), (141, 83, 5), (135, 113.5, 6), (133.4, 118, 13)], [(.5, 20, 0), (75, 28, 4), (118, 60, 5), (131.5, 112.5, 6), (133, 117.8, 13)], [(.5, 57, 0), (12, 45, 4), (70, 41, 4), (112, 68, 5), (129.5, 112, 6), (132.6, 117.8, 13)], [(28, 55.5, 0), (38, 47, 4), (78, 51, 4), (113, 76, 5), (128, 112.5, 6), (132.3, 118, 13)],
     [(44, 64, 0), (56, 57, 3), (86, 63, 4), (114, 85, 5), (127, 113.5, 6), (132, 118.2, 13)], [(61, 88, 0), (72, 77, 3), (93, 75, 4), (116, 93, 5), (126.5, 115, 6), (131.8, 118.5, 13)], [(75, 99, 0), (82, 88, 3), (99, 81, 4), (118, 98, 4), (126.5, 116.5, 6), (131.8, 118.8, 13)], [(109, 94, 0), (115, 99, 2), (121, 109, 4), (127, 118, 6), (131.9, 119.1, 13)], [(122, 118, 0), (124, 119, 2), (128, 120.4, 6), (132.2, 119.5, 13)], [(140, 126, 0), (138, 125, 2), (135, 122.6, 6), (133.2, 120, 13)]]
 def spacebuns_low(sk, body):
@@ -236,7 +236,7 @@ def spacebuns_low(sk, body):
     G, ties, puff, fr = [], [], [], []
     for i, s in enumerate((1, -1)):
         G += coat(guided(sk, SIDE if s > 0 else mirror(SIDE)), 24, 341 + i, w=.015, thick=.15, soft=.5, bend=(.0005, .002), lift=(-.0010, .0010), over=(.0018, .0035), t1=(.985, 1.), taper=.88, point=.45, small=1., small_w=.008, small_t0=(0, .4), small_t1=(.97, 1.), edge=(0, 99), inner=(0, 99), inner_t=(.03, .97), sink=.004, roll=(.03, .09), root=-.0012, rise=.010, pts=16, start=.4, base=44, baby=24, dense=(1.58, 1.42, 2.5), cover=2.8)
-        c = at(sk, 133 * s, 118.5, 12); o = unit(np.array([.70 * s, .44, -.58])); q = c + o * .044; ties.append(ring(c + o * .002, o, .025, .0060)); G += free([core(q, o, .049)]); puff.append(curls(q, o, .055, 345 + i, n=52, r=(.0128, .0172))); fr += free([frizz(q, o, .066, 347 + i, n=30, below=q[2] + .050)])
+        c = at(sk, 133 * s, 118.5, 12); o = unit(np.array([.70 * s, .44, -.80])); q = c + o * .045; top = q[2] + .047; ties.append(ring(c + o * .002, o, .025, .0060)); G += free([core(q, o, .045)]); puff.append(curls(q, o, .0515, 345 + i, n=48, r=(.0126, .0170), below=top)); fr += free([frizz(q, o, .0625, 347 + i, n=30, below=top)])
     return G + fr, dict(scalp=[-.02, .06, .0017], line=ARCH, tie=joined(ties), puffs=puff, shine=.6)
 # ---------- curls, twists, locs and cornrows ----------
 def curly(sk, body):

@@ -52,12 +52,13 @@ export function geometry(d: Data, name: string): THREE.BufferGeometry {
 /* hair: flat, tapering locks laid along the stored paths (the same sums as `lay` in tools/avatar/hair.py). huv = metres across the lock and along it, so that a hair is equally thin
    in a wide lock and in a narrow one; along = which way the hairs run, and how near the edge of the lock a point is. c.s = how much of the normal comes from the calm shape of the
    whole head of hair (1) instead of the lock itself (0): the light then falls over the hair as a whole, and not on each lock as if it were a tube */
+const INNER = 1, SINGLE = 2, FREE = 4, LONG = 8; /* what a point of the hair belongs to (`underHat`): an inner layer, a single hair, something that hangs free, a lock that ends below the mouth */
 function hairLocks(raw: Uint8Array, groups: Locks[]) {
   let nv = 0, ni = 0; for (const c of groups) { nv += c.m * c.n * (c.c ? 1 : c.k + 1); ni += (c.c ? c.m / c.c * (c.c - 1) : c.m * c.k) * (c.n - 1) * 6; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), tan = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), q3 = new THREE.Vector3(), what = new Uint8Array(nv); let v = 0, o = 0;
   for (const c of groups) {
-    const calm = c.s || 0; what.fill(c.f ? 3 : c.in ? 1 : !c.c && c.w < .003 ? 2 : 0, v, v + c.m * c.n * (c.c ? 1 : c.k + 1));
+    const calm = c.s || 0; what.fill(c.f ? FREE : c.in ? INNER : !c.c && c.w < .003 ? SINGLE : 0, v, v + c.m * c.n * (c.c ? 1 : c.k + 1));
     const smooth = (t: number) => { const s = Math.max(0, Math.min(1, (t - c.tip[0]) / (c.tip[1] - c.tip[0]))); return s * s * (3 - 2 * s) * 255; };
     if (c.c) {
       /* a sheet: c.c columns side by side; the light comes from the shape itself */
@@ -77,7 +78,8 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
     for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); E.push(j < F ? 1 - 2 * j / (F - 1) : j === F ? -1 : 1); }
     const q = rows(raw, c.p, c.m * c.n, 3, 2), nm = signed(rows(raw, c.nm, c.m * c.n, 3, 1)), x = rows(raw, c.x, c.m * c.n, 3, 1), a = rows(raw, c.q, c.m, 3, 1), P = new Float32Array(q.length);
     for (let i = 0; i < P.length; i++) P[i] = c.lo[i % 3] + q[i] / 65536 * c.sc[i % 3];
-    for (let i = 0; i < c.m; i++) { let wide = 0; for (let j = 0; j < c.n; j++) wide = Math.max(wide, x[(i * c.n + j) * 3] / 255 * c.w);
+    for (let i = 0; i < c.m; i++) { if (P[(i * c.n + c.n - 1) * 3 + 1] < 1.45) for (let j = 0, u = c.n * (c.k + 1); j < u; j++) what[v + j] |= LONG;
+      let wide = 0; for (let j = 0; j < c.n; j++) wide = Math.max(wide, x[(i * c.n + j) * 3] / 255 * c.w);
       for (let j = 0, far = a[i * 3 + 2] / 1000; j < c.n; j++) {   // a lock that comes out of the hair itself, and not of the skin, has no dark root
         const p = i * c.n + j, e = Math.max(j - 1, 0) + i * c.n, f = Math.min(j + 1, c.n - 1) + i * c.n, W = x[p * 3] / 255 * c.w, H = x[p * 3 + 1] / 255 * c.h, tip = smooth(j / (c.n - 1));
         if (j) far += Math.hypot(P[p * 3] - P[p * 3 - 3], P[p * 3 + 1] - P[p * 3 - 2], P[p * 3 + 2] - P[p * 3 - 1]);
@@ -186,47 +188,50 @@ function skullMap(sk: Skull) {
   for (let j = 0; j < DOWN; j++) for (let i = 0; i < ROUND; i++) { const x = (i * CELL + 180) / sk.step, y = j * CELL / sk.step, p = Math.floor(x), q = Math.floor(y), row = (n: number) => curve(even(p - 1, n), even(p, n), even(p + 1, n), even(p + 2, n), x - p); m[j * ROUND + i] = curve(row(q - 1), row(q), row(q + 1), row(q + 2), y - q); }
   heads.set(sk, m); return m;
 }
-/* the surface of a hairstyle as one sees it from outside: how far out the outermost locks lie in every direction (`top`), and where the head is well covered by it (`deep`, 0..1).
-   Inner layers, single hairs and what hangs free don't count */
+/* the surface of a hairstyle as one sees it from outside: how far out the outermost locks lie in every direction (`top`), and where the head is well covered by them (`deep`, 0..1).
+   All its pieces count together; inner layers, single hairs and what hangs free don't */
 type Surface = {top: Float32Array; deep: Float32Array};
-const SPOTS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3, 1 / 3, 1 / 3]];
-function surface(d: Data, name: string): Surface {
-  const g = geometry(d, name), head = skullMap(d.h.skull!); if (g.userData.seen) return g.userData.seen;
-  const at = angles(g.getAttribute("rest").array, d.h.skull!.c), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9, raw = new Float32Array(ROUND * DOWN), free = what ? what.slice() : new Uint8Array(at.length / 3);
-  if (tail < 9) for (let i = 0; i < free.length; i++) if (at[i * 3 + 2] > look(head, at[i * 3], at[i * 3 + 1]) + tail) free[i] = 3;
-  for (let i = 0; i < idx.length; i += 3) {
-    if (free[idx[i]]) continue;
-    /* a triangle is measured in seven places, or the long narrow ones would leave holes */
-    const p = idx[i] * 3, q = idx[i + 1] * 3, r = idx[i + 2] * 3, a = at[p], near = (x: number) => x - a > 180 ? x - 360 : x - a < -180 ? x + 360 : x, b = near(at[q]), c = near(at[r]);
-    for (const [u, v, w] of SPOTS) { const k = Math.min(DOWN - 1, Math.round((at[p + 1] * u + at[q + 1] * v + at[r + 1] * w) / CELL)) * ROUND + (Math.round((a * u + b * v + c * w) / CELL) + 2 * ROUND) % ROUND, l = at[p + 2] * u + at[q + 2] * v + at[r + 2] * w; if (l > raw[k]) raw[k] = l; }
+/* the puffs and hair bands of the pieces made for a closed hat hang below it */
+const hangs = (name: string) => /^(cap|tie)-.+-hat$/.test(name);
+const SPOTS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3, 1 / 3, 1 / 3]], seen = new WeakMap<Data, Record<string, Surface>>();
+function surface(d: Data, names: string[]): Surface {
+  const all = seen.get(d) || {}, key = names.join(); seen.set(d, all); if (all[key]) return all[key]; const head = skullMap(d.h.skull!), raw = new Float32Array(ROUND * DOWN);
+  for (const name of names) if (!hangs(name)) {
+    const g = geometry(d, name), at = angles(g.getAttribute("rest").array, d.h.skull!.c), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9;
+    for (let i = 0; i < idx.length; i += 3) {
+      const p = idx[i] * 3, q = idx[i + 1] * 3, r = idx[i + 2] * 3; if (what && what[idx[i]] & 7 || tail < 9 && at[p + 2] > look(head, at[p], at[p + 1]) + tail) continue;
+      /* a triangle is measured in seven places, or the long narrow ones would leave holes */
+      const a = at[p], near = (x: number) => x - a > 180 ? x - 360 : x - a < -180 ? x + 360 : x, b = near(at[q]), c = near(at[r]);
+      for (const [u, v, w] of SPOTS) { const k = Math.min(DOWN - 1, Math.round((at[p + 1] * u + at[q + 1] * v + at[r + 1] * w) / CELL)) * ROUND + (Math.round((a * u + b * v + c * w) / CELL) + 2 * ROUND) % ROUND, l = at[p + 2] * u + at[q + 2] * v + at[r + 2] * w; if (l > raw[k]) raw[k] = l; }
+    }
   }
   /* evened out, so that it doesn't follow every lock */
   let top = raw.slice(); for (let n = 0; n < 3; n++) { const m = top; top = m.map((_, k) => { let sum = 0, all = 0; around(m, k % ROUND, Math.floor(k / ROUND), 1, (h, w) => { if (h) { sum += h * w; all += w; } }); return all ? sum / all : 0; }); }
   const thick = raw.map((h, k) => h > head[k] + .006 ? 1 : 0); let deep = thick.map((_, k) => { let all = 1; around(thick, k % ROUND, Math.floor(k / ROUND), 2, h => { if (!h) all = 0; }); return all; });
   for (let n = 0; n < 2; n++) { const m = deep; deep = m.map((_, k) => { let sum = 0; around(m, k % ROUND, Math.floor(k / ROUND), 1, (h, w) => { sum += h * w; }); return sum / 16; }); }
-  return g.userData.seen = {top, deep};
+  return all[key] = {top, deep};
 }
 /* where a hat presses the hair, the head gives way a few millimetres (with the ears, if the hair lies over them), or the skin would come through between the flat locks */
-function giveWay(a: Float32Array, fit: (number | null)[] | undefined, sk: Skull | undefined, hair: Surface[]) {
+function giveWay(a: Float32Array, fit: (number | null)[] | undefined, sk: Skull | undefined, hair: Surface) {
   if (!fit || !sk) return; const at = angles(a, sk.c), head = skullMap(sk), end = letGo(fit[4]!);
   for (let i = 0; i < a.length; i += 3) {
-    const az = at[i], th = at[i + 1], l = at[i + 2]; if (th < 40 || th > 150) continue; let w = 0; for (const h of hair) w = Math.max(w, look(h.deep, az, th)); if (!w) continue;
+    const az = at[i], th = at[i + 1], l = at[i + 2]; if (th < 40 || th > 150) continue; const w = look(hair.deep, az, th); if (!w) continue;
     const r = look(head, az, th) - .006, k = 1 + (Math.min(l, r) / l - 1) * w * step(end + 6, end - 6, th - bandAt(fit as number[], az)); a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k;
   }
 }
-function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, seen?: Surface, what?: Uint8Array, tuck = false, tail = 0) {
-  if (!fit || !sk || !seen) return; const [, , span, room, flare, brow = 0] = fit as number[], shut = span == null, end = letGo(flare), at = angles(a, sk.c), head = skullMap(sk);
+function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, hair?: Surface, what?: Uint8Array, tuck = false, tail = 0) {
+  if (!fit || !sk || !hair) return; const [, , span, room, flare, brow = 0] = fit as number[], shut = span == null, end = letGo(flare), at = angles(a, sk.c), head = skullMap(sk);
   for (let i = 0; i < a.length; i += 3) {
-    if (what?.[i / 3] === 3) continue;
+    const kind = what ? what[i / 3] : 0; if (kind & FREE) continue;
     const az = at[i], th = at[i + 1], l = at[i + 2], band = bandAt(fit as number[], az), below = Math.max(0, th - band) / end, above = shut ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / DEG)) - th) / 26, r = look(head, az, th); let to = l;
     /* What lies under the surface keeps its order: pressed to one and the same height, the locks cut through each other and the hair looks torn. The first millimetres keep most of their depth, the rest a third,
        and what there is no room for goes in under the skin. Below the band the hair swells slowly, or it would stand out as a shelf. A ponytail (further out than `tail`) hangs outside the band of a visor */
-    if (below < 1 && above < 1 && !(!shut && tail && l > r + tail)) { const top = r + room - (shut ? .003 : .0005), far = look(seen.top, az, th) - l; if (far + l > top) { const flat = Math.min(l, top - (far > 0 ? .3 * far + .0016 * (1 - Math.exp(-far / .003)) : .25 * far)); to = flat + (l - flat) * Math.max(step(0, 1, below), step(0, 1, above)); } }
+    if (below < 1 && above < 1 && !(!shut && tail && l > r + tail)) { const top = r + room - (shut ? .003 : .002), far = look(hair.top, az, th) - l; if (far + l > top) { const flat = Math.min(l, top - (far > 0 ? .3 * far + .0016 * (1 - Math.exp(-far / .003)) : .0008 * (Math.exp(far / .003) - 1))); to = flat + (l - flat) * Math.max(step(0, 1, below), step(0, 1, above)); } }
     /* well inside a closed hat nobody sees the hair, so it goes in under the skin: a thin or low crown must not let it through */
     if (shut && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
-    if (brow) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34, band + 22, th); if (to > r - .012) to += (r - .012 - to) * w; }
+    if (brow && !(kind & LONG)) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34, band + 22, th); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k; }
   }
 }
@@ -238,17 +243,17 @@ function overHood(a: Float32Array) {
   }
 }
 /* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards */
-function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false, under: string[] = []) {
-  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !/^(cap|tie)-.*-hat$/.test(name) ? hat : "", band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? under : [], key = JSON.stringify(sunk.length ? [own, B, hat, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over ? [own, B, press, band, over] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
+function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false, hair: string[] = []) {
+  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !hangs(name) ? hat : "", band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? hair : [], key = JSON.stringify(sunk.length ? [own, B, hat, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over ? [own, B, press, band, over] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
-  if (sunk.length) giveWay(a, d.h.items[hat]?.fit, d.h.skull, sunk.map(n => surface(d, n)));
+  if (sunk.length) giveWay(a, d.h.items[hat]?.fit, d.h.skull, surface(d, hair));
   if (over) overHood(a);
   if (B) build(a, BUILD[B]);
-  if (press) underHat(a, d.h.items[press]?.fit, d.h.skull, surface(d, name), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
+  if (press) underHat(a, d.h.items[press]?.fit, d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
   if (band) underPhones(a, band);
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
   g.userData.key = key; p.needsUpdate = true; if (soft) g.computeVertexNormals();
@@ -346,7 +351,7 @@ export class Figure3 {
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     if (worn && this.geo[worn]) form(this.d, worn, this.geo[worn], on, this.body, hat);
     if (ph) sit = worn && this.geo[worn] ? seat(this.geo[worn].getAttribute("position").array) : seat(onHead.flatMap(n => [...this.geo[n].getAttribute("rest").array]), true);
-    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), n === "skin" && !items["hair-" + hair]?.tuck ? onHead : []);
+    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), n === "skin" && items["hair-" + hair]?.tuck ? [] : onHead);
     if (sit) this.listen(ph, sit);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.stand();
