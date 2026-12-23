@@ -124,11 +124,13 @@ const EVEN = Array.from({length: 881}, (_, k) => {
 });
 /* the middle of an arm and of a leg at each height (the joints of the skeleton) */
 const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.185, -.038], [1, -.036], [.84, .022], [.715, .033]], LEGX = [[.745, .080], [.43, .0936], [.10, .1105]], LEGZ = [[.745, -.025], [.43, -.041], [.10, -.061]];
-function build(p: Float32Array | number[], B: Build) {
+/* a cloth over the shoulders lies about this far above the clothes (metres). Where the body widens less and less towards the neck, the cloth moves as the clothes under it do (`over`), or a wide collar would come out through it */
+const ABOVE = .014;
+function build(p: Float32Array | number[], B: Build, over = 0) {
   const soft = B.soft || 0, chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
   for (let i = 0; i < p.length; i += 3) {
-    const y = p[i + 1]; if (y > 1.36) continue;
-    const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y);
+    const y = p[i + 1]; if (y > 1.36 + over) continue;
+    const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y - over);
     let dx = 0, dz = 0;
     /* the trunk */
     const k = B.hip * bell(y, .80, .11) + B.waist * bell(y, .97, .13) + chest * bell(y, 1.09, .085) * low; dx += body * x * k; dz += body * (z + .026) * k * (z < -.026 ? .8 : 1.15); /* less at the back, so no grown-up seat */
@@ -147,7 +149,7 @@ function build(p: Float32Array | number[], B: Build) {
       const lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1;
       dx += body * x / .135 * out + leg * ((out - inn) / 2 + lx / r * (out + inn) / 2) * (lx < 0 ? step(0, .05, x) : 1); dz += body * (z + .026) / .10 * (z < -.026 ? back : fore) + leg * lz / r * (lz < 0 ? back : fore);
     }
-    const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
+    const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y - over)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }
 }
@@ -286,7 +288,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) overHood(a);
-  if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B]); if (was) hanging(a, was, grid!); }
+  if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
