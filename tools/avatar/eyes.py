@@ -100,7 +100,7 @@ def eyes(X, k=0, shut=0.):
     D[u] = np.asarray(spsolve((M[u][:, u] + diags(s[u])).tocsc(), s[u][:, None] * (T - X)[u] - M[u][:, f] @ D[f] - own[u])); X = X + D
     for _ in range(4): i = COL[1:8]; m = np.array([np.broadcast_to(h, 36) for h in hold[1:]]); X[i] += (T - ROUND @ X)[i] * .8 * m[..., None]       # the mesh is rounded once more later (Catmull-Clark): the points are set so that the lids end up where they should
     r = np.where(LEFT)[0]; X[TWIN[r]] = X[r] * [-1, 1, 1]; return X
-def finish(X, k=0): return eyes(headscale(onbody(cheeks(X))), k)
+def finish(X, k=0, then=lambda q: q): return eyes(then(headscale(onbody(cheeks(X)))), k)                      # then = one more change of the whole head before the eyes are laid on it
 def boyface(): return finish(boy())
 def default(): return finish(girl())
 def finish_shut(k): return eyes(headscale(onbody(cheeks(girl()))), k, 1.)

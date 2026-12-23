@@ -35,7 +35,7 @@ export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["short
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
-export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"];
+export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
 export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"];
 export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora"];
 export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna"];

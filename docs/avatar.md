@@ -20,6 +20,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 | `face.py`, `faces.py` | the head, and every face choice as a small move of the same points, so all choices can be mixed |
 | `eyes.py` | the ten kinds of eyes, open and shut |
 | `marks.py` | where the lids, lips and brows are on the face picture, and the lash line |
+| `faces.py` `outline()` | the ten face shapes (David's picture of 10 heads, 2026-12-23): the edge of the face is moved out or in at each height, the chin made longer, the cheeks fuller; done after the head is joined to the neck. `worn()` lets a piece on the head (the hijab, hats) follow the face shape |
 | `rig.py` | the skeleton and how skin and clothes follow it |
 | `drape.py` | clothes that Blender's cloth simulation lets fall (hoodie, knits, joggers, skirts); results are kept in `cache/`. Needs the `bpy` package, only when a garment changes |
 | `clothes.py` | hems, cuffs, pockets, laces, glasses, and which piece hides what |
