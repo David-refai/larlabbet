@@ -3,7 +3,7 @@
      wuv = metres round and along the body or the sleeve, vRest = the place in space, both on the garment as it was cut, so the threads follow the folds; px = metres to a pixel;
      hb = height of threads (fades out where they are thinner than the pixels), hc = height of small creases of about 2 cm (seen from further off), F(d) = how well a detail of d metres can be seen.
    rough, sheen, fuzz, nap = how the light falls on it: dull or shiny, and the soft light edge that woollen and brushed cloth has */
-export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet";
+export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet" | "canvas" | "linen" | "crepe" | "chute";
 type Cloth = {rough: number; sheen: number; fuzz: number; nap: number; code: string};
 
 /* creases: n = how many to a metre, h = how high. Soft ones are waves, sharp ones have a ridge, as in crisp or thin cloth */
@@ -37,6 +37,16 @@ export const FABRICS: Record<Stuff, Cloth> = {
   /* velvet: a deep pile, darker where it faces you and brighter where it turns away. The white shirt under a jacket (third colour) stays cotton */
   velvet: {rough: 1., sheen: 1., fuzz: .5, nap: .32, code: `if (vTint.b < .5) { float fr = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), w = n3(vRest * 2400.) * .5 + n3(vRest * 1000.) * .5; diffuseColor.rgb *= mix(.68, 1.22, pow(fr, 1.4)) * mix(.96, 1.04, mix(.5, w, F(.0012))); hb = w * .00006; hc = soft_(vRest, 18.) * .0007; }`},
   cord: {rough: .95, sheen: .8, fuzz: .32, nap: .5, code: `{ float h = n3(vRest * 700.); diffuseColor.rgb *= 1. + (h - .5) * .10 * F(.0014); hc = soft_(vRest, 22.) * .0008; }`},
+  /* cargo trousers: thick washed cotton, a coarse plain weave with uneven yarns, paler where a fold is rubbed */
+  canvas: {rough: .95, sheen: .4, fuzz: .2, nap: .6, code: `{ vec2 k = wuv / .00150; float a = sin(k.x * 6.2832), b = sin(k.y * 6.2832), fd = clamp(1.5 - max(fwidth(k.x), fwidth(k.y)) * 2.5, 0., 1.), w = a * b * fd, y = n2(vec2(wuv.x * 640., wuv.y * 42.)) * .5 + n2(vec2(wuv.x * 42., wuv.y * 640.) + 30.) * .5, m = n3(vRest * vec3(60., 45., 60.)), top = smoothstep(.93, 1., vTint.r);
+    diffuseColor.rgb *= (1. + .07 * w) * (1. + (y - .5) * .26 * F(.0030)) * mix(.95, 1.05, m); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12 + .02, top * (.3 + .7 * y) * .6); hb = w * .00016 + y * .00012; hc = ridge_(vRest, 26.) * .0010; }`},
+  /* linen: loosely woven, with thick and thin threads both ways, and the sharp creases linen always has */
+  linen: {rough: .93, sheen: .4, fuzz: .2, nap: .55, code: `{ float a = n2(vec2(wuv.x * 760., wuv.y * 26.)), b = n2(vec2(wuv.x * 24., wuv.y * 760.) + 50.), sa = smoothstep(.72, .92, n2(vec2(wuv.x * 330., wuv.y * 9.) + 11.)), sb = smoothstep(.70, .92, n2(vec2(wuv.x * 9., wuv.y * 330.) + 23.)), y = (a + b) * .5 + max(sa, sb) * .5;
+    vec2 k = wuv / .00125; float w = sin(k.x * 6.2832) * sin(k.y * 6.2832) * clamp(1.5 - max(fwidth(k.x), fwidth(k.y)) * 2.5, 0., 1.); diffuseColor.rgb *= (1. + (y - .55) * .34 * F(.0028)) * (1. + .06 * w); hb = y * .00022 + w * .00008; hc = ridge_(vRest, 34.) * .0013 + ridge_(vRest + 3., 13.) * .0016; }`},
+  /* long and swinging skirts: a thin, soft crepe with a fine grain and no creases of its own */
+  crepe: {rough: .84, sheen: .5, fuzz: .24, nap: .45, code: `{ float g = n3(vRest * 1300.) * .5 + n3(vRest * 620.) * .5, y = n2(vec2(wuv.x * 700., wuv.y * 60.)); diffuseColor.rgb *= 1. + (g - .5) * .16 * F(.0014) + (y - .5) * .07 * F(.0030); hb = g * .00012; hc = soft_(vRest, 14.) * .0007; }`},
+  /* parachute cloth: thin nylon with a net of thicker threads, soft in its shine; its folds are in the mesh */
+  chute: {rough: .56, sheen: .25, fuzz: .16, nap: .4, code: `{ vec2 k = wuv / .0060, e = fwidth(k), g = smoothstep(.06 + e, .03 - e * .5, abs(fract(k) - .5)); float n = max(g.x, g.y) * clamp(1.4 - max(e.x, e.y) * 2.4, 0., 1.), t = n2(wuv * vec2(900., 900.)); diffuseColor.rgb *= (1. + .10 * n) * (1. + (t - .5) * .08 * F(.0013)); hb = n * .00014; hc = ridge_(vRest, 22.) * .0006; }`},
 };
 /* the light on cloth. The lamps of the stage stand rather far in front, which suits a face, but cloth looked like dough in one flat colour. So it is lit as from one large window at the side (`normal` is
    in the camera's space): a light side and a cooler, shaded one, on the whole figure and in every fold and crease, and the light from all round fades in the folds and under edges */

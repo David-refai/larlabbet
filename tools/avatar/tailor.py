@@ -43,14 +43,15 @@ def shoes():
     """both pairs of shoes at once, for trousers that fall down over them"""
     if not _SHOES: from shoes import sneaker, hightop; a, b = sneaker(), hightop(); _SHOES.append((np.r_[a["V"], b["V"]], np.r_[a["T"], b["T"] + len(a["V"])]))
     return _SHOES[0]
-def hang(c, steps, pin, rest, path=None, legs=False, again=0, detail={}, **kw):
+def hang(c, steps, pin, rest, path=None, legs=False, again=0, detail={}, floor=None, **kw):
     """lets the cloth fall: steps = the poses from the first one to the figure's own (see moves), path = where the pinned points are in each of them. The options are weave.simulate's.
-    again = that many frames more with a net twice as fine, which gives the small folds (detail = its options)"""
+    again = that many frames more with a net twice as fine, which gives the small folds (detail = its options). floor = the height of the ground: wide legs that fall outside the shoe come to rest there"""
     import weave
     if not BODY: q, x = finernet(Q, P0); BODY.append((quads2tris(x, q), subdivide(N0, Q)[0]))
     T, S = BODY[0]; body = [S @ posed(P0, W0, M) for M in steps]; arm = S @ ARM.astype(float) > .5; x = (S @ P0)[:, 0]; parts = [np.where(~arm & (x > 0))[0], np.where(~arm & (x <= 0))[0]] if legs else [np.where(~arm)[0], np.where(arm)[0]]
     if legs:
         v, t = shoes(); n = len(S @ P0); body = [np.r_[b, carried(carried(v, v[:, 0] > 0, "footL", STEP0, M), v[:, 0] < 0, "footR", STEP0, M)] for b, M in zip(body, steps)]; T = np.r_[T, t + n]; bare = (S @ P0)[:, 2] < .075; parts = [p[~bare[p]] for p in parts] + [n + np.where(v[:, 0] > 0)[0], n + np.where(v[:, 0] < 0)[0]]      # the feet are inside the shoes
+        if floor is not None: g = np.linspace(-.40, .40, 41); m = len(body[0]); body = [np.r_[b, np.c_[np.repeat(g, 41), np.tile(g, 41), np.full(41 * 41, floor)]] for b in body]; i = (np.arange(40)[:, None] * 41 + np.arange(40)).ravel(); T = np.r_[T, np.r_[np.c_[i, i + 41, i + 42], np.c_[i, i + 42, i + 1]] + m]; parts.append(m + np.arange(41 * 41))
     c.v = weave.simulate(c.v, c.q, pin, path or [c.v], rest, body, T, parts, **kw)
     if again:
         q, v, r, p, h, w, a, c.flat = finernet(c.q, c.v, rest, (np.asarray(pin) > 0) * 1., c.home, c.w, c.arm * 1., c.flat); k = {**kw, "thick": kw.get("thick", .0035) * .7, "still": 0, "move": 0, "calm": again, "noise": .0002, **detail}; c.coarse = (c.v, c.q); c.v, c.q, c.home, c.w, c.arm = weave.simulate(v, q, p > .99, [v], r, body[-1:], T, parts, **k), q, h, w, a > .5
@@ -118,22 +119,23 @@ def hipline():
 def legline(M=None):
     """the middle of the left leg from the hip to the ankle: heights and places, on the body in the pose M"""
     hs = np.linspace(.09, .62, 20); m = (P0[:, 0] > 0) & TRUNK; C = np.array([P0[m & (np.abs(ZB - max(h, .12)) < .03)].mean(0) for h in hs]); C[:, 2] = hs; return hs, C
-def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.0, .0), ease=.012, waist=.80, apart=.10, kneel=.7, cuff=0, lift=.030, pinned=.735, thigh=.66, fine=1, **kw):
-    """trousers or jeans. width = the radius of a leg under the hip, at the knee and at the hem, hem = the height it reaches down to, long = how much longer it is cut (that much stacks on the shoe), crook = more cloth behind the knee and in front of it, cuff = the radius of a band at the ankle (0 = an open leg, which falls over the shoe),
+def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.0, .0), ease=.012, waist=.80, apart=.10, kneel=.7, cuff=0, gather=0., lift=.030, pinned=.735, thigh=.66, fine=1, **kw):
+    """trousers or jeans. width = the radius of a leg under the hip, at the knee and at the hem, hem = the height it reaches down to, long = how much longer it is cut (that much stacks on the shoe), crook = more cloth behind the knee and in front of it, cuff = the radius of a band at the ankle (0 = an open leg, which falls over the shoe), gather = how much of the leg's width is gathered into that band (0 = none, 1 = all),
     lift = how much shorter an open leg is in front, where it lies on the shoe,
-    ease = how far it stands off the hips. They are put on with the legs `apart`, and the knees bend once by `kneel` on the way, which leaves the folds behind the knee. Above `pinned` nothing moves: that part stays plain"""
+    ease = how far it stands off the hips. They are put on with the legs `apart`, and the knees bend once by `kneel` on the way, which leaves the folds behind the knee. Legs that are wider than there is room for between them lie further out. Above `pinned` nothing moves: that part stays plain"""
     k = inset(256, 257, 258, 288, 259) & (ZB < waist + .06) & (ZB > max(start - .03, .055)); M = moves(0, 0, apart); off = ease * (1 - .5 * ss(.66, .74, ZB)); c = Cut(k, STEP0, off).smooth(10, .9); c.refine(fine); s = np.where(c.home[:, 0] >= 0, 1., -1.); z = c.home[:, 2]
-    hs, C = legline(); f = np.c_[s, np.ones((len(s), 2))]; A = c.v * f; mid = np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1); d = A[:, :2] - mid; r = np.linalg.norm(d, axis=1) + 1e-9; w = 1 - ss(thigh - .12, thigh, A[:, 2]); R = np.interp(A[:, 2], [.10, .45, .60], width[::-1]); d *= (1 + w * (np.maximum(R, r + .003) / r - 1))[:, None]; A[:, :2] = mid + d; c.v = A * f; c.smooth(3)
-    for q in (s > 0, s < 0): L = next(l for l in c.rim(lambda p: p[:, 2] < .5) if q[l].all()); c.v[:, 2] += level(c, L, c.v[:, 2], start, start + .10) * q * (c.v[:, 2] < .45)
+    hs, C = legline(); f = np.c_[s, np.ones((len(s), 2))]; A = c.v * f; mid = np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1); d = A[:, :2] - mid; r = np.linalg.norm(d, axis=1) + 1e-9; w = 1 - ss(thigh - .12, thigh, A[:, 2]); R = np.interp(A[:, 2], [.10, .45, .60], width[::-1]); d *= (1 + w * (np.maximum(R, r + .003) / r - 1))[:, None]; mid[:, 0] += w * np.maximum(R + .006 - mid[:, 0], 0); A[:, :2] = mid + d; c.v = A * f; c.smooth(3)
+    for q in (s > 0, s < 0): L = next(l for l in c.rim(lambda p: p[:, 2] < max(.5, start + .05)) if q[l].all()); c.v[:, 2] += level(c, L, c.v[:, 2], start, start + .10) * q * (c.v[:, 2] < max(.45, start + .11))
+    wide = c.v[:, :2].copy()
     if cuff: k = 1 - ss(start + .008, start + .040, c.v[:, 2]); A = c.v * f; d = A[:, :2] - C[0, :2]; r = np.linalg.norm(d, axis=1) + 1e-9; A[:, :2] = C[0, :2] + d * (1 + k * (cuff / r - 1))[:, None]; c.v = A * f
-    c.v = clear(c.v, P0, .005, edges_of(c.q), 4); z = c.v[:, 2]; low = 1 - ss(start, .62, z); rest = c.v.copy(); ph = -(d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-9)); rest[:, 2] -= (start - hem - lift * np.maximum(ph, 0) ** 2) * (1 - ss(start, start + .16, z)) * (not cuff) + long * low + (crook[0] * (.5 - .5 * ph) + crook[1] * (.5 + .5 * ph)) * (1 - ss(.385, .505, z)); A0 = posed(c.home, c.w, STEP0); c.flat = c.v.copy()
+    c.v = clear(c.v, P0, .005, edges_of(c.q), 4); z = c.v[:, 2]; low = 1 - ss(start, .62, z); rest = c.v.copy(); rest[:, :2] += (wide - rest[:, :2]) * gather * bool(cuff); ph = -(d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-9)); rest[:, 2] -= (start - hem - lift * np.maximum(ph, 0) ** 2) * (1 - ss(start, start + .16, z)) * (not cuff) + long * low + (crook[0] * (.5 - .5 * ph) + crook[1] * (.5 + .5 * ph)) * (1 - ss(.385, .505, z)); A0 = posed(c.home, c.w, STEP0); c.flat = c.v.copy()
     go = lambda S: c.v + posed(c.home, c.w, S) - A0; v0 = go(M); steps = [M, moves(0, 0, apart * .8, kneel), moves(0, 0, apart * .4, kneel * .5), moves()]; end = (z < start + .010) & bool(cuff); path = []
     for S in steps:
         X = go(S)
         if cuff: X = carried(carried(np.where(end[:, None], c.v, X), end & (s > 0), "shinL", STEP0, S), end & (s < 0), "shinR", STEP0, S)
         path.append(X)
     c.v = v0; hang(c, steps, (z > pinned) | end, rest, path, legs=True, **kw); E = edges_of(c.q); k = fall(np.hypot(c.flat[:, 0], (c.flat[:, 2] - .705) * .8), .025, .085); c.v, c.flat = lap(c.v, E, k, 40), lap(c.flat, E, k, 40)      # calm where the legs meet
-    if not cuff: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < .4)[:2]]
+    if not cuff: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < max(.4, start + .05))[:2]]
     return c
 DENIM = dict(bend=(16., 36.), rub=2., damp=4., still=8, calm=30); KNIT = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); COATING = dict(thick=.0055, bend=(26., 56.), rub=2., damp=4.); JERSEY = dict(thick=.0032, bend=(20., 40.), rub=2., damp=4.); FLEECE = dict(thick=.0045, bend=(8., 18.), rub=2., damp=4.)           # how stiff the cloth is: denim bends in few, large folds
 ALL = {"hoodie": lambda: top(fine=1, ease=.020, drop=.020, belly=.25, long=.065, crook=.03, sleeve=.376, arm=(.066, .050, .044), **FLEECE),
