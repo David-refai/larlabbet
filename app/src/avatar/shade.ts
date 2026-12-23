@@ -118,9 +118,11 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         else if (st < 4.5) { float c = w.x / .006, r = w.y / .006, hz = abs(fract(c * .5) - .5) * 2., t = fract(r + hz * .9), fade = clamp(1.4 - fwidth(c) * 2., 0., 1.), f = n3(vRest * 1800.);
           float y = mix(.6, smoothstep(.0, .3, t) * smoothstep(1., .6, t), fade); diffuseColor.rgb *= mix(.80, 1.08, y) * mix(.9, 1.08, f); float ht = n3(vRest * 3100.); diffuseColor.rgb *= mix(vec3(.86, .88, .92), vec3(1.10, 1.06, 1.0), ht); hb = y * .0003; }
         else { float t = n3(vRest * 900.); diffuseColor.rgb *= mix(.94, 1.05, t); hb = t * .00006; }
-        if (seam.x > .5 && up > .35 && vTint.g < .5) { float p = az / 6.2832 * seam.x + .5, d = (fract(p) - .5) * 6.2832 / seam.x * length(q.xz), wide = seam.x > 7. ? 1.8 : 1.; LINE(ink, abs(d) - .0035 * wide, .0004 * wide, 1.); LINE(ink, d, .0009 * wide, smoothstep(.40, .55, up)); hb -= smoothstep(.006 * wide, 0., abs(d)) * .0006 * wide; }
+        float peak = step(.036, vTint.g) * step(vTint.g, .08);
+        if (seam.x > .5 && vTint.g < .5 && (seam.x < 7. ? peak < .5 : up > .35)) { float p = az / 6.2832 * seam.x + .5, d = (fract(p) - .5) * 6.2832 / seam.x * length(q.xz), thick = seam.x > 7. ? 1.8 : 1.;      /* the sewn panels: a groove with a row of stitches on each side; on a cap all the way down to the edge */
+          LINE(ink, abs(d) - .0035 * thick, .0004 * thick, seam.x > 7. ? 1. : .5 + .5 * smoothstep(.25, .35, abs(fract(w.y / .0034) - .5))); LINE(ink, d, .0009 * thick, seam.x > 7. ? smoothstep(.40, .55, up) : .8); hb -= smoothstep(.006 * thick, 0., abs(d)) * .0006 * thick; }
         if (seam.y > .0 && (seam.z < .001 || w.y < seam.z)) { float d = (fract(w.y / seam.y) - .5) * seam.y; LINE(ink, d, .0005, 1. - vTint.g); }
-        if (seam.y < .0001 && seam.z > .0) { float d = w.y - 1., k = d / seam.z, pk = step(.036, vTint.g) * step(vTint.g, .08) * step(.0, d), row = abs(fract(k) - .5) * seam.z, on = pk * step(k, 5.) * step(.5, k);   /* a peak: five rows of stitches along its edge */
+        if (seam.y < .0001 && seam.z > .0) { float d = w.y - 1., k = d / seam.z, pk = peak * step(.0, d), row = abs(fract(k) - .5) * seam.z, on = pk * step(k, 5.) * step(.5, k) * (1. - smoothstep(.0014, .0032, fwidth(d)));   /* a peak: five rows of stitches along its edge, faded out where they would be thinner than the pixels */
           LINE(ink, row, .0004, on * (.55 + .45 * smoothstep(.25, .35, abs(fract(w.x / .0034) - .5)))); hb -= on * smoothstep(.0014, 0., row) * .00035; }
         diffuseColor.rgb *= 1. - .30 * ink; hb -= ink * .0004;
         diffuseColor.rgb *= mix(vec3(.36, .33, .36), vec3(1.), smoothstep(.0, .92, vTint.r));`;

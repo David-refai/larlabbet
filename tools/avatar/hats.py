@@ -6,7 +6,7 @@ press the hair under it (`underHat` in app/src/avatar/figure.ts). Hats with `log
 is a picture made in the app (brands.ts), so no logo is in this file.
 tint: r = light, g = second colour (band, button), b = third colour (under the peak, tassel), a = the stuff: see STUFF."""
 from clothes import *
-from hair import C, Skull, direction, slerp
+from hair import C, Skull, direction, slerp, gaussian_filter
 STUFF = dict(twill=0., mesh=.2, felt=.4, straw=.6, tweed=.8, leather=1.)
 NA = 96; AZ = np.linspace(-180, 180, NA + 1); RA = np.radians(AZ)       # one column more than round: the last one is the first again, so patterns meet
 def bandth(f, b, az=AZ): return f + (b - f) * (1 - np.cos(np.radians(az))) / 2      # degrees down from the top: f at the forehead, b at the nape
@@ -74,39 +74,82 @@ def peak_uv(p, n=7):
     """for a hat with a peak: uv.y is 1 at the outer edge and grows, in metres, over the top of the peak and on up the crown (the shader sews rows along the edge)"""
     uv = p["uv"].reshape(NA + 1, -1, 2); uv[..., 1] += 1 - uv[:, n:n + 1, 1]; p["uv"] = uv.reshape(-1, 2); return p
 PEAK = .04                                                              # the tint that marks a peak for the shader
+def meet(F, z):
+    """for every column of a surface F(s), s = 0 (low) .. 1 (top): the s where it comes above the height z(P)"""
+    t = np.linspace(0, 1, 161); v = []
+    for q in t: P = F(np.full(NA + 1, q)); v.append(P[:, 2] - z(P))
+    v = np.stack(v); i = np.clip((v > 0).argmax(0), 1, 160); c = np.arange(NA + 1); return np.clip(t[i - 1] + (t[i] - t[i - 1]) * -v[i - 1, c] / np.maximum(v[i, c] - v[i - 1, c], 1e-9), 0, 1)
+class Bent:
+    """a peak bent like a real one: a piece of a cylinder that points forwards, so the crown is cut in an arch in front and the sides hang. Measured on
+    David's sheet (2026-12-23). z0, y0 = the middle of the seam at the crown, slope = how much it goes down forwards, k = how much it is bent, tip = metres
+    from the seam to the tip, end = the column (degrees) where it runs out in the hat's own edge, back(P) = the height of that edge, sq = how square and
+    slim = how much narrower it is in front"""
+    def __init__(s, z0, y0, k, slope, tip, end, back, sq=3.2, slim=.12): s.z0, s.y0, s.k, s.s, s.tip, s.end, s.back, s.sq, s.slim = z0, y0, k, slope, tip, end, back, sq, slim
+    def z(s, P): return s.z0 + s.s * (P[..., 1] - s.y0) - s.k * P[..., 0] ** 2
+    def edge(s, P):
+        """height of the hat's lower edge at P: the seam of the peak in front, softly over to the edge at the back"""
+        q = np.clip((np.abs(AZ) - s.end + 36) / 44, 0, 1); q = q * q * (3 - 2 * q); return s.z(P) * (1 - q) + s.back(P) * q
+    def cut(s, F):
+        """where the columns of a crown F(s), s = 0 (low) .. 1 (top), meet that edge"""
+        a = meet(F, s.edge); a[:-1] = gaussian_filter(a[:-1], 2.2, mode="wrap"); a[-1] = a[0]; return a      # no corner in the seam at the temples
+    def outline(s, B):
+        """the outer edge of the peak for every column. Its last bit rises or falls softly into the hat's own edge, so the line flows on round the head"""
+        i = NA // 2 + int(round(s.end / 360 * NA)); ye = B[i, 1]; L = ye - (s.y0 - s.tip); f = np.linspace(0, np.pi / 2, 600); fy = np.cos(f) ** (2 / s.sq)
+        X, Y = B[i, 0] * np.sin(f) ** (2 / s.sq) * (1 - s.slim * fy * (2 - fy)), ye - L * fy; l = np.r_[0, np.cumsum(np.hypot(np.diff(X), np.diff(Y)))]; Z = s.z(np.c_[X, Y])
+        c = np.searchsorted(l, l[-1] * .48); h = l[-1] - l[c]; q = np.clip((l - l[c]) / h, 0, 1); m0 = (Z[c + 5] - Z[c - 5]) / (l[c + 5] - l[c - 5]) * h; m1 = (B[i + 1, 2] - B[i, 2]) / np.linalg.norm((B[i + 1] - B[i])[:2]) * h
+        Z = np.where(q > 0, (2 * q ** 3 - 3 * q ** 2 + 1) * Z[c] + (q ** 3 - 2 * q ** 2 + q) * m0 + (3 * q ** 2 - 2 * q ** 3) * B[i, 2] + (q ** 3 - q ** 2) * m1, Z)
+        w = np.clip(np.abs(AZ) / AZ[i], 0, 1) * l[-1]; E = np.c_[np.interp(w, l, X) * np.sign(AZ), np.interp(w, l, Y), np.interp(w, l, Z)]; on = np.abs(AZ) < AZ[i]; E[~on] = B[~on]; return E
+    def add(s, g, B, t, b=PEAK, under=0.):
+        """rows for the grid g: the underside from the crown's edge B out, round the rim and back over the top"""
+        E = s.outline(B); w = np.linalg.norm(E - B, axis=1); t = (t * np.clip(w / .04, 0, 1))[:, None]; S = []; N = []
+        for u in (0, .05, .22, .42, .62, .82, 1):
+            P = B + (E - B) * u; P[:, 2] = s.z(P) + (B[:, 2] - s.z(B)) * (1 - u) + (E[:, 2] - s.z(E)) * u; S.append(P); N.append(unit(np.stack([2 * s.k * P[:, 0], np.full(NA + 1, -s.s), np.ones(NA + 1)], 1)))
+        for P, n in zip(S, N): g.add(P - n * t / 2, b, under)
+        g.add(E + unit(S[-1] - S[-2] + 1e-9 * N[-1]) * t * .5, b, under / 2)
+        for P, n in zip(S[::-1], N[::-1]): g.add(P + n * t / 2, b, 0.)
+        return E
+    def uv(s, p, E, n=7):
+        """uv.y = 1 at the outer edge and from there the distance to it, in metres, so the rows of stitches follow the edge; on up the crown it goes on growing"""
+        V = p["V"].reshape(NA + 1, -1, 3); uv = p["uv"].reshape(NA + 1, -1, 2); k = np.abs(AZ) <= s.end + 4; Q = E[k]; Q = np.concatenate([Q[:-1] + (Q[1:] - Q[:-1]) * q for q in np.linspace(0, 1, 8)[:-1]])
+        d = np.linalg.norm(V[:, n + 1:2 * n + 1, None] - Q[None, None], axis=3).min(2) * (np.abs(AZ) < s.end)[:, None]; up = uv[:, 2 * n:, 1] - uv[:, 2 * n:2 * n + 1, 1]
+        uv[:, :n + 1, 1] += 1 - uv[:, n:n + 1, 1]; uv[:, n + 1:2 * n + 1, 1] = 1 + d; uv[:, 2 * n:, 1] = 1 + d[:, -1:] + up; p["uv"] = uv.reshape(-1, 2)
+        ao = p["ao"].reshape(NA + 1, -1); ao[:, 2 * n:2 * n + 2] *= 1 - .58 * np.clip(np.linalg.norm(E - V[:, 2 * n + 1], axis=1) / .03, 0, 1)[:, None]; p["ao"] = ao.reshape(-1); return p      # the seam lies in a fine shadow
 def cap(hd, flat=False):
-    """1 baseball cap with a curved peak, 2 snapback with a flat peak. Six sewn panels: the two at the front are stiff and stand straight up, then the
-    crown rounds over low and close to the head. A curved peak with rows of stitches along its edge, sewn eyelets and a flat button"""
-    f, b, off = (71, 101, .008) if not flat else (70, 100, .009); B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ); dg = np.degrees(a)
-    fw = np.clip(1 - (dg / (92 if not flat else 86)) ** 2, 0, 1) ** (1.75 if not flat else 1.3) * (.106 if not flat else .106)
-    if flat: brim(g, B, O, U, e, fw, lambda u: -.012 * u, t=.0062, b=PEAK, c=0., under=1., ahead=.78)
-    else: brim(g, B, O, U, e, fw, lambda u: -(.034 * u + .006 * u * u) * np.clip(1 - .22 * (dg / 80) ** 2, 0, 1), t=.0042, b=PEAK, c=0., under=0., ahead=.90)
+    """1 baseball cap with a bent peak, 2 snapback with a flat peak. Six sewn panels: the two at the front are stiff and stand straight up, then the
+    crown rounds over low and close to the head. A peak with rows of stitches along its edge, sewn eyelets and a flat button"""
+    f, b, off = (74, 103, .008) if not flat else (70, 100, .009); B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ); dg = np.degrees(a)
     front = np.clip(np.cos(a), 0, 1) ** 1.2; H = reach(hd, O, U) + (.013 if not flat else .016); hz = B - O
     P1 = B + e * (-.001 + .009 * front)[:, None] + U * (H * (.56 + .10 * front if not flat else .64 + .10 * front))[:, None]
     P2 = O + hz * (.70 + .03 * front if not flat else .78 + .03 * front)[:, None] + U * (H * (1.03 - .13 * front))[:, None]; T = np.array([C[0], C[1], (O + U * H)[2] + .0085])      # the panels meet right above the middle of the head
-    for s_ in np.linspace(0, 1, 26):
-        P = (1 - s_) ** 3 * B + 3 * s_ * (1 - s_) ** 2 * P1 + 3 * s_ ** 2 * (1 - s_) * P2 + s_ ** 3 * T
+    def F(s_):
+        s_ = s_[:, None]; P = (1 - s_) ** 3 * B + 3 * s_ * (1 - s_) ** 2 * P1 + 3 * s_ ** 2 * (1 - s_) * P2 + s_ ** 3 * T
         q = P - C; l = np.linalg.norm(q, axis=1); d = q / l[:, None]; m = hd.sk.r(d) + off; x_ = l - m
-        g.add(C + d * (m + (.5 * (x_ + np.sqrt(x_ * x_ + .005 ** 2)) if s_ > 0 else x_))[:, None])
-    p = peak_uv(g.piece()); n_ = np.array([0, 0, 1.]); ry = Rays((p["V"], p["T"])); top = ry.hit(C + n_ * .5, -n_)[0][0]
+        return C + d * (m + np.where(s_[:, 0] > 0, .5 * (x_ + np.sqrt(x_ * x_ + .005 ** 2)), x_))[:, None]
+    if flat:
+        brim(g, B, O, U, e, np.clip(1 - (dg / 86) ** 2, 0, 1) ** 1.3 * .106, lambda u: -.012 * u, t=.0062, b=PEAK, c=0., under=1., ahead=.78); R = [F(np.full(NA + 1, q)) for q in np.linspace(0, 1, 26)]; f0 = f
+    else:
+        bent = Bent(z0=1.6045, y0=-.156, k=5.1, slope=.25, tip=.113, end=94, back=lambda P: 1.5265 - .18 * (P[:, 1] - .012)); f0 = 73
+        a_ = bent.cut(F); R = [F(a_ + (1 - a_) * q) for q in np.r_[0, .02, np.linspace(.06, 1, 25)]]; E = bent.add(g, R[0], t=.0046)
+    for P in R: g.add(P)
+    p = peak_uv(g.piece()) if flat else bent.uv(g.piece(), E); n_ = np.array([0, 0, 1.]); ry = Rays((p["V"], p["T"])); top = ry.hit(C + n_ * .5, -n_)[0][0]
     btn = button(top, n_, .0105, .0078)
     holes = []
     for az_ in (-150, -90, -30, 30, 90, 150):                          # one in the middle of each panel
         nn = direction(np.array(float(az_)), np.array(37.)); P_, m_, _ = (q[0] if np.ndim(q) else q for q in ry.hit(C + nn * .5, -nn)); m_ = unit(m_) * np.sign(m_ @ nn)
         t1 = unit(np.cross(m_, U)); t2 = np.cross(m_, t1); holes.append(ring_of(np.stack([P_ + (np.cos(q) * t1 + np.sin(q) * t2) * .0036 for q in np.linspace(0, 2 * np.pi, 15)[:-1]]), .0011, 6, b=.30)); holes.append(tube(np.array([P_ - m_ * .0006, P_ + m_ * .0005]), .0030, 12, b=1.))
-    return [p, btn, *holes], dict(fit=[f, b, None, off - .003, 22], seam=[6, 0, .0062], logo=(0, f - 19, .044, .034, off + .010))
+    return [p, btn, *holes], dict(fit=[f0, b, None, off - .003, 22], seam=[6, 0, .0062], logo=(0, 51 if flat else 49.5, .044, .034, off + .010))
 def visor(hd):
-    """3 a sun visor: only a band and a peak, the top of the head is open"""
-    f, b, off, H = 64, 98, .0108, .052; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()
-    brim(g, B, O, U, e, np.clip(1 - (AZ / 88) ** 2, 0, 1) ** 1.7 * .100, lambda u: -(.034 * u + .008 * u * u) * np.clip(1 - (AZ / 80) ** 2, 0, 1) ** .8, t=.0050, b=PEAK, under=0., ahead=.75)
-    up = [hd.at(unit(slerp(d0, np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape), k)), off + .002) for k in (.0, .18, .26)]
-    hb = np.linalg.norm(up[2] - up[0], axis=1); s_ = H / np.maximum(hb, 1e-6) * (.75 + .25 * np.cos(np.radians(AZ)))
-    top = [hd.at(unit(slerp(d0, np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape), (.26 * s_ * k)[:, None])), off + .002) for k in (.5, 1.)]
-    T = .0065; n_ = unit(top[1] - C); t_ = unit(top[1] - top[0])         # a padded band about 6 mm thick, its top edge rolled round
-    g.add(top[0] + n_ * .0008); g.add(top[1] - t_ * .002 + n_ * .0006)
-    for q in np.linspace(.25, .75, 3) * np.pi: g.add(top[1] - t_ * .002 + t_ * (T / 2 + .0005) * np.sin(q) - n_ * (T / 2) * (1 - np.cos(q)))
-    g.add(top[1] - t_ * .002 - n_ * T); g.add(top[0] - n_ * T); g.add(B - unit(B - C) * T)
-    p = peak_uv(g.piece()); return [p], dict(fit=[f, b, 34, .008, 14], seam=[0, 0, .0062], logo=(0, f - 9, .044, .020, off + .003))
+    """3 a sun visor: only a padded band and a bent peak, the top of the head is open"""
+    off = .0108; _, d0 = hd.band(74, 103, off); g = Grid(); up = np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape)
+    F = lambda s, o=0.: hd.at(unit(slerp(d0, up, s[:, None])), off + o)
+    bent = Bent(z0=1.602, y0=-.158, k=4.9, slope=.26, tip=.102, end=94, back=lambda P: 1.5245 - .17 * (P[:, 1] - .012)); a = bent.cut(F); B = F(a); E = bent.add(g, B, t=.0050)
+    z_ = meet(F, lambda P: 1.671 - .47 * (P[:, 1] + .150)); band = [F(a + (z_ - a) * q, o) for q, o in ((0, 0), (.06, .0004), (.28, .0021), (.52, .0029), (.76, .0028), (1, .002))]; mid, top = band[-3], band[-1]      # the upper edge lies in one plane: tall over the forehead, a strap at the back
+    T = .0065; n_ = unit(top - C); t_ = unit(top - mid)                  # the band is about 6 mm thick, its top edge rolled round
+    for P in band[:-1]: g.add(P)
+    g.add(top - t_ * .002 + n_ * .0006)
+    for q in np.linspace(.25, .75, 3) * np.pi: g.add(top - t_ * .002 + t_ * (T / 2 + .0005) * np.sin(q) - n_ * (T / 2) * (1 - np.cos(q)))
+    g.add(top - t_ * .002 - n_ * T); g.add(mid - n_ * T); g.add(B - unit(B - C) * T)
+    p = bent.uv(g.piece(), E); return [p], dict(fit=[73, 103, 44, .008, 14], seam=[0, 0, .0062], logo=(0, 52, .044, .024, off + .003))
 def bucket(hd):
     """4 bucket (boonie) hat: soft cotton crown with a belt in loops, air holes, a limp brim that hangs at the sides with stitched rings, and a chin cord"""
     f, b, off = 70, 92, .010; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ); sd = np.sin(a) ** 2
@@ -248,6 +291,7 @@ def add_hats(pk, items, skin, faces, ONLY=None):
         pk.add("hat-" + k, g["V"], g["T"], np.c_[np.clip(a_ * 1.08, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head")
         ft = info["fit"]; ft[0] += 11 if k in ("cap", "snap", "flat", "visor") else 3; ft[1] += 3; ft[4] = 6
         if k == "bucket": ft[0] += 8; ft[1] += 10; ft[4] = 16      # the brim hangs down, so the hair stays in under it too
+        if k in ("cap", "visor"): ft[4] = 10
             # under a peak the fringe is pressed further down, so it does not stick out in front
                        # the hair is pressed a little below the hat's edge too, so none peeks out under it
         items["hat-" + k] = dict(slot="hat", mat="hat", **info)
