@@ -12,12 +12,21 @@ def waistline(g, under, h=.032, n=120):
 def sash(g, under, h=.032):
     """the flat band at the waist, over the top's hem and the skirt, lying on whichever of the two stands out most"""
     return plainband(waistline(g, under, h), [0, 0, 1.], h, out=.0010, tight=1., n=120)
+def gathers(g, under, h=.032, down=.055, n=240, waves=46, seed=4):
+    """the gathers where the skirt is sewn to the band: a ring of cloth from the band's lower edge down over the skirt, in small soft pleats that fan out and lie down on the skirt at their lower end"""
+    top = waistline(g, under, h); top = top[np.r_[np.arange(len(top)), 0]]; a0 = np.linspace(0, 2 * np.pi, len(top)); a = np.linspace(0, 2 * np.pi, n, endpoint=False); d = np.c_[np.sin(a), -np.cos(a)]
+    R0 = np.interp(a, a0, np.hypot(*(top[:, :2] - AXIS).T)); z0 = np.interp(a, a0, top[:, 2]) - h + .004; r = Rays((under["V"], under["T"])); rng = np.random.default_rng(seed); ph = np.cumsum(rng.uniform(.75, 1.25, n)); ph = ph / ph[-1] * waves * 2 * np.pi
+    rows = []; ts = np.linspace(0, 1, 14)
+    for t in ts:
+        z = z0 - down * t; Rs = .4 - r.dist(np.c_[AXIS + d * .4, z], np.c_[-d, 0 * a], .4); R = R0 * (1 - ss(0, .7, t)) + (Rs + .0016) * ss(0, .7, t); amp = .0055 * np.sin(np.pi * min(1, t * 1.25)) ** .8 * (1 - t) ** .6
+        rows.append(np.c_[AXIS + d * (R + amp * (.5 + .5 * np.cos(ph + 1.3 * t)))[:, None], z])
+    p = rows_(rows); p["c"][:] = 0; p["uv"][:] = 1; p["ao"][:] = 1.; return p
 def skirt(name):
     c = skirtshell(name); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .010 if name == "short" else .012, .002))
 
 def dress_check():
     """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
-    return sash(tee(), skirt("short"))
+    t, sk = tee(), skirt("short"); return glue(sash(t, sk), gathers(t, sk))
 
 def pinafore_cut(v, low=.812):
     """where a pinafore's bodice has cloth (>= 0): a square neck in front and behind, broad straps over the shoulders, and nothing at the arms"""
@@ -30,11 +39,11 @@ def dress_pinafore():
     D = np.stack([edgedist(v, t, l) for l in Ls], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.ones(len(v))]; nv = normals(v, t)
     edges = [inside(p, l, [(lambda q, l=l: q - nv[l] * .0030, .5), (lambda q, l=l: q - nv[l] * .0030 + (v[l].mean(0) - q) * .03, .3)]) for l in Ls]
     sk = skirt("short"); pk = [patch(sk, s * .068, .690, lambda u, w: np.minimum(.027 - np.abs(u), .025 - np.abs(w)), .056, .052, lift=.0030) for s in (1, -1)]
-    bod = glue(p, *edges); return glue(bod, sash(glue(bod, tee()), sk), *pk)       # the band lies over the T-shirt's hem too
+    bod = glue(p, *edges); w = glue(bod, tee()); return glue(bod, sash(w, sk), gathers(w, sk), *pk)       # the band lies over the T-shirt's hem too
 
 def dress_flower():
     """a long dress with small flowers (the material `flora`): the blouse, with its gathered sleeves and buttons, over the long skirt, and a band low at the blouse's hem"""
-    return sash(top_blouse(), skirt("maxi"))
+    t, sk = top_blouse(), skirt("maxi"); return glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
 WITH = {"dress-check": [["top-tee"], ["bot-skirt"]], "dress-pinafore": [["top-tee", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
