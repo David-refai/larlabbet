@@ -115,7 +115,7 @@ def loafer():
     so = S_.sole(); so["V"][:, 2] *= .62; so["c"][:] = 0; so["ao"] = np.full(len(so["V"]), -.42)
     sk = sock(top=.088, low=.046); sk["c"][:] = [0, 1., 0]       # a short sock in the light third colour, so the leg goes down into the shoe (trousers that cover it hide it, as on the trainers)
     an = [np.c_[[.110, .068] + np.c_[np.sin(a_), -np.cos(a_)] * (legr(a_, z) + .0012)[:, None], np.full(40, z)] for a_ in [np.linspace(0, 2 * np.pi, 40, endpoint=False)] for z in np.linspace(.044, .140, 7)]
-    ank = rows_(an); ank["c"][:] = 0; ank["ao"] = np.full(len(ank["V"]), -.001)       # inside the sock and under tights and trouser hems: a dark lining round the ankle, so no gap shows when the sock is hidden
+    ank = rows_(an); ank["c"][:] = [0, 0, 1.]; ank["ao"] = np.full(len(ank["V"]), 1.)       # inside the sock and under tights and trouser hems: a dark matt sock round the ankle (tint.a = 1 in the plain material), so no gap shows when the sock is hidden
     return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit, ank))), ("sock", mirrored(sk)))
 
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out

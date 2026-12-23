@@ -326,7 +326,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       { float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
-    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
+    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r); if (vTint.a > .9) diffuseColor.rgb = vec3(.018, .019, .024) * mix(.9, 1.08, n3(vRest * 1400.));"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = vTint.a > .9 ? 1. : mix(roughness, .16, vTint.g);"); }   /* tint.a = 1: a dark, matt knitted sock (the loafers' ankle, formal.py) */
     if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += "float bagH = 0.;\n"; f = f.replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
     if (kind === "frame") {
       /* tint on glasses, headphones and earrings: light, second colour, soft and dark (cushions, pads), metal. gloss > 1 = tortoiseshell with spots of colC */
