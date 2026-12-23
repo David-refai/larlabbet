@@ -68,12 +68,14 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"]]);
 export const COATS = opts([["jacket", "Jacka"]]);
-export const TRACK_TOPS = opts([]);
+export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["sweat", "Sweatshirt"], ["kit", "Fotbollströja"]]);
 export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"]]);
 export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
-export const TRACK_BOTTOMS = opts([]);
+export const TRACK_BOTTOMS = opts([["track", "Träningsbyxor"], ["track3", "Träningsbyxor tre ränder"], ["sweat", "Mjukisbyxor släta"], ["kit", "Fotbollsshorts"]]);
 /* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
-export const DRESSES = opts([["", "Ingen"]]);
+export const DRESSES = opts([["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"]]);
+/* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
+export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "sweat", bottom: "sweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
 export const BAGS = opts([["", "Ingen"]]);
 export const TOPS = [...SWEATERS, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);

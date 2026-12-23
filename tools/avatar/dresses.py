@@ -1,0 +1,43 @@
+"""Dresses (David 2026-12-23: "more clothes, in sections"). A dress fills the top and the bottom at once: it is saved in `dress` (look.ts), and top and bottom stay saved under it.
+Each dress is a top and a skirt that are already in the file, drawn in the dress's own cloth (`with` in its row), and a small piece of its own: a flat band that covers
+the top's hem where it lies over the skirt, and for the pinafore its bodice and pockets. So a dress fits every build and moves as the tops and skirts do, and costs the file only its own piece.
+The figure is a pupil of 8 to 15 (rule 5 in samordning.md): every dress has sleeves or a T-shirt under it, and the short ones come with the dark tights."""
+from clothes import *
+def waistline(g, under, h=.032, n=120):
+    """the ring the waist band starts from: at every angle a little above the lowest height where the top is met from outside, and as far out as the top or the skirt (`under`) reach anywhere over the band's height (the sleeves are left out)"""
+    side = lambda p: p["T"][np.abs(p["V"][p["T"]][:, :, 0]).max(1) < .24]; r = Rays((g["V"], side(g))); a = np.linspace(0, 2 * np.pi, n, endpoint=False); d = np.c_[np.sin(a), -np.cos(a), 0 * a]; zs = np.arange(.70, .95, .002); at = lambda r, z: r.dist(np.c_[AXIS + d[:, :2] * .4, np.broadcast_to(z, n)], -d, 9)
+    D = np.stack([at(r, z) for z in zs], 1); i = np.argmax(D < .4, 1); z = gaussian_filter1d(maximum_filter1d(zs[i], 7, mode="wrap"), 1.5, mode="wrap") + h * .80
+    both = Rays((np.r_[g["V"], under["V"]], np.r_[side(g), side(under) + len(g["V"])])); R = .4 - np.min([at(both, z - k) for k in np.linspace(0, h, 9)], 0); R = gaussian_filter1d(maximum_filter1d(R, 5, mode="wrap"), 2, mode="wrap")
+    return np.c_[AXIS + d[:, :2] * R[:, None], z]
+def sash(g, under, h=.032):
+    """the flat band at the waist, over the top's hem and the skirt, lying on whichever of the two stands out most"""
+    return plainband(waistline(g, under, h), [0, 0, 1.], h, out=.0010, tight=1., n=120)
+def skirt(name):
+    c = skirtshell(name); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .010 if name == "short" else .012, .002))
+
+def dress_check():
+    """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
+    return sash(tee(), skirt("short"))
+
+def pinafore_cut(v, low=.812):
+    """where a pinafore's bodice has cloth (>= 0): a square neck in front and behind, broad straps over the shoulders, and nothing at the arms"""
+    x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; fr = ss(.06, -.02, y); top = 1.115 * fr + 1.165 * (1 - fr) - z; strap = np.minimum(x - .046, .104 - x); arm = .108 + np.maximum(0, 1.045 - z) * 2.5 - x
+    return np.minimum.reduce([z - low, np.maximum(top, strap), arm])
+def dress_pinafore():
+    """a pinafore dress of corduroy over the white T-shirt, with two patch pockets on the skirt: its own piece is the bodice, laid 4 mm over the T-shirt, the band and the pockets"""
+    v, t, n = atneck(*twohalves(*RAW("tee"))); v, t, n = finer(v, t, n, lambda q: np.abs(pinafore_cut(q)) < .008, least=.008, it=1)
+    v, t, n = clip(v, t, n, pinafore_cut(v)); v = v + n * .0042; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
+    D = np.stack([edgedist(v, t, l) for l in Ls], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.ones(len(v))]; nv = normals(v, t)
+    edges = [inside(p, l, [(lambda q, l=l: q - nv[l] * .0030, .5), (lambda q, l=l: q - nv[l] * .0030 + (v[l].mean(0) - q) * .03, .3)]) for l in Ls]
+    sk = skirt("short"); pk = [patch(sk, s * .068, .690, lambda u, w: np.minimum(.027 - np.abs(u), .025 - np.abs(w)), .056, .052, lift=.0030) for s in (1, -1)]
+    bod = glue(p, *edges); return glue(bod, sash(glue(bod, tee()), sk), *pk)       # the band lies over the T-shirt's hem too
+
+def dress_flower():
+    """a long dress with small flowers (the material `flora`): the blouse, with its gathered sleeves and buttons, over the long skirt, and a band low at the blouse's hem"""
+    return sash(top_blouse(), skirt("maxi"))
+
+# what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
+WITH = {"dress-check": [["top-tee"], ["bot-skirt"]], "dress-pinafore": [["top-tee", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
+PIECES = [("dress-check", dress_check, "check", ["upper", "legs", "sock"], dict(seam=[0, 0], **{"with": WITH["dress-check"]})),
+          ("dress-pinafore", dress_pinafore, "cord", ["upper", "legs", "sock"], dict(seam=[.010, 0], **{"with": WITH["dress-pinafore"]})),
+          ("dress-flower", dress_flower, "flora", ["upper", "fore", "legs"], dict(seam=[0, 0], **{"with": WITH["dress-flower"]}))]
