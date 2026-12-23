@@ -36,9 +36,9 @@ def zippocket(sh, s, x=.088, z=.805, L=.100, tilt=.26):
 # tops always have seam.x > 0, bottoms 0: the material draws the pockets of the trousers from that. The other sets are pieces that are already there, drawn in the material `track` with another trim (seam.z, see shade.ts): they cost the file nothing
 PIECES = [("top-track", top_track, "track", ["upper", "fore"], dict(seam=[.006, .003])),
           ("bot-track", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 2])),
-          ("top-trackhood", None, "track", ["upper", "fore", "yoke"], dict(of="top-hoodie", seam=[.007, .003, 3])),       # hooded set with three stripes
-          ("bot-track3", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 3])),
-          ("top-tracksweat", None, "track", ["upper", "fore"], dict(of="top-knit", seam=[.010, .003, 4])),                         # plain sweat set
-          ("bot-tracksweat", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 4])),
-          ("top-kit", None, "track", ["upper"], dict(of="top-tee", seam=[.016, .0125, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
+          ("top-trackhood", None, "track", ["upper", "fore", "yoke"], dict(of="top-hoodie", stuff="fleece", seam=[.007, .003, 3])),       # hooded set with three stripes
+          ("bot-track3", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", stuff="fleece", seam=[0, 0, 3])),
+          ("top-tracksweat", None, "track", ["upper", "fore"], dict(of="top-knit", stuff="fleece", seam=[.010, .003, 4])),                         # plain sweat set
+          ("bot-tracksweat", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", stuff="fleece", seam=[0, 0, 4])),
+          ("top-kit", None, "track", ["upper"], dict(of="top-tee", stuff="jersey", seam=[.016, .0125, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
           ("bot-kit", None, "track", [], dict(of="bot-shorts", seam=[.020, 0, 1]))]
