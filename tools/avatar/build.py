@@ -27,8 +27,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if "parts" in g: pt = dict(parts=[[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
     pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); log(name, g["V"], g["T"])
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"]); wearit("top-tee", tee, "cloth", ["upper"]); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.018, 0]); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"]); wearit("bot-jog", bot_jog, "cloth", ["legs"]); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0]); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock"]); wearit("shoe-sneak", shoes, "shoe", ["feet"]); wearit("shoe-high", lambda: shoes(True), "shoe", ["feet", "ankle"])
-for k_ in RIMS:
-    if not ONLY or "glass-" + k_ in ONLY: g = glasses(k_, [P0, KINDS[1], KINDS[9], *[FM[f"face{i}"] for i in FACES]]); pk.add("glass-" + k_, g["V"], g["T"], np.c_[np.ones(len(g["V"])), g["c"]], bone="head"); items["glass-" + k_] = dict(slot="glass", mat="plain"); log("glass-" + k_, g["V"], g["T"])
+from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)
 from hats import add_hats; pk.extra["skull"] = add_hats(pk, items, skin, [P0, *[FM[k] for k in FM if k[:4] in ("face", "chin")]], ONLY)       # the ten hats (hats.py)
 sk = Skull(S @ P0, T); body = (cKDTree(S @ P0), S @ P0, N)
 T_ = {}

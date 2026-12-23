@@ -54,7 +54,7 @@ def beard(a, th, d, mm, edge, w=8., depth=.25, spike=.7, wob=.12):
     s = lane(a, th, w, wob); f = tuft(s); d = d + spike * ragged(a / w); return mm * bulge(d, edge) * np.where(d > 0, 1 - depth * (1 - f ** .55) * ss(0, edge, d), 1), s, np.zeros_like(s)
 def moustache(a, th, pts, mm, depth=.22):
     """two lobes from under the nose; the locks run out along them"""
-    d, v, t = stroke(a, th, pts); s = 20 + v * 1.5 + .25 * np.sin(t * 9); h = mm * bulge(d + .22 * (tuft(s * 2) - .5) * ss(.1, .5, t), 1.7) * np.where(d > 0, 1 - depth * (1 - tuft(s) ** .6), 1) * np.where(d > 0, 1 - .30 * np.exp(-(a / 1.6) ** 2), 1)
+    d, v, t = stroke(a, th, pts); s = 20 + v * 1.5 + .25 * np.sin(t * 9); h = mm * bulge(d + .22 * (tuft(s * 2) - .5) * ss(.1, .5, t) * ss(1, .7, t), 1.7) * np.where(d > 0, 1 - depth * (1 - tuft(s) ** .6), 1) * np.where(d > 0, 1 - .16 * np.exp(-(a / 1.6) ** 2), 1)
     i = 1e-2; P = np.asarray(pts, float); k = np.r_[0, np.cumsum(np.hypot(*(np.diff(P[:, :2], axis=0) * SQ).T))]; k /= k[-1]; q = np.stack([np.interp(np.clip(t + i, 0, 1), k, P[:, c]) - np.interp(np.clip(t - i, 0, 1), k, P[:, c]) for c in (0, 1)]); return h, s, np.arctan2(q[0] * SQ[0], q[1])
 def over(x, y, gap=1.1):
     """y lies on top of x, with a shadow line between them"""
@@ -62,31 +62,33 @@ def over(x, y, gap=1.1):
 def join(x, y): m = y[0] > x[0]; return np.maximum(x[0], y[0]), np.where(m, y[1], x[1]), np.where(m, y[2], x[2])
 
 # ---------- outlines, after David's sheet of ten (2026-12-23) ----------
+# The upper lip bulges forwards in the middle, so a line with the same th all the way sinks about 7 mm there and a moustache drawn on it looks like
+# the top of a heart. A moustache therefore starts higher in the middle (th 119, between nose and lip) and falls all the way out (th 124 at a = 21).
 SOUL = [(0, 130.8), (8, 130.8), (5.5, 133), (7.5, 135.1)]                                                # the tuft under the lower lip and its narrow neck
-def cheeks(low): return [(0, 118), (20, 119), (27, 123), (34, 125), (45, 125), (57, 121), (64, 114), (69, 104), (75, 95), (80, 88), (88, 88), *low]      # a full beard: the cheek line, the sideburn, and back under the jaw
-WINDOW = [(0, 117), (20, 118), (22.5, 125), (22.5, 131), (18, 135), (10, 136.6), (6.5, 135), (4.5, 133), (7, 130.8), (0, 130.6)]        # the skin round the mouth, on both sides of the tuft
-def around(a, th, mm): return moustache(a, th, [(0, 121, 1.2), (7, 119.8, 1.9), (16, 120.4, 1.9), (23, 122.4, 1.9), (26.3, 126, 1.8), (26, 131, 2.0), (23, 136.5, 2.6)], mm)          # a moustache that goes on down round the mouth
+def cheeks(low): return [(0, 119.5), (18, 121.8), (26, 125), (34, 126.2), (45, 125.4), (57, 121), (64, 114), (69, 104), (75, 95), (80, 88), (88, 88), *low]      # a full beard: the cheek line, the sideburn, and back under the jaw
+WINDOW = [(0, 117), (20, 118), (24.5, 125), (25, 131), (20, 135), (10, 136.6), (6.5, 135), (4.5, 133), (7, 130.8), (0, 130.6)]        # the skin round the mouth, on both sides of the tuft
+def around(a, th, mm): return moustache(a, th, [(0, 119.1, 1.5), (7, 119.9, 1.45), (14, 121.0, 1.5), (20, 122.6, 1.6), (25, 125, 1.7), (28, 129, 2.0), (28, 133.5, 2.3), (25.5, 138, 2.8)], mm)          # a moustache that goes on down round the mouth
 
 # ---------- the styles: (thickness and its lane and direction, hang) of (a, th); millimetres ----------
 def st_short(a, th):              # kort skägg (2)
     d = np.minimum(area(a, th, cheeks([(88, 116), (72, 133), (42, 145), (0, 148)])), -area(a, th, WINDOW)); return join(beard(a, th, d, 6.5 * (.5 + .5 * ss(100, 130, th)), 3, 6, .16, .5), around(a, th, 6)), 0 * a
 def st_full(a, th):               # helskägg (3)
     w = [(0, 117), (20, 118), (22, 128), (20, 132), (14, 133.6), (10, 133), (9, 131.4), (0, 131)]; d = np.minimum(area(a, th, cheeks([(88, 120), (72, 136), (42, 147), (0, 152)])), -area(a, th, w)); b = beard(a, th, d, 15 * (.38 + .62 * ss(98, 134, th)), 6, 9, .34, 1.1)
-    return over(b, moustache(a, th, [(0, 120.8, 1.8), (6, 120.5, 2.4), (14, 121.4, 2.7), (22, 124.2, 2.3), (28, 127.4, 1.5), (33, 129.4, .3)], 7.5)), 24 * ss(130, 148, th) * fall(a, 4, 52) * ss(153, 146, th) * (.88 + .12 * tuft(b[1]))
+    return over(b, moustache(a, th, [(0, 119.2, 1.7), (7, 120.1, 1.9), (14, 121.4, 2.2), (22, 124.2, 2.1), (28, 127, 1.5), (33, 129, .3)], 7.5)), 24 * ss(130, 148, th) * fall(a, 4, 52) * ss(153, 146, th) * (.88 + .12 * tuft(b[1]))
 def st_long(a, th):               # långt skägg (4)
     w = [(0, 117), (20, 118), (23, 127), (20, 131), (14, 132), (11, 130.8), (0, 130.6)]; d = np.minimum(area(a, th, cheeks([(88, 122), (72, 138), (42, 149), (0, 154)])), -area(a, th, w)); b = beard(a, th, d, 19 * (.36 + .64 * ss(98, 134, th)), 7, 9, .36, 1.2)
-    return over(b, moustache(a, th, [(0, 120.8, 1.9), (6, 120.7, 2.6), (14, 121.5, 3), (22, 124, 2.8), (30, 127.4, 1.9), (36, 128.3, 1), (40, 127, .2)], 8.5)), 84 * ss(126, 150, th) * fall(a, 2, 78) * ss(155, 147, th) * (.90 + .10 * tuft(b[1]))
+    return over(b, moustache(a, th, [(0, 119.2, 1.8), (7, 120.2, 2.1), (14, 121.6, 2.5), (22, 124.2, 2.5), (30, 127.4, 1.8), (36, 128.3, 1), (40, 127, .2)], 8.5)), 84 * ss(126, 150, th) * fall(a, 2, 78) * ss(155, 147, th) * (.90 + .10 * tuft(b[1]))
 def st_circle(a, th):             # cirkelskägg (5)
-    d = area(a, th, [*SOUL, (13, 136.6), (19, 135), (24, 131), (28, 131), (26.5, 137), (21, 141), (12, 143.6), (0, 144.4)]); return join(beard(a, th, d, 6.5, 3, 6, .18, .5), around(a, th, 6)), 0 * a
+    d = area(a, th, [*SOUL, (13, 136.6), (20, 135), (26, 131), (30, 131), (30, 137), (24.5, 141.4), (14, 143.8), (0, 144.4)]); return join(beard(a, th, d, 6.5, 3, 6, .18, .5), around(a, th, 6)), 0 * a
 def st_chinstrap(a, th):          # kantskägg (6)
     d = area(a, th, [(0, 134.6), (7, 135.4), (18, 135.8), (30, 133), (45, 127.6), (59, 119.4), (70, 106), (76, 95), (79, 87), (88, 87), (88.5, 101), (84, 115), (74, 128.5), (61, 137), (45, 142), (30, 144.6), (15, 145.6), (0, 146)]); return beard(a, th, d, 6.2 * (.6 + .4 * fall(a, 30, 78)), 3.2, 6, .18, .8), 0 * a
 def st_mous(a, th):               # mustasch (7)
-    return moustache(a, th, [(0, 120.9, 2.1), (6, 120.8, 2.6), (14, 121.6, 3), (21, 123.6, 2.8), (26, 125.6, 2), (29.5, 126.4, .9)], 8), 0 * a
+    return moustache(a, th, [(0, 119.2, 1.75), (7, 120.1, 2.0), (14, 121.8, 2.6), (21, 124, 2.8), (26.5, 126, 2.1), (30, 127, 1.1)], 8), 0 * a
 def st_vandyke(a, th):            # spetsskägg (8)
     d = area(a, th, [*SOUL, (13, 136.2), (19, 135), (27.5, 131), (27, 135.5), (21, 140), (13, 143.4), (6, 146.5), (0, 149)]); b = beard(a, th, d, 8, 3.2, 6.5, .24, .6)
-    return over(b, moustache(a, th, [(0, 121, 1.6), (6, 120.6, 2.2), (14, 121.8, 2.5), (22, 124.4, 1.9), (29, 125.9, 1.1), (34, 125.2, .6), (37.5, 122.8, .15)], 6.5)), 20 * ss(134, 143, th) * ss(150, 143, th) * fall(a, 0, 17)
+    return over(b, moustache(a, th, [(0, 119.2, 1.5), (7, 120.1, 1.7), (14, 121.6, 2.15), (21, 123.9, 2.1), (28, 126, 1.5), (33.5, 125.5, .9), (37, 123.2, .4)], 6.5)), 20 * ss(134, 143, th) * ss(150, 143, th) * fall(a, 0, 17)
 def st_anchor(a, th):             # ankarskägg (9)
-    d = area(a, th, [*SOUL, (13, 136.6), (19, 135.4), (24, 132), (27, 134.2), (36, 132.4), (48, 128), (59, 121), (68, 112.5), (66, 123), (58, 132.5), (47, 139), (34, 142.6), (20, 144.6), (0, 145.4)]); return over(beard(a, th, d, 6.2 * (.5 + .5 * fall(a, 24, 58)), 2.8, 5, .20, .7), moustache(a, th, [(0, 121, 1.1), (7, 119.8, 1.6), (16, 120.5, 1.6), (23, 122.6, 1.5), (27, 125.2, 1.3), (28, 128.4, .5)], 5)), 0 * a
+    d = area(a, th, [*SOUL, (13, 136.6), (19, 135.4), (24, 132), (27, 134.2), (36, 132.4), (48, 128), (59, 121), (68, 112.5), (66, 123), (58, 132.5), (47, 139), (34, 142.6), (20, 144.6), (0, 145.4)]); return over(beard(a, th, d, 6.2 * (.5 + .5 * fall(a, 24, 58)), 2.8, 5, .20, .7), moustache(a, th, [(0, 119.1, 1.3), (7, 119.9, 1.3), (14, 121.0, 1.4), (21, 123.2, 1.4), (26, 126, 1.3), (27.5, 129.2, .6)], 5)), 0 * a
 def st_soul(a, th):               # hakskägg (10): a tuft under the lip and, apart from it, a small beard on the chin
     d = np.maximum(area(a, th, [(0, 130.8), (8, 130.8), (6.4, 132.8), (3, 134.8), (0, 135.4)]), area(a, th, [(0, 137.6), (10, 137.4), (18, 136.2), (22.5, 134.6), (23, 137.5), (20, 141), (12, 143.8), (0, 144.6)])); return beard(a, th, d, 5.8, 2.6, 5, .20, .7), 2 * ss(138, 143, th) * fall(a, 4, 16)
 # the number saved in a look -> its piece (1 = stubble is drawn by the skin shader, not here); new styles go last

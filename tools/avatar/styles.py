@@ -13,7 +13,7 @@ def short(sk, body):
     """a side parting with a high, soft front over faded sides"""
     e = (52., 314.); k = dict(part=.42, back=(41, 62), edge=e, ends=((52, 60), (75, 76), (110, 78), (150, 86), (180, 90), (215, 86), (255, 78), (285, 73), (314, 63)), height=((52, .012), (80, .014), (130, .016), (180, .021), (230, .030), (270, .044), (314, .054)), stay=((52, .0015), (150, .002), (230, .004), (314, .007)), push=(0, -.10, .09), round_=26, wave=.003, top=.40)
     P = shortpath(sk, **k); G = [combed(P, *e, width=12, seed=8, relief=.0070, lift=.005, narrow=(.62, 1., .30), jitter=.07, drift=.5, tip=(.45, 1.25), n=26, vary=.5), combed(shortpath(sk, lay_=-.9, **k), e[0] + 10, e[1] - 12, width=17, seed=9, relief=.006, narrow=(.75, 1., .55), jitter=.05, tone=(0, .3), n=18), loose_locks(sk, P, (309, 299, 288, 270, 200), w=.009, h=.006, out=.007, cut=(.10, 1.), seed=4)]
-    return G, dict(scalp=[-.03, .95], line=FADED)
+    return G, dict(scalp=[-.03, .95], line=FADED, tuck=True)
 def messy(sk, body):
     """a mop with a fringe, ruffled"""
     k = dict(crown=(172, 22), ends=((0, 73), (40, 80), (62, 92), (90, 95), (125, 112), (180, 120), (235, 112), (270, 95), (298, 92), (320, 80), (360, 73)), height=((0, .038), (60, .030), (120, .027), (180, .026), (240, .027), (300, .030), (360, .038)), stay=((0, .010), (90, .008), (180, .006), (270, .008), (360, .010)), twist=56, wave=.010)
@@ -23,7 +23,7 @@ def quiff(sk, body):
     """combed up from the forehead and back, short sides"""
     k = dict(side=62, lean=16, height=((-62, .006), (-46, .026), (-20, .052), (0, .058), (24, .050), (48, .022), (62, .005)), ends=((-62, 70), (0, 66), (62, 70)))
     P = sweptpath(sk, **k); G = [combed(P, -62, 62, width=11, seed=31, relief=.0080, lift=.007, narrow=(.60, 1., .22), jitter=.14, drift=.7, vary=.5, tip=(.45, 1.2), n=26, end=.55, flare=(0, .008)), combed(sweptpath(sk, lay_=-.9, **k), -54, 54, width=16, seed=32, relief=.006, narrow=(.75, 1., .5), tone=(0, .3), n=18), loose_locks(sk, P, (-30, -12, 6, 22, 38), w=.009, h=.0065, out=.008, cut=(.05, .95), seed=9)]
-    return G, dict(scalp=[-.03, .95], line={**FADED, "front": 48})
+    return G, dict(scalp=[-.03, .95], line={**FADED, "front": 48}, tuck=True)
 def curtain(sk, body):
     """a middle parting, hair to the cheekbones and short at the back"""
     e = (48., 312.); k = dict(part=.03, back=(42, 60), edge=e, ends=((48, 86), (62, 98), (80, 100), (110, 106), (180, 116), (250, 106), (280, 100), (298, 98), (312, 86)), height=((48, .026), (90, .028), (180, .022), (270, .028), (312, .026)), stay=((48, .014), (90, .010), (180, .003), (270, .010), (312, .014)), push=(0, -.13, .17), round_=22, wave=.002, top=.45)
@@ -40,7 +40,7 @@ def wisps(sk, ps=(63, 297), th0=60, th1=112, **k):
     for p in ps: t = np.linspace(0, 1, 18)[:, None]; d = slerp(direction(p, th0)[None], direction(p + (6 if p > 180 else -6), th1)[None], t); P.append(sk.at(d, .004 + .012 * np.sin(np.pi * t[:, 0] * .9) + .004 * t[:, 0]))
     P = np.array(P); s = np.linspace(0, 1, 18)[None]; return locks(P, .0085 * ss(-.1, .3, s) * (1 - .93 * ss(.5, 1, s)), .0050 * (1 - .8 * ss(.6, 1, s)) * np.ones((len(P), 1)), tone=.6)
 def pony(sk, body):
-    tie = (180, 44); g, c, o = pulled(sk, tie, 51, thick=.016); o = unit(o + [0, .3, .25]); q = c + o * .012; T = tail([q - o * .012, q + o * .030, q + [0, .070, .000], q + [0, .105, -.085], q + [.004, .100, -.215], q + [.010, .092, -.330], q + [.004, .080, -.420]], [(0, .018), (.08, .027), (.26, .050), (.55, .052), (.80, .036), (1, .012)], 52, width=40, relief=.012, narrow=(.62, 1., .35)); return [g, T, wisps(sk)], dict(scalp=[0, .10], tie=ring(q - o * .004, o, .0165, .0062))
+    tie = (180, 44); g, c, o = pulled(sk, tie, 51, thick=.016); o = unit(o + [0, .3, .25]); q = c + o * .012; T = tail([q - o * .012, q + o * .030, q + [0, .070, .000], q + [0, .105, -.085], q + [.004, .100, -.215], q + [.010, .092, -.330], q + [.004, .080, -.420]], [(0, .018), (.08, .027), (.26, .050), (.55, .052), (.80, .036), (1, .012)], 52, width=40, relief=.012, narrow=(.62, 1., .35)); return [g, T, wisps(sk)], dict(scalp=[0, .10], tie=ring(q - o * .004, o, .0165, .0062), tail=.030)
 def bun(sk, body):
     tie = (180, 40); g, c, o = pulled(sk, tie, 61); o = unit(o + [0, .1, .1]); q = c + o * .040; p, nrm = ball(q, .054, o); B = combed(p, 0, 360, width=52, seed=62, relief=.0095, lift=.003, narrow=(1, 1.1, 1), jitter=0, drift=.0, curl=False, normal=nrm, end=.8, tip=(.5, 1.6), n=30); return [g, B, wisps(sk)], dict(scalp=[0, .10], tie=ring(c + o * .000, o, .034, .0068))
 def braids(sk, body):
@@ -53,7 +53,7 @@ def corkscrews(path, ps, seed, amp=.0125, turns=(7, 9), w=.0125, h=.0085, n=50, 
     """locks that fall in ringlets along the calm paths"""
     r = np.random.default_rng(seed); ps = np.asarray(ps, float) + r.uniform(-3, 3, len(ps)); P = np.concatenate([path(np.array([p]), p) for p in ps]); m, k = P.shape[:2]; t = np.linspace(0, 1, n); u = t[None] * (1 - r.uniform(0, .14, (m, 1))) * cut; P = np.stack([map_coordinates(P[..., c], [np.repeat(np.arange(m)[:, None], n, 1), u * (k - 1)], order=1, mode="nearest") for c in range(3)], -1)
     N = hullnormal(P); tg, B, N = frame(P, N); f = r.uniform(0, 6.28, (m, 1)) + np.where(r.uniform(size=(m, 1)) < .5, -1, 1) * 2 * np.pi * r.uniform(*turns, (m, 1)) * t; A = amp * r.uniform(.8, 1.2, (m, 1)) * ss(*grow, t) * (1 - .45 * ss(.75, 1, t)); Q = P + N * (A * (1 + np.cos(f)) + .006 * lay_)[..., None] + B * (A * np.sin(f))[..., None]
-    M = unit(N * np.cos(f)[..., None] + B * np.sin(f)[..., None] + N * (1.4 * (1 - ss(*grow, t)))[..., None]); s = t[None]; return locks(Q, w * r.uniform(.85, 1.2, (m, 1)) * (.55 + .45 * ss(0, .2, s)) * (1 - .85 * ss(.82, 1, s)), h * (.6 + .4 * ss(0, .2, s)) * (1 - .8 * ss(.85, 1, s)), M, K=K, tone=r.uniform(*tone, m), tip=(.3, 1.2), rng=r)
+    M = unit(N * np.cos(f)[..., None] + B * np.sin(f)[..., None] + N * (1.4 * (1 - ss(*grow, t)))[..., None]); s = t[None]; return dict(locks(Q, w * r.uniform(.85, 1.2, (m, 1)) * (.55 + .45 * ss(0, .2, s)) * (1 - .85 * ss(.82, 1, s)), h * (.6 + .4 * ss(0, .2, s)) * (1 - .8 * ss(.85, 1, s)), M, K=K, tone=r.uniform(*tone, m), tip=(.3, 1.2), rng=r), inner=tone[1] <= .4)
 def curly(sk, body):
     P = fallpath(sk, body, length=1.225, wave=.0, puff=1.75, spread=.012, edge=(58, 302), part=.18); I = fallpath(sk, body, length=1.250, wave=.0, puff=.75, spread=.004, edge=(58, 302), part=.18)
     return [corkscrews(P, np.linspace(60, 300, 29), 81, amp=.0175, turns=(5, 6.5), w=.0165, h=.0115), corkscrews(I, np.linspace(66, 294, 23), 82, tone=(0, .4), n=44, turns=(4.5, 6), amp=.016, w=.017, h=.011), combed(fallpath(sk, body, length=1.45, puff=.95, edge=(58, 302), part=.18), 58, 302, width=13, seed=83, relief=.007, narrow=(.75, 1, .5), n=20)], dict(scalp=[0, .12])
@@ -93,7 +93,7 @@ def spiky(sk, body):
     k = dict(side=64, lean=10, height=((-64, .010), (-46, .036), (-20, .060), (0, .064), (24, .058), (48, .032), (64, .010)), ends=((-64, 76), (0, 74), (64, 76)), back=.9)
     P = sweptpath(sk, **k); G = [combed(P, -64, 64, width=10, seed=131, relief=.0110, lift=.012, narrow=(.30, 1., .10), jitter=.30, drift=1.2, vary=.55, tip=(.4, 1.2), n=26, end=.6, flare=(.004, .026)), combed(sweptpath(sk, lay_=-.9, **k), -56, 56, width=16, seed=132, relief=.006, narrow=(.75, 1., .5), tone=(0, .3), n=18),
         loose_locks(sk, P, (-40, -22, -6, 10, 26, 42), w=.011, h=.008, out=.016, cut=(.10, .90), seed=133, bend=.020)]
-    return G, dict(scalp=[-.03, .95], line={**FADED, "front": 48})
+    return G, dict(scalp=[-.03, .95], line={**FADED, "front": 48}, tuck=True)
 def spacebuns(sk, body):
     """a middle parting and a round bun on each side of the top (no. 15)"""
     G, ties = [], []
