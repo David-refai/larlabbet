@@ -39,7 +39,7 @@ def lane(a, th, w, wob=.07):
     """which lock a point of the beard lies in: locks about w degrees wide that wave a little on their way down, one of them in the middle (.5)"""
     return .5 + a / w + wob * np.sin(np.radians(th) * 11 + a * .06) + .04 * np.sin(np.radians(th) * 27 + a * .2)
 def ragged(x): return .42 * np.sin(x * 9.7 + 1.3 * np.sin(x * 2.3)) * (.6 + .4 * np.sin(x * 4.1 + 2)) + .22 * np.sin(x * 23.3 + 2 * np.sin(x * 3.7)) - .12      # uneven hair tips along an edge
-def tips(a): return np.maximum((.4 + .6 * ss(6, 11, a)) * fall(a, 15, 21), ss(30, 35, a) * (1 - .8 * ss(56, 61, a)))      # ... where the edge lies across the hair: not down beside the mouth, and hardly in front of the ears
+def tips(a): return np.maximum((.4 + .6 * ss(6, 11, a)) * fall(a, 15, 21), ss(30, 35, a) * (1 - .8 * ss(61, 67, a)))      # ... where the edge lies across the hair: not down beside the mouth, and hardly in front of the ears
 def tuft(s): return np.abs(np.sin(np.pi * s))                                                          # 1 on the middle of a lock, 0 between two
 def point(s): return 1 - np.abs(2 * (s % 1) - 1)                                                       # the same, with straight sides: for the tips at the bottom
 
@@ -91,12 +91,12 @@ THICK = Lobes([(0, 121), (5, 123.4), (13, 125.6), (25, 125), (39, 121), (52, 114
 WIDE = Lobes([(0, 120.6), (5, 123.4), (14, 126), (27, 125.2), (41, 120), (54, 111), (65, 101), (75, 93), (83, 89.5), (90, 90.5)], [(0, 106.8), (4, 103.8), (10, 100), (18, 98.6), (27, 99.8), (36, 102.8), (44, 104.2), (50, 101.8), (56, 94.5), (63, 86.5), (71, 82), (79, 81.5), (86, 85), (90, 90.5)])
 TUFT = [(0, 76.5), (19.5, 77.5), (10.5, 69), (16, 61.3)]                                             # the tuft under the lower lip and its narrow neck
 def cheeks(m, k, line, low):
-    """a full beard: from the moustache m (as far as k along it) out along the cheek line, up in front of the ear to where the hair of the head begins (its front edge is at a = 62), and back under the jaw"""
-    return [*m.mid(6, k), *front(line), (48, 125.6), (56, 121.5), (61, 116), (63.4, 110), (63, 103), (62.4, 96), (62.4, 84), (86.5, 84), (87.5, 104), *low]
+    """a full beard: from the moustache m (as far as k along it) out along the cheek line, up in front of the ear as a narrow sideburn (`side` in shade.ts draws the hair above it just as narrow), and back under the jaw"""
+    return [*m.mid(6, k), *front(line), (48, 125.6), (56, 122.2), (62.5, 118), (68, 113), (72.4, 107.5), (75, 101.5), (75.6, 95), (75.6, 84), (87.5, 84), (88, 104), *low]
 def window(m, k, line): return [*m.mid(6, k), *front(line)]                                            # the skin round the mouth, on both sides of the tuft
 def burns(a, th, d):
-    """in front of the ear a beard ends in single tips. From them and up to the hair of the head, short hairs are drawn on the skin (`burn` in shade.ts), so that the two grow together"""
-    t = 1 - np.abs(2 * ((a / 3.3 + .35 * np.sin(a * .9)) % 1) - 1); return np.minimum(d, (th - 110 + 14 * t * (.7 + .3 * np.sin(a * 1.7))) * .35)
+    """in front of the ear a beard ends in single tips, the longest of them by the ear. From them and up to the hair of the head, short hairs are drawn on the skin (`burn` in shade.ts), so that the two grow together"""
+    t = 1 - np.abs(2 * ((a / 3.3 + .35 * np.sin(a * .9)) % 1) - 1); return np.minimum(d, (th - 110 + 14 * t * (.7 + .3 * np.sin(a * 1.7)) * ss(72, 79, a)) * .35)
 def thin(th, low=136): return .12 + .88 * ss(100, low, th)                                             # ... and it is thin there
 
 # ---------- the styles: (thickness and its lane and direction, hang) of (a, th); millimetres ----------
@@ -111,7 +111,7 @@ def st_long(a, th):               # långt skägg (4)
 def st_circle(a, th):             # cirkelskägg (5)
     d = area(a, th, [*front([*TUFT, (26, 60.5), (35, 62.5), (44, 68), (53.5, 76), (59, 86), (72.5, 86)]), (31, 135), (29, 138.6), (23, 141.6), (13, 143.8), (0, 144.6)]); return join(beard(a, th, d, 6.5, 3, 6, .18, .5), RING(a, th, 6)), 0 * a
 def st_chinstrap(a, th):          # kantskägg (6)
-    d = area(a, th, [(0, 134.6), (7, 135.4), (18, 135.8), (30, 133.2), (45, 128.4), (57, 121.8), (62, 114), (63.2, 106), (62.4, 96), (62.4, 84), (86.5, 84), (87, 101), (85, 115), (74, 128.5), (61, 137), (45, 142), (30, 144.6), (15, 145.6), (0, 146)]); return beard(a, th, burns(a, th, d), 6.2 * thin(th, 130), 3.2, 6, .18, .8), 0 * a
+    d = area(a, th, [(0, 134.6), (7, 135.4), (18, 135.8), (30, 133.2), (45, 128.4), (56, 123.6), (64.5, 117.5), (71, 110.5), (74.6, 103.5), (75.6, 96), (75.6, 84), (87.5, 84), (87.5, 101), (85, 115), (74, 128.5), (61, 137), (45, 142), (30, 144.6), (15, 145.6), (0, 146)]); return beard(a, th, burns(a, th, d), 6.2 * thin(th, 130), 3.2, 6, .18, .8), 0 * a
 def st_mous(a, th): return SEVEN(a, th, 8), 0 * a                                                      # mustasch (7)
 def st_vandyke(a, th):            # spetsskägg (8)
     d = area(a, th, [*front([*TUFT, (22, 57.5), (34, 58.5), (44, 61.5), (51, 66)]), (23.8, 135), (26.6, 137.5), (22.5, 141), (13.5, 144.2), (6, 146.8), (0, 149.4)]); b = beard(a, th, d, 8, 3.2, 6.5, .24, .6)

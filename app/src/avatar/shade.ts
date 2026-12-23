@@ -1,6 +1,7 @@
 /* How the figure's surfaces look: skin that lets a little light through, hair with strands and a silky shine, and soft cloth.
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
+import {stubble} from "./beard";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
    tint on cloth: light in the folds, second colour, third colour, extra      tint on hair: light, tip, tone, which strands */
@@ -20,6 +21,23 @@ const PLACE = `bool arm; float sA; vec2 wuv;
 #define LINE(o, d, w, on) { float e_ = fwidth(d) * .8 + .0002; o = max(o, (on) * smoothstep(w + e_, w - e_ * .3, abs(d))); }
 void place(){ arm = vTint.a > .25 && vTint.a < .8; vec3 q = vec3(abs(vRest.x), vRest.yz), D = vec3(.4787, -.8648, .1504), o = q - vec3(.148, 1.185, -.038); sA = dot(o, D);
   if (arm) { vec3 r = o - D * sA, e1 = normalize(vec3(.8648, .4787, 0.)); wuv = vec2(atan(dot(r, e1), r.z) * .048, sA); } else wuv = vec2(vRest.y < .72 ? atan(q.x - .098, vRest.z + .045) * .058 : atan(vRest.x, vRest.z + .025) * .135, vRest.y); }
+`;
+/* stubble (worn when beard.z > 0): short, rather coarse hairs, drawn one by one on the skin where `stubble` in beard.ts says that it grows. p = degrees round from the middle of the face (with its sign) and down from the top,
+   k = millimetres to a degree, px = millimetres to a pixel -> how much of the pixel hair covers, its tone, and how high it stands (mm) */
+const BRISTLES = `
+vec4 h42(vec2 p){ vec4 q = fract(p.xyxy * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
+float inside(vec2 p){ float d = (textureLod(stub, vec2(abs(p.x) / 96., (p.y - 76.) / 76.), 0.).r - .5) * 16.; return burn.y > .5 && p.y < 104. ? min(d, abs(p.x) - 75.5 - (104. - p.y) * .5) : d; }
+float upto(float th){ return burn.y > .5 ? smoothstep(92., 110., th) : smoothstep(86., 93., th); }
+vec3 bristles(vec2 p, float k, float px){ vec3 o = vec3(1., .5, 0.); float S = 1.02, sp = sin(radians(p.y)), far = 1.85 + px * .5;
+  for (int l = 0; l < 2; l++) { float up = float(l) * .5, r0 = floor(p.y / S + up);
+    for (int j = -1; j < 2; j++) { float r = r0 + float(j), y = (r + .5 - up) * S, w = S / sin(radians(y)), sh = fract(r * .618 + up), c0 = floor(p.x / w + sh);
+      for (int i = -1; i < 2; i++) { float c = c0 + float(i); vec4 h = h42(vec2(c + 200., r + 400. * float(l))); vec2 b = vec2((c + .5 - sh + (h.x - .5) * .9) * w, y + (h.y - .5) * .9 * S), q = vec2((p.x - b.x) * sp, p.y - b.y) * k; if (dot(q, q) > far * far) continue;
+        /* it lies down the cheek, and outwards on the upper lip, but every hair a little its own way */
+        float aa = abs(b.x), t = mix(.15, 1., smoothstep(2., 20., aa) * smoothstep(128., 122., b.y) * smoothstep(48., 30., aa)) + (h.w - .5) * 1.4; vec2 e = vec2((b.x < 0. ? -1. : 1.) * sin(t), cos(t));
+        float tone = fract(h.x * 7.7 + h.w * 3.1), hl = mix(.65, 1.50, fract(h.y * 9.3 + h.z)), u = dot(q, e) / hl, v = dot(q, vec2(e.y, -e.x)), rad = mix(.35, .13, clamp(u * .5 + .5, 0., 1.)), f = length(vec2(max(abs(u) - 1., 0.) * hl, v)); if (f > rad + px * .5) continue;
+        float d = inside(b); if (h.z >= smoothstep(-.6, 1., d) * mix(.70, .97, max(smoothstep(0., 5., d), smoothstep(30., 22., aa))) * upto(b.y)) continue;
+        float cov = max(0., min(f + px * .5, rad) - max(f - px * .5, -rad)) / px * mix(.45, 1., fract(tone * 5.3)); o.x *= 1. - cov; o.y = mix(o.y, tone, cov); o.z = max(o.z, max(0., rad - f * f / rad)); } } }
+  o.x = 1. - o.x; return o; }
 `;
 type U = Record<string, THREE.IUniform>;
 const mats = new WeakMap<THREE.Material, U>();
@@ -44,7 +62,7 @@ export function scalp(m: THREE.Material, line?: number[], fade?: number[]) {
 }
 export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
-  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector2(0, .2)}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}};
+  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector2(0, .2)}, stub: {value: kind === "skin" ? stubble() : null}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}};
   if (kind === "skin") { u.line.value = new THREE.DataTexture(new Uint8Array(128), 128, 1, THREE.RedFormat); u.line.value.magFilter = u.line.value.minFilter = THREE.LinearFilter; m.addEventListener("dispose", () => u.line.value.dispose()); m.roughness = .52; m.sheen = .35; m.sheenRoughness = .5; m.sheenColor.set("#ff9d7a"); }
   if (kind === "hair") { m.roughness = .5; m.side = THREE.DoubleSide; }
   if (CLOTHS.includes(kind)) { m.roughness = .92; m.sheen = kind === "denim" ? .2 : .55; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.25); m.side = THREE.DoubleSide; }
@@ -63,19 +81,26 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 along; varying vec3 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = mat3(modelViewMatrix) * along;");
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
-      head += "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec2 grow; uniform sampler2D line; vec4 sf; float bz;\n";
+      head += "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec2 grow; uniform sampler2D line; uniform sampler2D stub; vec4 sf; float bz; float bh;\n" + BRISTLES;
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
-        bz = 0.; if ((buzz > .5 || beard.z > .01 || burn.x > .01) && vRest.y > 1.30) { vec3 q = vRest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, th = degrees(acos(clamp(q.y / length(q), -1., 1.))), hg = (texture2D(line, vec2(az, .5)).r * 180. - th) / 30.;
+        bz = 0.; bh = 0.; if ((buzz > .5 || beard.z > .01 || burn.x > .001) && vRest.y > 1.30) { vec3 q = vRest - vec3(0., 1.520, -.012); float R = length(q), ad = degrees(atan(q.x, q.z)), aa = abs(ad), az = aa / 180., th = degrees(acos(clamp(q.y / R, -1., 1.))), hg = (texture2D(line, vec2(az, .5)).r * 180. - th) / 30.;
           float k = n3(vRest * vec3(330., 210., 330.)) * .45 + n3(vRest * vec3(760., 480., 760.)) * .55; bz = smoothstep(grow.x, grow.y, hg + (k - .5) * .10) * vTint.b * buzz; bz = clamp(bz * 1.5 - k * .5 * step(bz, .98), 0., 1.);
-          float hr = n3(vRest * vec3(1500., 700., 1500.)), lo = mix(-.62, -.10, smoothstep(.35, .43, az)), bd = smoothstep(lo + .06, lo - .06, hg) * smoothstep(.52, .49, az) * step(.04, vTint.b) * smoothstep(beard.x, beard.y, vTint.b + (hr - .5) * .22) * (1. - sf.b); bz = max(bz, bd * beard.z * mix(.55, 1.25, hr));
-          /* a beard grows together with the hair: in front of the ear the hair goes on down into the beard, also where the hairstyle is faded there. burn = how dense it is at the bottom, and 1 on a shaved head, where it runs out in a point instead (bareEdge in beard.ts) */
-          float jn = step(.01, burn.x) * smoothstep(-.8, .8 + 6. * smoothstep(104., 118., th), az * 180. - (burn.y > .5 ? max(62., 62. + (114. - th) * .714) : mix(61., 62.6, smoothstep(90., 106., th))) - max(0., th - 111.) * .35 + (k - .5) * 2.5) * smoothstep(91., 88.5, az * 180. + max(0., th - 103.) * .45) * smoothstep(burn.y > .5 ? 78. : 64., burn.y > .5 ? 92. : 79., th) * smoothstep(124., 114., th + (k - .5) * 8.); bz = max(bz, jn * min(1., mix(1., burn.x * mix(mix(.4, .95, burn.x), 1.25, hr), smoothstep(94., 114., th))));
-          float bc = smoothstep(84., 106., th) * smoothstep(93., 88., az * 180.) * step(.01, burn.x); diffuseColor.rgb = mix(diffuseColor.rgb, mix(colB, colC, bc) * mix(.50, 1.45, k), bz * mix(.95, .99, bc)); }
+          /* with a beard the hair in front of the ear is a narrow sideburn: its front edge curves back from the temple, and forwards again into the beard. On a shaved head it runs out in a point instead (bareEdge in beard.ts) */
+          float hr = n3(vRest * vec3(1500., 700., 1500.)), sn = n3(vRest * vec3(1100., 110., 1100.)), side = aa + (k - .5) * 2.5 - (burn.y > .5 ? 75.5 + max(0., 104. - th) * .5 : mix(60., 75.5, smoothstep(72., 93., th))) + max(0., th - 100.) * .35;
+          float low = th + (sn - .5) * (burn.x < .01 ? 1.8 : 6.), own = smoothstep(-.8, .8, side) * (burn.x < .01 ? smoothstep(101.5, 100., low) : 1.), worn = step(.001, burn.x) * (burn.x < .01 ? step(104., texture2D(line, vec2(76. / 180., .5)).r * 180.) : 1.); bz *= mix(1., max(own, smoothstep(90., 92., aa)), worn);
+          /* burn = how dense the hair is where it goes on down into the beard, also where the hairstyle is faded there, and 1 on a shaved head. Below .01 the beard stays apart from the hair, and the sideburn ends halfway down the ear (hair that is drawn back or long has none, and stays as it is) */
+          float jn = own * smoothstep(90.5, 88.8, aa + (k - .5) * 1.5 + max(0., th - 103.) * .45) * (burn.y > .5 ? smoothstep(82., 86., th + (sn - .5) * 14.) : smoothstep(64., 79., th));
+          jn *= burn.x < .01 ? worn * (1. - burn.y) : beard.z > .01 ? (1. - burn.y) * smoothstep(106., 90., low + (hr - .5) * 14.) : smoothstep(124., 114., th + (k - .5) * 8.) * min(1., mix(1., burn.x * mix(.95, 1.25, hr), smoothstep(94., 114., th))); bz = max(bz, jn);
+          float bc = smoothstep(84., 106., th) * smoothstep(93., 88., aa) * step(.01, burn.x); diffuseColor.rgb = mix(diffuseColor.rgb, mix(colB, colC, bc) * mix(.50, 1.45, mix(k, sn, .65 * smoothstep(76., 92., th) * smoothstep(93., 88., aa) * worn)), bz * mix(.95, .99, bc));
+          if (beard.z > .01 && aa < 93.) { float mm = R * 17.4533, px = length(fwidth(vRest)) * 707., d = inside(vec2(ad, th)); vec3 b = bristles(vec2(ad, th), mm, px), lum = vec3(.3, .6, .1), hue = colC * min(1., .42 * dot(diffuseColor.rgb, lum) / max(.001, dot(colC, lum)));   // always clearly darker than the skin, whatever the hair colour
+            float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
+            float fine = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, fine * .42);
+            b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
         float ao = vTint.r; diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
-      nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + bz * n3(vRest * 620.) * .0009 * fd, 1.);`;
+      nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
     }
