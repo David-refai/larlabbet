@@ -1,6 +1,7 @@
 """The choices for the face, as small moves of the same points (morphs): face shapes, eyes, noses, mouths, chins and a blink.
 The weights are measured on the base mesh (V0), the moves are made on the girl's face and then go through `finish` like everything else."""
 from marks import *
+from scipy.interpolate import RegularGridInterpolator
 Y0, ZZ = V0[:, 1], V0[:, 2]; FRONT = ss(-.03, -.075, Y0); LOWER = inset(46, 48) & ~inset(44, 47); UPPER = inset(44, 47) & ~inset(46, 48); SLIT_Z, CORNER = 1.3777, .0300
 def mouth(X, open=0., wide=1., smile=0., skew=0., full=1.):
     """open = laughing, smile = corners up or down, skew = a lopsided smile, full = thicker lips"""
@@ -76,26 +77,31 @@ def cheekbone(X, out=0., fwd=0., up=0., hollow=0., apple=0.):
     h = np.exp(-((ZZ - (zb - .030)) / .013) ** 2) * np.exp(-((r - .74) / .20) ** 2) * f; a = np.exp(-((ZZ - 1.404) / .014) ** 2 - ((X0 - .046) / .016) ** 2) * FRONT
     D[:, 0] += SIDE * (out * g - hollow * .5 * h); D[:, 1] -= fwd * g - hollow * h - apple * a; D[:, 2] += apple * .4 * a
     eye = np.exp(-((ZZ - 1.462) / .020) ** 2) * fall(X0, .065, .085) * FRONT; return X + lap(D, E0, ~INMOUTH * (1 - eye) * .9, 16)
-_JAW = np.array([(0, -.146, 1.352), (.030, -.138, 1.362), (.060, -.120, 1.378), (.090, -.091, 1.392), (.108, -.050, 1.405), (.115, -.005, 1.413), (.117, .022, 1.425)])   # the lower edge of the jaw on the grown head, chin to the angle below the ear
-def jawline(X, corner=0., edge=0., slim=0.):
-    """made on the grown head (finish(..., then=)), as the neck join would take most of it away. The lower edge of the jaw (_JAW) is followed on the head itself:
-    edge = the skin above it goes out and the skin under it goes in, so the jaw gets a clear edge and a shadow under it (less than 0 = rounder); corner = the angle below the ear
-    further out and down; slim = the jaw narrower towards the chin (a V)"""
-    t = np.linspace(0, 1, 200); K = np.stack([np.interp(t * (len(_JAW) - 1), np.arange(len(_JAW)), _JAW[:, q]) for q in range(3)], 1); K = np.r_[K, K[1:] * [-1, 1, 1]]
-    d, i = cKDTree(K).query(X); N = normals(X, quads2tris(X, Q)); keep = ~EAR * ~INMOUTH * ss(.07, .04, X[:, 1])
-    near = np.exp(-(d / .020) ** 2) * keep * ss(.035, .085, np.abs(X[:, 0])); side = np.tanh((N[:, 2] + .40) * 5)      # only the sides of the jaw, not the chin in front; side > 0: the face above the edge, < 0: the skin under the jaw
-    H = N * [1, .35, 1]; D = H * (edge * near * np.maximum(side, 0))[:, None] + np.c_[0 * d, 0 * d, edge * near * np.maximum(-side, 0) * .8];          # above the edge out to the side, under it up into the jaw g = np.exp(-(np.linalg.norm(X * MIR - [.115, .005, 1.414], axis=1) / .022) ** 2) * keep; D += np.c_[SIDE * corner, np.full(len(X), .2 * corner), np.full(len(X), -.5 * corner)] * g[:, None]
-    v = ss(1.410, 1.360, X[:, 2]) * ss(.02, .05, np.abs(X[:, 0])) * (X[:, 1] < -.06) * keep; D[:, 0] -= slim * v * X[:, 0] * .3
-    lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; return X + lap(D, E0, ~INMOUTH * (1 - lips) * .5, 2)
+_JAWA = [18, 32, 46, 60, 74, 86, 96, 106]                             # round the head: degrees from straight ahead, seen from a point between the ears
+_JAWZ = [1.343, 1.344, 1.347, 1.353, 1.362, 1.370, 1.380, 1.394]     # height of the jaw's lower edge there, from beside the chin to the angle below the ear
+def jawline(X, fill=0., front=.4, sharp=2., slim=0., tuck=0.):
+    """made on the grown head (finish(..., then=)), as the neck join would take most of it away. From the cheek to the neck the head slopes in like a cone, without any edge.
+    fill = how far that slope goes out towards the corner of a real jaw (0..1), most at the angle below the ear and `front` of it beside the chin; sharp = how tight the corner is;
+    tuck = the skin under the jaw further up; slim = the lower face narrower towards the chin (a V)"""
+    c = np.array([0., -.005]); P = X[:, :2] - c; r = np.linalg.norm(P, axis=1); a = np.degrees(np.arctan2(np.abs(P[:, 0]), -P[:, 1])); z = X[:, 2]; skin = ~EAR & ~INMOUTH; aa = np.clip(a, 10, 118)
+    A = np.arange(10, 121, 4.); H = np.arange(1.330, 1.446, .005); sd = np.stack([np.sin(np.radians(A)), -np.cos(np.radians(A))], 1); tri = quads2tris(X, Q)
+    tri = tri[skin[tri].all(1)]; tri = tri[(z[tri].min(1) < 1.46) & (z[tri].max(1) > 1.31)]; ray = Rays((X, tri))
+    R = np.stack([.30 - ray.dist(np.c_[c + sd * .30, 0 * A + h], np.c_[-sd, 0 * A]) for h in H], 1); f = RegularGridInterpolator((A, H), np.clip(R, 0, .2), bounds_error=False, fill_value=None)
+    at = lambda h: f(np.c_[aa, np.broadcast_to(h, aa.shape)]); ze = np.interp(aa, _JAWA, _JAWZ); zc, zb = 1.436, ze - .006
+    C, B, E = np.c_[at(zc), 0 * r + zc], np.c_[at(zb), zb], np.c_[at(ze + .040), ze - .004]; q = np.c_[r, z]                                     # cheek, neck and the corner of the jaw, in the plane out from the middle
+    u = np.clip(((q - C) * (B - C)).sum(1) / ((B - C) ** 2).sum(1), 0, 1)[:, None]; w = [(1 - u) ** 2, 2 * u * (1 - u) * sharp, u ** 2]; T = (w[0] * C + w[1] * E + w[2] * B) / sum(w)
+    near = skin * ss(16, 34, a) * ss(108, 92, a) * (r > .02) * (np.abs(r - f(np.c_[aa, z])) < .02); on = near * ss(0, .06, u[:, 0]) * ss(1, .94, u[:, 0]) * (front + (1 - front) * ss(38, 78, a))
+    M = (T - q) * (fill * on)[:, None]; M[:, 1] += tuck * near * np.exp(-((u[:, 0] - .97) / .16) ** 2) * ss(1.325, 1.345, z); M[:, 0] -= slim * r * near * ss(1.432, 1.375, z) * ss(1.330, 1.345, z) * ss(100, 62, a)
+    D = np.c_[P / np.maximum(r, 1e-6)[:, None] * M[:, :1], M[:, 1]]; lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; return X + lap(D, E0, ~INMOUTH * (1 - lips) * .5, 2)
 def dimples(X, deep=.0030):
     """two dimples, out from the corners of the mouth and a little lower, about under the middle of the eye: a small upright dent, as the cheek muscle pulls the skin in"""
     D = np.zeros_like(X); g = np.exp(-((X0 - .054) / .0050) ** 2 - ((ZZ - 1.371) / .0085) ** 2) * FRONT * ~INMOUTH; D[:, 1] += deep * g; D[:, 0] -= SIDE * deep * .25 * g; return X + lap(D, E0, .3 * FRONT * ~INMOUTH, 1)
 CHEEKS = {1: dict(out=.0150, fwd=.0100, up=.005),                   # Höga: high cheekbones
           2: dict(out=.0170, fwd=.0100, hollow=.0100),              # Markerade: clear cheekbones, a soft hollow below
           3: dict(apple=.0120, fwd=.0020)}                          # Runda: round, soft cheeks
-JAWS = {1: dict(edge=-.0100, corner=-.0120),                        # Mjuk: a soft, rounded jaw
-        2: dict(edge=.0220, corner=.0150),                          # Markerad: a clear edge along the jaw and an angle below the ear
-        3: dict(slim=.22, edge=.0120)}                              # Smal: a slim jaw, a V towards the chin
+JAWS = {1: dict(fill=.42, front=.8, sharp=1.),                      # Mjuk: a soft, rounded jaw
+        2: dict(fill=.55, front=.32, sharp=5., tuck=.007),         # Markerad: a clear edge along the jaw and an angle below the ear
+        3: dict(fill=.34, front=.30, sharp=4.5, tuck=.004, slim=.10)}   # Smal: a slim jaw, a V towards the chin
 def worn(V, P, MO, near=.012, far=.045):
     """what a piece worn on the head (a hijab, a hat) does with each face shape: it follows the skin under it, and further than `far` from the skin it stays put.
     V = its points, P = the skin's points, MO = the skin's moves by name -> {"face1": moves of V, ...}"""
