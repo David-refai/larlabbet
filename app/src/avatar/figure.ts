@@ -36,10 +36,11 @@ const unzip = (b: ArrayBuffer) => new Response(new Blob([b]).stream().pipeThroug
 /* the first file says what there is and where it lies (`files`); with one large file of everything (tools/avatar/view.mjs) nothing more is fetched */
 export async function unpack(b: ArrayBuffer, get?: Get): Promise<Data> {
   const all = await unzip(b), n = new DataView(all).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(all, 4, n))) as Head;
-  for (const [id, it] of Object.entries(h.items)) if (it.of) h.meshes[id] = h.meshes[it.of];      // the same shape as another piece, only drawn differently
+  /* the same shape as another piece, only drawn differently: what its row does not say is as for the other one (hood, stride, seams) */
+  for (const [id, it] of Object.entries(h.items)) if (it.of) { h.meshes[id] = h.meshes[it.of]; h.items[id] = {...h.items[it.of], ...it}; }
   return {h, raw: h.files ? new Uint8Array(h.size!) : new Uint8Array(all, 4 + n), geo: {}, get, here: new Set(), coming: {}};
 }
-const fileOf = (h: Head, name: string) => { const n = h.items[name]?.of || name; return h.in?.[n] || n; };
+const shapeOf = (h: Head, name: string) => h.items[name]?.of || name, fileOf = (h: Head, name: string) => { const n = shapeOf(h, name); return h.in?.[n] || n; };
 const missing = (d: Data, name: string) => { const f = fileOf(d.h, name); return d.h.files?.[f] && !d.here.has(f) ? f : ""; };
 async function bring(d: Data, f: string) {
   try {
@@ -56,7 +57,7 @@ const signed = (a: ArrayLike<number> & {buffer: ArrayBufferLike}) => new Int8Arr
 const buf = (a: THREE.TypedArray, k: number, norm = false) => new THREE.BufferAttribute(a, k, norm);
 /* a piece is unpacked the first time somebody puts it on; all figures share what never changes */
 export function geometry(d: Data, name: string): THREE.BufferGeometry {
-  if (d.geo[name]) return d.geo[name]; if (missing(d, name)) throw new Error(name + " has not been fetched (`need`)");
+  name = shapeOf(d.h, name); if (d.geo[name]) return d.geo[name]; if (missing(d, name)) throw new Error(name + " has not been fetched (`need`)");
   const m = d.h.meshes[name]; if (m.beard) return d.geo[name] = beardGeometry((at, n, k, b) => rows(d.raw, at, n, k, b), m.beard, geometry(d, "skin"));
   if (m.curls) return d.geo[name] = curlGeometry((at, n, k, b) => rows(d.raw, at, n, k, b), m.curls);
   const g = m.locks ? hairLocks(d.raw, m.locks) : new THREE.BufferGeometry();
@@ -346,7 +347,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks ? m.locks.map(c => ({m: c.m, n: c.n, k: c.c ? 0 : c.k})) : plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
-  if (B >= BODIES) cut(a, name, B < 2 * BODIES);
+  if (B >= BODIES) cut(a, shapeOf(d.h, name), B < 2 * BODIES);
   if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
@@ -412,7 +413,7 @@ export class Figure3 {
   /* headphones over the ears or round the neck (phones.ts) */
   private listen(id: string, s: Seat, cover = "") {
     const m = this.mesh[id], g = this.geo[id], own = geometry(this.d, id), at = (n: string) => this.geo[n].getAttribute("position").array as Float32Array, b = s.neck ? "chest" : "head", h = this.rest[b], hang = this.d.h.items[cover]?.hang, p = buf(new Float32Array(own.getAttribute("rest").array), 3);
-    setPhones(p.array as Float32Array, own.getAttribute("rest").array, s, s.neck ? Object.keys(this.mesh).filter(n => n.startsWith("top-") || n === "skin").map(at) : [], hang && at(cover).subarray(0, hang[0] * hang[1] * 3)); g.setAttribute("position", p);
+    setPhones(p.array as Float32Array, own.getAttribute("rest").array, s, s.neck ? Object.keys(this.mesh).filter(n => /^(skin$|top-|dress-)/.test(n)).map(at) : [], hang && at(cover).subarray(0, hang[0] * hang[1] * 3)); g.setAttribute("position", p);
     if (s.neck) { g.setAttribute("normal", buf(new Float32Array(p.array.length), 3)); g.computeVertexNormals(); } else g.setAttribute("normal", own.getAttribute("normal"));
     this.bones[b].add(m); m.position.set(-h.x, -h.y, -h.z);
   }
@@ -449,7 +450,7 @@ export class Figure3 {
     const use = (id: string, colour: string, mat = items[id]?.mat) => { const it = items[id]; if (!it) return; made[id] = mat; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (mat === "lash") setCol(mt, inkOf(skin.c)); else { const [b, c] = DYE[mat]?.(colour === "white") || []; setCol(mt, k.c, b || k.b || shade(k.c, .28), c || (it.slot === "bot" ? "#2b2d38" : "#f7f6f3")); } }; };
-    use(dress, l.dressC); for (const [n, mat, colour] of sewn) use(n, colour || l.dressC, mat || items[dress].mat); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && want["top-tee"]) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
+    use(dress, l.dressC); for (const [n, mat, colour] of sewn) use(n, colour || l.dressC, mat || items[dress].mat); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && Object.keys(want).some(n => shapeOf(this.d.h, n) === "top-tee")) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (l.bag) use("bag-" + l.bag, l.bagC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
@@ -518,7 +519,7 @@ export class Figure3 {
   private hung: THREE.Mesh | null = null;
   private hang(on: boolean) {
     if (this.hung) { this.hung.removeFromParent(); this.hung.geometry.dispose(); this.hung = null; }
-    const m = (this.mesh["bot-maxi"] || this.mesh["bot-skirt"]) as THREE.SkinnedMesh | undefined; if (!m) return; m.visible = !on; if (!on) return;
+    const m = Object.values(this.mesh).find(q => (this.d.h.items[q.name]?.stride ?? 1) < 1) as THREE.SkinnedMesh | undefined; if (!m) return; m.visible = !on; if (!on) return;
     this.root.updateMatrixWorld(true); const g = copy(m.geometry), p = m.geometry.getAttribute("position"), a = new Float32Array(p.count * 3), v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) m.applyBoneTransform(i, v.fromBufferAttribute(p, i)).toArray(a, i * 3);
     g.setAttribute("position", buf(a, 3)); g.setAttribute("normal", buf(new Float32Array(a.length), 3)); g.computeVertexNormals(); g.groups = m.geometry.groups;
