@@ -1,11 +1,12 @@
 import {unpack, Figure3, studio, geometry, podium} from "../../app/src/avatar/figure"; export const geo = geometry;
 import {START, type Look3} from "../../app/src/avatar/look";
-type Shot = {look?: Partial<Look3>; mv?: "idle" | "walk" | "cheer" | "wave"; t?: number; y?: number; see?: number; yaw?: number; up?: number; shut?: number; cx?: number};
+import type {Layer, Move} from "../../app/src/avatar/figure";
+type Shot = {look?: Partial<Look3>; mv?: Move; t?: number; layers?: Layer[]; you?: number; y?: number; see?: number; yaw?: number; up?: number; shut?: number; cx?: number};
 export async function sheet(bin: string, shots: Shot[], W: number, H: number, cols: number) {
   const d = await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer), st = studio(undefined, W, H), f = new Figure3(d); st.s.add(f.root); (window as any).F = f; (window as any).ST = st;
   const c = document.createElement("canvas"); cols = Math.min(cols, shots.length); c.width = W * cols; c.height = H * Math.ceil(shots.length / cols); const g = c.getContext("2d")!;
   shots.forEach((s, i) => {
-    f.wear({...START, ...s.look}); f.blink(s.shut || 0); f.pose(s.mv || "idle", s.t || 0); f.root.rotation.y = (s.yaw ?? 18) * Math.PI / 180;
+    f.wear({...START, ...s.look}); f.blink(s.shut || 0); f.pose(s.mv || "idle", s.t || 0, s.layers, s.you ?? -(s.yaw ?? 18) * Math.PI / 180); f.root.rotation.y = (s.yaw ?? 18) * Math.PI / 180;
     const see = s.see || 1.8, y = s.y ?? .84, dist = see / 2 / Math.tan(10 * Math.PI / 180); st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); st.cam.position.set(s.cx || 0, y + (s.up ?? .04) * dist, dist); st.cam.lookAt(s.cx || 0, y, 0); const t0 = performance.now(); st.r.render(st.s, st.cam);
     const X = i % cols * W, Y = Math.floor(i / cols) * H, bg = g.createLinearGradient(0, Y, 0, Y + H); bg.addColorStop(0, "#9cc4f5"); bg.addColorStop(.6, "#d3e4fb"); bg.addColorStop(1, "#ffe6d8"); g.fillStyle = bg; g.fillRect(X, Y, W, H); g.drawImage(st.r.domElement, X, Y);
     console.log(i, Math.round(performance.now() - t0) + " ms", JSON.stringify(st.r.info.render));
