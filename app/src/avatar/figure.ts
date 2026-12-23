@@ -2,11 +2,12 @@
    and separate pieces for hair, clothes and glasses that all follow the same skeleton. A look is a small record of choices,
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
-import {SKIN, HAIRC, EYEC, CLOTH, HEIGHT, type Look3} from "./look";
+import {SKIN, HAIRC, EYEC, CLOTH, HEIGHT, BEARD_IDS, type Look3} from "./look";
 import {eyePicture, facePicture, type Marks} from "./paint";
 import {material, scalp, uni, type Kind} from "./shade";
+import {beardGeometry, onSkin, type BeardInfo} from "./beard";
 
-type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]};
+type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo};
 /* a group of locks of hair: m paths of n points, k points round each lock; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number};
 type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]};
@@ -27,9 +28,10 @@ export async function unpack(buf: ArrayBuffer): Promise<Data> {
 const signed = (a: ArrayLike<number> & {buffer: ArrayBufferLike}) => new Int8Array(a.buffer);
 const buf = (a: THREE.TypedArray, k: number, norm = false) => new THREE.BufferAttribute(a, k, norm);
 /* a piece is unpacked the first time somebody puts it on; all figures share what never changes */
-export function geometry(d: Data, name: string) {
+export function geometry(d: Data, name: string): THREE.BufferGeometry {
   if (d.geo[name]) return d.geo[name];
-  const m = d.h.meshes[name], g = m.locks ? hairLocks(d.raw, m.locks) : new THREE.BufferGeometry();
+  const m = d.h.meshes[name]; if (m.beard) return d.geo[name] = beardGeometry((at, n, k, b) => rows(d.raw, at, n, k, b), m.beard, geometry(d, "skin"));
+  const g = m.locks ? hairLocks(d.raw, m.locks) : new THREE.BufferGeometry();
   if (!m.locks) {
     const raw = d.raw, q = rows(raw, m.p, m.n, 3, 2), pos = new Float32Array(m.n * 3);
     for (let i = 0; i < pos.length; i++) pos[i] = m.lo[i % 3] + q[i] / 65536 * m.sc[i % 3];
@@ -171,17 +173,18 @@ export class Figure3 {
     if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
-    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30], [0, 1, 0], [0, 1, 0], [.34, .62, .72]][l.beard] || [0, 1, 0]) as [number, number, number]); };
+    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat !== "lash") setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
+        if (it.slot === "beard") setCol(mt, hc.brow || hc.c, hc.c); else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat !== "lash") setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
-    if (l.hair) for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, l.hair === "hijab" ? l.scarfC : ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", ""); if (l.glass) use("glass-" + l.glass, l.glassC);
+    if (l.hair) for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, l.hair === "hijab" ? l.scarfC : ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", ""); if (l.glass) use("glass-" + l.glass, l.glassC); if (l.beard && items["beard-" + BEARD_IDS[l.beard]]) use("beard-" + BEARD_IDS[l.beard], "");
     for (const h of hide) delete want[h];
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
     const on: Record<string, number> = {flat: l.hair === "hijab" ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
-    this.on = on; this.lid = l.eye || 0; this.body = BUILD[l.body] ? l.body : 0; for (const n of Object.keys(this.mesh)) form(this.d, n, this.geo[n], on, this.body); this.stand();
+    this.on = on; this.lid = l.eye || 0; this.body = BUILD[l.body] ? l.body : 0; for (const n of Object.keys(this.mesh)) form(this.d, n, this.geo[n], on, this.body);
+    for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin")); this.stand();
     if (this.iris !== l.eyes) { this.eyeMat.map?.dispose(); this.eyeMat.map = eyePicture(EYEC[l.eyes] || EYEC[0]); this.eyeMat.needsUpdate = true; this.iris = l.eyes; }
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
@@ -271,7 +274,7 @@ export function podium(r = .46, colour = "#f1effc") {
 /* ---------- where the camera looks ---------- */
 export type View = "body" | "walk" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned */
-const VIEW: Record<View, [number, number, number]> = {body: [.915, 2, 16], walk: [.915, 2, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.50, .25, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.40, .32, 20], build: [.98, 1.16, 8],
+const VIEW: Record<View, [number, number, number]> = {body: [.915, 2, 16], walk: [.915, 2, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.50, .25, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.09, .40, 48]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "walk") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {

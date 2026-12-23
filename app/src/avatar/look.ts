@@ -36,7 +36,9 @@ export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"], CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"], EYES = ["Stora", "Mandel", "Avlånga", "Runda", "Milda", "Små"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka", "Tunna"],
-  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 3;
+  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 3;
+/* the piece of each beard in the file (tools/avatar/beards.py; stubble is drawn on the skin), and the order the design page shows them in */
+export const BEARD_IDS = ["", "", "mous", "soul", "short", "full", "long", "circle", "chin", "vandyke", "anchor"], BEARD_ORDER = [0, 1, 4, 5, 6, 7, 8, 2, 9, 10, 3];
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
 export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];

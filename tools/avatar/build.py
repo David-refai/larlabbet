@@ -43,5 +43,6 @@ for n_, f_ in styles.STYLES.items():
 if not ONLY or "hair-hijab" in ONLY:
     hd = top_hoodie(); m_ = hd["parts"][0][2]; sv, st = hd["V"], hd["T"][:m_ // 3]; v, t, n, uv = styles.hijab(sk, (sv, st, normals(sv, st))); a_ = ambient(Rays((v, t), (P + MO["flat"], T[reg == 0])), v, n, far=.12, off=.002); hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]
     pk.add("hair-hijab", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), np.zeros((len(v), 3))], hw, uv=uv, nm=n); items["hair-hijab"] = dict(slot="hair", mat="cloth", hides=["hood"], seam=[.006, 0]); log("hair-hijab", v, t)
+import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
 pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0), noses=[[1, 0]] * 5), eye=[float(EYEC[0]), float(EYEC[2]), float(-EYEC[1])], er=float(EYER), flat=1.); print(os.path.getsize(OUT) // 1024, "KB")
