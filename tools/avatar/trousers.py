@@ -13,14 +13,15 @@ CRISP = dict(bend=(12., 28.), rub=2., damp=4., still=8, calm=30)          # pres
 LINEN = dict(bend=(28., 60.), thick=.0034, rub=2., damp=4., still=8, calm=30)
 CHUTE = dict(bend=(34., 80.), thick=.0040, rub=1.6, damp=3.5, still=8, calm=34)      # thin nylon: many small folds
 GROUND = .004
+FALL = dict(floor=GROUND, last=True, rub=(2., 2., .1, .1, .6))          # long legs slide down over the shoe (the parts of tailor.hang: the legs, the shoes, the ground), so the hem lies on it in one clean line
 CUTS = {
-    "wide": lambda: tailor.trousers(width=(.090, .094, .098), long=.014, crook=(.030, .012), thigh=.70, hem=.034, start=.110, floor=GROUND, **{**DENIM, "bend": (22., 48.)}),       # straight from the hip to the shoe, with a soft break on it
-    "baggy": lambda: tailor.trousers(width=(.098, .102, .086), long=.070, crook=(.045, .022), thigh=.70, hem=.034, start=.110, floor=GROUND, **{**DENIM, "bend": (20., 44.)}),      # roomier still, cut long: the extra length gathers above the shoe
-    "flare": lambda: tailor.trousers(width=(.066, .058, .112), long=-.006, crook=(.022, .006), hem=.034, start=.110, floor=GROUND, **DENIM),                                        # close over the thigh and the knee, wide from the knee down
-    "barrel": lambda: tailor.trousers(width=(.098, .114, .058), long=.010, crook=(.020, .010), thigh=.72, hem=.080, start=.112, lift=.006, **{**DENIM, "bend": (9., 20.)}),        # curved like a barrel: widest at the knee, narrow at the ankle, stiff denim
-    "chino": lambda: tailor.trousers(width=(.074, .066, .058), start=.112, hem=.092, long=.008, crook=(.020, .008), lift=.006, **CRISP),                                           # calm and straight, ends at the ankle
-    "cargo": lambda: tailor.trousers(width=(.088, .086, .072), long=.050, crook=(.040, .020), thigh=.70, hem=.034, start=.110, floor=GROUND, **WASHED),
-    "linen": lambda: tailor.trousers(width=(.092, .098, .106), long=-.004, crook=(.034, .016), thigh=.72, hem=.040, start=.110, floor=GROUND, **LINEN),                             # light and airy
+    "wide": lambda: tailor.trousers(width=(.090, .094, .098), long=.0, crook=(.020, .0), lift=.034, thigh=.70, hem=.034, start=.110, **{**DENIM, "bend": (22., 48.), **FALL}),       # straight from the hip to the shoe, with a soft break on it
+    "baggy": lambda: tailor.trousers(width=(.098, .102, .086), long=.045, crook=(.040, .010), lift=.034, thigh=.70, hem=.034, start=.110, **{**DENIM, "bend": (20., 44.), **FALL}),      # roomier still, cut long: the extra length gathers above the shoe
+    "flare": lambda: tailor.trousers(width=(.066, .058, .112), long=-.012, crook=(.020, .0), lift=.030, hem=.034, start=.110, **{**DENIM, **FALL}),                                        # close over the thigh and the knee, wide from the knee down
+    "barrel": lambda: tailor.trousers(width=(.098, .114, .064), long=.004, crook=(.020, .004), thigh=.72, hem=.130, start=.136, lift=.020, **{**DENIM, "bend": (9., 20.)}),        # curved like a barrel: widest at the knee, narrow at the ankle, stiff denim
+    "chino": lambda: tailor.trousers(width=(.074, .066, .063), long=.004, crook=(.020, .004), hem=.130, start=.136, lift=.006, **CRISP),                                           # calm and straight, ends at the ankle
+    "cargo": lambda: tailor.trousers(width=(.088, .086, .072), long=.012, crook=(.030, .006), lift=.034, thigh=.70, hem=.034, start=.110, **{**WASHED, **FALL}),
+    "linen": lambda: tailor.trousers(width=(.092, .098, .106), long=-.012, crook=(.030, .004), lift=.034, thigh=.72, hem=.040, start=.110, **{**LINEN, **FALL}),                             # light and airy
     "para": lambda: tailor.trousers(width=(.100, .106, .092), start=.140, cuff=.044, gather=1., long=.022, crook=(.044, .026), thigh=.70, **CHUTE),                                           # parachute trousers: a lot of thin cloth, drawn in at the ankle
     "shorts": lambda: tailor.trousers(width=(.086, .092, .090), start=.480, hem=.480, long=.0, crook=(.0, .0), lift=.0, thigh=.72, **WASHED),
     "jog": lambda: tailor.trousers(width=(.080, .067, .058), start=.128, cuff=.045, long=.060, crook=(.030, .010), **FLEECE),
@@ -95,24 +96,24 @@ def bot_para():
     c = shell("para"); p = c.p(); w = c.rim(lambda q: q[:, 2] > .8)[0]; rims = [c.v[c.rim(LEGSIDE(s))[0]] for s in (1, -1)]
     return glue(p, waistup(p, w), *[band(r, [0, 0, 1], .026, out=.0005, tight=.97, n=84, ribs=56, prof=CUFF) for r in rims], *[toggle(around(r, 72, 8), s) for r, s in zip(rims, (1, -1))])
 
-OVER, ANKLE = ["legs", "shaft", "sock", "bow"], ["legs", "shaft", "sock", "tongue"]
+OVER, ANKLE = ["legs", "shaft", "sock", "bow"], ["legs"]
 PIECES = [
-    ("bot-wide", bot_wide, "denim", OVER, {}),
-    ("bot-baggy", bot_baggy, "denim", OVER, {}),
-    ("bot-flare", bot_flare, "denim", OVER, {}),
+    ("bot-wide", bot_wide, "denim", OVER, dict(seam=[1, 0, 0])),
+    ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 0])),
+    ("bot-flare", bot_flare, "denim", OVER, dict(seam=[1, 0, 0])),
     ("bot-chino", bot_chino, "cloth", ANKLE, dict(seam=[.016, 0, 1], stuff="twill")),
     ("bot-cargo", bot_cargo, "cloth", OVER, dict(seam=[.005, 0, 1], stuff="canvas")),
-    ("bot-barrel", bot_barrel, "denim", ANKLE, dict(seam=[0, 0, 3])),
+    ("bot-barrel", bot_barrel, "denim", ANKLE, dict(seam=[1, 0, 3])),
     ("bot-para", bot_para, "cloth", ["legs", "tongue", "bow"], dict(seam=[0, 0, 3], stuff="chute")),
     ("bot-linen", bot_linen, "cloth", OVER, dict(seam=[.024, 0, 1], stuff="linen")),
     # the same shapes, only drawn differently: of = whose mesh it borrows.
-    # seam for denim: z 1 = worn at the knees, 2 = a skirt, 3 = curved panels, 4 = patchwork, 5 = embroidered planets and stars, 6 = splashes of paint; for print: y = which print, z 2 = a skirt
+    # seam for denim: x 1 = stitches along the hem (not where it is turned up); z 1 = worn at the knees, 2 = a skirt, 3 = curved panels, 4 = patchwork, 5 = embroidered planets and stars, 6 = splashes of paint; for print: y = which print, z 2 = a skirt
     ("bot-ripped", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"], dict(of="bot-jeans", seam=[0, 0, 1])),
-    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[0, 0, 1])),
-    ("bot-jshorts", bot_shorts, "denim", [], dict(of="bot-shorts")),
-    ("bot-patch", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[0, 0, 4])),
-    ("bot-space", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[0, 0, 5])),
-    ("bot-paint", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[0, 0, 6])),
+    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 1])),
+    ("bot-jshorts", bot_shorts, "denim", [], dict(of="bot-shorts", seam=[1, 0, 0])),
+    ("bot-patch", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[1, 0, 4])),
+    ("bot-space", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 5])),
+    ("bot-paint", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[1, 0, 6])),
     ("bot-corduroy", bot_flare, "cord", OVER, dict(of="bot-flare", seam=[0, 0, 1])),
     ("bot-flarepant", bot_flare, "cloth", OVER, dict(of="bot-flare", seam=[.018, 0, 5], stuff="twill")),
     ("bot-stripes", bot_linen, "print", OVER, dict(of="bot-linen", seam=[0, 1, 0], stuff="linen")),
