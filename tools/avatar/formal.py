@@ -3,6 +3,8 @@ build.py reads PIECES at the end: (name, function, material, what it hides, more
 - top-shirt: a shirt with a collar, a button strip, a chest pocket and buttoned cuffs, worn loose over the trousers.
 - top-blazer: a single-breasted jacket with lapels, two buttons, flap pockets and a chest pocket, over a white shirt whose collar and front show in the V.
 - top-knitvest: a V-necked knitted vest over the white shirt (Akademi).
+- shoe-loafer: polished leather loafers with a strap and a small metal bar.
+- top-velvetblazer and dress-velvet: the blazer and the party dress in velvet (material `velvet` in shade.ts).
 - dress-fest: a long, cheerful party dress: the blouse over the long skirt, with a waist band, a bow and two ruffles round the skirt.
 The figure is a pupil of 8 to 15 (rule 5 in samordning.md): long sleeves, nothing tight, flat chest."""
 from coats import *
@@ -28,7 +30,8 @@ def pointed(L, n=200, stand=.013, fallw=.022, point=.040, over=None):
     tip = np.clip(1 - np.abs(A - .20) / .34, 0, 1) ** 1.6 * (A > .20) + np.clip(1 - (.20 - A) / .07, 0, 1) * (A <= .20); w = fallw + point * tip; w = np.where(A < .13, fallw * .25 + (w - fallw * .25) * ss(.06, .13, A), w)      # a straight edge from the point back to the shoulder, a cut at the front
     low = top + sd * w[:, None] * .55 - np.c_[0 * a, 0 * a, w * .80 + .004] + np.c_[-np.sign(a) * point * .25 * tip, 0 * a, 0 * a]
     for _ in range(3): d, h = skin(low); low = low + d * (.0055 - h)[:, None]
-    if over is not None: tr = cKDTree(over["V"]); k = tr.query(low)[1]; low = over["V"][k] + over["N"][k] * .0034 + (low - over["V"][k]) - over["N"][k] * ((low - over["V"][k]) * over["N"][k]).sum(1, keepdims=True); low = relaxed(low, 5)
+    if over is not None:      # it lies on the garment: each point is moved out along the skin's normal until it clears the cloth under it, then the row is smoothed, so the edge stays straight
+        r = Rays((over["V"], over["T"])); d, _ = skin(low); gap = .03 - r.dist(low + d * .03, -d, .03); low = low + d * (np.maximum(gap, 0) + .0050)[:, None]; low = relaxed(low, 8)
     mid = (top + low) * .5 + N * .006; R += [mid, low + N * .0012, low - N * .0004]
     p = rows_(R); p["c"][:, 2] = 0; p["uv"][:] = 1.; p["ao"] = np.tile(np.r_[-.45, -.6, 1.8, 1.85, 1.85, 1.8, 1.7, -.5], n); return p
 def light(p):
@@ -76,7 +79,7 @@ def top_blazer():
 
 def top_knitvest():
     """a knitted vest with a V neck and ribbed edges, over a white shirt with its collar out"""
-    zv = .985; c = room(calm(loose(Shell("sweater"), least=.016), .388), arm=0, elbow=0, cuff=0, body=.005); c.v = c.v + shellnormals(c) * .0045; L = vcut(c, zv, w1=.060); hem = c.v[c.rim(HEMSIDE)[0]]
+    zv = .985; c = room(calm(loose(Shell("sweater"), least=.016), .388), arm=0, elbow=0, cuff=0, body=.005); c.v = c.v + shellnormals(c) * .0065; L = vcut(c, zv, w1=.060); hem = c.v[c.rim(HEMSIDE)[0]]
     v, t, n, holes = cutsleeves(c); s = piece(v, t, N=n); s["at"] = beside(v)
     arms = [binding(v[l], q, .014) for l, q in zip(holes, (1, -1))]
     sh, _ = shirt(pocket=False); out = [s, edgeband(c, L, .016), band(hem, [0, 0, 1], .044, out=-.0005, tight=.965, prof=CUFF), *arms, light(sh)]
@@ -102,11 +105,25 @@ def dress_fest():
     t, sk = top_blouse(), skirt("maxi"); band_ = sash(t, sk, h=.036); W = waistline(t, sk, .036); k = np.argmin(np.abs(np.arctan2(W[:, 0] - AXIS[0], AXIS[1] - W[:, 1]) - .55)); nrm = unit((W[k] - np.r_[AXIS, W[k, 2]]) * [1, 1, 0])
     lo = sk["V"][:, 2].min(); return glue(band_, gathers(t, sk, down=.075, waves=58), ruffle(sk, lo + .250, .110), ruffle(sk, lo + .115, .115, seed=5), bow_(W[k] + nrm * .008 - [0, 0, .018], nrm, 1.5))
 
+def loafer():
+    """a polished leather loafer: a low opening with a rolled edge, a stitched seam round the top of the toes, a strap across the instep with a small metal bar in the second colour, and a thin sole"""
+    import shoes as S_
+    u, t, n, op, D = S_.upper(); y = u[:, 1]; v, t, n = clip(u, t, n, .058 + .045 * ss(-.005, -.050, y) - u[:, 2]); n = unit(normals(v, t)); Ls = loops(t); top = max(Ls, key=lambda l: v[l][:, 2].mean())
+    body = piece(v, t, N=n, ao=np.where(v[:, 2] < .030, 1.6, 1.)); lining = piece(v - n * .0014, t[:, ::-1], ao=-.30); P = turned(around(v[top], 72, 4), [0, 0, 1]); rim = S_.lip(P, .0028, -.0012); rim["c"][:] = 0
+    r = Rays((v, t)); k = np.linspace(-1, 1, 41); a = k * np.pi / 2; yy = -.040 - .060 * np.cos(a) ** 1.3; xx = S_.footline(yy) + .022 * np.sin(a); p, nn, _ = r.hit(np.c_[xx, yy, np.full(41, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(40), np.arange(1, 41)], 1., 4)); moc = tube(p + nn * .0010, .0011, 8); moc["ao"] = np.full(len(moc["V"]), -.55)
+    k = np.linspace(-1, 1, 17); ys = -.034 + .0015 * k * k; p, nn, _ = r.hit(np.c_[S_.footline(ys) + k * .029, ys, np.full(17, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(16), np.arange(1, 17)], 1., 4)); p = p + nn * .0016; p[[0, -1]] -= nn[[0, -1]] * .0030; strap = S_.tape(p, nn, w=.013, h=.0024); strap["c"][:] = 0
+    m = p[8] + nn[8] * .0022; bit = tube([m - [.008, 0, 0], m, m + [.008, 0, 0]], .0014, 8); bit["c"][:] = [1., 0, 0]
+    so = S_.sole(); so["V"][:, 2] *= .62; so["c"][:] = 0; so["ao"] = np.full(len(so["V"]), -.42)
+    return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit))))
+
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out
-WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]]}
+WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]], "dress-velvet": [["top-blouse", "velvet"], ["bot-maxi", "velvet"]]}
 PIECES = [
     ("top-shirt", top_shirt, "cloth", ["upper", "fore", "yoke"], dict(seam=[.012, .004])),
     ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.10)),
     ("top-knitvest", top_knitvest, "knit", ["upper", "fore", "yoke"], {}),
     ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(seam=[0, 0], **{"with": WITH["dress-fest"]})),
+    ("top-velvetblazer", None, "velvet", ["upper", "fore", "yoke"], dict(of="top-blazer", seam=[.006, .003], hang=.10)),
+    ("dress-velvet", None, "velvet", ["upper", "fore", "legs"], dict(of="dress-fest", seam=[0, 0], **{"with": WITH["dress-velvet"]})),
+    ("shoe-loafer", loafer, "plain", ["feet"], {}),
 ]
