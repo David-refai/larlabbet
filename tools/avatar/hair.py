@@ -37,7 +37,7 @@ def hullnormal(P):
 def frame(P, N): tg = np.empty_like(P); tg[:, 1:-1] = P[:, 2:] - P[:, :-2]; tg[:, 0] = P[:, 1] - P[:, 0]; tg[:, -1] = P[:, -1] - P[:, -2]; tg = unit(tg); B = unit(np.cross(tg, N)); return tg, B, np.cross(B, tg)
 def locks(P, W, H, N=None, K=10, tone=None, tip=(.35, 1.), roll=0., rng=None):
     m, n = P.shape[:2]; rng = rng or np.random.default_rng(1); N = hullnormal(P) if N is None else np.broadcast_to(N, P.shape); _, B, N = frame(P, N); a = np.broadcast_to(np.asarray(roll, float), (m, n))[..., None]; N = N * np.cos(a) + B * np.sin(a)
-    return dict(P=P, N=N, W=np.broadcast_to(np.asarray(W, float), (m, n)).copy(), H=np.broadcast_to(np.asarray(H, float), (m, n)).copy(), K=K, tip=tip, tone=(rng.uniform(0, 1, m) if tone is None else np.broadcast_to(np.asarray(tone, float), m)).copy(), seed=rng.uniform(0, 1, m))
+    return dict(P=P, N=N, W=np.broadcast_to(np.asarray(W, float), (m, n)).copy(), H=np.broadcast_to(np.asarray(H, float), (m, n)).copy(), K=K, tip=tip, tone=(rng.uniform(0, 1, m) if tone is None else np.broadcast_to(np.asarray(tone, float), m)).copy(), seed=rng.uniform(0, 1, m), far=np.zeros(m))
 def section(K):
     """the cut through a lock: a dome with a flat back; x across, y out"""
     F = K - 2; a = -.12 + (np.pi + .24) * np.arange(F) / (F - 1); return np.r_[np.cos(a), -.5, .5], np.r_[np.where(np.sin(a) > 0, np.sin(a), np.sin(a) * .6), -.55, -.55]
@@ -73,7 +73,6 @@ def out_of(body, P, lim):
     tr, bp, bn = body; q = P.reshape(-1, 3); d, i = tr.query(q, k=4); w = 1 / (d + 1e-4) ** 2; w /= w.sum(1, keepdims=True); hp, hn = (bp[i] * w[..., None]).sum(1), unit((bn[i] * w[..., None]).sum(1)); s = ((q - hp) * hn).sum(1); L = np.broadcast_to(lim, P.shape[:2]).reshape(-1)
     return (q + hn * np.maximum(L - s, 0)[:, None]).reshape(P.shape)
 
-HOOD = np.array([0, .118, 1.262]), np.array([.150, .118, .085])                                      # a hood that lies on the back: long hair falls over it
 def gatherpath(sk, tie=(180, 58), line=None, thick=.012, n=30, lay_=0., rise=.0, start=2., fan=0.):
     """hair pulled back from the whole hairline to one place on the head; fan = over the forehead it first spreads a little to the sides"""
     e = direction(*tie); L = {**LINE, **(line or {})}

@@ -11,7 +11,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 - **Without 3D** (claude.ai artifact build, no WebGL) the design page is not offered and the ready figures remain. A device that can't keep up gets a coarser picture first, and then a figure that only moves when something is changed.
 
 ## The meshes (`tools/avatar`)
-`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (4.8 MB, about 25 s; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
+`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (about 4.5 MB, 45 s; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
 
 | File | What |
 |---|---|
@@ -24,13 +24,15 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 | `rig.py` | the skeleton and how skin and clothes follow it |
 | `drape.py` | clothes that Blender's cloth simulation lets fall (hoodie, knits, joggers, skirts); results are kept in `cache/`. Needs the `bpy` package, only when a garment changes |
 | `clothes.py` | hems, cuffs, pockets, laces, and which piece hides what |
-| `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab. The styles follow David's sheet of 22 hairstyles (2026-12-23): thick, soft locks with volume, blunt ends; `fringe()` adds bangs. 24 styles + hijab (no adult balding style) |
+| `cuts.py` | the hairstyles, one function each, listed in `STYLES`; see Hair below |
+| `flow.py`, `hair.py` | what the hairstyles are made of: a combed surface through a few hairs laid by hand, locks along it, the hairline, the skull, light |
+| `styles.py` | the hijab |
 | `beards.py` | beards and moustaches (grades 7-9): a shell over the skin; the file keeps only which skin triangles, their smoothed normals and 6 bytes per point; the outlines are drawn after David's sheet of ten, and `app/src/avatar/beard.ts` cuts the triangles the same way and lays the beard on the face that is shown, so it follows every face, chin, mouth and build. Stubble (1) is drawn by the skin shader |
 | `specs.py` | glasses, sunglasses, headphones and earrings |
 | `pack.py` | the file format |
 | `view.mjs` | pictures of any look: `PW=… node tools/avatar/view.mjs out.png '[{"look":{"top":"knit"},"yaw":20,"y":1.0,"see":1.2}]' 480 480 1` |
 
-**A new garment or hairstyle:** write its function, add a `wearit(...)` line in `build.py` (or a line in `STYLES`), build, then add its id and Swedish name last in the list in `look.ts`.
+**A new garment or hairstyle:** write its function, add a `wearit(...)` line in `build.py` (or, for a hairstyle, a function and a place in `STYLES` in `cuts.py`), build, then add its id and Swedish name last in the list in `look.ts`.
 
 **The eyes** (David 2026-12-23: smaller, and ten kinds from his picture: almond as the base, round, monolid, hooded, upturned, downturned, deep-set, narrow, sleepy, large). `EYES` in `eyes.py` holds each kind as curves seen from the front, measured on his picture in steps of 1.1 mm: the edge of the upper and the lower lid, the fold, how thick the dark line is and where its tip ends. They are laid on the eyeball, and the skin around follows softly, so a kind looks the same on every face. What is painted for each kind (fold, shade round the eye, pale lid) is a row of `LIDS` in `paint.ts`. `shut0`-`shut9` are the same eyes closed; a blink shows open, half shut and shut. The eyeball is made in `figure.ts` from the opening between the lids. A new kind goes last in `EYES` (both places) and `LIDS`.
 
@@ -40,10 +42,21 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 
 **Origin and licence:** the base mesh is CC0. David made the three models himself with an AI tool and gave them to this project on 2026-12-23. Before the app is sold or opened to the public, check that tool's licence. The original models and the scripts that fitted the base mesh to them are not in the repo; they are in the project's files (`horisont/avatar/ny3`).
 
+## Hair (`tools/avatar/cuts.py`, David 2026-12-23)
+David's sheet of 22 hairstyles, his number to our id: 1 `crop`, 2 `quiff`, 3 `messy`, 4 `afro`, 5 `short`, 6 `bob`, 7 `long`, 8 `wavy`, 9 `pony`, 10 `curly`, 11 `spiky`, 12 `locs`, 13 `cornrows`, 14 `sidebraid`, 15 `spacebuns`, 16 `sidefringe`, 17 `fade`, 18 `twists`, 19 `updo`, 20 `wavyfringe`, 22 `bald`. No. 21 (a balding adult) is left out. `curtain`, `braids`, `bun` and `shoulder` are our own.
+The first version was one thick shell with grooves, and David said some looked like a wig. What makes it look grown now, and has to stay:
+- **A few hairs laid by hand.** Each style is some guide hairs, from root to tip as (degrees round the head, degrees down from the top, mm from the skin) or metres. `guided()` makes one calm, combed surface through them, `coat()` lays a dark layer, wide locks and narrower locks on it. `clump` lets neighbours end in one pointed tip, `wave` waves them together. In short styles `sides()` lays the short hair round the ears and the neck, so that the edge is not a bowl.
+- **Roots.** Hair starts in the skin at the hairline (`hairline()`; `arch` = the rounder one for hair that is put up), and the skin itself has short hair drawn on it there (`scalp()` in `shade.ts`, the same numbers in `AT`). A crop gets a real height of a few millimetres.
+- **A soft shadow on the skin** under the hair: 128 x 48 numbers round the head for each style (`dim`), read by the skin shader. It is off under hats and head cloths.
+- **Colour and strands** are in the shader (`kind === "hair"`): one small picture of single hairs, laid in metres so that a hair is equally thin everywhere, and a soft shine along the hair. The normals come partly from the whole head of hair (`soft`), so locks don't look like tubes.
+- **Round curls** (`afro`, `fade`, the puffs of `spacebuns`) are 14 bytes each in the file, and `curls.ts` builds them. Locks are stored as paths and built by `hairLocks()` in `figure.ts`.
+- Long hair falls over a hood (`overHood()` in `figure.ts`) only when the hooded sweater is worn.
+After a change, look at the style from the front, the side and behind, in brown and in a light colour, and with a cap and a visor.
+
 ## Hats (`tools/avatar/hats.py`, David 2026-12-23)
 David's sheet of ten hats, in his order: `cap` Keps, `snap` Snapback, `visor` Skärm, `bucket` Buckethatt, `fedora` Fedora, `straw` Stråhatt, `fez` Fez, `beret` Basker, `flat` Sixpence, `cowboy` Cowboyhatt. Saved in the look as `hat`, `hatC` (a cloth colour) and `brand`.
 - Every hat is one grid round the head (brim, band, crown), fitted to the skull, plus small pieces (button, tassel, chin cord). They follow the head bone like the glasses, about 10 KB each. Material `hat` in `shade.ts`: tint.a picks twill, mesh, felt, straw, tweed or leather.
-- **Hair under a hat:** `underHat` in `figure.ts` pulls every hair point (hair-, cap- and tie- pieces) that lies where the hat sits to just inside it; below the band the hair keeps its shape, so it hangs out under the hat. Each hat's `fit` says where its band runs; the skull every 8 degrees is in the file's header (`skull`). The dark inner layers of a hairstyle (groups with `inner`, `in` in the file) go in under the skin there, or they would show as dark patches in light hair. Two things a hairstyle can ask for in `styles.py`: `tuck=True` (short styles: the hair goes in under the hat and only the hair drawn on the skin shows below it) and `tail=.030` (hair further out than this many metres is a ponytail and hangs outside the band of a visor). With a visor, whose top is open, `fit[2]` says how many degrees up the band reaches, and the hair rises softly above it. A hijab hides the hat.
+- **Hair under a hat:** `underHat` in `figure.ts` pulls every hair point (hair-, cap- and tie- pieces) that lies where the hat sits to just inside it; below the band the hair keeps its shape, so it hangs out under the hat. Each hat's `fit` says where its band runs; the skull every 8 degrees is in the file's header (`skull`). The dark inner layers of a hairstyle (groups with `inner`, `in` in the file) go in under the skin there, or they would show as dark patches in light hair. Three things a hairstyle can ask for in `cuts.py`: `tuck=True` (short styles: the hair goes in under the hat and only the hair drawn on the skin shows below it) and `tail=.030` (hair further out than this many metres is a ponytail and hangs outside the band of a visor) and `ears=1` (the hair covers the ears: they are laid flat under a hat, or they would come through the pressed hair). With a visor, whose top is open, `fit[2]` says how many degrees up the band reaches, and the hair rises softly above it. A hijab hides the hat.
 - **Brands:** `cap`, `snap`, `visor` and `bucket` have a patch on the front (`hatlogo-<hat>`) where a brand mark is laid as a picture (`brands.ts`): Nike, Adidas and Puma as simple drawings (David's choice 2026-12-23), next to the invented Norrsken, Blixt, Fjäll and Horisont. A better picture can replace a mark through `src`.
 - **Stars:** `HAT_STARS` and `Brand.stars` are suggestions only (plain hats 30-90, invented brands 100-150, real brands 180-200). The shop is not built.
 

@@ -33,7 +33,8 @@ const SHADOWS = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#if defined\(
       float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, zb = 0., nb = 0.;
       for (int i = 0; i < 12; i ++) { float a = float(i) * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 12.) * .05; float z = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + o)); if (z < shadowCoord.z - .001) { zb += z; nb += 1.; } }
       if (nb > .5) { float pen = clamp((shadowCoord.z - zb / nb) * shadowRadius, .0022, .05); shadow = 0.;
-        for (int i = 0; i < 20; i ++) { float a = float(i) * 2.39996 + turn, r = sqrt((float(i) + .5) / 20.); shadow += texture2DCompare(shadowMap, shadowCoord.xy + vec2(cos(a), sin(a)) * r * pen, shadowCoord.z - r * pen * .12); } shadow /= 20.; }
+        for (int i = 0; i < 20; i ++) { float a = float(i) * 2.39996 + turn, r = sqrt((float(i) + .5) / 20.); shadow += texture2DCompare(shadowMap, shadowCoord.xy + vec2(cos(a), sin(a)) * r * pen, shadowCoord.z - r * pen * .12); } shadow = mix(1., shadow / 20., min(nb / 5., 1.)); }
+      shadow -= dFdx(shadow) * (mod(floor(gl_FragCoord.x), 2.) - .5); shadow -= dFdy(shadow) * (mod(floor(gl_FragCoord.y), 2.) - .5);   // four pixels share their samples, so that the soft edge has no grain
     #elif defined( SHADOWMAP_TYPE_PCF_SOFT )`);
 
 /* where hair grows on the head: per degree from the forehead (0) to the nape (180), how far down from the top (degrees) it reaches; see `hairline` in tools/avatar/hair.py */
@@ -91,7 +92,8 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
         bz = 0.; if ((buzz > .5 || beard.z > .01) && vRest.y > 1.30) { vec3 q = vRest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.;
-          float k = n3(vRest * vec3(330., 210., 330.)) * .45 + n3(vRest * vec3(760., 480., 760.)) * .55; bz = smoothstep(grow.x, grow.y > 1.5 ? grow.y : mix(min(grow.y, .05), grow.y, smoothstep(.22, .33, az)), hg + (k - .5) * .10) * vTint.b * buzz; if (grow.z > 0.) bz *= smoothstep(grow.z * .5, grow.z * 1.5, abs(q.x) + (k - .5) * .0010); bz = clamp(bz * 1.5 - k * .5 * step(bz, .98), 0., 1.);
+          float k = n3(vRest * vec3(330., 210., 330.)) * .45 + n3(vRest * vec3(760., 480., 760.)) * .55; if (buzz > .5 && grow.w < .0001 && grow.y < 1.5) { vec2 w = vec2(atan(q.x, q.z), acos(clamp(q.y / length(q), -1., 1.))); w.x += .22 * w.y * sign(q.x) + .05 * n2(w * 9.); k = mix(k, n2(w * vec2(95., 7.) + 40.) * .4 + n2(w * vec2(230., 13.) + 80.) * .35 + n2(w * vec2(520., 23.)) * .25, .85); }   /* roots of longer hair: combed away from the hairline */
+          bz = smoothstep(grow.x, grow.y > 1.5 ? grow.y : mix(min(grow.y, .05), grow.y, smoothstep(.22, .33, az)), hg + (k - .5) * .10) * vTint.b * buzz; if (grow.z > 0.) bz *= smoothstep(grow.z * .5, grow.z * 1.5, abs(q.x) + (k - .5) * .0010); bz = clamp(bz * 1.5 - k * .5 * step(bz, .98), 0., 1.);
           float hr = n3(vRest * vec3(1500., 700., 1500.)), lo = mix(-.62, -.10, smoothstep(.35, .43, az)), bd = smoothstep(lo + .06, lo - .06, hg) * smoothstep(.52, .49, az) * step(.04, vTint.b) * smoothstep(beard.x, beard.y, vTint.b + (hr - .5) * .22) * (1. - sf.b); bz = max(bz, bd * beard.z * mix(.55, 1.25, hr)); diffuseColor.rgb = mix(diffuseColor.rgb, colB * mix(.50, 1.45, k) * mix(1., .74, step(.5, buzz) * step(beard.z, .01)), bz * .95); }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
         float ao = vTint.r; if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 120.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
@@ -161,14 +163,14 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     if (kind === "hair") {
       /* single hairs come from one small picture (strandPicture): lighter and darker hairs, the grooves between them, and which hairs catch the light first. So a lock looks combed and not moulded.
          uv = metres across the lock and along it, along.w = how near the edge of the lock (-1..1): there it is a little darker, most on the side (1) that lies under the next lock, so locks part from each other */
-      head += "uniform float gloss; uniform sampler2D strand; varying vec4 vAlong; vec4 hs; vec3 hT; vec3 hTip; float hAo;\n";
+      head += "uniform float gloss; uniform sampler2D strand; varying vec4 vAlong; vec4 hs; vec3 hT; vec3 hTip; vec3 hDeep; float hAo;\n";
       col = `float hid = floor(vTint.a * 255. + .5); hs = texture2D(strand, vec2(vUvH.x / .064 + hid * .137, vUvH.y / .256 + hid * .311));
         float edge = vAlong.w > 0. ? vAlong.w * vAlong.w * vAlong.w * .46 : vAlong.w * vAlong.w * vAlong.w * vAlong.w * .20; hAo = vTint.r;
         { float k = .30 + (hs.r - .5) * .40 + (vTint.b - .5) * .30 + vTint.g * .20; vec3 deep = diffuseColor.rgb * .62; diffuseColor.rgb = k < .5 ? mix(deep, diffuseColor.rgb, clamp(k * 2., 0., 1.)) : mix(diffuseColor.rgb, colB, clamp(k * 2. - 1., 0., 1.)); }
-        hTip = mix(diffuseColor.rgb, colB, .5);
-        hAo *= mix(.45, 1., smoothstep(-.004, .034, vUvH.y)); diffuseColor.rgb *= mix(.66, 1., hs.a) * (1. - edge) * mix(vec3(.24, .22, .22), vec3(1.), smoothstep(.02, .95, hAo)); if (!gl_FrontFacing) diffuseColor.rgb *= .6;`;
+        hTip = mix(diffuseColor.rgb, colB, .5); hDeep = diffuseColor.rgb * .30;   // it never gets darker than this, so the inside of long hair is a deep brown and not a black hole
+        hAo *= mix(.45, 1., smoothstep(-.004, .034, vUvH.y)); diffuseColor.rgb *= mix(.66, 1., hs.a) * (1. - edge) * mix(vec3(.24, .22, .22), vec3(1.), smoothstep(.02, .95, hAo)); if (!gl_FrontFacing) diffuseColor.rgb *= .85;`;
       nrm = `hT = normalize(vAlong.xyz); hT = normalize(hT - normal * dot(hT, normal) + 1e-5); { vec3 hB = cross(hT, normal); normal = normalize(normal - hB * (hs.g - .5) * .30); }`;
-      f = f.replace("#include <opaque_fragment>", LIFT("1.")).replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + .26) / 1.26), 1.35) * directLight.color;`).replace(SPEC, `
+      f = f.replace("#include <opaque_fragment>", "outgoingLight = max(outgoingLight, hDeep);\n" + LIFT("1.")).replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + .26) / 1.26), 1.35) * directLight.color;`).replace(SPEC, `
           float sh = (hs.b - .5) * .30; vec3 hH = normalize(directLight.direction + geometryViewDir), t1 = normalize(hT + geometryNormal * (sh - .07)), t2 = normalize(hT + geometryNormal * (sh + .15)); float a1 = dot(t1, hH), a2 = dot(t2, hH);
           float k1 = pow(sqrt(max(0., 1. - a1 * a1)), 26.), k2 = pow(sqrt(max(0., 1. - a2 * a2)), 7.), lit = smoothstep(-.12, .60, dot(geometryNormal, directLight.direction)) * smoothstep(.15, .95, hAo) * hs.a;
           reflectedLight.directSpecular += gloss * lit * directLight.color * (k1 * .085 * (.1 + 1.6 * hs.r) * (vec3(.36, .335, .32) + hTip) + k2 * .14 * (.4 + 1.2 * hs.r) * hTip);`)));
