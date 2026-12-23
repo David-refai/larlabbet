@@ -32,6 +32,9 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   /* hat colours from David's sheet (felt, straw, khaki) */
   brown: {c: "#77503a"}, tan: {c: "#a08569"}, olive: {c: "#5a6340"}, khaki: {c: "#a99d80"}, wine: {c: "#7d1f28"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#817a7a"}, beige: {c: "#c1b29c"}, sage: {c: "#84906e"}, slate: {c: "#4a5770"}, graphite: {c: "#3b3e43"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
+/* calm colours for the collections: tonal, wool and festive shades (b = buttons and stitches) */
+export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}};
+Object.assign(CLOTH, LUXE);
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
 export const START: Look3 = {
@@ -67,17 +70,19 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
 /* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
+/* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
+export const SMART = opts([["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"]]);
 export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
 export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"]]);
 export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"]]);
 export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
 export const TRACK_BOTTOMS = opts([["track", "Träningsbyxor"], ["track3", "Träningsbyxor tre ränder"], ["tracksweat", "Mjukisbyxor släta"], ["kit", "Fotbollsshorts"]]);
 /* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
-export const DRESSES = opts([["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"]]);
+export const DRESSES = opts([["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"], ["fest", "Festklänning"]]);
 /* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
 export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
 export const BAGS = opts([["", "Ingen"]]);
-export const TOPS = [...SWEATERS, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
+export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
