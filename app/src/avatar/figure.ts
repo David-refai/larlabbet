@@ -325,14 +325,15 @@ export class Figure3 {
   }
   /* each kind of eye has its own eyeball. Only what shows between the lids is there, and a little more; the picture lies flat on it and knows where the lids are */
   private eyeball(kind: number, colour: number) {
-    const key = kind + "," + colour; if (this.iris === key) return; this.iris = key; const o = this.d.h.eyes[kind], [lx, ly] = this.d.h.lean, h = this.d.h.bones.find(b => b[0] === "head")![2], mx = o.open.reduce((a, q) => a + q[0], 0) / 36, my = o.open.reduce((a, q) => a + q[1], 0) / 36;
+    const o = this.d.h.eyes[kind], h = this.rest.head; this.eyes.forEach((e, k) => e.position.set((k ? -1 : 1) * o.c[0] - h.x, o.c[1] - h.y, o.c[2] - h.z));
+    const key = kind + "," + colour; if (this.iris === key) return; this.iris = key; const [lx, ly] = this.d.h.lean, mx = o.open.reduce((a, q) => a + q[0], 0) / 36, my = o.open.reduce((a, q) => a + q[1], 0) / 36;
     this.eyes.forEach((e, k) => {
       const s = k ? -1 : 1, {position: p, normal: n, uv} = e.geometry.attributes;
       for (let j = 0; j <= RINGS; j++) for (let i = 0; i < 36; i++) {
         const q = o.open[i], f = j / RINGS * (1 + .028 / Math.hypot(q[0] - mx, q[1] - my)), x = mx + (q[0] - mx) * f, y = my + (q[1] - my) * f, z = Math.sqrt(1 - x * x - y * y), v = j * 36 + i, l = Math.hypot(x + z * lx, y + z * ly, z);
         p.setXYZ(v, s * x * o.r, y * o.r, (z - x * lx - y * ly) * o.r); n.setXYZ(v, s * (x + z * lx) / l, (y + z * ly) / l, z / l); uv.setXY(v, .5 + s * x / 2.02, .5 + y / 2.02);
       }
-      p.needsUpdate = n.needsUpdate = uv.needsUpdate = true; e.position.set(s * o.c[0] - h[0], o.c[1] - h[1], o.c[2] - h[2]); e.material.map?.dispose(); e.material.map = eyePicture(EYEC[colour] || EYEC[0], o, s); e.material.needsUpdate = true;
+      p.needsUpdate = n.needsUpdate = uv.needsUpdate = true; e.material.map?.dispose(); e.material.map = eyePicture(EYEC[colour] || EYEC[0], o, s); e.material.needsUpdate = true;
     });
   }
   private put(name: string, kind: Kind) {
@@ -374,7 +375,7 @@ export class Figure3 {
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
     /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then) */
     const on: Record<string, number> = {flat: cover || hid ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
-    this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
+    this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
     for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
@@ -384,7 +385,6 @@ export class Figure3 {
     for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), tipped, n === "skin" ? this.under.hair : onHead);
     if (sit) this.listen(ph, sit);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
-    this.stand();
     this.eyeball(this.lid, l.eyes);
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
@@ -426,17 +426,18 @@ export class Figure3 {
   /* closes the eyes for a moment: 0 open .. 1 shut. Half shut and shut are copies of the head that are made once for each look, so a blink is only a switch */
   blink(k: number) {
     const q = k > .75 ? 1 : k > .25 ? .5 : 0;
-    const {c, r} = this.d.h.eyes[this.lid], h = this.d.h.bones.find(b => b[0] === "head")![2][2]; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
+    const {c, r} = this.d.h.eyes[this.lid], h = this.rest.head.z; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
     for (const n of ["skin", "lash"]) {
       const m = this.mesh[n], open = this.geo[n]; if (!m) continue; let g = open;
       if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body, this.under.hat, null, null, false, this.under.tipped, this.under.hair); g.groups = open.groups; }
       if (m.geometry !== g) m.geometry = g;
     }
   }
-  /* the joints follow the build of the body */
+  /* the joints follow the build of the body, and what hangs on a joint keeps its place on the head or the chest */
   private stand() {
     const at: Record<string, THREE.Vector3> = {}; for (const [n, , p] of this.d.h.bones) { const q = [...p]; if (this.body) build(q, BUILD[this.body]); at[n] = new THREE.Vector3(q[0], q[1], q[2]); }
     for (const [n, p] of this.d.h.bones) { this.rest[n].copy(at[n]); this.bones[n].rotation.set(0, 0, 0); this.bones[n].position.copy(at[n]); if (p) this.bones[n].position.sub(at[p]); this.bones[n].scale.setScalar(1); }
+    for (const [n, m] of Object.entries(this.mesh)) { const b = this.d.h.meshes[n].bone; if (b) m.position.copy(this.rest[b]).negate(); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
   dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
