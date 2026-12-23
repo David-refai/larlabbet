@@ -112,7 +112,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         else if (st < 3.5) { float r = w.y / .0075, k = fract(r), row = floor(r), d = fract(w.x / .009 + (mod(row, 2.) < 1. ? k : -k) * .9), fade = clamp(1.4 - fwidth(r) * 2., 0., 1.);
           float y = mix(.7, smoothstep(.0, .25, k) * smoothstep(1., .75, k) * (.75 + .25 * smoothstep(.0, .5, abs(d - .5) * 2.)), fade); diffuseColor.rgb *= mix(.72, 1.08, y) * mix(.94, 1.06, h21(vec2(row, floor(w.x / .03)))); hb = y * .0004; }
         else if (st < 4.5) { float c = w.x / .006, r = w.y / .006, hz = abs(fract(c * .5) - .5) * 2., t = fract(r + hz * .9), fade = clamp(1.4 - fwidth(c) * 2., 0., 1.), f = n3(vRest * 1800.);
-          float y = mix(.6, smoothstep(.0, .3, t) * smoothstep(1., .6, t), fade); diffuseColor.rgb *= mix(.80, 1.08, y) * mix(.9, 1.08, f); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .88, .82), step(.86, n3(vRest * 2600.)) * .35); hb = y * .0003; }
+          float y = mix(.6, smoothstep(.0, .3, t) * smoothstep(1., .6, t), fade); diffuseColor.rgb *= mix(.80, 1.08, y) * mix(.9, 1.08, f); float ht = n3(vRest * 3100.); diffuseColor.rgb *= mix(vec3(.86, .88, .92), vec3(1.10, 1.06, 1.0), ht); hb = y * .0003; }
         else { float t = n3(vRest * 900.); diffuseColor.rgb *= mix(.94, 1.05, t); hb = t * .00006; }
         if (seam.x > .5 && up > .35 && vTint.g < .5) { float p = az / 6.2832 * seam.x, d = (fract(p) - .5) * 6.2832 / seam.x * length(q.xz); LINE(ink, abs(d) - .0035, .0004, 1.); LINE(ink, d, .0009, smoothstep(.40, .55, up)); }
         if (seam.y > .0) { float d = (fract(w.y / seam.y) - .5) * seam.y; LINE(ink, d, .0005, 1. - vTint.g); }
