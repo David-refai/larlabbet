@@ -13,7 +13,7 @@ float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.3
 float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 vec3 bumped(vec3 n, vec3 view, float h, float k){ vec3 a = dFdx(view), b = dFdy(view), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g * k); }
 `;
-export type Kind = "skin" | "cloth" | "stripe" | "denim" | "knit" | "jacket" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo";
+export type Kind = "skin" | "cloth" | "stripe" | "denim" | "knit" | "jacket" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "scarf";
 const CLOTHS: Kind[] = ["cloth", "stripe", "denim", "knit", "jacket"];
 /* where on the garment a pixel is: wuv = metres round and along the body or the sleeve, sA = metres down the sleeve from the shoulder */
 const PLACE = `bool arm; float sA; vec2 wuv;
@@ -52,6 +52,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
   if (kind === "plain") m.roughness = .38;
   if (kind === "lash") { m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
+  if (kind === "scarf") { m.roughness = .88; m.sheen = .5; m.sheenRoughness = .55; m.sheenColor.set("#ffffff").multiplyScalar(.2); m.side = THREE.DoubleSide; }
   if (kind === "logo") { m.transparent = true; m.alphaTest = .04; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.roughness = .55; }
   mats.set(m, u);
   m.onBeforeCompile = s => {
@@ -120,6 +121,30 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         diffuseColor.rgb *= mix(vec3(.36, .33, .36), vec3(1.), smoothstep(.0, .92, vTint.r));`;
       nrm = `{ float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (floor(vTint.a * 5. + .5) > 4.5 ? .35 : 0.);");
+    }
+    if (kind === "scarf") {
+      /* head cloths and the beanie (tools/avatar/covers.py). tint.a = the stuff: 0 crepe, .25 jersey, .5 cotton, .75 cord, 1 knit; uv = metres round and along the cloth
+         (on the beanie uv.x counts the ribs). seam.x = 1: the shemagh's checks in the second colour */
+      head += "uniform vec3 seam; float hb;\n";
+      col = `float st = floor(vTint.a * 4. + .5); hb = 0.; vec2 w = vUvH; vec3 second = colB;
+        if (seam.x > .5 && st > 1.5 && st < 2.5) { vec2 p = vec2(w.x + w.y, w.x - w.y) / .0152; vec2 f = abs(fract(p) - .5), e = fwidth(p) * .75 + .001; float sq = smoothstep(.30 + e.x, .30 - e.x, f.x) * smoothstep(.30 + e.y, .30 - e.y, f.y), ln = max(smoothstep(.085 + e.x, .085 - e.x, f.x), smoothstep(.085 + e.y, .085 - e.y, f.y));
+          float fade = clamp(1.6 - max(e.x, e.y) * 3.2, 0., 1.), k = mix(.50, max(sq, ln), fade), hd = (1. - vTint.g) * .030, he = fwidth(hd) + .0002;
+          if (vTint.g > .001) k = mix(k, smoothstep(.0035 - he, .0035 + he, hd) * smoothstep(.0125 + he, .0125 - he, hd) + smoothstep(.0155 - he, .0155 + he, hd) * smoothstep(.0185 + he, .0185 - he, hd), smoothstep(.0215 + he, .0215 - he, hd));
+          diffuseColor.rgb = mix(diffuseColor.rgb, colB, k * .95); }
+        if (st > 1.5 && st < 2.5) second = diffuseColor.rgb;
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, second, vTint.g), colC, vTint.b);
+        if (st < .5) { float t = n3(vec3(w * vec2(1500., 420.), 2.)) * .55 + n3(vRest * 520.) * .45; diffuseColor.rgb *= mix(.955, 1.04, t); hb = t * .00013; }
+        else if (st < 1.5) { float t = n3(vRest * 1700.); diffuseColor.rgb *= mix(.975, 1.02, t); hb = t * .00005; }
+        else if (st < 2.5) { float t = n3(vec3(w * 1300., 1.)) * .5 + n3(vRest * 700.) * .5; diffuseColor.rgb *= mix(.96, 1.035, t); hb = t * .00012; }
+        else if (st < 3.5) { float a = atan(vRest.x, vRest.z + .012) * 150. + vRest.y * 900., t = mix(.5, .5 + .5 * sin(a), clamp(1.5 - fwidth(a) * .5, 0., 1.)); diffuseColor.rgb *= mix(.82, 1.22, t); hb = t * .0005; }
+        if (seam.y > .5) { vec3 q = vRest - vec3(0., 1.250, -.030); float az = atan(q.x, q.z), rr = length(q.xz), ink = 0., e0 = fwidth(az) * rr + .0002, lo = smoothstep(1.345, 1.325, vRest.y) * step(-.5, q.z), d = min(abs(az), abs(abs(az) - .62)) * rr; ink = lo * smoothstep(.0011 + e0, .0011 - e0, d);
+          float e1 = fwidth(vRest.y) + .0002; ink = max(ink, smoothstep(.0011 + e1, .0011 - e1, abs(vRest.y - 1.296)) * smoothstep(1.2, .6, abs(az))); float e2 = fwidth(vRest.x) + .0002; ink = max(ink, smoothstep(.0011 + e2, .0011 - e2, abs(abs(vRest.x) - .046)) * smoothstep(1.555, 1.585, vRest.y));
+          diffuseColor.rgb *= 1. - .30 * ink; hb -= ink * .0006; }
+        if (st > 3.5) { float r = cos(w.x * 6.2832), fade = clamp(1.4 - fwidth(w.x) * 2.4, 0., 1.), row = w.y / .0042 + abs(fract(w.x * 2.) - .5) * .9, y = smoothstep(.5, .15, abs(fract(row) - .5)), fy = clamp(1.4 - fwidth(row) * 2.2, 0., 1.);
+          r = mix(.2, r, fade); y = mix(.7, y, fy); diffuseColor.rgb *= mix(.70, 1.06, smoothstep(-1., .6, r)) * mix(.84, 1.06, y); hb = r * .0006 + y * .0005; }
+        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r));`;
+      nrm = `{ float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
+      f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
     if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
     if (kind === "hair") {
