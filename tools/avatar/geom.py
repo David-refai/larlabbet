@@ -1,5 +1,6 @@
 """Small geometry toolbox: smooth steps, smoothing brush, subdivision, ambient light. Coordinates are Blender's: x = the figure's left, -y = forward, z = up, metres."""
 import numpy as np, os
+from scipy.sparse.csgraph import connected_components
 from scipy.sparse import coo_matrix, diags, csr_matrix, vstack
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
@@ -86,9 +87,10 @@ def ambient(rays, P, N, far=.16, k=96, off=.0012, chunk=20000):
     return out
 def beside_layers(V, T, N, a, rays, reach=.007):
     """the shade of a garment where one layer lies on another (a band, a pocket or a collar on the cloth). A point under the layer is black, but nobody sees it, and the points round the layer's edge are dark or light depending on where the net happens to have them: drawn as it is, the shade runs out from under the edge in small dark teeth. So the points underneath take the shade of the cloth beside them, only a little darker, and round the edge it is evened out: one soft shadow along the whole edge"""
-    hid = rays.dist(V + N * .0004, N, .05) < reach
-    if not hid.any() or hid.all(): return a
     j = np.unique(np.round(V / 2e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); k = j[2].reshape(-1); t = k[T]; m = len(j[1]); A = adj(m, edges_of(t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])])); near = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    o = (V + N * .0004).astype(np.float32); i = rays.scene.run(o, N.astype(np.float32)); own = connected_components(A)[1][k]; under = (own[rays.T[np.maximum(i, 0), 0]] != own) | ((rays.fn[np.maximum(i, 0)] * N).sum(1) > .3)      # another piece, or the back of the same cloth; the other side of a fold is no layer
+    hid = (i >= 0) & under & (rays.dist(o, N, .05) < reach)
+    if not hid.any() or hid.all(): return a
     n = np.bincount(k, ~hid, m); v = np.bincount(k, np.where(hid, 0, a), m) / np.maximum(n, 1); seen = n > 0; known = seen.copy()
     for _ in range(4): n = A @ (known * 1.); new = ~known & (n > 0); v[new] = (A @ (v * known))[new] / n[new]; known |= new
     v[~seen] *= .80; zone = ~seen | (A @ (~seen * 1.) > 0); zone = np.maximum(zone, .6 * (A @ (zone * 1.) > 0))

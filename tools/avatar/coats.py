@@ -88,7 +88,7 @@ def buttons(sh, zs, xs=(0.,), r=.0058, tone=0.):
     rr = Rays((sh["V"], sh["T"])); out = []
     for z in zs:
         for x in xs:
-            p, nn = onfront(rr, np.array([x]), np.array([z]), 0); b = button(p[0] + nn[0] * .0034, nn[0], r=r, h=.0021); k = len(b["V"]); b["c"][:] = [1. if tone == 1 else 0, 1. if tone == 2 else 0, 0]
+            p, nn = onfront(rr, np.array([x]), np.array([z]), 0); b = button(p[0] + nn[0] * .0034, nn[0], r=r, h=.0021); k = len(b["V"]); b["c"][:] = [1. if tone == 1 else 0, 1. if tone == 2 else 0, .15]
             if tone == 0: b["ao"] = np.full(k, -.50)
             out.append(b); a = np.linspace(0, 2 * np.pi, 4, endpoint=False) + .78; u = unit(np.cross(nn[0], [0, 0, 1.])); v = np.cross(nn[0], u)
             for q in a: out.append(tube([p[0] + nn[0] * .0046 + (u * np.cos(q) + v * np.sin(q)) * r * .30 + nn[0] * d for d in (-.0004, .0004)], .0007, 6, b=b["c"][0, 0], c=b["c"][0, 1]) | dict(ao=np.full(14, -.18)))
@@ -112,10 +112,10 @@ def top_denim():
 # ---------- tops ----------
 def edgeband(c, L, h=.018, prof=CUFF, n=200):
     """a ribbed band along any closed edge of a shell, lying in the cloth's own surface and going in from the edge. At the tip of a V its two sides meet in a seam down the middle"""
-    P = around(c.v[L], n, 10); N, _ = skin(P); t = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); tr = cKDTree(c.v); d = np.array([c.v[tr.query_ball_point(p, .022)].mean(0) - p for p in P]); d = d - N * (d * N).sum(1, keepdims=True) - t * (d * t).sum(1, keepdims=True)
+    P = around(c.v[L], n, 10); w = (fall(P[:, 2], P[:, 2].min() + .10, P[:, 2].min() + .17) * (P[:, 1] < 0))[:, None]; P = P + (around(c.v[L], n, 0) - P) * w; N, _ = skin(P); t = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); tr = cKDTree(c.v); d = np.array([c.v[tr.query_ball_point(p, .022)].mean(0) - p for p in P]); d = d - N * (d * N).sum(1, keepdims=True) - t * (d * t).sum(1, keepdims=True)
     for _ in range(6): d = .25 * np.roll(d, 1, 0) + .5 * d + .25 * np.roll(d, -1, 0)
     d = -unit(d); q = np.sign(P[:, 0]); tip = fall(np.abs(P[:, 0]), h * .5, h * 1.6) * (P[:, 1] < 0) * (P[:, 2] < P[:, 2].min() + .16)
-    d = unit(d * (1 - tip)[:, None] + np.c_[-q, 0 * q, 0 * q] * tip[:, None]); k = len(prof); V = np.stack([P + d * (-a * h) + N * o for a, o in prof], 1); m = np.repeat((tip > 0)[:, None], k, 1) & (V[..., 0] * q[:, None] < .0002); V[..., 0] = np.where(m, q[:, None] * .0002, V[..., 0]); V[..., 2] -= .007 * (tip * fall(P[:, 2] - P[:, 2].min(), .002, .010))[:, None]; V = V.reshape(-1, 3)
+    d = unit(d * (1 - tip)[:, None] + np.c_[-q, 0 * q, 0 * q] * tip[:, None]); k = len(prof); V = np.stack([P + d * (-a * h) + N * o for a, o in prof], 1); m = np.repeat((tip > 0)[:, None], k, 1) & (V[..., 0] * q[:, None] < .0002); V[..., 0] = np.where(m, q[:, None] * .0002, V[..., 0]); V[..., 2] -= .004 * (tip * fall(P[:, 2] - P[:, 2].min(), .001, .006))[:, None]; V = V.reshape(-1, 3)
     ln = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum(); return ribbed(V, n, k, max(8, round(ln / .0082)), (0, 0), lambda v: skin(v)[0])
 def underfront(cut):
     """the front of the white T-shirt where an open neck shows it"""

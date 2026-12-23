@@ -50,7 +50,7 @@ def dress_flower():
     t, sk = top_blouse(), skirt("maxi"); return glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
-WITH = {"dress-check": [["top-tee"], ["bot-skirt"]], "dress-pinafore": [["top-tee", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
+WITH = {"dress-check": [["top-fit"], ["bot-skirt"]], "dress-pinafore": [["top-fit", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
 PIECES = [("dress-check", dress_check, "check", ["upper", "legs", "sock"], dict(seam=[0, 0], **{"with": WITH["dress-check"]})),
           ("dress-pinafore", dress_pinafore, "cord", ["upper", "legs", "sock"], dict(seam=[.010, 0], **{"with": WITH["dress-pinafore"]})),
           ("dress-flower", dress_flower, "flora", ["upper", "fore", "legs"], dict(seam=[0, 0], **{"with": WITH["dress-flower"]}))]
