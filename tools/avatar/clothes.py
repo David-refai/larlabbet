@@ -246,14 +246,23 @@ def bot_shorts(hem=.492):
     return glue(*out)
 
 def soft(p, q, it=3): p["N"] = unit(lap(p["N"], edges_of(q), 1., it)); return p       # calmer light on sharp pleats
+def skirtshell(n):
+    """a skirt lies as close at the waist as the jeans do, so every top fits over it, but it is stretched straight over every hollow and hangs from where the hips are widest"""
+    from scipy.spatial import ConvexHull
+    c = Shell(n); a = np.linspace(0, 2 * np.pi, 97); D = np.c_[np.sin(a), -np.cos(a)]; zs = np.linspace(.80, .62, 19); R = []
+    for z in zs: r = waistr(a, np.full(97, z)); r = np.where(np.abs(r - .15) < 1e-4, .02, r); q = ConvexHull(D[:-1] * r[:-1, None]).equations; k = D @ q[:, :2].T; R.append(np.where(k > 1e-6, -q[:, 2] / np.maximum(k, 1e-6), 9).min(1))      # .15 = no hit, the gap between the legs
+    R = np.maximum.accumulate(np.array(R), 0) + .0012
+    for _ in range(4): R[1:-1] = .25 * R[:-2] + .5 * R[1:-1] + .25 * R[2:]
+    d = c.v[:, :2] - AXIS; r = np.hypot(*d.T); f = np.clip((.80 - c.v[:, 2]) / .01, 0, 17.999); i = f.astype(int); f = f - i; t = np.arctan2(d[:, 0], -d[:, 1]) % (2 * np.pi); at = lambda j: np.array([np.interp(x, a, R[y]) for x, y in zip(t, j)]); want = at(i) * (1 - f) + at(i + 1) * f - .020 * ss(.64, .44, c.v[:, 2]); k = ss(.655, .735, c.v[:, 2]); hang = want + .004 * np.log1p(np.exp((r - want) / .004)); new = np.where(c.v[:, 2] < .795, hang + k * (want - hang), r)
+    c.v[:, :2] = AXIS + d * (new / r)[:, None]; return c.smooth_(10, ss(.62, .69, c.v[:, 2]) * fall(c.v[:, 2], .80, .82))
 def bot_skirt():
-    c = Shell("short"); return parted(("skirt", glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .745)), ("ankle", tights(.068, .138)))
+    c = skirtshell("short"); return parted(("skirt", glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
 def bot_maxi():
-    c = Shell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
+    c = skirtshell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
 def tights(lo, hi):
-    """dark tights belong to the short skirt: they cover the legs all the way up and go down inside the shoes. High shoes hide the ankles"""
+    """dark tights belong to the short skirt: they end high up under it and go down inside the shoes. High shoes hide the ankles"""
     c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); e = np.c_[np.abs(c.v[:, 0]), c.v[:, 1]] - [.110, .068]; r = np.linalg.norm(e, axis=1); l_ = legr(LEGA, .100); most = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_, l_[0]]) + .0030; k = fall(c.v[:, 2], .100, .128); e *= (1 - k + k * np.minimum(1, most / r))[:, None]
-    c.v[:, :2] = np.c_[np.sign(c.v[:, 0]) * (.110 + e[:, 0]), .068 + e[:, 1]]; s = piece(c.v, quads2tris(c.v, c.q)); s["c"][:, 1] = 1.; return s
+    c.v[:, :2] = np.c_[np.sign(c.v[:, 0]) * (.110 + e[:, 0]), .068 + e[:, 1]]; c.v = c.v - normals(c.v, quads2tris(c.v, c.q)) * (.0025 * ss(.52, .60, c.v[:, 2]))[:, None]; s = piece(c.v, quads2tris(c.v, c.q)); s["c"][:, 1] = 1.; return s
 
 def chains(c, sel):
     """open rows of edge points, from the top down"""
