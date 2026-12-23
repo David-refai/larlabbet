@@ -72,9 +72,9 @@ def cap(hd, flat=False):
     f, b, off = (71, 101, .010) if not flat else (70, 100, .010); B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
     fw = np.clip(1 - (np.degrees(a) / 68) ** 2, 0, 1) ** .32 * (.096 if not flat else .104)
     if flat: brim(g, B, O, U, e, fw, lambda u: -.012 * u, t=.0085, c=0., under=1., ahead=.55)
-    else: brim(g, B, O, U, e, fw, lambda u: -.032 * u - .010 * u * u - .008 * np.clip(np.degrees(a) / 66, -1, 1) ** 2 * u ** 1.3, t=.0062, c=0., under=0., ahead=.55)
+    else: brim(g, B, O, U, e, fw, lambda u: -.026 * u - .008 * u * u - .004 * np.clip(np.degrees(a) / 66, -1, 1) ** 2 * u ** 1.3, t=.0062, c=0., under=0., ahead=.55)
     front = np.clip(np.cos(a), 0, 1) ** 1.6; stand = .042 if not flat else .048     # the stiff front stands up and forward
-    lift = lambda s_, az: .002 + front * stand * np.sin(np.pi * min(s_ * 1.3, 1)) ** .5 * (1 - .5 * float(ss(.45, .9, s_))) + .006 * float(ss(.0, .25, s_)) * (1 - front) + .010 * float(ss(.3, .7, s_)) * (1 - .5 * float(ss(.8, 1, s_)))
+    lift = lambda s_, az: .002 + front * stand * np.sin(np.pi * min(s_ * 1.3, 1)) ** .5 * (1 - .5 * float(ss(.45, .9, s_))) + .006 * float(ss(.0, .25, s_)) * (1 - front) + .016 * float(ss(.3, .7, s_)) * (1 - .3 * float(ss(.85, 1, s_)))
     fitted(g, hd, d0, off, n=18, lift=lift); k_ = 1.
     p = g.piece(); n_ = direction(np.array(180.), np.array(8.)); top = hd.at(n_, off + .006)
     btn = tube(np.array([top - n_ * .002, top + n_ * .0045]), .0062, 12, b=1.)
@@ -139,14 +139,15 @@ def fez(hd):
         an = k / 14 * 2 * np.pi; o_ = np.array([np.cos(an), np.sin(an), 0]) * .0035; q = np.array([end + o_ * .5, end + o_ - [0, 0, .012], end + o_ * 1.7 - [0, 0, .040]]); brush.append(tube(resampled(q, 6), np.linspace(.0016, .0011, 6), 5, c=1.))
     knot = tube(np.array([end + [0, 0, .004], end - [0, 0, .008]]), .0050, 10, c=1.)
     return [p, t1, knot, *brush], dict(fit=[f, b, None, off - .003, 12], seam=[0, 0, 0])
-def puffed(g, hd, d0, off, lift, n=18, x="felt", flat=None, seams=0, dip=.0):
+def puffed(g, hd, d0, off, lift, n=18, x="felt", flat=None, seams=0, dip=.0, pole=(180., 6.), sag=None):
     """a soft crown over the skull: lift(s, az) metres out from it at s = 0 (band) .. 1 (top); flat = (O, U, h): the top is pressed flat h metres
     above the band's middle; seams: that many panels, each a little puffed between its seams"""
-    T0 = direction(np.array(180., float), np.array(6., float)); rows = []
+    T0 = direction(np.array(pole[0], float), np.array(pole[1], float)); rows = []
     for s_ in np.linspace(0, 1, n):
         d = unit(slerp(d0, np.broadcast_to(T0, d0.shape), s_)); l = lift(s_, AZ)
         if seams: l = l - dip * ss(.05, .3, s_) * (1 - np.abs(np.sin(np.radians(AZ) * seams / 2))) ** 6
         P = hd.at(d, off + l)
+        if sag is not None: P = P + sag(s_)                             # the soft front falls a little over the peak
         if flat is not None:
             O, U, h = flat; up = (P - O) @ U; over = np.maximum(up - h, 0); P = P - U * over[:, None] * float(ss(.0, .5, s_))
         rows.append(P)
@@ -161,14 +162,18 @@ def beret(hd):
     p = g.piece(); top = hd.at(direction(np.array(150.), np.array(6.)), off + .010); n_ = unit(top - C); st = tube(np.array([top - n_ * .004, top + n_ * .009]), .0030, 8)
     return [p, st], dict(fit=[f, b, None, off - .002, 16], seam=[0, 0, 0])
 def flatcap(hd):
-    """9 flat cap (newsboy): eight soft tweed panels that lie close over the head, puff out a little over a short peak, a button on top"""
-    f, b, off = 62, 100, .008; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
-    brim(g, B, O, U, e, np.clip(np.cos(a * 1.05), 0, 1) ** .7 * .036, lambda u: -.014 * u - .006 * u * u - .010 * np.sin(a) ** 2 * u, t=.0055, x="tweed")
-    front = np.clip(np.cos(a), 0, 1) ** 1.5
-    lift = lambda s, az: .003 + (.012 + .026 * front) * ss(.0, .30, s) * (1 - .60 * ss(.45, 1, s)) + .006 * ss(.2, .6, s)
-    puffed(g, hd, d0, off, lift, n=20, x="tweed", seams=8, dip=.004, flat=(O, U, reach(hd, O, U) + off + .004))
-    p = g.piece(); top = hd.at(direction(np.array(180.), np.array(4.)), off + .006); n_ = unit(top - C); btn = tube(np.array([top - n_ * .002, top + n_ * .0042]), .0058, 12, b=1.)
-    return [p, btn], dict(fit=[f, b, None, off - .002, 20], seam=[8, 0, 0])
+    """9 flat cap (newsboy): eight soft tweed panels sewn together under a button on top; low and flat, and at the front the cloth rolls
+    forward and falls over a short peak"""
+    f, b, off = 64, 100, .008; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
+    brim(g, B, O, U, e, np.clip(1 - (np.degrees(a) / 72) ** 2, 0, 1) ** .45 * .050, lambda u: -.020 * u - .006 * u * u, t=.0055, x="tweed", ahead=.45)
+    front = np.clip(np.cos(a), 0, 1) ** 1.3
+    # out from the skull: a quick roll at the front (the fold over the peak), a gentle puff all round, and little on top
+    lift = lambda s, az: .002 + .032 * front * ss(.0, .09, s) * (1 - .75 * ss(.12, .55, s)) + .014 * ss(.0, .22, s) * (1 - .55 * ss(.40, .95, s))
+    sag = lambda s: -U * (.010 * front * bell(s, .07, .06))[:, None]
+    puffed(g, hd, d0, off, lift, n=26, x="tweed", seams=8, dip=.007, pole=(0., 0.), sag=sag, flat=(O, U, reach(hd, O, U) + off - .002))
+    p = g.piece(); hit, _, _ = Rays((p["V"], p["T"])).hit(C + [0, 0, .5], [0, 0, -1.]); top = hit[0]
+    btn = glue(tube(np.array([top - [0, 0, .003], top + [0, 0, .0036]]), .0095, 16, b=1.), tube(np.array([top + [0, 0, .0036], top + [0, 0, .0050]]), .0075, 16, b=1.))
+    return [p, btn], dict(fit=[f + 4, b, None, off - .002, 20], seam=[8, 0, 0])
 HATS = dict(cap=lambda h: cap(h), snap=lambda h: cap(h, True), visor=visor, bucket=bucket, fedora=lambda h: fedora(h), straw=straw, fez=fez, beret=beret, flat=flatcap, cowboy=lambda h: fedora(h, True))
 MATS = dict(cap="twill", snap="twill", visor="twill", bucket="twill", fedora="felt", straw="straw", fez="felt", beret="felt", flat="tweed", cowboy="felt")
 
