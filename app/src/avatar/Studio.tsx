@@ -3,12 +3,13 @@
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
+import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
 import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
 type Tab = "ready" | "face" | "hair" | "body" | "wear";
-type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "top" | "bottom" | "shoes" | "glass" | "phones" | "rings" | "hat" | "cover";
+type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "makeup" | "top" | "bottom" | "shoes" | "glass" | "phones" | "rings" | "hat" | "cover";
 const TABS: [Tab, string, string][] = [
   ["ready", "Förslag", "M11 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9zM18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"],
   ["face", "Ansikte", "M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.01M15 10h.01M8.4 14.4c1 1.3 2.2 1.9 3.6 1.9s2.6-.6 3.6-1.9"],
@@ -16,7 +17,7 @@ const TABS: [Tab, string, string][] = [
   ["body", "Kropp", "M12 2.8a2.6 2.6 0 110 5.2 2.6 2.6 0 010-5.2zM8.6 21v-6.4L6.4 11.8A1.6 1.6 0 017.8 9.4h8.4a1.6 1.6 0 011.4 2.4l-2.2 2.8V21M12 15v6"],
   ["wear", "Kläder", "M8.6 4L4 6.4l1.5 4.5 2-.7V20h9v-9.8l2 .7L20 6.4 15.4 4c-.6 1.4-1.9 2.2-3.4 2.2S9.2 5.4 8.6 4z"]];
 const PARTS: Partial<Record<Tab, [Part, string][]>> = {
-  face: [["shape", "Form"], ["eyes", "Ögon"], ["brow", "Bryn"], ["nose", "Näsa"], ["mouth", "Mun"], ["beard", "Skägg"]],
+  face: [["shape", "Form"], ["eyes", "Ögon"], ["brow", "Bryn"], ["nose", "Näsa"], ["mouth", "Mun"], ["beard", "Skägg"], ["makeup", "Smink"]],
   wear: [["top", "Överdel"], ["bottom", "Nederdel"], ["shoes", "Skor"], ["glass", "Glasögon"], ["hat", "Hatt"], ["cover", "Huvudbonad"], ["phones", "Hörlurar"], ["rings", "Örhängen"]]};
 type Kit = {e: Awaited<ReturnType<typeof engine>>; d: Awaited<ReturnType<typeof meshes>>};
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -133,13 +134,20 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => [list[i], i] as const).map(([n, i]) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
   const kinds = (label: string, list: Opt[], view: View, f: "hair" | "top" | "bottom" | "shoes" | "glass" | "phones" | "rings" | "hat" | "brand" | "cover", extra: (id: string) => Partial<Look3> = () => ({})) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div></fieldset>;
-  const flip = (label: string, f: "freck" | "lash" | "gloss" | "dimple") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
+  const flip = (label: string, f: "gloss" | "dimple") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
   const colour = (label: string, f: "topC" | "botC" | "shoesC" | "glassC" | "phonesC" | "ringsC" | "scarfC" | "hatC" | "coverC", list = COLOURS) => <Dots label={label} list={cloth(list)} now={look[f]} pick={(c: string) => set({[f]: c})} />;
+  /* freckles and lashes for everybody; blush, contour, eyeshadow and lipstick from grade 7 (MAKEUP_OLDER in look.ts) */
+  const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View) =>
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{names.map((n, i) => <Thumb key={n} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={n} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
   const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
-  const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
+  const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older).map(([p, n]): [Part, string] => p === "makeup" && !paints ? [p, "Fräknar och fransar"] : [p, n]), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
   const show: Record<Part, () => ReactNode> = {
-    shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}{flip("Fräknar", "freck")}</>,
-    eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}{flip("Ögonfransar", "lash")}</>,
+    shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}</>,
+    eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}</>,
+    makeup: () => <>{few("Fräknar", ["Inga", ...FRECKS], look.freck ? look.freckK + 1 : 0, i => ({freck: i > 0, freckK: Math.max(0, i - 1)}), "nose")}
+      {few("Ögonfransar", LASHES, look.lashK, i => ({lashK: i, lash: lashBand(i)}), "eye")}
+      {paints && <>{few("Rouge", ROUGES.map(x => x.name), look.rouge, rouge => ({rouge}), "nose")}{few("Kontur och lyster", CONTOURS, look.contour, contour => ({contour}), "nose")}
+        {few("Ögonskugga", SHADOWS.map(x => x.name), look.shadow, shadow => ({shadow}), "eye")}{few("Läppstift", STICKS.map(x => x.name), look.stick, stick => ({stick}), "mouth")}</>}</>,
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
     mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => <>{underChin(look) && <p className="avnote">Skägg syns inte under en hijab.</p>}{shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER)}</>,
     top: () => <>{colour("Färg", "topC")}{kinds("Överdel", TOPS, "top", "top")}</>,

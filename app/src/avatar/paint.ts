@@ -2,6 +2,7 @@
    The pictures are made on the device for the chosen look, so a new brow or lip colour costs nothing to download. */
 import * as THREE from "three";
 import type {Look3} from "./look";
+import {cheeks, freckles, lashes, lids, stickOf, type Face} from "./makeup";
 
 /* places on the face picture (0..1, left half of the figure), measured on the start face by tools/avatar */
 /* rings = the points round the eye, 36 in each: the edge against the eyeball, the lid's edge (1, 2), the lid (3), the fold (4, 5) and the skin above it (6); ink = the upper side of the dark line for each kind of eye */
@@ -10,18 +11,18 @@ export type Marks = {mid: number[]; rings: number[][][]; ink: number[][][]; lipU
 export type Eye = {c: number[]; r: number; iris: number; open: number[][]};
 const rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 export const mix = (a: string, b: string, k: number) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
-const rgba = (h: string, a: number) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})`; };
+export const rgba = (h: string, a: number) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})`; };
 /* the colour of the dark line along the lids: brown on fair skin, nearly black on dark skin */
 export const inkOf = (skin: string) => mix(skin, "#28150d", .9);
 /* the same random numbers every time */
 export const dice = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-type G = CanvasRenderingContext2D;
-type Pt = [number, number];
+export type G = CanvasRenderingContext2D;
+export type Pt = [number, number];
 /* a soft edge that works in every browser: the shape is drawn outside the picture and only its shadow lands on it */
-const soft = (g: G, blur: number, colour: string, draw: () => void) => { g.save(); g.shadowColor = colour; g.shadowBlur = blur; g.shadowOffsetX = 6000; g.translate(-6000, 0); g.fillStyle = g.strokeStyle = "#000"; draw(); g.restore(); };
-const curve = (g: G, p: Pt[], close = false) => { g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); if (close) g.closePath(); };
-const at = (p: Pt[], t: number): Pt => { const x = Math.max(0, Math.min(.99999, t)) * (p.length - 1), i = Math.floor(x), f = x - i; return [p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]; };
+export const soft = (g: G, blur: number, colour: string, draw: () => void) => { g.save(); g.shadowColor = colour; g.shadowBlur = blur; g.shadowOffsetX = 6000; g.translate(-6000, 0); g.fillStyle = g.strokeStyle = "#000"; draw(); g.restore(); };
+export const curve = (g: G, p: Pt[], close = false) => { g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); if (close) g.closePath(); };
+export const at = (p: Pt[], t: number): Pt => { const x = Math.max(0, Math.min(.99999, t)) * (p.length - 1), i = Math.floor(x), f = x - i; return [p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]; };
 /* the eye: white with a soft shadow from the lids, a coloured iris with fibres and a dark ring, and a glint. side = 1 for the figure's left eye, -1 for its right */
 export function eyePicture(hex: string, eye: Eye, side: number) {
   const N = 640, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d")!, m = N / 2, K = N / 2.02, r = dice(3), at = eye.open.map(([x, y]): Pt => [m + side * x * K, m - y * K]);
@@ -46,7 +47,7 @@ export function eyePicture(hex: string, eye: Eye, side: number) {
 }
 
 /* a line that swells and thins */
-const swell = (g: G, p: Pt[], w: (t: number) => number, n = 40) => { const a: Pt[] = [], b: Pt[] = []; for (let i = 0; i <= n; i++) { const t = i / n, q = at(p, t), q0 = at(p, t - .02), q1 = at(p, t + .02), dx = q1[0] - q0[0], dy = q1[1] - q0[1], l = Math.hypot(dx, dy) || 1, k = w(t) / 2; a.push([q[0] - dy / l * k, q[1] + dx / l * k]); b.unshift([q[0] + dy / l * k, q[1] - dx / l * k]); } g.beginPath(); a.concat(b).forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); };
+export const swell = (g: G, p: Pt[], w: (t: number) => number, n = 40) => { const a: Pt[] = [], b: Pt[] = []; for (let i = 0; i <= n; i++) { const t = i / n, q = at(p, t), q0 = at(p, t - .02), q1 = at(p, t + .02), dx = q1[0] - q0[0], dy = q1[1] - q0[1], l = Math.hypot(dx, dy) || 1, k = w(t) / 2; a.push([q[0] - dy / l * k, q[1] + dx / l * k]); b.unshift([q[0] + dy / l * k, q[1] - dx / l * k]); } g.beginPath(); a.concat(b).forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); };
 
 /* what is painted for each kind of eye: how strong the fold is, how pale (below 0: how rosy) the lid is, how dark the line below the eye;
    arch = the soft shade from the nose over the eye to the temple: how high above the iris, and how dark at the nose, at the top and at the temple; puff = the light on a lid without a fold: how high, how strong */
@@ -94,11 +95,12 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   const spot = (x: number, y: number, rx: number, ry: number, cl: string, a: number) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(cl, a)); q.addColorStop(.5, rgba(cl, a * .55)); q.addColorStop(1, rgba(cl, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   /* living skin: patches of slightly different colour, never one flat tone */
   for (let i = 0; i < 260; i++) spot(r() * N, r() * N, (18 + 50 * r()) * u, (18 + 50 * r()) * u, r() < .5 ? warm : mix(col.c, "#fff3dc", .5), .05 + .05 * r());
-  const lips = l.gloss ? col.lip : mix(col.c, col.lip, .66), lid = P(k.rings[2]), ex = lid.reduce((a, q) => a + q[0], 0) / lid.length, ey = lid.reduce((a, q) => a + q[1], 0) / lid.length, [nw, nu] = k.noses[l.nose] || [1, 0], NS = (s: number): Pt => { const q = P(k.nostril, 1)[0]; return [N / 2 + s * (q[0] - N / 2) * nw, q[1] - nu * N]; }, ns = NS(1), slit = P(k.slit), my = slit[0][1], mid = N / 2;
+  const lips = stickOf(l, col.c, col.lip) || (l.gloss ? col.lip : mix(col.c, col.lip, .66)), lid = P(k.rings[2]), ex = lid.reduce((a, q) => a + q[0], 0) / lid.length, ey = lid.reduce((a, q) => a + q[1], 0) / lid.length, [nw, nu] = k.noses[l.nose] || [1, 0], NS = (s: number): Pt => { const q = P(k.nostril, 1)[0]; return [N / 2 + s * (q[0] - N / 2) * nw, q[1] - nu * N]; }, ns = NS(1), slit = P(k.slit), my = slit[0][1], mid = N / 2;
   both(s => { const x = s > 0 ? ex : N - ex; spot(x + s * 26 * u, ey + 118 * u, 100 * u, 74 * u, col.blush, .42); spot(x, ey - 20 * u, 118 * u, 90 * u, mix(col.c, "#8c3a2c", .5), .13); });
   spot(mid, ns[1] - 14 * u, 50 * u, 36 * u, col.blush, .42); spot(mid, my + 74 * u, 70 * u, 26 * u, col.blush, .22); spot(mid, ey - 150 * u, 190 * u, 80 * u, mix(col.c, "#fff2d8", .6), .25); spot(mid, ey + 24 * u, 22 * u, 70 * u, mix(col.c, "#fff6e4", .7), .28);
-  /* freckles: most on the cheeks, a few over the nose */
-  if (l.freck) for (let i = 0; i < 126; i++) { const gs = () => (r() + r() + r() - 1.5) / .75, s = i % 5 === 0 ? 0 : i % 2 ? 1 : -1, x = s ? (s > 0 ? ex : N - ex) + (gs() * 46 - s * 8) * u : mid + gs() * 34 * u, y = ey + (s ? 96 + gs() * 22 : 62 + gs() * 24) * u; g.fillStyle = rgba(mix(col.c, "#8a4520", .60), .20 + .34 * r()); g.beginPath(); g.ellipse(x, y, (1.2 + 1.9 * r()) * u, (1.1 + 1.5 * r()) * u, r() * 3, 0, 7); g.fill(); }
+  /* makeup and freckles (makeup.ts) */
+  const F: Face = {g, h, N, u, l, c: col.c, P, rings: k.rings, mid: [mid, ey], eye: [ex, ey], nose: ns, mouth: my, corner: s => P(k.slit, s).pop()!};
+  cheeks(F); if (l.freck) freckles(F, r);
   /* nose: two nostrils and the soft shade under the tip */
   soft(g, 16 * u, rgba(dark, .5), () => { g.beginPath(); g.ellipse(mid, ns[1] + 7 * u, 26 * u, 6 * u, 0, 0, 7); g.fill(); });
   both(s => { const [x, y] = NS(s); soft(g, 5 * u, rgba(mix(dark, "#2a0806", .55), .95), () => { g.beginPath(); g.ellipse(x, y, 7.5 * u, 3.6 * u, s * -.35, 0, 7); g.fill(); }); });
@@ -131,6 +133,7 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     g.fillStyle = ink; curve(g, [...line, ...edge.slice().reverse()], true); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2 * u; g.lineJoin = "round"; curve(g, edge.slice(0, 17)); g.stroke();
     soft(g, 3 * u, rgba(ink, .5), () => swell(g, cut(low, .74, 1), t => (.6 + 2 * t) * u));
   });
+  lids(F); lashes(F, ink);
   /* brows: a soft shape that fades in by the nose, and hundreds of hairs that grow up at the start and outwards along the rest */
   /* a light brow on dark skin is darkened until it is clearly darker than the skin, else it disappears (blond hair on the darkest skin) */
   const lum = (h: string) => { const [a, b, c] = rgb(h); return (.3 * a + .59 * b + .11 * c) / 255; }, br0 = mix(col.hair, "#1a0f0b", .25), need = lum(col.c) - .12;
@@ -163,6 +166,7 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
+  if ((globalThis as any).GRID) { g.lineWidth = 1; for (let v = 0; v <= N; v += 8) { g.strokeStyle = v % 64 ? "rgba(0,0,255,.25)" : "rgba(255,0,0,.8)"; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, N); g.moveTo(0, v); g.lineTo(N, v); g.stroke(); } for (const j of [0, 2, 4, 6]) { g.strokeStyle = ["#0f0", "#ff0", "#f0f", "#0ff"][j / 2]; g.lineWidth = 2; curve(g, P(k.rings[j]), true); g.stroke(); } }
   const T = (q: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(q); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   return {face: T(c, true), surf: T(c2, false)};
 }

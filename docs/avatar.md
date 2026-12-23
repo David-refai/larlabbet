@@ -117,3 +117,10 @@ David's sheet of ten, in his order: `round` Runda, `square` Fyrkantiga, `bold` K
 
 ## Test
 `PW=… node tests/t40.js` (after `bash build.sh`). `ONLY=kid,old,walk,older,kind,specs,covers,phone,flat` picks parts, `SHOTS=folder` saves screenshots.
+
+## Makeup, freckles and lashes (`makeup.ts`)
+- Painted on the face picture by `facePicture()`: `cheeks()` (blush `rouge`, contour and light `contour`) before the freckles, `lids()` (eyeshadow `shadow`, laid with multiply so the dark line shows through) and `lashes()` after the lids block; the lipstick `stick` is mixed into the lip colour by `stickOf()`.
+- Fields in `Look3`: `freckK` (kind, when `freck` is on), `lashK` (0 none, 1 natural = the band from `build.py`, 2 long, 3 full, 4 lower lashes, 5 fine without the band; `lash` = `lashBand(lashK)`), `rouge`, `contour`, `shadow`, `stick`. 0 = none; an old look keeps its lashes as kind 1 and its freckles as kind 0.
+- Colours are made deeper on darker skin (`on()`), so a choice shows on every skin colour and stays light.
+- Design page: part "Smink" under Ansikte. Freckles and lashes for everybody (called "Fräknar och fransar" in grades 2-6); blush, contour, eyeshadow and lipstick only in grades 7-9 while `MAKEUP_OLDER` in `look.ts` is true.
+- On heavy lids (Tunga lock, Sömniga) the painted lashes stay short (`HEAVY`). Test: `tests/t47.js`.

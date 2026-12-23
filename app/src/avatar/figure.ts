@@ -385,7 +385,7 @@ export class Figure3 {
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
     this.blink(0); if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
-    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.eye]);
+    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.eye, l.freckK, l.lashK, l.rouge, l.contour, l.shadow, l.stick]);
     if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
