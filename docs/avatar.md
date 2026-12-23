@@ -23,9 +23,10 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 | `faces.py` `outline()` | the ten face shapes (David's picture of 10 heads, 2026-12-23): the edge of the face is moved out or in at each height, the chin made longer, the cheeks fuller; done after the head is joined to the neck. `worn()` lets a piece on the head (the hijab, hats) follow the face shape |
 | `rig.py` | the skeleton and how skin and clothes follow it |
 | `drape.py` | clothes that Blender's cloth simulation lets fall (hoodie, knits, joggers, skirts); results are kept in `cache/`. Needs the `bpy` package, only when a garment changes |
-| `clothes.py` | hems, cuffs, pockets, laces, glasses, and which piece hides what |
+| `clothes.py` | hems, cuffs, pockets, laces, and which piece hides what |
 | `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab. The styles follow David's sheet of 22 hairstyles (2026-12-23): thick, soft locks with volume, blunt ends; `fringe()` adds bangs. 24 styles + hijab (no adult balding style) |
 | `beards.py` | beards and moustaches (grades 7-9): a shell over the skin; the file keeps only which skin triangles, their smoothed normals and 3 bytes per point, and `app/src/avatar/beard.ts` cuts the triangles the same way and lays the beard on the face that is shown, so it follows every face, chin, mouth and build. Stubble (1) is drawn by the skin shader |
+| `specs.py` | glasses, sunglasses, headphones and earrings |
 | `pack.py` | the file format |
 | `view.mjs` | pictures of any look: `PW=… node tools/avatar/view.mjs out.png '[{"look":{"top":"knit"},"yaw":20,"y":1.0,"see":1.2}]' 480 480 1` |
 
@@ -46,8 +47,14 @@ David's sheet of ten hats, in his order: `cap` Keps, `snap` Snapback, `visor` Sk
 - **Brands:** `cap`, `snap`, `visor` and `bucket` have a patch on the front (`hatlogo-<hat>`) where a brand mark is laid as a picture (`brands.ts`): Nike, Adidas and Puma as simple drawings (David's choice 2026-12-23), next to the invented Norrsken, Blixt, Fjäll and Horisont. A better picture can replace a mark through `src`.
 - **Stars:** `HAT_STARS` and `Brand.stars` are suggestions only (plain hats 30-90, invented brands 100-150, real brands 180-200). The shop is not built.
 
+## Glasses, headphones and earrings (`tools/avatar/specs.py`, David 2026-12-23)
+David's sheet of ten, in his order: `round` Runda, `square` Fyrkantiga, `bold` Kraftiga, `cat` Kattögon, `brow` Halvbågar, `aviator` Pilot, `sun` Solglasögon, `sport` Sport, the headphones (`phones: "over"`) and the earrings (`rings: "set"`, next to the plain `hoop` and `stud`). Saved in the look with a colour each (`glassC`, `phonesC`, `ringsC`: a name in `FRAME` or a cloth colour).
+- **Glasses:** the front of each pair is drawn as two outlines (`lens`, `out`) in the sheet's own pixels and made into a plate with soft edges; thin metal rims are a wire along the lens. Every pair is built again for each face and nose and stored as moves, so it sits equally close on all of them. `glass-<kind>` is the frame (material `frame`), `lens-<kind>` the lenses (material `lens`: clear, or `tint` and `dark` for sunglasses). `GLASS_START` in `look.ts` is the colour a kind starts in; metal kinds (`WIRES`) get metal colours.
+- **Headphones** (`app/src/avatar/phones.ts`): `seat()` measures whatever is on the head. Over a cap or a head cloth the band is widened and lifted until it clears it; hair lifts it a little and is pressed down under the band and the cups; with a hat that has a brim over the ears, or a very tall one, they hang round the neck. New hats and cloths need nothing of their own.
+- **Earrings** sit on fixed points of the ear and follow every face. They are not shown when `covered(look)`.
+
 ## Story characters
 `tools/avatar/cutout.py` cuts the 12 story characters out of their full-length pictures on white (`fig-*.webp`), so they stand on the islands with their whole body. `fig-start.webp` and `fig-group.webp` are pictures of the ready figures, made with `view.mjs`.
 
 ## Test
-`PW=… node tests/t40.js` (after `bash build.sh`). `ONLY=kid,old,walk,older,phone,flat` picks parts, `SHOTS=folder` saves screenshots.
+`PW=… node tests/t40.js` (after `bash build.sh`). `ONLY=kid,old,walk,older,specs,phone,flat` picks parts, `SHOTS=folder` saves screenshots.
