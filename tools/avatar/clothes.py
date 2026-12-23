@@ -87,7 +87,8 @@ def turnup(v, t, l, h=.036, out=.0036, n=80):
     for i, q in enumerate(T): w[i] = (q // k).max() - (q // k).min() > 1
     T[w] = np.where(T[w] < k, T[w] + n * k, T[w]); N_ = normals(np.asarray(V), T); N_[:k] = N_[-k:] = unit(N_[:k] + N_[-k:]); return piece(V, T, x=.5, N=N_, uv=np.c_[np.tile(np.minimum(e, .06) / .06, n + 1), np.repeat(np.r_[a, 1], k)])
 def jeans():
-    v, t, n = RAW("jeans"); Ls = loops(t); w = max(Ls[:3], key=lambda l: v[l, 2].mean()); cuffs = [l for l in Ls[:3] if l is not w]; D = np.stack([edgedist(v, t, l) for l in cuffs], 1).min(1)
+    v, t, n = RAW("jeans"); k = fall(np.abs(v[:, 2] - .447), .016, .044); v = lap(v, edges_of(t), k, 16); n = unit(n * (1 - k[:, None]) + normals(v, t) * k[:, None]); Ls = loops(t);      # the scan has a small, sharp fold at the knees
+    w = max(Ls[:3], key=lambda l: v[l, 2].mean()); cuffs = [l for l in Ls[:3] if l is not w]; D = np.stack([edgedist(v, t, l) for l in cuffs], 1).min(1)
     p = piece(v, t, N=n, uv=np.c_[np.minimum(D, .06) / .06, np.zeros(len(v))]); return glue(p, waistup(p, w), *[turnup(v, t, l) for l in cuffs])
 def mirrored(p): q = dict(p); s = np.array([-1, 1, 1]); q["V"], q["N"], q["T"] = p["V"] * s, p["N"] * s, p["T"][:, ::-1]; return glue(p, q)
 def parted(*named):
