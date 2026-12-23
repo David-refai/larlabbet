@@ -359,9 +359,9 @@ def shadow(hair, skin, N):
     """how much light the hair leaves for the skin: 128 x 48 numbers round the head, az -180..180 and 30..165 degrees from the top (`dim` in shade.ts)"""
     P = skin[0]; o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 135); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1)); n = unit(n + [0, -.10, .50])
     a = ambient(Rays(hair), p, n, far=.11, off=.002, k=72).reshape(48, 128); return np.clip(.20 + .84 * gaussian_filter(a, .7, mode=("nearest", "wrap")), 0, 1)
-def add_hair(pk, items, name, sk, body, skin):
-    """makes one hairstyle and puts it in the file; gives the number of triangles"""
-    g, info = STYLES[name](sk, body); L = {**LINE, **info.pop("line", {})}; L["nape"] += L.pop("low", 0); tie, n = info.pop("tie", None), 0
+def add_hair(pk, items, name, sk, body, skin, flat):
+    """makes one hairstyle and puts it in the file; gives the number of triangles. flat = `body` without ears and `skin` with the ears laid back, for hair that falls over them"""
+    g, info = STYLES[name](sk, body); body, skin = flat if info.get("ears") else (body, skin); L = {**LINE, **info.pop("line", {})}; L["nape"] += L.pop("low", 0); tie, n = info.pop("tie", None), 0
     pf = info.pop("puffs", None)
     if "knot" in info: (x, y, z), (dx, dy, dz), k = info["knot"]; info["knot"] = [round(float(q), 4) for q in (x, z, -y, dx, dz, -dy, k)]      # in the app's axes
     if pf:      # round curls are a piece of their own
@@ -371,5 +371,5 @@ def add_hair(pk, items, name, sk, body, skin):
     if g: calm(lit(outside(g, body), [skin])); pk.locks("hair-" + name, g); n += sum(tris(q) for q in g)
     if tie: v, t = tie; nm = normals(v, t); pk.add("tie-" + name, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(q)[:2] for q in g]), v, nm, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 3))], bone="head"); items["tie-" + name] = dict(slot="tie", mat="cloth", **({"tint": info.pop("tint")} if "tint" in info else {}))
     parts = [mesh_of(q)[:2] for q in g] + ([ball_] if pf else [])
-    if parts and not name.endswith("-hat"): info["dim"] = pk._add(np.round(shadow(joined(parts), skin, body[2]).reshape(-1, 1) * 63).astype(np.uint8) * 4)
+    if parts and not name.endswith("-hat"): info["dim"] = pk._add(np.round(shadow(joined(parts), skin, normals(*skin)).reshape(-1, 1) * 63).astype(np.uint8) * 4)
     items["hair-" + name] = dict(slot="hair", mat="hair", line=np.round(outline(**L, skin=True), 1).tolist(), **info); return n
