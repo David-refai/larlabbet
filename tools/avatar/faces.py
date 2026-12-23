@@ -27,29 +27,30 @@ def nose(X, out=0., down=0., wide=0., wing=0., bridge=0., scan=0.):
 _ZK = np.array([1.300, 1.310, 1.320, 1.330, 1.340, 1.350, 1.360, 1.370, 1.380, 1.390, 1.400, 1.420, 1.440, 1.460, 1.480, 1.500])
 _HW = np.array([.071, .055, .049, .049, .050, .063, .072, .080, .086, .089, .093, .100, .102, .106, .109, .113])   # half the girl's width at these heights
 LEVELS = dict(chin=1.338, jaw=1.356, mouth=1.378, cheek=1.398, bone=1.425, eye=1.455, temple=1.490)
-def outline(X, w=None, long=0., full=0., under=0., hollow=0., bone=0.):
+def outline(X, w=None, long=0., full=0., under=0., hollow=0., bone=0., round=0.):
     """w = {level: how far the edge of the face goes out (+) or in (-) there, in m}; long = the chin further down; full = cheeks further forwards;
-    under = a soft roll under the chin; hollow = cheeks in under the cheekbones; bone = cheekbones out and forwards. The middle (eyes, nose, mouth) stays as it is."""
+    under = a soft roll under the chin; hollow = cheeks in under the cheekbones; bone = cheekbones out and forwards; round = the whole chin wider, so the jaw ends in a U and not a V. The middle (eyes, nose, mouth) stays as it is."""
     w = w or {}; ZB = ZZ + .4 * np.maximum(-Y0 - .03, 0); f = ss(.07, .00, Y0) * ss(1.300, 1.322, ZB) * ~EAR; ks = sorted(LEVELS.items(), key=lambda q: q[1])
-    zs = np.r_[1.300, [z for _, z in ks], 1.52]; dx = np.r_[0, [w.get(k, 0.) for k, _ in ks], 0]; r = X0 / np.interp(ZZ, _ZK, _HW); hi = ss(1.405, 1.435, ZZ); reach = ss(.30, .92, r) * (1 - hi) + ss(.78, 1.0, r) * hi                                    # beside the eyes only the very edge moves
+    zs = np.r_[1.300, [z for _, z in ks], 1.52]; dx = np.r_[0, [w.get(k, 0.) for k, _ in ks], 0]; r = X0 / np.interp(ZZ, _ZK, _HW); hi = ss(1.405, 1.435, ZZ); reach = ss(.42, 1.0, r) * (1 - hi) + ss(.78, 1.0, r) * hi                                    # beside the eyes only the very edge moves
     D = np.zeros_like(X); D[:, 0] = SIDE * f * reach * np.interp(ZZ, zs, dx)
     D[:, 0] += SIDE * f * (bone * np.exp(-((ZZ - 1.425) / .016) ** 2) * ss(.55, .95, r) - hollow * np.exp(-((ZZ - 1.392) / .015) ** 2) * ss(.45, .9, r) * ss(-.07, -.02, Y0))
     D[:, 1] -= f * (full * np.exp(-((ZZ - 1.392) / .028) ** 2) * np.exp(-((r - .62) / .30) ** 2) + bone * .5 * np.exp(-((ZZ - 1.425) / .014) ** 2) * np.exp(-((r - .72) / .2) ** 2) - hollow * .6 * np.exp(-((ZZ - 1.390) / .016) ** 2) * np.exp(-((r - .7) / .22) ** 2))
     D[:, 2] -= f * long * ss(1.385, 1.338, ZZ) * fall(r, .9, 1.3)
+    D[:, 0] += X[:, 0] * f * round * ss(1.372, 1.336, ZZ)
     if under: g = ss(.02, -.02, Y0) * np.exp(-((ZZ - 1.336) / .010) ** 2) * fall(X0, .035, .070) * ~EAR; D[:, 1] -= under * .4 * g; D[:, 2] -= under * g
     lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; eye = np.exp(-((ZZ - 1.462) / .022) ** 2) * fall(X0, .065, .085) * FRONT
-    return X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .9, 24)
+    return X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .9, 44)
 def O(X, w=None, **k):
     """a finished face with another outline: it is made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it"""
     return finish(X, then=lambda q: outline(q, w, **k))
-FACES = {1: lambda: O(like(K, .75), dict(chin=.020, jaw=.022, mouth=.020, cheek=.016, bone=.005), long=-.008, full=.006),                 # round, like a small child
+FACES = {1: lambda: O(like(K, .75), dict(chin=.020, jaw=.022, mouth=.020, cheek=.016, bone=.005), long=-.008, full=.006, round=.15),                 # round, like a small child
          2: lambda: O(girl(), dict(chin=-.006, jaw=-.011, mouth=-.011, cheek=-.010, bone=-.006), long=.020),                                  # a narrow oval
          3: lambda: O(boy(.55), dict(chin=.026, jaw=.028, mouth=.016, cheek=.006)),                                                           # broad, with a square jaw
          4: lambda: O(girl(), dict(chin=-.015, jaw=-.015, mouth=-.004, cheek=.006), bone=.009, long=.008),                                   # a heart: wide cheeks, a small chin
          5: lambda: O(girl(), dict(chin=.008, jaw=.005, mouth=-.004, cheek=-.008, bone=-.006), long=.034),                                   # long, with straight sides
-         6: lambda: O(like(K, .5), dict(chin=.024, jaw=.040, mouth=.034, cheek=.020, eye=-.004, temple=-.009), long=.008, full=.007),       # a pear: narrow at the top, full jaws
+         6: lambda: O(like(K, .35), dict(chin=.030, jaw=.036, mouth=.022, cheek=.008, eye=-.004, temple=-.010), long=.014, round=.18),                 # a pear: narrow at the top, heavy jaws
          7: lambda: O(girl(), dict(chin=-.017, jaw=-.019, mouth=-.011, cheek=-.002, eye=-.003, temple=-.008), bone=.015, long=.018),        # a diamond: cheekbones, narrow brow, pointed chin
-         8: lambda: O(like(K, .8), dict(chin=.026, jaw=.032, mouth=.032, cheek=.026, bone=.008), long=-.002, full=.013, under=.014),        # chubby, with a soft double chin
+         8: lambda: O(like(K, .9), dict(chin=.036, jaw=.034, mouth=.030, cheek=.028, bone=.016), long=-.010, full=.006, under=.016, round=.30),        # chubby: round all over, a soft double chin
          9: lambda: O(boy(.6), dict(chin=.020, jaw=.028, mouth=.006, cheek=-.003), bone=.014, hollow=.012, long=.024)}                      # angular: cheekbones, hollow cheeks, a strong jaw
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016)}
 MOUTHS = {1: dict(open=1., wide=1.10, smile=.0022), 2: dict(smile=-.0062, wide=.95), 3: dict(skew=.0050, smile=-.0028, wide=.98), 4: dict(full=1.45, smile=-.0024, wide=.97), 5: dict(wide=.74, full=1.12, smile=-.0020)}
