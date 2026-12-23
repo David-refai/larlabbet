@@ -75,6 +75,8 @@ export function lids(f: Face) {
   if (sh.shine) both(s => { const p = f.P(f.rings[0], s), q = f.P(f.rings[4], s), m: Pt = [(p[8][0] + q[8][0]) / 2, (p[8][1] + q[8][1]) / 2]; spot(g, m[0], m[1], 20 * u, 9 * u, mix(sh.c, "#fff6dc", .55), .40); spot(h, m[0], m[1], 26 * u, 12 * u, "rgb(128,140,0)", .9); });
 }
 
+/* on heavy lids (Tunga lock, Sömniga) the lid is pulled far down over the picture, so the lashes there are kept short; on Sömniga the dark band alone shows the upper lashes, and only the fine ones without it are painted */
+const HEAVY: Record<number, number> = {3: .5, 8: .38};
 /* a lash: a tapered dark stroke that bends outwards */
 function lash(g: G, a: Pt, dir: Pt, out: number, len: number, w: number) { const p: Pt[] = []; for (let i = 0; i <= 8; i++) { const t = i / 8; p.push([a[0] + dir[0] * len * t + out * len * .45 * t * t, a[1] + dir[1] * len * t - len * .10 * t * t]); } swell(g, p, t => w * (1 - t * .92), 16); }
 /* lashes painted round the eye: single lashes at the outer corner that reach past the dark band, a fuller line, lower lashes, or fine lashes without the band */
@@ -87,10 +89,11 @@ export function lashes(f: Face, ink: string) {
     /* the roots lie just above the dark band (which covers the lid's edge), the lashes reach up towards the skin over the fold */
     const edge = e2.map((p, i): Pt => [p[0] - (e4[i][0] - p[0]) * .1, p[1] - (e4[i][1] - p[1]) * .1]), fold = sky;
     /* fuller: the dark line along the lid is thicker, most at the outer corner */
-    if (k === 3) soft(g, 2 * u, rgba(ink, .9), () => swell(g, e2.slice(0, 10).map((p, i): Pt => [p[0] + (e4[i][0] - p[0]) * .35, p[1] + (e4[i][1] - p[1]) * .35]), t => (7 - 6 * t) * u));
+    const drawn = f.l.eye !== 8 || k === 5;
+    if (k === 3 && drawn) soft(g, 2 * u, rgba(ink, .9), () => swell(g, e2.slice(0, 10).map((p, i): Pt => [p[0] + (e4[i][0] - p[0]) * .35, p[1] + (e4[i][1] - p[1]) * .35]), t => (7 - 6 * t) * u));
     /* single lashes from the outer corner to the middle, longest at the corner, each leaning outwards */
-    const n = k === 2 ? 8 : k === 3 ? 11 : k === 5 ? 7 : 5, reach = k === 2 ? 1.0 : k === 3 ? .82 : k === 5 ? .55 : .62, from = k === 5 ? .62 : .58;
-    for (let i = 0; i < n; i++) { const t = .03 + from * (i + .3 * q()) / n, a = at(edge, t), b = at(fold, t), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const n = k === 2 ? 8 : k === 3 ? 11 : k === 5 ? 7 : 5, reach = (k === 2 ? 1.0 : k === 3 ? .82 : k === 5 ? .55 : .62) * (HEAVY[f.l.eye] || 1), from = k === 5 ? .62 : .58;
+    if (drawn) for (let i = 0; i < n; i++) { const t = .03 + from * (i + .3 * q()) / n, a = at(edge, t), b = at(fold, t), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
       lash(g, a, [dx / L, dy / L], s * (1 - t / from) * .9, L * reach * (1 - .45 * t / from) * (.9 + .2 * q()), (k === 5 ? 2.4 : 4.2 + (k === 3 ? .8 : 0)) * u); }
     /* lower lashes: short, fine and sparse, more towards the outer corner */
     if (k === 4) for (let i = 0; i < 9; i++) { const t = .97 - .6 * (i + .4 * q()) / 9, a = at(rim, t), b = at(bag, t), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
