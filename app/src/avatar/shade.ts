@@ -50,7 +50,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
   if (CLOTHS.includes(kind)) { m.roughness = .92; m.sheen = kind === "denim" ? .2 : .55; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.25); m.side = THREE.DoubleSide; }
   if (kind === "shoe") { m.roughness = .5; m.side = THREE.DoubleSide; }
   if (kind === "plain") m.roughness = .38;
-  if (kind === "lash") { m.color.set("#24130d"); m.roughness = .55; }
+  if (kind === "lash") { m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
   if (kind === "logo") { m.transparent = true; m.alphaTest = .04; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.roughness = .55; }
   mats.set(m, u);

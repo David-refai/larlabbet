@@ -29,7 +29,7 @@ export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
-export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"]]);
+export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"]]);
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
 export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
@@ -41,8 +41,19 @@ export const BRANDABLE = ["cap", "snap", "visor", "bucket"];
 export const HAT_START: Record<string, string> = {cap: "navy", snap: "grey", visor: "white", bucket: "sand", fedora: "sand", straw: "sand", fez: "red", beret: "green", flat: "grey", cowboy: "orange"};
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
-export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"], CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"], EYES = ["Stora", "Mandel", "Avlånga", "Runda", "Milda", "Små"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka", "Tunna"],
-  NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"], MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"], BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"], HEIGHTS = ["Kort", "Mellan", "Lång"], BODIES = 3;
+export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
+export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"];
+export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora"];
+export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna"];
+/* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
+export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9];
+export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
+export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"];
+export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"];
+export const HEIGHTS = ["Kort", "Mellan", "Lång"];
+export const BODIES = 8;
+/* the builds (BUILD in figure.ts): the name of each saved number, and the order on the design page from thin to heavy */
+export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
 export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];
@@ -61,11 +72,11 @@ export function clean(l: Partial<Look3>): Look3 {
 /* ready figures to start from, so nobody begins with an empty page */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
-  {skin: 1, face: 3, hair: "short", hairC: 2, brow: 2, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
-  {skin: 3, hair: "hijab", scarfC: "teal", lash: true, gloss: true, brow: 1, eye: 1, eyes: 2, top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoesC: "white"},
-  {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 2, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
-  {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 3, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
-  {skin: 2, face: 3, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 1, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
+  {skin: 1, hair: "short", hairC: 2, brow: 3, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
+  {skin: 3, hair: "hijab", scarfC: "teal", lash: true, gloss: true, brow: 1, eye: 4, eyes: 2, top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoesC: "white"},
+  {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 3, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
+  {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 1, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
+  {skin: 2, face: 1, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
   {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 4, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
-  {skin: 0, face: 3, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
+  {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
 ] as Partial<Look3>[]).map(clean);

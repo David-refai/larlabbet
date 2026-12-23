@@ -3,7 +3,7 @@
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
 import {SKIN, HAIRC, EYEC, CLOTH, HEIGHT, type Look3} from "./look";
-import {eyePicture, facePicture, type Marks} from "./paint";
+import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, uni, type Kind} from "./shade";
 import {markPicture} from "./brands";
 
@@ -13,7 +13,7 @@ type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: numb
 type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; fit?: (number | null)[]; logo?: string};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
-type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eye: number[]; er: number; flat: number; skull?: Skull};
+type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
 export type Data = {h: Head; raw: Uint8Array; geo: Record<string, THREE.BufferGeometry>};
 
 /* arrays are stored as differences to the row before, with the byte planes apart (tools/avatar/pack.py) */
@@ -84,37 +84,54 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", buf(pos, 3)); g.setAttribute("rest", buf(pos, 3)); g.setAttribute("normal", buf(nor, 3)); g.setAttribute("along", buf(tan, 4, true)); g.setAttribute("tint", buf(tint, 4, true)); g.setAttribute("huv", buf(uv, 2)); g.setIndex(buf(idx, 1)); return g;
 }
 /* the build of the body: every point of the skin, the clothes and the skeleton is moved by the same sums, so everything still fits.
-   shoulder = metres outwards, hip, waist, limb and neck = thicker or thinner */
-type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number};
-export const BUILD: Build[] = [{shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .09, waist: .19, limb: .14, neck: .09}];
+   shoulder = metres outwards; hip, waist, limb and neck = thicker or thinner (a part of the width they have);
+   chest = a broader, deeper chest; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body; fat = metres of soft padding round arms and legs, the same all along (knees and elbows too), so a heavy build looks soft, not muscular */
+type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number; fat?: number};
+export const BUILD: Build[] = [
+  {shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .09, waist: .19, limb: .14, neck: .09},
+  /* added 2026-12-23 from David's sheet of ten bodies: thin, sporty, broad and strong, chubby, heavy */
+  {shoulder: -.010, hip: -.10, waist: -.13, limb: -.17, neck: -.07, chest: -.07, calf: -.04},
+  {shoulder: .022, hip: -.04, waist: -.03, limb: .08, neck: .12, chest: .14, arm: .14, thigh: .06, calf: .04, out: .04},
+  {shoulder: .036, hip: .04, waist: .12, limb: .22, neck: .26, chest: .22, arm: .16, thigh: .14, calf: .06, out: .09},
+  {shoulder: .012, hip: .10, waist: .32, limb: .08, neck: .18, chest: .06, belly: .032, out: .14, fat: .011},
+  {shoulder: .016, hip: .14, waist: .48, limb: .10, neck: .26, chest: .08, belly: .05, out: .22, fat: .022},
+];
 const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const line = (y: number, l: number[][]) => { let i = 0; while (i < l.length - 2 && y < l[i + 1][0]) i++; const [a, u] = l[i], [b, v] = l[i + 1]; return u + (v - u) * Math.max(0, Math.min(1, (y - a) / (b - a))); };
+const bell = (y: number, m: number, w: number) => Math.exp(-(((y - m) / w) ** 2));
 /* the middle of an arm and of a leg at each height (the joints of the skeleton) */
 const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.185, -.038], [1, -.036], [.84, .022], [.715, .033]], LEGX = [[.745, .080], [.43, .0936], [.10, .1105]], LEGZ = [[.745, -.025], [.43, -.041], [.10, -.061]];
 function build(p: Float32Array | number[], B: Build) {
+  const fat = B.fat || 0, chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i + 1]; if (y > 1.36) continue;
     const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y);
     let dx = 0, dz = 0;
     /* the trunk */
-    const h = Math.exp(-(((y - .80) / .11) ** 2)), w = Math.exp(-(((y - .97) / .13) ** 2)), k = B.hip * h + B.waist * w; dx += body * x * k; dz += body * (z + .026) * k * 1.15;
+    const k = B.hip * bell(y, .80, .11) + B.waist * bell(y, .97, .13) + chest * bell(y, 1.09, .085) * low; dx += body * x * k; dz += body * (z + .026) * k * (z < -.026 ? .8 : 1.15); /* less at the back, so no grown-up seat */
+    /* a round tummy: forwards in the middle, a little to the sides */
+    if (belly && z > -.06) { const t = body * bell(y, .97, .16) * step(-.06, .04, z); dz += t * belly * bell(x, 0, .17); dx += t * belly * .4 * step(0, .12, x) * bell(x, .11, .09); }
     dx += B.shoulder * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
     /* an arm gets thicker round its own line, a leg round its own */
-    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y); dx += arm * (x - line(y, ARMX)) * B.limb * t; dz += arm * (z - line(y, ARMZ)) * B.limb * t; }
-    if (leg > 0 && y > .10) { const f = step(.10, .24, y); dx += leg * f * ((x - line(y, LEGX)) * B.limb + B.hip * .06); dz += leg * f * (z - line(y, LEGZ)) * B.limb; }
+    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = fat * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
+      dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
+    if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)), lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1, pad = fat * step(.12, .30, y) * (.6 + .4 * step(.40, .68, y)) / r;
+      dx += leg * lx * (m + pad) + leg * f * B.hip * .06; dz += leg * lz * (m + pad); }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.085, .125, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }
 }
 /* one figure's copy of a piece: its own points, everything else borrowed */
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
-const BALL = 1.05; // how much of the eyeball there is: the angle from its middle to its edge
-/* several moves added together may leave the lids inside or in front of the eyeball: near it, no point comes closer to its middle than on the start face */
-function onball(a: Float32Array, rest: Float32Array, [ex, ey, ez]: number[], er: number) {
+const RINGS = 12; // rings of points on an eyeball
+/* closing lids slide over the eyeball: halfway (w) they are as far from its middle as between open and shut, never on the straight line through it */
+function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx, ly]: number[]) {
+  const far = (x: number, y: number, z: number) => Math.hypot(x, y, z + x * lx + y * ly);
   for (let i = 0; i < a.length; i += 3) {
-    const s = rest[i] < 0 ? -1 : 1, r0 = Math.hypot(rest[i] * s - ex, rest[i + 1] - ey, rest[i + 2] - ez); if (r0 > er * 1.35) continue;
-    const x = a[i] * s - ex, y = a[i + 1] - ey, z = a[i + 2] - ez, r = Math.hypot(x, y, z); if (z < r * Math.cos(BALL)) continue; const min = Math.min(r0, er * 1.06), k = r0 < er * 1.075 ? r0 / r : r < min ? min / r : 1; if (k === 1) continue;
-    a[i] = s * (ex + x * k); a[i + 1] = ey + y * k; a[i + 2] = ez + z * k;
+    const dx = a[i] - open[i], dy = a[i + 1] - open[i + 1], dz = a[i + 2] - open[i + 2]; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-5) continue;
+    const s = open[i] < 0 ? -1 : 1, x = open[i] * s - c[0], y = open[i + 1] - c[1], z = open[i + 2] - c[2], r0 = far(x, y, z), r1 = far(x + dx * s / w, y + dy / w, z + dz / w); if (Math.max(r0, r1) > r * 1.5) continue;
+    const X = a[i] * s - c[0], Y = a[i + 1] - c[1], Z = a[i + 2] - c[2] + X * lx + Y * ly, k = (r0 + (r1 - r0) * w) / Math.hypot(X, Y, Z);
+    a[i] = s * (c[0] + X * k); a[i + 1] = c[1] + Y * k; a[i + 2] = c[2] + Z * k - X * k * lx - Y * k * ly;
   }
 }
 /* hair under a hat: every point of the hair that lies where the hat sits is pulled in until it is just inside the hat, and below the band
@@ -137,8 +154,8 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
-  for (const [k, w] of own) { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; }
-  if (own.length && (name === "skin" || name === "lash")) onball(a, rest, d.h.eye, d.h.er);
+  const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
+  const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
   if (B) build(a, BUILD[B]);
   if (press) underHat(a, d.h.items[press]?.fit, d.h.skull);
   g.userData.key = key; p.needsUpdate = true; if (soft) g.computeVertexNormals();
@@ -157,7 +174,7 @@ export class Figure3 {
   private rest: Record<string, THREE.Vector3> = {};
   private skel: THREE.Skeleton; private bind = new THREE.Matrix4();
   private mesh: Record<string, THREE.Mesh> = {}; private geo: Record<string, THREE.BufferGeometry> = {};
-  private eyes: THREE.Mesh[] = []; private eyeMat: THREE.MeshPhysicalMaterial;
+  private eyes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[] = [];
   private paint: {face: THREE.Texture; surf: THREE.Texture} | null = null; private paintKey = "";
   constructor(private d: Data) {
     for (const [n, p, at] of d.h.bones) {
@@ -166,15 +183,23 @@ export class Figure3 {
     }
     this.root.updateMatrixWorld(true);
     this.skel = new THREE.Skeleton(Object.values(this.bones));
-    this.eyeMat = new THREE.MeshPhysicalMaterial({roughness: .16, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: .55});
-    const [ex, ey, ez] = d.h.eye, r = d.h.er, hb = this.rest.head;
+    const idx: number[] = []; for (let j = 0; j < RINGS; j++) for (let i = 0; i < 36; i++) { const a = j * 36 + i, b = j * 36 + (i + 1) % 36; idx.push(a, a + 36, b, b, a + 36, b + 36); }
     for (const s of [1, -1]) {
-      /* only the front of the eyeball is there; the picture lies flat on it */
-      const g = new THREE.SphereGeometry(r, 48, 24, 0, Math.PI * 2, 0, BALL).rotateX(Math.PI / 2), p = g.getAttribute("position"), uv = g.getAttribute("uv");
-      for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / (2.02 * r), .5 + p.getY(i) / (2.02 * r));
-      g.scale(1, 1, d.h.flat); g.computeVertexNormals();
-      const e = new THREE.Mesh(g, this.eyeMat); e.position.set(s * ex - hb.x, ey - hb.y, ez - hb.z); e.rotation.set(-.017, s * -.026, 0); e.receiveShadow = true; this.bones.head.add(e); this.eyes.push(e);
+      const g = new THREE.BufferGeometry(), n = (RINGS + 1) * 36; for (const [k, m] of [["position", 3], ["normal", 3], ["uv", 2]] as const) g.setAttribute(k, buf(new Float32Array(n * m), m)); g.setIndex(s > 0 ? idx : idx.slice().reverse());
+      const e = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({roughness: .30, specularIntensity: .45, clearcoat: .30, clearcoatRoughness: .10, envMapIntensity: .5})); e.receiveShadow = true; e.frustumCulled = false; this.bones.head.add(e); this.eyes.push(e);
     }
+  }
+  /* each kind of eye has its own eyeball. Only what shows between the lids is there, and a little more; the picture lies flat on it and knows where the lids are */
+  private eyeball(kind: number, colour: number) {
+    const key = kind + "," + colour; if (this.iris === key) return; this.iris = key; const o = this.d.h.eyes[kind], [lx, ly] = this.d.h.lean, h = this.d.h.bones.find(b => b[0] === "head")![2], mx = o.open.reduce((a, q) => a + q[0], 0) / 36, my = o.open.reduce((a, q) => a + q[1], 0) / 36;
+    this.eyes.forEach((e, k) => {
+      const s = k ? -1 : 1, {position: p, normal: n, uv} = e.geometry.attributes;
+      for (let j = 0; j <= RINGS; j++) for (let i = 0; i < 36; i++) {
+        const q = o.open[i], f = j / RINGS * (1 + .028 / Math.hypot(q[0] - mx, q[1] - my)), x = mx + (q[0] - mx) * f, y = my + (q[1] - my) * f, z = Math.sqrt(1 - x * x - y * y), v = j * 36 + i, l = Math.hypot(x + z * lx, y + z * ly, z);
+        p.setXYZ(v, s * x * o.r, y * o.r, (z - x * lx - y * ly) * o.r); n.setXYZ(v, s * (x + z * lx) / l, (y + z * ly) / l, z / l); uv.setXY(v, .5 + s * x / 2.02, .5 + y / 2.02);
+      }
+      p.needsUpdate = n.needsUpdate = uv.needsUpdate = true; e.position.set(s * o.c[0] - h[0], o.c[1] - h[1], o.c[2] - h[2]); e.material.map?.dispose(); e.material.map = eyePicture(EYEC[colour] || EYEC[0], o, s); e.material.needsUpdate = true;
+    });
   }
   private put(name: string, kind: Kind) {
     const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const mt = material(kind, this.d.h.items[name]?.seam); let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
@@ -185,14 +210,14 @@ export class Figure3 {
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
     this.blink(0); const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
-    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4]);
+    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.eye]);
     if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
     want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30], [0, 1, 0], [0, 1, 0], [.34, .62, .72]][l.beard] || [0, 1, 0]) as [number, number, number]); };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat !== "lash") setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
+        if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (l.hair) for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, l.hair === "hijab" ? l.scarfC : ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", ""); if (l.glass) use("glass-" + l.glass, l.glassC);
     /* a hat (not over a hijab), and on some hats a brand mark */
@@ -204,18 +229,18 @@ export class Figure3 {
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
     const on: Record<string, number> = {flat: l.hair === "hijab" ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
-    this.on = on; this.lid = l.eye || 0; this.body = BUILD[l.body] ? l.body : 0; for (const n of Object.keys(this.mesh)) form(this.d, n, this.geo[n], on, this.body, hat); this.stand();
-    if (this.iris !== l.eyes) { this.eyeMat.map?.dispose(); this.eyeMat.map = eyePicture(EYEC[l.eyes] || EYEC[0]); this.eyeMat.needsUpdate = true; this.iris = l.eyes; }
+    this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; for (const n of Object.keys(this.mesh)) form(this.d, n, this.geo[n], on, this.body, hat); this.stand();
+    this.eyeball(this.lid, l.eyes);
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
   }
-  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private body = 0; private iris = -1; private lid = 0; private stride = 1;
+  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private body = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
   place(y: number): [number, number] { const T = this.tall, j = this.rest.head.y; return y > j ? [T.k * j + T.head * (y - j), T.head] : [T.k * y, T.k]; }
   /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
   pose(mv: Move, t: number) {
     const b = this.bones, S = Math.sin, C = Math.cos, w = t * Math.PI * 2, rx = (n: string, x: number, y = 0, z = 0) => b[n].rotation.set(x, y, z);
-    const bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * out); };
+    const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * (out < 0 ? out + wide : out)); };
     for (const n in b) b[n].rotation.set(0, 0, 0);
     b.hips.position.copy(this.rest.hips); const br = S(t * 1.9) * .012;
     if (mv === "walk") {
@@ -246,6 +271,7 @@ export class Figure3 {
   /* closes the eyes for a moment: 0 open .. 1 shut. Half shut and shut are copies of the head that are made once for each look, so a blink is only a switch */
   blink(k: number) {
     const q = k > .75 ? 1 : k > .25 ? .5 : 0;
+    const {c, r} = this.d.h.eyes[this.lid], h = this.d.h.bones.find(b => b[0] === "head")![2][2]; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
     for (const n of ["skin", "lash"]) {
       const m = this.mesh[n], open = this.geo[n]; if (!m) continue; let g = open;
       if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body); g.groups = open.groups; }
@@ -258,7 +284,7 @@ export class Figure3 {
     for (const [n, p] of this.d.h.bones) { this.rest[n].copy(at[n]); this.bones[n].rotation.set(0, 0, 0); this.bones[n].position.copy(at[n]); if (p) this.bones[n].position.sub(at[p]); this.bones[n].scale.setScalar(1); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
-  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.eyeMat.map?.dispose(); this.eyeMat.dispose(); this.skel.dispose(); }
+  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
 }
 
 /* ---------- light and camera, the same for the design page and for the pictures on the islands ---------- */
@@ -294,7 +320,7 @@ export function podium(r = .46, colour = "#f1effc") {
 /* ---------- where the camera looks ---------- */
 export type View = "body" | "walk" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned */
-const VIEW: Record<View, [number, number, number]> = {body: [.915, 2, 16], walk: [.915, 2, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.50, .25, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.40, .32, 20], build: [.98, 1.16, 8],
+const VIEW: Record<View, [number, number, number]> = {body: [.915, 2, 16], walk: [.915, 2, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.40, .32, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.09, .40, 48], hat: [1.53, .70, 24]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "walk") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
