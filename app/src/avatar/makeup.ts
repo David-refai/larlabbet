@@ -60,7 +60,7 @@ export function freckles(f: Face, r: () => number) {
   if (l.freckK === 4) both(s => { for (let i = 0; i < 80; i++) { const x = (s > 0 ? ex : N - ex) + s * (20 + gs(q) * 54) * u, y = ey + (96 + gs(q) * 26) * u; dot(x, y, 1.1, .2 + .32 * q(), q); } });
 }
 
-/* beauty marks: small round moles, one for each place chosen in MOLES (look.ts), measured from the eye, the nose and the mouth so that they sit right on every face.
+/* beauty marks: small round moles, one for each place chosen in MOLES (look.ts), measured from the eye and the mouth so that they sit right on every face.
    Dark brown on light skin, nearly black on dark skin, with a thin lighter edge there; a little raised, so that they catch the light.
    They start on the side that the figure turns towards us on the design page, and moleS moves them to the other */
 export function moles(f: Face) {
@@ -68,13 +68,20 @@ export function moles(f: Face) {
   /* x from the middle of the face, y down the picture, r = radius, thin = narrower in the picture where it is stretched over the side of the face */
   const at: [number, number, number, number][] = [
     [half * .74, my - 50 * u, 6.6, 1], [ex - mid + 20 * u, ey + 80 * u, 6.2, 1], [ex - mid + 40 * u, ey + 162 * u, 7, .95], [ex - mid + 98 * u, ey + 46 * u, 6.4, .62],
-    [15 * u, f.nose[1] - 44 * u, 5.6, 1], [half * .52, my + 54 * u, 6, 1], [16 * u, my + 88 * u, 6.4, 1], [ex - mid + 26 * u, my + 26 * u, 7.2, .5]];
-  const ink = mix("#4a2413", "#120705", d), rim = mix(c, d > .5 ? "#ffd9b8" : "#8a4a2c", d > .5 ? .28 : .45);
+    [half + 8 * u, my + 30 * u, 5.4, .9], [half * .52, my + 54 * u, 6, 1], [16 * u, my + 80 * u, 6.4, 1], [ex - mid + 26 * u, my + 26 * u, 7.2, .5]];
+  /* two colours (David 2026-12-23): a soft brown one, always darker than the skin, and a matt black one without any shine; three sizes */
+  const black = l.moleC === 1, tone = black ? mix("#1f1817", "#0b0706", d) : mix("#5e301b", "#200c05", d), shade = mix(c, "#1c0703", .75), light = mix("#ffd9bd", "#d08a62", d), size = [.72, 1, 1.35][l.moleZ] * (1.08 + .27 * d);
   at.forEach(([dx, y, r, thin], i) => {
-    const wide = 1 + .12 * q(), turn = q() * 3; if (!(l.mole >> i & 1)) return;
-    const x = mid + s * dx, R = r * (1.15 + .2 * d) * u, dot = (k: G, z: number) => { k.beginPath(); k.save(); k.translate(x, y); k.scale(thin, 1); k.beginPath(); k.ellipse(0, 0, R * z * wide, R * z, turn, 0, 7); k.restore(); k.fill(); };
-    soft(g, 3 * u, rgba(rim, .8), () => dot(g, 1.35)); soft(g, 1.2 * u, ink, () => dot(g, 1)); spot(g, x - R * .3, y - R * .35, R * .45, R * .4, mix(ink, "#ffffff", .35), .55);
-    soft(h, 3 * u, "rgb(190,40,0)", () => dot(h, .9));
+    const wide = 1 + .10 * q(), turn = q() * 3; if (!(l.mole >> i & 1)) return;
+    const x = mid + s * dx, R = r * size * u;
+    const dot = (k: G, z: number, down = 0) => { k.save(); k.translate(x, y + down * R); k.scale(thin, 1); k.beginPath(); k.ellipse(0, 0, R * z * wide, R * z, turn, 0, 7); k.restore(); k.fill(); };
+    /* it stands out from the skin: a soft shadow below it and a round body that is lit from above and dark at its lower edge. An even edge all round would look like a hole */
+    soft(g, 5 * u, rgba(shade, .70), () => dot(g, 1.12, .55)); soft(g, (black ? 1.4 : 1.8) * u, tone, () => dot(g, .98));
+    g.save(); g.translate(x, y); g.scale(thin, 1); const w = g.createRadialGradient(0, -R * .4, 0, 0, 0, R * 1.08), k = black ? .16 : .20;
+    w.addColorStop(0, rgba(mix(tone, light, k), .95)); w.addColorStop(.45, rgba(mix(tone, light, k * .4), .8)); w.addColorStop(1, rgba(tone, 0)); g.fillStyle = w; g.beginPath(); g.ellipse(0, 0, R * wide, R, turn, 0, 7); g.fill(); g.restore();
+    if (!black) spot(g, x - R * .22 * thin, y - R * .42, R * .34 * thin, R * .24, light, .45);
+    /* the marks on the chin and the jaw face down: raised less, or the light from below draws a ring round them */
+    soft(h, 4.5 * u, i > 5 ? "rgb(165,0,0)" : black ? "rgb(190,0,0)" : "rgb(215,0,0)", () => dot(h, .85));
   });
 }
 

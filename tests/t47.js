@@ -19,8 +19,9 @@ const pick=(p,legend,i)=>p.click(`fieldset:has(> legend:text-is("${legend}")) .a
 const young=async()=>{const p=await mk(5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="face"]');
   ok(await p.textContent('[data-p="makeup"]')==='Fräknar och fransar','grade 5: the part is called Fräknar och fransar');await p.click('[data-p="makeup"]');
   ok(await legends(p)==='Fräknar|Skönhetsfläckar|Ögonfransar','grade 5: only freckles, beauty marks and lashes, no makeup');
-  await pick(p,'Fräknar',3);await pick(p,'Skönhetsfläckar',1);await pick(p,'Skönhetsfläckar',3);await pick(p,'Skönhetsfläckar',2);await pick(p,'Skönhetsfläckar',2);await p.click('text=Fläckar på andra sidan');await pick(p,'Ögonfransar',2);await p.waitForTimeout(300);await shot(p,'smink-ak5');const f=await save(p);
+  await pick(p,'Fräknar',3);await pick(p,'Skönhetsfläckar',1);await pick(p,'Skönhetsfläckar',3);await pick(p,'Skönhetsfläckar',2);await pick(p,'Skönhetsfläckar',2);await p.click('text=Fläckar på andra sidan');await p.click('.avwords button:text-is("Stora")');await p.click('[title="Mattsvart"]');await pick(p,'Ögonfransar',2);await p.waitForTimeout(300);await shot(p,'smink-ak5');const f=await save(p);
   ok(f.freck===true&&f.freckK===2&&f.lashK===2&&f.lash===true&&!f.rouge&&!f.stick,'grade 5: freckles and lashes are saved '+JSON.stringify({freck:f.freck,freckK:f.freckK,lashK:f.lashK}));
+  ok(f.moleZ===2&&f.moleC===1,'grade 5: big, matt black beauty marks are saved');
   ok(f.mole===5&&f.moleS===true,'grade 5: two beauty marks at once, a third switched on and off again, on the other side '+JSON.stringify({mole:f.mole,moleS:f.moleS}));
   ok(!p.errs.length,'no page errors (grade 5) '+p.errs.join(';'))};
 
@@ -37,7 +38,7 @@ const older=async()=>{const p=await mk(8);await p.click('#hzme, .hzme, [title="M
 const saved=async()=>{const p=await mk(8);
   await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={avatar:'fig3d',fig:{skin:3,hair:'long',lash:true,gloss:true,freck:true}};localStorage.setItem('larlabbet-kids',JSON.stringify(P));});
   await p.reload();await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);await p.click('#avskip');
-  const f=await save(p);ok(f.lash===true&&f.lashK===1&&f.freck===true&&f.freckK===0&&f.rouge===0&&f.contour===0&&f.shadow===0&&f.stick===0&&f.mole===0&&f.gloss===true,'an old look keeps its lashes, freckles and gloss, and gets no makeup');
+  const f=await save(p);ok(f.lash===true&&f.lashK===1&&f.freck===true&&f.freckK===0&&f.rouge===0&&f.contour===0&&f.shadow===0&&f.stick===0&&f.mole===0&&f.moleZ===1&&f.moleC===0&&f.gloss===true,'an old look keeps its lashes, freckles and gloss, and gets no makeup');
   ok(!p.errs.length,'no page errors (old look) '+p.errs.join(';'))};
 
 const only=(process.env.ONLY||'young,older,saved').split(',');
