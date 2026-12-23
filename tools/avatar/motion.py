@@ -296,10 +296,11 @@ def point():
     """you! The arm comes up from the shoulder and points at the one who looks, the body leans into it and the head goes with it"""
     t = rocketbox("m-gestic-talk-neutral-03"); t = splice(t, (49.75, 51.55)); u = back(rocketbox("m-gestic-talk-neutral-03").cut(49.75, 51.05)); n = len(t)
     j = lambda x, y: np.concatenate([x, y[1:]]); t = Take({k: j(t.W[k], u.W[k]) for k in t.W}, j(t.hip, u.hip), {q: j(t.foot[q], u.foot[q]) for q in "LR"}, {q: j(t.G[q], u.G[q]) for q in "LR"}, t.fps); w = window(t, .85, 1.95, .4)
-    t = move(t, "R", (.03, .05, .05), w); t = hand(t, "R", mul(turn(Z, -.55), mul(turn(Y, .10), turn(X, -1.74))), w); return gaze(grip(t, "R", -.05, 1.25, .9, w), .5)
+    # the elbow stays bent and the finger rises a little: straight at the one who looks, neither the arm nor the finger could be seen
+    t = move(t, "R", (-.02, -.04, -.05), w); t = hand(t, "R", mul(turn(Z, -.55), mul(turn(Y, .25), turn(X, -2.2))), w); return gaze(grip(t, "R", -.05, 1.25, 1., w), .5)
 def thumb():
     """thumb up: the fist comes up in front of the chest and is held there a moment, with a nod of the whole back"""
-    t = rocketbox("m-cheer-03").cut(.2, 3.9); w = window(t, .80, 2.35, .35); t = move(t, "R", (.03, -.09, .06), w); t = hand(t, "R", mul(turn(Y, .45), turn(X, -1.45)), w); return gaze(grip(t, "R", 1.25, 1.25, -.5, w), .5)
+    t = rocketbox("m-cheer-03").cut(.2, 3.9); w = window(t, .80, 2.35, .35); t = move(t, "R", (.03, -.09, .06), w); t = hand(t, "R", mul(turn(Z, .15), mul(turn(Y, .6), turn(X, -1.6))), w); return gaze(grip(t, "R", 1.25, 1.25, -1.1, w), .5)
 def offer():
     """look at this! The head turns to the side, the arm sweeps out there with an open hand, and the head turns back to the one who looks"""
     t = splice(rocketbox("m-gestic-presentation-right-01"), (.20, 3.55), (5.15, 6.9), fade=.5); x = np.arange(len(t)) / t.fps; return turned(retime(t, 1 + .3 * step(1.6, 1.2, x)), .65)
@@ -311,7 +312,8 @@ def ponder():
     return splice(rocketbox("f-gestic-thoughtful-01"), (.6, 3.0), (5.2, 7.9), fade=.4)
 def idea():
     """thinks with a hand at the chin, and then: I know!"""
-    t = rocketbox("f-cheer-04").cut(.7, 5.7); x = np.arange(len(t)) / t.fps; t = clear(t, "R", when=step(2.0, 2.4, x)); t = grip(t, "R", 0, 1.2, .9, window(t, 2.35, 3.5, .3)); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))
+    t = rocketbox("f-cheer-04").cut(.7, 5.7); x = np.arange(len(t)) / t.fps; t = clear(t, "R", when=step(2.0, 2.4, x)); w = window(t, 2.35, 3.5, .3)
+    t = move(t, "R", (-.08, 0, .04), w); t = hand(t, "R", mul(turn(Y, -.9), turn(X, -2.9)), w); t = grip(t, "R", 0, 1.25, .9, w); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))   # the finger straight up beside the head
 def look():
     """looks out to the left; the chest and the shoulders go with it"""
     return turned(rocketbox("f-idle-look-around-01"), .5, .7)
@@ -320,7 +322,7 @@ def look2():
     return turned(rocketbox("m-idle-look-around-01"), .42, .7)
 def idle():
     """standing: breathes, shifts its weight a little and moves its head, as people do who wait. Only what is new since the first picture, to be added to the stance in idle.ts"""
-    t = rocketbox("f-idle-neutral-02"); x = np.arange(len(t)) / t.fps; w = (step(0, 1.2, x) * step(x[-1], x[-1] - 1.2, x))[:, None]; t.hip = t.hip * w; return join(t, {k: power(mul(q, inv(q[:1])), w) for k, q in t.local().items()})
+    t = turned(rocketbox("f-idle-neutral-02"), .45, .7); x = np.arange(len(t)) / t.fps; w = (step(0, 1.2, x) * step(x[-1], x[-1] - 1.2, x))[:, None]; t.hip = t.hip * w; return join(t, {k: power(mul(q, inv(q[:1])), w) for k, q in t.local().items()})
 CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, cheer, hop, run, walk, idle]
 LEGGED, ROUND = {"run", "walk"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
 

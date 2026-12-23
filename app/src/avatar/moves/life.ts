@@ -23,7 +23,7 @@ export class Life {
   start(mv: Gesture, t: number) {
     /* it goes straight over from the one that is on, which stays underneath until this one is all there; from the middle of a movement that takes longer */
     let [a, z] = FADE[mv] || SOFT; if (this.acts.some(o => t < o.at + o.len - o.z)) a = .7;
-    for (const o of this.acts) if (o.at + o.len > t + a) { o.len = t - o.at + a + .02; o.z = .02; }
+    for (const o of this.acts) if (t < o.at + o.len - o.z && o.at + o.len > t + a) { o.len = t - o.at + a + .02; o.z = .02; } /* one that is already on its way out goes on fading */
     const len = lasting(mv, this.rnd()); this.acts.push({mv, at: t, len, a, z}); this.lately = [...this.lately.slice(-1), mv]; this.wanted = -1;
     if (this.rnd() < .5) this.blinks.push(t + .1); /* people often blink when they turn their head */
     this.nextIdle = t + len + 2.5 + this.rnd() * 4;
