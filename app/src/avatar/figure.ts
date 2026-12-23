@@ -87,24 +87,35 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
 }
 /* the build of the body: every point of the skin, the clothes and the skeleton is moved by the same sums, so everything still fits.
    shoulder = metres outwards; hip, waist, limb and neck = thicker or thinner (a part of the width they have);
-   chest = a broader, deeper chest; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body; fat = metres of soft padding round arms and legs, the same all along (knees and elbows too), so a heavy build looks soft, not muscular */
-type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number; fat?: number};
+   chest = a broader, deeper chest; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body; soft = how much of a round, heavy body it is (1 = the heaviest): even padding round the arms, and hips and legs after SOFT */
+type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number; soft?: number};
 export const BUILD: Build[] = [
-  {shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .09, waist: .19, limb: .14, neck: .09},
+  {shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .02, waist: .19, limb: .07, neck: .09, out: .06, soft: .3},
   /* added 2026-12-23 from David's sheet of ten bodies: thin, sporty, broad and strong, chubby, heavy */
   {shoulder: -.010, hip: -.10, waist: -.13, limb: -.17, neck: -.07, chest: -.07, calf: -.04},
   {shoulder: .022, hip: -.04, waist: -.03, limb: .08, neck: .12, chest: .14, arm: .14, thigh: .06, calf: .04, out: .04},
   {shoulder: .036, hip: .04, waist: .12, limb: .22, neck: .26, chest: .22, arm: .16, thigh: .14, calf: .06, out: .09},
-  {shoulder: .012, hip: .10, waist: .32, limb: .08, neck: .18, chest: .06, belly: .032, out: .14, fat: .011},
-  {shoulder: .016, hip: .14, waist: .48, limb: .10, neck: .26, chest: .08, belly: .05, out: .22, fat: .022},
+  {shoulder: .012, hip: 0, waist: .32, limb: .08, neck: .18, chest: .06, belly: .032, out: .17, soft: .6},
+  {shoulder: .016, hip: 0, waist: .48, limb: .10, neck: .26, chest: .08, belly: .05, out: .25, soft: 1},
 ];
 const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const line = (y: number, l: number[][]) => { let i = 0; while (i < l.length - 2 && y < l[i + 1][0]) i++; const [a, u] = l[i], [b, v] = l[i + 1]; return u + (v - u) * Math.max(0, Math.min(1, (y - a) / (b - a))); };
 const bell = (y: number, m: number, w: number) => Math.exp(-(((y - m) / w) ** 2));
+/* how far the outline of the hips and legs moves on the heaviest build, in metres: [height, outwards, towards the other leg, forwards, backwards].
+   A leg that is only made thicker keeps its thigh, knee and calf and looks trained. This gives most where a leg is thin (the knee, under the seat) and least on the calf,
+   so the hips go on straight down from the shirt and the legs get narrower evenly, all the way to the ankles */
+const SOFT = [[.98, 0, 0, 0, 0], [.92, .014, 0, .002, .004], [.86, .038, 0, .016, .015], [.80, .054, 0, .042, .025], [.72, .056, .022, .055, .051], [.64, .055, .022, .042, .040], [.56, .054, .020, .037, .040],
+  [.48, .052, .016, .035, .040], [.40, .047, .015, .035, .027], [.32, .034, .012, .031, .014], [.24, .028, .010, .022, .012], [.16, .016, .007, .007, .007], [.10, 0, 0, 0, 0]];
+/* the same as a smooth curve: its four numbers at a height, worked out once for every millimetre */
+const EVEN = Array.from({length: 881}, (_, k) => {
+  const y = .98 - k / 1000, n = SOFT.length; let i = 0; while (i < n - 2 && y < SOFT[i + 1][0]) i++;
+  const p = SOFT[i], q = SOFT[i + 1], h = q[0] - p[0], t = (y - p[0]) / h, u = 1 - t, slope = (j: number, c: number) => j && j < n - 1 ? (SOFT[j + 1][c] - SOFT[j - 1][c]) / (SOFT[j + 1][0] - SOFT[j - 1][0]) : 0;
+  return [1, 2, 3, 4].map(c => u * u * (1 + 2 * t) * p[c] + t * t * (1 + 2 * u) * q[c] + h * t * u * (u * slope(i, c) - t * slope(i + 1, c)));
+});
 /* the middle of an arm and of a leg at each height (the joints of the skeleton) */
 const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.185, -.038], [1, -.036], [.84, .022], [.715, .033]], LEGX = [[.745, .080], [.43, .0936], [.10, .1105]], LEGZ = [[.745, -.025], [.43, -.041], [.10, -.061]];
 function build(p: Float32Array | number[], B: Build) {
-  const fat = B.fat || 0, chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
+  const soft = B.soft || 0, chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i + 1]; if (y > 1.36) continue;
     const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y);
@@ -115,11 +126,17 @@ function build(p: Float32Array | number[], B: Build) {
     if (belly && z > -.06) { const t = body * bell(y, .97, .16) * step(-.06, .04, z); dz += t * belly * bell(x, 0, .17); dx += t * belly * .4 * step(0, .12, x) * bell(x, .11, .09); }
     dx += B.shoulder * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
     /* an arm gets thicker round its own line, a leg round its own */
-    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = fat * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
+    if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = .022 * soft * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
       dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
-    if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)), lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1, pad = fat * step(.12, .30, y) * (.6 + .4 * step(.40, .68, y)) / r;
-      /* less towards the middle, so the thighs don't go into each other and a skirt doesn't fold over itself there */
-      dx += (leg * lx * (m + pad) + leg * f * B.hip * .06) * (lx < 0 ? step(0, .05, x) : 1); dz += leg * lz * (m + pad); }
+    if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)), lx = x - line(y, LEGX), lz = z - line(y, LEGZ), near = m < 0 ? Math.min(1, .078 / (Math.hypot(lx, lz) || 1)) : 1;
+      /* less towards the middle, so the thighs don't go into each other and a skirt doesn't fold over itself there. Round a thinner leg, loose clothes move in only as far as the leg does, or a knee would come through the skirt */
+      dx += (leg * lx * m * near + leg * f * B.hip * .06) * (lx < 0 ? step(0, .05, x) : 1); dz += leg * lz * m * near; }
+    /* the hips and legs of a soft build: the trunk from its own middle, each leg from its own line */
+    if (soft && y > .10 && y < .98) {
+      const k = (.98 - y) * 1000, j = Math.floor(k), a = EVEN[j], b = EVEN[j + 1] || a, at = (c: number) => soft * (a[c] + (b[c] - a[c]) * (k - j)), out = at(0), inn = at(1), fore = at(2), back = at(3);
+      const lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1;
+      dx += body * x / .135 * out + leg * ((out - inn) / 2 + lx / r * (out + inn) / 2) * (lx < 0 ? step(0, .05, x) : 1); dz += body * (z + .026) / .10 * (z < -.026 ? back : fore) + leg * lz / r * (lz < 0 ? back : fore);
+    }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }
