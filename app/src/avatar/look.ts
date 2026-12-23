@@ -25,7 +25,7 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
   denim: {c: "#3f6292", b: "#c98f4a"},
   /* hat colours from David's sheet (felt, straw, khaki) */
-  brown: {c: "#8a5a3a"}, tan: {c: "#a77b52"}, olive: {c: "#66703f"}, khaki: {c: "#b9ab86"}, wine: {c: "#8f1d22"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#8d8483"}, beige: {c: "#cfc0a8"}, sage: {c: "#7d9360"}, slate: {c: "#44547c"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
+  brown: {c: "#8a5a3a"}, tan: {c: "#a77b52"}, olive: {c: "#66703f"}, khaki: {c: "#b9ab86"}, wine: {c: "#8f1d22"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#817a7a"}, beige: {c: "#c1b29c"}, sage: {c: "#84906e"}, slate: {c: "#4a5770"}, graphite: {c: "#3b3e43"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
@@ -45,12 +45,10 @@ export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "U
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC */
 export const COVERS = opts([["", "Ingen"], ["hijab", "Hijab"], ["drape", "Draperad hijab"], ["sport", "Sporthijab"], ["turban", "Turban"], ["wrap", "Kort hijab"], ["ghutra", "Ghutra"], ["shemagh", "Shemagh"]]);
 /* the piece in the file each one shows (the shemagh is the ghutra's cloth with red checks), and the colour it starts with */
-export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_START: Record<string, string> = {hijab: "beige", drape: "taupe", sport: "black", turban: "sage", wrap: "slate", ghutra: "white", shemagh: "red"};
-export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
+export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_START: Record<string, string> = {hijab: "beige", drape: "taupe", sport: "graphite", turban: "sage", wrap: "slate", ghutra: "white", shemagh: "red"};
+export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["graphite", "Grafit"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
 /* the one question hats, headphones and earrings ask: are the hair and the ears under a cloth? */
 export const covered = (l: {cover?: string}) => !!l.cover;
-/* the turban sits above the ears: they stay as they are, and earrings can be worn with it */
-export const earsFree = (l: {cover?: string}) => l.cover === "turban";
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
 export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);

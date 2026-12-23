@@ -127,10 +127,12 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
          (on the beanie uv.x counts the ribs). seam.x = 1: the shemagh's checks in the second colour */
       head += "uniform vec3 seam; float hb;\n";
       col = `float st = floor(vTint.a * 4. + .5); hb = 0.; vec2 w = vUvH; vec3 second = colB;
-        if (seam.x > .5 && st > 1.5 && st < 2.5) { vec2 p = vec2(w.x + w.y, w.x - w.y) / .0152; vec2 f = abs(fract(p) - .5), e = fwidth(p) * .75 + .001; float sq = smoothstep(.30 + e.x, .30 - e.x, f.x) * smoothstep(.30 + e.y, .30 - e.y, f.y), ln = max(smoothstep(.085 + e.x, .085 - e.x, f.x), smoothstep(.085 + e.y, .085 - e.y, f.y));
-          float fade = clamp(1.6 - max(e.x, e.y) * 3.2, 0., 1.), k = mix(.50, max(sq, ln), fade), hd = (1. - vTint.g) * .030, he = fwidth(hd) + .0002;
-          if (vTint.g > .001) k = mix(k, smoothstep(.0035 - he, .0035 + he, hd) * smoothstep(.0125 + he, .0125 - he, hd) + smoothstep(.0155 - he, .0155 + he, hd) * smoothstep(.0185 + he, .0185 - he, hd), smoothstep(.0215 + he, .0215 - he, hd));
-          diffuseColor.rgb = mix(diffuseColor.rgb, colB, k * .95); }
+        if (seam.x > .5 && st > 1.5 && st < 2.5) { /* squares in every other place, tied together at the corners; along the hem (tint.g: how near it is) a border of stripes */
+          vec2 p = w / .0112, f = abs(fract(p) - .5), c = .5 - f, e = fwidth(p) * .75 + .001; float odd = mod(floor(p.x) + floor(p.y), 2.), sq = smoothstep(.46 + e.x, .46 - e.x, f.x) * smoothstep(.46 + e.y, .46 - e.y, f.y) * (1. - odd), tie = smoothstep(.17 + e.x, .17 - e.x, c.x + c.y);
+          float k = mix(.50, max(sq, tie), clamp(1.6 - max(e.x, e.y) * 1.6, 0., 1.)), hd = (1. - vTint.g) * .045, he = fwidth(hd) + .0002;
+          #define BAND(a, b) (smoothstep(a - he, a + he, hd) * smoothstep(b + he, b - he, hd))
+          if (vTint.g > .001) k = mix(k, BAND(-.01, .0025) + BAND(.0065, .0085) + BAND(.0125, .0245) * .75 + BAND(.0285, .0305), smoothstep(.0345 + he, .0345 - he, hd));
+          diffuseColor.rgb = mix(diffuseColor.rgb, colB, .08 + k * .88); }
         if (st > 1.5 && st < 2.5) second = diffuseColor.rgb;
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, second, vTint.g), colC, vTint.b);
         if (st < .5) { float t = n3(vec3(w * vec2(1500., 420.), 2.)) * .55 + n3(vRest * 520.) * .45; diffuseColor.rgb *= mix(.955, 1.04, t); hb = t * .00013; }
@@ -139,10 +141,11 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         else if (st < 3.5) { float a = atan(vRest.x, vRest.z + .012) * 150. + vRest.y * 900., t = mix(.5, .5 + .5 * sin(a), clamp(1.5 - fwidth(a) * .5, 0., 1.)); diffuseColor.rgb *= mix(.82, 1.22, t); hb = t * .0005; }
         if (seam.y > .5) { vec3 q = vRest - vec3(0., 1.250, -.030); float az = atan(q.x, q.z), rr = length(q.xz), ink = 0., e0 = fwidth(az) * rr + .0002, lo = smoothstep(1.345, 1.325, vRest.y) * step(-.5, q.z), d = min(abs(az), abs(abs(az) - .62)) * rr; ink = lo * smoothstep(.0011 + e0, .0011 - e0, d);
           float e1 = fwidth(vRest.y) + .0002; ink = max(ink, smoothstep(.0011 + e1, .0011 - e1, abs(vRest.y - 1.296)) * smoothstep(1.2, .6, abs(az))); float e2 = fwidth(vRest.x) + .0002; ink = max(ink, smoothstep(.0011 + e2, .0011 - e2, abs(abs(vRest.x) - .046)) * smoothstep(1.555, 1.585, vRest.y));
-          diffuseColor.rgb *= 1. - .30 * ink; hb -= ink * .0006; }
+          diffuseColor.rgb *= 1. - .42 * ink; hb -= ink * .0011; }
         if (st > 3.5) { float r = cos(w.x * 6.2832), fade = clamp(1.4 - fwidth(w.x) * 2.4, 0., 1.), row = w.y / .0042 + abs(fract(w.x * 2.) - .5) * .9, y = smoothstep(.5, .15, abs(fract(row) - .5)), fy = clamp(1.4 - fwidth(row) * 2.2, 0., 1.);
           r = mix(.2, r, fade); y = mix(.7, y, fy); diffuseColor.rgb *= mix(.70, 1.06, smoothstep(-1., .6, r)) * mix(.84, 1.06, y); hb = r * .0006 + y * .0005; }
-        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r));`;
+        /* deep in a fold the light has been thrown back from the cloth itself, so the shade there takes the cloth's own colour */
+        { float ao = mix(.16, 1., smoothstep(.0, .95, vTint.r)); vec3 al = diffuseColor.rgb; diffuseColor.rgb *= max(vec3(ao), ((ao * (2.0404 * al - .3324) + (-4.7951 * al + .6417)) * ao + (2.7552 * al + .6903)) * ao); }`;
       nrm = `{ float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
@@ -163,6 +166,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     }
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
     if (kind === "hair") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= .75 * vTint.r * gloss;");
+    if (kind === "scarf") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.sheenColor *= smoothstep(.15, .9, vTint.r);").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r);");
     if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat drk = smoothstep(.0, .22, dot(diffuseColor.rgb, vec3(.34))); material.sheenColor *= drk * (1. - .85 * bz); material.specularColor *= mix(.25, 1., drk);");
   };
