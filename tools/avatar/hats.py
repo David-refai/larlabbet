@@ -7,6 +7,7 @@ is a picture made in the app (brands.ts), so no logo is in this file.
 tint: r = light, g = second colour (band, button), b = third colour (under the peak, tassel), a = the stuff: see STUFF."""
 from clothes import *
 from hair import C, Skull, direction, slerp, gaussian_filter
+from scipy.ndimage import map_coordinates
 STUFF = dict(twill=0., mesh=.2, felt=.4, straw=.6, tweed=.8, leather=1.)
 NA = 96; AZ = np.linspace(-180, 180, NA + 1); RA = np.radians(AZ)       # one column more than round: the last one is the first again, so patterns meet
 def bandth(f, b, az=AZ): return f + (b - f) * (1 - np.cos(np.radians(az))) / 2      # degrees down from the top: f at the forehead, b at the nape
@@ -99,14 +100,14 @@ class Bent:
         c = np.searchsorted(l, l[-1] * .48); h = l[-1] - l[c]; q = np.clip((l - l[c]) / h, 0, 1); m0 = (Z[c + 5] - Z[c - 5]) / (l[c + 5] - l[c - 5]) * h; m1 = (B[i + 1, 2] - B[i, 2]) / np.linalg.norm((B[i + 1] - B[i])[:2]) * h
         Z = np.where(q > 0, (2 * q ** 3 - 3 * q ** 2 + 1) * Z[c] + (q ** 3 - 2 * q ** 2 + q) * m0 + (3 * q ** 2 - 2 * q ** 3) * B[i, 2] + (q ** 3 - q ** 2) * m1, Z)
         w = np.clip(np.abs(AZ) / AZ[i], 0, 1) * l[-1]; E = np.c_[np.interp(w, l, X) * np.sign(AZ), np.interp(w, l, Y), np.interp(w, l, Z)]; on = np.abs(AZ) < AZ[i]; E[~on] = B[~on]; return E
-    def add(s, g, B, t, b=PEAK, under=0.):
+    def add(s, g, B, t, b=PEAK, under=0., x="twill"):
         """rows for the grid g: the underside from the crown's edge B out, round the rim and back over the top"""
         E = s.outline(B); w = np.linalg.norm(E - B, axis=1); t = (t * np.clip(w / .04, 0, 1))[:, None]; S = []; N = []
         for u in (0, .05, .22, .42, .62, .82, 1):
             P = B + (E - B) * u; P[:, 2] = s.z(P) + (B[:, 2] - s.z(B)) * (1 - u) + (E[:, 2] - s.z(E)) * u; S.append(P); N.append(unit(np.stack([2 * s.k * P[:, 0], np.full(NA + 1, -s.s), np.ones(NA + 1)], 1)))
-        for P, n in zip(S, N): g.add(P - n * t / 2, b, under)
-        g.add(E + unit(S[-1] - S[-2] + 1e-9 * N[-1]) * t * .5, b, under / 2)
-        for P, n in zip(S[::-1], N[::-1]): g.add(P + n * t / 2, b, 0.)
+        for P, n in zip(S, N): g.add(P - n * t / 2, b, under, x)
+        g.add(E + unit(S[-1] - S[-2] + 1e-9 * N[-1]) * t * .5, b, under / 2, x)
+        for P, n in zip(S[::-1], N[::-1]): g.add(P + n * t / 2, b, 0., x)
         return E
     def uv(s, p, E, n=7):
         """uv.y = 1 at the outer edge and from there the distance to it, in metres, so the rows of stitches follow the edge; on up the crown it goes on growing"""
@@ -211,56 +212,59 @@ def fez(hd):
         an = k / 14 * 2 * np.pi; o_ = np.array([np.cos(an), np.sin(an), 0]) * .0035; q = np.array([end + o_ * .5, end + o_ - [0, 0, .012], end + o_ * 1.7 - [0, 0, .040]]); brush.append(tube(resampled(q, 6), np.linspace(.0016, .0011, 6), 5, c=1.))
     knot = tube(np.array([end + [0, 0, .004], end - [0, 0, .008]]), .0050, 10, c=1.)
     return [p, t1, knot, *brush], dict(fit=[f, b, None, off - .003, 12], seam=[0, 0, 0])
-def puffed(g, hd, d0, off, lift, n=18, x="felt", flat=None, seams=0, dip=.0, pole=(180., 6.), sag=None):
-    """a soft crown over the skull: lift(s, az) metres out from it at s = 0 (band) .. 1 (top); flat = (O, U, h): the top is pressed flat h metres
-    above the band's middle; seams: that many panels, each a little puffed between its seams"""
-    T0 = direction(np.array(pole[0], float), np.array(pole[1], float)); rows = []
-    for s_ in np.linspace(0, 1, n):
-        d = unit(slerp(d0, np.broadcast_to(T0, d0.shape), s_)); l = lift(s_, AZ)
-        if seams: l = l - dip * ss(.05, .3, s_) * (1 - np.abs(np.sin(np.radians(AZ) * seams / 2))) ** 6
-        P = hd.at(d, off + l)
-        if sag is not None: P = P + sag(s_)                             # the soft front falls a little over the peak
-        if flat is not None:
-            O, U, h = flat; up = (P - O) @ U; over = .5 * (up - h + np.sqrt((up - h) ** 2 + .010 ** 2)); P = P - U * over[:, None] * float(ss(.0, .5, s_))
-        rows.append(P)
-    for P in rows: g.add(P, x=x)
+def toward(a, deg, p=1.):
+    """1 for the columns at deg, 0 for those straight across"""
+    return (.5 + .5 * np.cos(a - np.radians(deg))) ** p
+def bezier(p, t): return (1 - t) ** 3 * p[0] + 3 * t * (1 - t) ** 2 * p[1] + 3 * t * t * (1 - t) * p[2] + t ** 3 * p[3]
+def fold(P, p, q, h, w, v=0., bow=0.):
+    """a soft fold in the cloth P[column, row]: how far each point is lifted. A crest h metres high and w wide runs from p to q (degrees round, 0..1 up
+    the column; bow bends it) and dies out at both ends; along one side of it lies a hollow |v| deep, on the other side if v < 0"""
+    t = np.linspace(0, 1, 28); m = P.shape[1]; i = ((p[0] + (q[0] - p[0]) * t + bow * np.sin(np.pi * t) + 180) % 360) / 360 * NA; L = np.stack([map_coordinates(P[..., c], [i, (p[1] + (q[1] - p[1]) * t) * (m - 1)], order=1, mode="nearest") for c in range(3)], 1)
+    d = P[:, :, None] - L; r = np.linalg.norm(d, axis=3); j = r.argmin(2); r = np.take_along_axis(r, j[..., None], 2)[..., 0]; d = np.take_along_axis(d, j[..., None, None], 2)[:, :, 0]
+    side = np.sign((np.cross(unit(P - C), unit(np.gradient(L, axis=0))[j]) * d).sum(2) * (v or 1)); fade = np.sin(np.pi * np.clip(t[j], .03, .97)) ** .7
+    return fade * (h * np.exp(-(r / w) ** 2) - abs(v) * np.exp(-((side * r - 1.6 * w) / (1.4 * w)) ** 2))
 def beret(hd):
-    """8 beret: soft felt that lies over the head, puffs out a little past it and leans to one side; a little stalk on top"""
-    f, b, off = 58, 96, .006; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
-    g.add(B - unit(B - C) * .005, x="felt")
-    lean = np.sin(a - .30); k = .5 + .5 * lean                          # k = 1 on the figure's left, the low side; 0 on the high side
-    H = reach(hd, O, U); T = O + U * (H + .020) + np.array([-.012, .010, 0])   # the middle of the top, a little over to the high side
-    # each column is one soft curve: out from the band, round the rim and over to the middle. The low side hangs out and down, the high side stands up
-    fr = np.exp(-(np.angle(np.exp(1j * (a - .30))) / .85) ** 2)                 # over the forehead the fold comes forward and hangs a little over the edge
-    g.add(B, .18, x="felt"); g.add(B + U * .007 - e * .001, .18, x="felt"); B0 = B + U * .009 - e * .001           # a narrow edge, in the shade under the fold
-    P1 = B0 + e * (.022 + .062 * k ** 1.4 + .034 * fr)[:, None] + U * (.006 - .034 * k ** 1.6 - .016 * fr)[:, None]
-    P2 = B0 + e * (.012 + .046 * k + .022 * fr)[:, None] + U * (H * (1.10 - .42 * k - .10 * fr))[:, None]
-    dark = [np.full(NA + 1, .55)] * 3
-    for s_ in 1 - (1 - np.linspace(0, 1, 30)) ** 1.15:
-        P = (1 - s_) ** 3 * B0 + 3 * s_ * (1 - s_) ** 2 * P1 + 3 * s_ ** 2 * (1 - s_) * P2 + s_ ** 3 * T
-        q = P - C; l = np.linalg.norm(q, axis=1); d = q / l[:, None]; m = hd.sk.r(d) + off + .002; x_ = l - m
-        l = m + .5 * (x_ + np.sqrt(x_ * x_ + .006 ** 2)) * float(ss(0, .08, s_)) + np.maximum(x_, 0) * (1 - float(ss(0, .08, s_)))      # never into the head, without a crease
-        dent = (.0088 * np.sin(3 * a + 1.0 + 2.2 * s_) + .0055 * np.sin(5 * a + .6 - 3 * s_)) * np.sin(np.pi * s_) ** 1.5; l = l + dent       # wide, soft dents in the felt
-        dark.append(1 - .16 * np.clip(-dent / .010, 0, 1) - .64 * (.40 + .60 * fr) * bell(s_, .06, .17))                        # shade in the dents and where the fold turns in under itself
-        g.add(C + d * l[:, None], x="felt")
-    p = g.piece(); p["ao"] = np.stack(dark, 1).reshape(-1); hit, _, _ = Rays((p["V"], p["T"])).hit(C + [0, 0, .5], [0, 0, -1.]); top = hit[0]; n_ = np.array([0, 0, 1.])
-    st = glue(tube(np.array([top - n_ * .004, top + n_ * .010 + [.003, 0, 0], top + n_ * .019 + [.009, 0, 0]]), np.array([.0046, .0042, .0046]), 12, b=1.), tube(np.array([top - n_ * .001, top + n_ * .0015]), .0055, 12, b=1.))   # the little stalk and the tuft it sits in
-    return [p, st], dict(fit=[f, b, None, off - .002, 16], seam=[0, 0, 0])
+    """8 beret: a roomy disc of felt drawn in to a narrow band. It leans to the figure's left and hangs out, slack, at the back; the stalk sits where the
+    felt meets on top. Each column is two soft curves, from the band out to the rim and from the rim up to the stalk, and over them lie a few folds"""
+    f, b, off = 62, 96, .006; a = RA; B = hd.at(direction(AZ, bandth(f, b) + 4.5 * np.sin(a)), off); O, U, e = frame(B); g = Grid(); H = reach(hd, O, U); u_ = lambda x: x[:, None] * U
+    out = .026 + .048 * toward(a, 125, 1.3) + .008 * toward(a, -70, 2) - .012 * np.exp(-(a / .8) ** 2)            # how far the rim stands out from the band: most at the back on the left
+    fr = np.exp(-(a / .9) ** 2); up = .066 - .024 * np.sin(a) - .028 * toward(a, 180) + .018 * fr + .016 * toward(a, -90, 3); hang = .014 * toward(a, 130, 2); hem = .012      # how high over the band it lies, and how far the felt hangs down before it
+    T = O + U * (H + .032) + np.array([.036, -.030, 0]); B0 = B + U * hem - e * .0005; R = B + e * out[:, None] + u_(up); o = R - T; o = o - np.outer(o @ U, U); w = np.linalg.norm(o, axis=1); o = o / w[:, None]
+    lo = [B0, B0 + e * (out * (.62 - .50 * fr))[:, None] + u_(.030 * fr - hang), R - u_((up - hem) * .60 + .006), R]      # over the forehead the felt rises softly from the band, elsewhere it turns straight out
+    hi = [R, R + u_(((T - R) @ U) * (.62 - .25 * toward(a, 110) - .14 * toward(a, -80, 2))), T + (o + u_(.03 + .11 * np.cos(np.arctan2(o[:, 0], -o[:, 1]) + np.radians(60)))) * (w * .55)[:, None], T]      # the high side rises above the stalk
+    P = np.stack([bezier(lo, t) for t in np.linspace(0, 1, 11)[:-1]] + [bezier(hi, t) for t in np.linspace(0, 1, 27)], 1); s = np.linspace(0, 1, P.shape[1]); A = a[:, None]
+    D = .0022 * np.sin(3 * A + 1 + 2.2 * s) + .0016 * np.sin(5 * A + .6 - 3 * s)
+    for k in BERET: D = D + fold(P, *k)
+    D = gaussian_filter(D[:-1], (1.1, .9), mode=("wrap", "nearest")); D = np.concatenate([D, D[:1]]) * ss(0, .10, s) * (1 - ss(.92, 1., s))
+    n = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); n[0] = n[-1] = n[0] + n[-1]; n = unit(n); P = P + n * np.sign((n * (P - C)).sum(2).mean()) * D[..., None]
+    q = P - C; l = np.linalg.norm(q, axis=2); d = q / l[..., None]; m = hd.sk.r(d) + off + .002; x = l - m; P = np.where((s > .03)[None, :, None], C + d * (m + .5 * (x + np.sqrt(x * x + .004 ** 2)))[..., None], P)      # never into the head
+    g.add(B - unit(B - C) * .005, x="felt"); g.add(B, x="felt")
+    for k in range(P.shape[1]): g.add(P[:, k], x="felt")
+    p = g.piece(); p["ao"] = np.concatenate([np.full((NA + 1, 1), .45), np.full((NA + 1, 1), .8), .93 + .07 * np.clip(D / .005, 0, 1) - .42 * np.clip(-D / .010, 0, 1) - (.40 - .12 * fr)[:, None] * np.exp(-((s - .06 - .07 * fr[:, None]) / .10) ** 2)], 1).reshape(-1)                 # shade in the hollows and where the felt turns in to the band
+    k = np.array([-.004, 0, .004, .008, .012, .016, .020, .0235, .0262, .0280, .0290]); st = tube(T + np.outer(k, unit([.06, -.16, 1.])) + np.outer(np.clip(k - .003, 0, 1) ** 1.6 * 5.2, [1., -.12, 0]), np.array([.0062, .0060, .0058, .0057, .0056, .0056, .0056, .0055, .0048, .0034, .0014]), 16, b=1.)      # the little stalk
+    return [p, st], dict(fit=[f + 2, b - 2, None, off - .002, 18], seam=[0, 0, 0])
+BERET = [((-80, .32), (-22, .66), .010, .017, -.012, 8), ((-100, .20), (-84, .54), .007, .018, .007), ((-26, .20), (54, .18), -.007, .024), ((-10, .43), (46, .38), .007, .026), ((50, .86), (74, .31), .013, .022, .018, -8),
+         ((126, .80), (142, .26), .011, .026, .014, 7), ((-178, .78), (-164, .28), .010, .026, .013, -7), ((-128, .72), (-118, .27), .008, .022, .011, 6)]      # its folds: from, to, height, width, hollow, bow
 def flatcap(hd):
-    """9 flat cap (newsboy): eight soft tweed panels sewn together under a button on top; low and flat, and at the front the cloth rolls
-    forward and falls over a short peak"""
-    f, b, off = 64, 100, .008; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
-    brim(g, B, O, U, e, np.clip(1 - (np.degrees(a) / 68) ** 2, 0, 1) ** .45 * .027, lambda u: -.018 * u - .006 * u * u, t=.0055, x="tweed", ahead=.45)
-    front = np.clip(np.cos(a), 0, 1) ** 1.3
-    # out from the skull: a quick roll at the front (the fold over the peak), a gentle puff all round, and little on top
-    side = np.abs(np.sin(a)) ** 1.6 * (1 - .35 * np.clip(-np.cos(a), 0, 1))                          # the cloth is cut wide: it hangs out over the ears and falls
-    fold = lambda s: (.0062 * np.sin(3 * a + .9 + 5 * s) + .0050 * np.sin(5 * a + 2.4 - 7 * s) + .0026 * np.sin(9 * a + 1. + 9 * s)) * float(ss(.08, .26, s)) * (1 - float(ss(.58, .92, s)))   # soft folds
-    lift = lambda s, az: .002 + .040 * front * ss(.0, .09, s) * (1 - .75 * ss(.12, .55, s)) + .014 * ss(.0, .22, s) * (1 - .55 * ss(.40, .95, s)) + .026 * side * ss(.0, .13, s) * (1 - .85 * ss(.18, .75, s)) + fold(s)
-    sag = lambda s: -U * (.010 * front * bell(s, .07, .06) + .020 * side * bell(s, .12, .10))[:, None]
-    puffed(g, hd, d0, off, lift, n=40, x="tweed", seams=8, dip=.007, pole=(0., 0.), sag=sag, flat=(O, U, reach(hd, O, U) + off - .002))
-    p = g.piece(); m = len(g.rows); p["ao"] = np.stack([np.ones(NA + 1)] * (m - 40) + [1 - .28 * np.clip(-fold(q) / .008, 0, 1) for q in np.linspace(0, 1, 40)], 1).reshape(-1); hit, _, _ = Rays((p["V"], p["T"])).hit(C + [0, 0, .5], [0, 0, -1.]); top = hit[0]
-    btn = button(top, np.array([0, 0, 1.]), .0140, .0195)
-    return [p, btn], dict(fit=[f + 4, b, None, off - .002, 20], seam=[8, 0, 0])
+    """9 flat cap (newsboy): eight soft tweed panels sewn together under a button on top; low and wide. In front the cloth rolls forward and lies
+    down on a peak bent like the cap's"""
+    f, b, off, t, n = 64, 100, .008, .0056, 40; g = Grid(); a = RA; F = lambda s_: hd.at(direction(AZ, 125 - 90 * s_), off)
+    bent = Bent(z0=1.603, y0=-.152, k=3.8, slope=.30, tip=.062, end=84, back=lambda P: 1.543 - .315 * (P[:, 1] - .012)); B = F(bent.cut(F)); d0 = unit(B - C); O, U, e = frame(B)
+    g.add(B - e * .006 + U * .022, x="tweed"); g.add(B - e * .004, x="tweed"); bent.add(g, B, t=t, x="tweed"); m = len(g.rows)              # the lining, then the peak
+    front = np.clip(np.cos(a), 0, 1) ** 1.3; side = np.abs(np.sin(a)) ** 1.6 * (1 - .35 * np.clip(-np.cos(a), 0, 1))                       # the cloth is cut wide: it hangs out over the ears and falls
+    soft = lambda s: (.0062 * np.sin(3 * a + .9 + 5 * s) + .0050 * np.sin(5 * a + 2.4 - 7 * s) + .0026 * np.sin(9 * a + 1. + 9 * s)) * float(ss(.08, .26, s)) * (1 - float(ss(.58, .92, s)))   # soft folds
+    T = hd.at(np.array([0, 0, 1.]), off); R = []; S = np.linspace(0, 1, n) ** 1.25
+    for s in S:
+        # out from the skull: a quick roll at the front (the fold over the peak), a gentle puff all round, and little on top. The panels are a little puffed between their seams
+        d = unit(slerp(d0, np.broadcast_to([0, 0, 1.], d0.shape), s)); l = .002 + .040 * front * ss(.0, .09, s) * (1 - .75 * ss(.12, .55, s)) + .014 * ss(.0, .22, s) * (1 - .55 * ss(.40, .95, s)) + .026 * side * ss(.0, .13, s) * (1 - .85 * ss(.18, .75, s))
+        P = hd.at(d, off + l - .007 * ss(.05, .3, s) * (1 - ss(.55, .9, s)) * (1 - np.abs(np.sin(a * 4))) ** 6) - U * (.017 * front * bell(s, .07, .06) + .020 * side * bell(s, .12, .10))[:, None]
+        y = P[:, 1] - T[1]; q = P[:, 2] - T[2] - .012 + .08 * y + 1.8 * P[:, 0] ** 2 + np.where(y < 0, 1.7, .35) * y * y; P = P - np.outer(.5 * (q + np.sqrt(q * q + .024 ** 2)) * float(ss(.0, .28, s)), [0, 0, 1.])         # the top is pressed down to a low dome, highest under the button
+        q = P - C; w = np.linalg.norm(q, axis=1)[:, None]; P = C + q / w * np.maximum(w + .8 * soft(s)[:, None], hd.sk.r(q / w)[:, None] + off - .001)
+        lie = bent.z(P) + t / 2 + .0006 - P[:, 2]; P[:, 2] += np.where(np.abs(AZ) < bent.end, .5 * (lie + np.sqrt(lie ** 2 + .003 ** 2)), 0) * float(ss(0, .03, s)) * (1 - float(ss(.2, .3, s)))      # the front lies on the peak, not in it
+        g.add(P, x="tweed"); R.append(1 - .28 * np.clip(-soft(s) / .008, 0, 1))
+    p = g.piece(); uv = p["uv"].reshape(NA + 1, -1, 2); uv[:, m:, 1] -= uv[:, m:m + 1, 1]; p["uv"] = uv.reshape(-1, 2)
+    p["ao"] = np.stack([np.full(NA + 1, .3)] * 2 + [np.ones(NA + 1)] * (m - 2) + R, 1).reshape(-1); n_ = np.array([0, 0, 1.]); btn = button(Rays((p["V"], p["T"])).hit(C + n_ * .5, -n_)[0][0], n_, .0158, .0135)
+    return [p, btn], dict(fit=[f - 1, b - 5, None, off - .002, 13], seam=[8, 0, 0])
 HATS = dict(cap=lambda h: cap(h), snap=lambda h: cap(h, True), visor=visor, bucket=bucket, fedora=lambda h: fedora(h), straw=straw, fez=fez, beret=beret, flat=flatcap, cowboy=lambda h: fedora(h, True))
 MATS = dict(cap="twill", snap="twill", visor="twill", bucket="twill", fedora="felt", straw="straw", fez="felt", beret="felt", flat="tweed", cowboy="felt")
 
@@ -289,11 +293,9 @@ def add_hats(pk, items, skin, faces, ONLY=None):
         if k in ("cap", "snap", "visor"): g["c"][:, 2] = np.where(np.arange(len(g["V"])) >= len(parts[0]["V"]), STUFF["twill"], g["c"][:, 2])
         a_ = ambient(Rays((g["V"], g["T"]), skin), g["V"], g["N"], far=.10, off=.002) * g["ao"]; lg = info.pop("logo", None)
         pk.add("hat-" + k, g["V"], g["T"], np.c_[np.clip(a_ * 1.08, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head")
-        ft = info["fit"]; ft[0] += 11 if k in ("cap", "snap", "flat", "visor") else 3; ft[1] += 3; ft[4] = 6
-        if k == "bucket": ft[0] += 8; ft[1] += 10; ft[4] = 16      # the brim hangs down, so the hair stays in under it too
-        if k in ("cap", "visor"): ft[4] = 10
-            # under a peak the fringe is pressed further down, so it does not stick out in front
-                       # the hair is pressed a little below the hat's edge too, so none peeks out under it
+        # the hair is pressed a little below the hat's edge too, so none peeks out under it, and further down under a peak, so a fringe does not stick out in front.
+        # The last number is how many degrees further down it has its own shape again: many give a soft fall, but let the ears show through long hair if the hat sits low
+        ft = info["fit"]; ft[0] += 11 if k in ("cap", "snap", "flat", "visor", "bucket") else 3; ft[1] += 13 if k == "bucket" else 3; ft[4] = dict(bucket=16, cap=10, visor=10, snap=6, beret=18).get(k, 13)
         items["hat-" + k] = dict(slot="hat", mat="hat", **info)
         if lg:
             p = logo_patch(hd, *lg); d_ = unit(p["V"] - C); hit, _, ok = Rays((g["V"], g["T"])).hit(C + d_ * .4, -d_); p["V"] = np.where(ok[:, None], hit + d_ * .0018, p["V"]); p["N"] = normals(p["V"], p["T"]); pk.add("hatlogo-" + k, p["V"], p["T"], np.ones((len(p["V"]), 4)), uv=p["uv"], nm=p["N"], bone="head"); items["hat-" + k]["logo"] = "hatlogo-" + k; items["hatlogo-" + k] = dict(slot="hatlogo", mat="logo")
