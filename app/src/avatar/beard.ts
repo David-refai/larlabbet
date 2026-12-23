@@ -5,10 +5,23 @@
 import * as THREE from "three";
 
 export type BeardInfo = {fine: number; tri: number; nt: number; nb: number; nv: number; v: number; s: number; n: number; zero: number; ss: number; mid: number; hs: number; gs: number; down: number[]};
-/* the beards that reach up to the hair in front of the ears, and how dense the hair drawn on the skin between the two is (`burn` in shade.ts): stubble, short, full, long, chinstrap */
-export const BURNS: Record<number, number> = {1: .3, 4: 1, 5: 1, 6: 1, 8: 1};
+/* the beards that reach up to the hair in front of the ears, and how dense the hair drawn on the skin between the two is (`burn` in shade.ts): stubble, short, full, long, chinstrap. The others only make the sideburn as narrow as it is with those */
+export const BURNS: Record<number, number> = {1: .3, 2: .005, 3: .005, 4: 1, 5: 1, 6: 1, 7: .005, 8: 1, 9: .005, 10: .005};
 /* on a shaved head there is no hair to meet, so there the sideburn runs out in a point at the top of the ear: its front edge (degrees round from the middle of the face) at a height (degrees down from the top); the same line as in shade.ts */
-const bareEdge = (th: number) => 62 + (114 - th) * .714;
+const bareEdge = (th: number) => 75.5 + Math.max(0, 104 - th) * .5;
+/* where stubble grows on the start face, after David's sheet: outlines from the middle of the face, in degrees round from it and down from the top. The moustache and the skin left bare round the mouth are those of the short beard (tools/avatar/beards.py) */
+const GROWS = [[0, 119.9], [4.5, 119], [9.7, 120], [14.9, 121.4], [20.3, 123.4], [26, 125], [34, 125.4], [44, 124.4], [54, 121.4], [62, 117.4], [68.5, 112], [73, 106], [75.5, 99], [76, 92], [76, 70], [90, 70], [89.5, 104], [88, 114], [85, 122], [78, 130], [66, 138], [50, 144.5], [30, 148.5], [0, 150.5]];
+const BARE = [[0, 122.7], [4.2, 123], [8.8, 123.5], [14, 124.5], [19.5, 125.3], [22.4, 127], [23.4, 129.2], [23.2, 131.8], [21.1, 134.1], [17, 135.3], [13.3, 136], [9.7, 135.9], [5.9, 135.4], [3.8, 133.6], [7, 131.8], [0, 131.3]];
+let grows: THREE.DataTexture | null = null;
+/* how deep inside its outline every place is: one point to a degree, 0..96 round and 76..152 down; .5 = the edge, 1 = 8 degrees inside */
+export function stubble() {
+  if (grows) return grows; const W = 96, H = 76, D = new Uint8Array(W * H);
+  const deep = (P: number[][], x: number, y: number) => { let d = 1e9, ins = false; const n = P.length, Q = [...P, ...P.slice().reverse().map(([a, t]) => [-a, t])];
+    for (let i = 0; i < n * 2; i++) { const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % (n * 2)], ex = (bx - ax) * .8, ey = by - ay, px = (x - ax) * .8, py = y - ay, t = Math.max(0, Math.min(1, (px * ex + py * ey) / (ex * ex + ey * ey || 1))); d = Math.min(d, Math.hypot(px - ex * t, py - ey * t)); if (ay > y !== by > y && x < ax + (y - ay) * (bx - ax) / (by - ay)) ins = !ins; }
+    return ins ? d : -d; };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = i + .5, y = 76.5 + j; D[j * W + i] = Math.max(0, Math.min(255, 127.5 + Math.min(deep(GROWS, x, y), -deep(BARE, x, y)) * 255 / 16)); }
+  grows = new THREE.DataTexture(D, W, H, THREE.RedFormat); grows.magFilter = grows.minFilter = THREE.LinearFilter; grows.unpackAlignment = 1; grows.needsUpdate = true; return grows;
+}
 type Rows = (at: number, n: number, k: number, bytes: 1 | 2) => Uint8Array | Uint16Array;
 
 /* every triangle into four, with a new point halfway along each edge (as `finer` in beards.py). A = the three skin points round every point and W = its share of each */
@@ -42,7 +55,7 @@ export function beardGeometry(rows: Rows, b: BeardInfo, skin: THREE.BufferGeomet
   for (let i = 0; i < n; i++) {
     const h = (val[i * 4] - b.zero) * b.hs, g = val[i * 4 + 1] * b.gs, a = A[i * 3];
     const qx = V[i * 3], qy = V[i * 3 + 1] - 1.52, qz = V[i * 3 + 2] + .012, th = Math.acos(qy / Math.hypot(qx, qy, qz)) * 57.2958;
-    if (th < 114) { const less = h - Math.max(-.002, (Math.abs(Math.atan2(qx, qz)) * 57.2958 - bareEdge(th)) * .0008); if (less > 0) for (let r = 0; r < 3; r++) cut[i * 3 + r] = N[i * 3 + r] * less; }
+    if (th < 112) { const less = (h - Math.max(-.002, (Math.abs(Math.atan2(qx, qz)) * 57.2958 - bareEdge(th)) * .0008)) * Math.min(1, (112 - th) / 8); if (less > 0) for (let r = 0; r < 3; r++) cut[i * 3 + r] = N[i * 3 + r] * less; }
     for (let r = 0; r < 3; r++) { pos[i * 3 + r] = V[i * 3 + r] + N[i * 3 + r] * h + D[r] * g; low[i * 3 + r] = D[r] * g; off[i * 3 + r] = N[i * 3 + r] * h; }
     for (let r = 0; r < 4; r++) { ix[i * 4 + r] = si[a * 4 + r]; wt[i * 4 + r] = sw[a * 4 + r]; }
     /* across the locks and along the hair (in metres), for the strands of the hair shader */

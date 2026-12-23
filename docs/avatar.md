@@ -11,7 +11,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 - **Without 3D** (claude.ai artifact build, no WebGL) the design page is not offered and the ready figures remain. A device that can't keep up gets a coarser picture first, and then a figure that only moves when something is changed.
 
 ## The meshes (`tools/avatar`)
-`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.5 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
+`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.4 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
 
 | File | What |
 |---|---|
@@ -26,7 +26,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 | `clothes.py` | hems, cuffs, pockets, strings, collars and turned-up legs on the draped shapes; `skirtshell` lets a skirt lie close at the waist, so every top goes over it, and hang straight from where the hips are widest |
 | `shoes.py` | the two pairs of shoes round David's scanned upper: cup sole with ribs, tongue, flat laces with a bow, padded edge, the shaft of the high shoe. The panels, stitches and holes are drawn by the shader |
 | `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle. The styles follow David's sheet of 22 hairstyles (2026-12-23): thick, soft locks with volume, blunt ends; `fringe()` adds bangs. 24 styles (no adult balding style) |
-| `beards.py` | beards and moustaches (grades 7-9): a shell over the skin; the file keeps only which skin triangles, their smoothed normals and 6 bytes per point; the outlines are drawn after David's sheet of ten, and `app/src/avatar/beard.ts` cuts the triangles the same way and lays the beard on the face that is shown, so it follows every face, chin, mouth and build. In front of the ears the beard ends in single tips, and the skin shader draws short hairs from there up to the hair of the head (`burn` in `shade.ts`), so the two grow together; on a shaved head the sideburn ends in a point. Stubble (1) is drawn by the skin shader alone |
+| `beards.py` | beards and moustaches (grades 7-9): a shell over the skin; the file keeps only which skin triangles, their smoothed normals and 6 bytes per point; the outlines are drawn after David's sheet of ten, and `app/src/avatar/beard.ts` cuts the triangles the same way and lays the beard on the face that is shown, so it follows every face, chin, mouth and build. In front of the ears the beard is a narrow sideburn that ends in single tips, and the skin shader draws short hairs from there up to the hair of the head (`burn` in `shade.ts`), so the two grow together; with a beard on, the hairstyle's own sideburn is made just as narrow, and on a shaved head it ends in a point. Stubble (1) is drawn by the skin shader alone: short, slightly coarse hairs one by one (`bristles` in `shade.ts`), inside the outline in `stubble()` (`beard.ts`) |
 | `specs.py` | glasses, sunglasses, headphones and earrings |
 | `covers.py` | hijabs, turban, ghutra and shemagh, and the knitted beanie |
 | `pack.py` | the file format |
