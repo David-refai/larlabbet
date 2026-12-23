@@ -394,7 +394,7 @@ export class Figure3 {
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
     this.blink(0); if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
-    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.eye, l.freckK, l.lashK, l.rouge, l.contour, l.shadow, l.stick]);
+    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.dimple, l.eye, l.freckK, l.lashK, l.rouge, l.contour, l.shadow, l.stick]);
     if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
@@ -529,8 +529,9 @@ export function podium(r = .46, colour = "#f1effc") {
 
 /* ---------- where the camera looks ---------- */
 export type View = "body" | "walk" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings";
-/* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned */
-const VIEW: Record<View, [number, number, number]> = {body: [.915, 2, 16], walk: [.915, 2, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
+/* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned.
+   The whole body has the same frame for everyone, so the heights can be compared: the tallest hat on the tallest figure reaches 1.93 */
+const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], walk: [.94, 2.06, 62], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.09, .40, 48], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "walk") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {

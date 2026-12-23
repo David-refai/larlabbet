@@ -164,6 +164,11 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
       gb.save(); gb.translate(q[0], q[1]); gb.rotate(Math.atan2(q1[1] - q[1], q1[0] - q[0]) - s * .22); gb.fillRect(-2.8 * u, -W * 1.2, 5.6 * u, W * 2.4); gb.restore(); } gb.restore(); }
     g.drawImage(cb, 0, 0);
   });
+  /* dimples in the cheeks (Look3.dimple): a short crescent beside each corner of the mouth, bent round the smile. The dent in the skin does most of it, the paint only warms it: a dark spot alone looks like a mark on the skin */
+  if (l.dimple) both(s => { const e = P(k.slit, s).pop()!, o = Math.sign(e[0] - mid) || s, x = e[0] + o * 45 * u, y = e[1] + 5 * u;
+    const crease = (c: CanvasRenderingContext2D, out: number, half: number, w: number) => { c.beginPath(); c.moveTo(x + o * (out - 5) * u, y - half * u); c.quadraticCurveTo(x + o * (out + 8) * u, y, x + o * (out - 5) * u, y + half * u); c.lineWidth = w * u; c.lineCap = "round"; c.stroke(); };
+    soft(h, 10 * u, "rgb(0,0,0)", () => crease(h, 0, 13, 9)); soft(g, 10 * u, rgba(mix(col.c, mix("#2e0f07", "#a83a22", smoothstep(.2, .6, lum(col.c))), .5), .55), () => crease(g, 0, 15, 8));
+    soft(g, 4 * u, rgba(dark, .6), () => crease(g, 0, 11, 2.6)); soft(g, 8 * u, rgba(mix(col.c, "#fff3ec", .55), .45), () => crease(g, 11, 13, 5)); });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
   if ((globalThis as any).GRID) { g.lineWidth = 1; for (let v = 0; v <= N; v += 8) { g.strokeStyle = v % 64 ? "rgba(0,0,255,.25)" : "rgba(255,0,0,.8)"; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, N); g.moveTo(0, v); g.lineTo(N, v); g.stroke(); } for (const j of [0, 2, 4, 6]) { g.strokeStyle = ["#0f0", "#ff0", "#f0f", "#0ff"][j / 2]; g.lineWidth = 2; curve(g, P(k.rings[j]), true); g.stroke(); } }
