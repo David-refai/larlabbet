@@ -11,6 +11,9 @@ import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
+import {BASES, GESTURES, type Base, type Gesture, type Layer, type Rig} from "./moves";
+export type {Layer} from "./moves";
+export {Life} from "./moves";
 
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
@@ -369,7 +372,7 @@ const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: n
 /* hairstyles that lie on the shoulders. They press the puffed sleeves of the blouse flat, as a hijab does (the move `laid`) */
 const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
-export type Move = "idle" | "walk" | "cheer" | "wave";
+export type Move = Base | Gesture;
 /* the pieces of a look. A head cloth hides the hairstyle, which stays in the look; hair that is put up high has no room in a closed hat: there it is another piece, put up low at the neck
    (its name ends in "-hat"); a dress takes the place of top and bottom, which stay in the look too, and can be
    sewn from other pieces (`with`): [piece, material, colour], where nothing said means the dress's own */
@@ -392,7 +395,7 @@ export class Figure3 {
       if (p) { b.position.copy(w).sub(this.rest[p]); this.bones[p].add(b); } else { b.position.copy(w); this.root.add(b); }
     }
     this.root.updateMatrixWorld(true);
-    this.skel = new THREE.Skeleton(Object.values(this.bones));
+    this.skel = new THREE.Skeleton(Object.values(this.bones)); this.names = Object.keys(this.bones); this.held = this.names.map(() => new THREE.Quaternion());
     const idx: number[] = []; for (let j = 0; j < RINGS; j++) for (let i = 0; i < 36; i++) { const a = j * 36 + i, b = j * 36 + (i + 1) % 36; idx.push(a, a + 36, b, b, a + 36, b + 36); }
     for (const s of [1, -1]) {
       const g = new THREE.BufferGeometry(), n = (RINGS + 1) * 36; for (const [k, m] of [["position", 3], ["normal", 3], ["uv", 2]] as const) g.setAttribute(k, buf(new Float32Array(n * m), m)); g.setIndex(s > 0 ? idx : idx.slice().reverse());
@@ -434,9 +437,9 @@ export class Figure3 {
   }
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
-    this.blink(0); if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
+    this.blink(0); this.worn++; if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
     const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.dimple, l.eye, l.freckK, l.lashK, l.rouge, l.contour, l.shadow, l.stick]);
-    if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
+    if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); this.lashless = null; const fc = {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}; this.paint = facePicture(l, this.d.h.marks, fc); this.paintKey = pk; this.noLashes = l.lashK >= 2 ? () => { const p = facePicture({...l, lashK: 0}, this.d.h.marks, fc); p.surf.dispose(); return p; } : null; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
     /* under a hijab no short hair is drawn on the skin either, as its edge lies on the sideburns */
@@ -485,29 +488,32 @@ export class Figure3 {
   private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
   place(y: number): [number, number] { const T = this.tall, j = this.rest.head.y; return y > j ? [T.k * j + T.head * (y - j), T.head] : [T.k * y, T.k]; }
-  /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
-  pose(mv: Move, t: number) {
-    const b = this.bones, S = Math.sin, C = Math.cos, w = t * Math.PI * 2, rx = (n: string, x: number, y = 0, z = 0) => b[n].rotation.set(x, y, z);
-    const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * (out < 0 ? out + wide : out)); };
-    /* grades 7-9: a girl (g) stands with her feet closer and one leg at ease, a boy (m) broader and straighter; `near` = how far a leg leans towards the other, more than on the shared body */
-    const g = +(this.who === 1), m = +(this.who === 2), near = g * .032 - m * .026;
+  /* one frame of a move; t in seconds (walk: one full stride is 1 s). The moves are in moves/, one file each; a gesture as `mv` is laid over standing.
+     `layers` are gestures laid over the base move, each with its own time and weight */
+  pose(mv: Move, t: number, layers: Layer[] = [], you = 0) {
+    const b = this.bones, rig = this.rig; rig.you = you; rig.stride = this.stride;
+    rig.wide = BUILD[this.body]?.out || 0; rig.g = +(this.who === 1); rig.m = +(this.who === 2); rig.near = rig.g * .032 - rig.m * .026;
     for (const n in b) b[n].rotation.set(0, 0, 0);
-    b.hips.position.copy(this.rest.hips); const br = S(t * 1.9) * .012;
-    if (mv === "walk") {
-      const s = S(w), sw = .09 + m * .03; b.hips.position.y += Math.abs(C(w)) * .018 - .014; rx("hips", .03, s * .09, C(w) * .02); rx("spine", .02, -s * .09); rx("chest", .01, -s * sw); rx("head", -.05, s * (sw - .01));
-      const leg = (side: string, ph: number) => { const a = S(w + ph) * this.stride, kn = Math.max(0, C(w + ph)) * this.stride, z = (side === "L" ? -1 : 1) * (.02 + near * .7); rx("leg" + side, -a * .46 - .05, 0, z); rx("shin" + side, .10 + kn * .85); rx("foot" + side, a > 0 ? -.12 * a : .34 * -a, 0, -z); };
-      leg("L", 0); leg("R", Math.PI); arm("L", s * (.42 - g * .06), -.36 + m * .03); arm("R", -s * (.42 - g * .06), -.36 + m * .03); bend("foreL", .26 + .30 * Math.max(0, -s)); bend("foreR", .26 + .30 * Math.max(0, s));
-    } else {
-      /* the weight rests on one leg, the head leans a little the other way */
-      rx("hips", 0, 0, .022 - m * .010); b.hips.position.x += .008 - m * .004; rx("spine", br, 0, -.030); rx("chest", br * .8, 0, -.012); rx("neck", 0, 0, .014); rx("head", -br + .015, S(t * .7) * .05, .055 - m * .03 + S(t * .5) * .012);
-      arm("L", .03 + g * .05, -.35 + m * .03 + br); arm("R", -.02 + g * .02, -.33 + m * .03 + br); bend("foreL", .10 + g * .12, .10); bend("foreR", .02 + g * .08, .10); rx("handL", 0, 0, -.05); rx("handR", 0, 0, .05);
-      rx("legL", -.045 - g * .05, .12 + g * .06, .012 - near + m * .010); rx("legR", .015, -.05, -.032 + near + m * .010); rx("shinL", .07 + g * .10 - m * .03); rx("shinR", .0); rx("footL", -.03 - g * .05 + m * .03, .05, -.034 + near); rx("footR", -.015, -.05, .010 - near);
-      if (mv === "wave") { arm("R", -.12, .92 - g * .30 + m * .12); rx("shoulderR", 0, 0, -.10 + g * .04); b.foreR.rotation.set(-.12, 0, -1.62 - g * .26 + m * .12 + S(t * 9) * (.22 - g * .06 + m * .06)); rx("handR", 0, .9, S(t * 9 - .5) * .14); rx("head", 0, -.04, -.05); }
-      if (mv === "cheer") { const j = Math.abs(S(t * 5)); b.hips.position.y += j * .11; for (const q of ["L", "R"] as const) { const s = q === "L" ? 1 : -1; arm(q, -.10, 1.02 + S(t * 10) * .10); rx("shoulder" + q, 0, 0, s * .16); b["fore" + q].rotation.set(-.10, 0, s * (1.30 + S(t * 10) * .14)); rx("hand" + q, 0, s * -.5, s * .38); rx("shin" + q, .1 + j * .5); rx("leg" + q, -j * .28); rx("foot" + q, j * .4); } rx("head", -.10); }
-    }
+    b.hips.position.copy(this.rest.hips);
+    const base = mv === "walk" ? "walk" : "idle"; BASES[base](rig, t);
+    if (base !== mv) this.lay(GESTURES[mv as Gesture], t, 1);
+    for (const l of layers) if (l.w > .001) this.lay(GESTURES[l.mv], l.t, Math.min(1, l.w));
     /* taller pupils have longer legs and body, not a bigger head */
     const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.hang(mv === "walk");
   }
+  /* lays a gesture over what the joints hold now: with w < 1 each joint goes only that part of the way */
+  private lay(g: (r: Rig, t: number) => void, t: number, w: number) {
+    const b = this.bones, names = this.names, q = this.held; if (w < 1) { names.forEach((n, i) => q[i].copy(b[n].quaternion)); this.hipsAt.copy(b.hips.position); }
+    g(this.rig, t);
+    if (w < 1) { names.forEach((n, i) => b[n].quaternion.slerpQuaternions(q[i], this.tmp.copy(b[n].quaternion), w)); b.hips.position.lerpVectors(this.hipsAt, this.tmp3.copy(b.hips.position), w); }
+  }
+  private names: string[] = []; private held: THREE.Quaternion[] = []; private hipsAt = new THREE.Vector3(); private tmp = new THREE.Quaternion(); private tmp3 = new THREE.Vector3();
+  private rig: Rig = (() => {
+    const S = this, rx = (n: string, x: number, y = 0, z = 0) => { S.bones[n].rotation.set(x, y, z); };
+    return {b: this.bones, rest: this.rest, g: 0, m: 0, near: 0, wide: 0, stride: 1, you: 0, rx,
+      bend: (n: "foreL" | "foreR", x: number, inn = 0) => { const b = S.bones[n]; b.quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b.quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); },
+      arm: (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1, w = S.rig.wide; rx("arm" + side, x, y * s, s * (out < 0 ? out + w : out)); }};
+  })();
   /* between two striding legs a skirt is pulled so wide that its stored light no longer fits: while walking, a still copy is made of how the cloth hangs just then, with new light */
   private hung: THREE.Mesh | null = null;
   private hang(on: boolean) {
@@ -519,12 +525,17 @@ export class Figure3 {
     this.hung = new THREE.Mesh(g, m.material); this.hung.castShadow = this.hung.receiveShadow = true; this.hung.frustumCulled = false; this.root.add(this.hung);
   }
   /* closes the eyes for a moment: 0 open .. 1 shut. Half shut and shut are copies of the head that are made once for each look, so a blink is only a switch */
+  private worn = 0; private shutAt: Record<string, number> = {}; private lashless: {face: THREE.Texture; surf: THREE.Texture} | null = null; private noLashes: (() => {face: THREE.Texture; surf: THREE.Texture}) | null = null;
+  /* makes the copies for a blink ahead of time, one step per call, so the first blink after a change does not stop the picture; true when all are ready */
+  readyBlink() { if (this.noLashes && !this.lashless) { this.lashless = this.noLashes(); return false; } for (const q of [.5, 1]) if (["skin", "lash"].some(n => this.mesh[n] && this.shutAt[n + q] !== this.worn)) { this.blink(q); this.blink(0); return false; } return true; }
   blink(k: number) {
     const q = k > .75 ? 1 : k > .25 ? .5 : 0;
     const {c, r} = this.d.h.eyes[this.lid], h = this.rest.head.z; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
+    /* painted lashes lie on the skin above the open lid, so a closing lid would pull them out into lines: while the eyes are shut the face picture without them is shown */
+    const sk = this.mesh.skin; if (sk && this.paint && this.noLashes) { if (q && !this.lashless) this.lashless = this.noLashes(); const u = uni((sk.material as THREE.MeshPhysicalMaterial[])[0]).face, want = q && this.lashless ? this.lashless.face : this.paint.face; if (u.value !== want) u.value = want; }
     for (const n of ["skin", "lash"]) {
       const m = this.mesh[n], open = this.geo[n]; if (!m) continue; let g = open;
-      if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body, this.under.hat, null, null, false, this.under.tipped, this.under.hair); g.groups = open.groups; }
+      if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); if (this.shutAt[n + q] !== this.worn) { form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body, this.under.hat, null, null, false, this.under.tipped, this.under.hair); g.groups = open.groups; this.shutAt[n + q] = this.worn; } }
       if (m.geometry !== g) m.geometry = g;
     }
   }
@@ -535,7 +546,7 @@ export class Figure3 {
     for (const [n, m] of Object.entries(this.mesh)) { const b = this.d.h.meshes[n].bone; if (b) m.position.copy(this.rest[b]).negate(); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
-  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
+  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
 }
 
 /* ---------- light and camera, the same for the design page and for the pictures on the islands ---------- */
