@@ -2,11 +2,15 @@
 The weights are measured on the base mesh (V0), the moves are made on the girl's face and then go through `finish` like everything else."""
 from marks import *
 Y0, ZZ = V0[:, 1], V0[:, 2]; FRONT = ss(-.03, -.075, Y0); LOWER = inset(46, 48) & ~inset(44, 47); UPPER = inset(44, 47) & ~inset(46, 48); SLIT_Z, CORNER = 1.3777, .0300
-def mouth(X, open=0., wide=1., smile=0., skew=0., full=1.):
-    """open = laughing, smile = corners up or down, skew = a lopsided smile, full = thicker lips"""
+def mouth(X, open=0., wide=1., smile=0., skew=0., full=1., up=1., lo=1., bow=0., mid=0., pout=0.):
+    """open = laughing, smile = corners up or down, skew = a lopsided smile (the expression, MOUTHS); the shape of the lips themselves (LIPS):
+    full = thicker lips, up / lo = only the upper / lower lip thicker, bow = a clearer Cupid's bow (two peaks on the upper lip, a dip between them),
+    mid = the fullness gathered in the middle with thin corners (+) or the same all along (-), pout = the lips further forwards"""
     X = X.copy(); d = ZZ - SLIT_Z - .0012 * ss(.6, 1.1, X0 / CORNER); m = np.exp(-(X0 / .050) ** 6) * np.exp(-np.abs(d / .022) ** 3) * FRONT; m = np.where(INMOUTH, np.maximum(m, FRONT), m); u = np.minimum(X0 / CORNER, 1.35); g = np.maximum(1 - (X0 / CORNER) ** 2, 0) ** .75
     X[:, 0] += X[:, 0] * (wide - 1) * m; X[:, 2] += smile * (u ** 2 - .25) * m; X[:, 1] += np.maximum(smile, -.002) * .5 * ss(.5, 1, u) * m; X[:, 2] += skew * np.tanh(V0[:, 0] / .018) * u * m * np.where(V0[:, 0] > 0, 1, .35)
-    lip = np.exp(-np.abs(d / np.where(d > 0, .0095, .0125)) ** 4) * fall(X0, .023, .035) * FRONT * ~INMOUTH; X[:, 2] += d * (full - 1) * lip; X[:, 1] -= .0045 * (full - 1) * lip * np.exp(-((np.abs(d) - .004) / .006) ** 2)
+    lip = np.exp(-np.abs(d / np.where(d > 0, .0115, .0145)) ** 4) * fall(X0, .023, .035) * FRONT * ~INMOUTH; f = full * np.where(d > 0, up, lo) - 1 + mid * (np.exp(-(X0 / .013) ** 2) - .35) * lip
+    X[:, 2] += d * f * lip; X[:, 1] -= (.0045 * f + pout) * lip * np.exp(-((np.abs(d) - .004) / .006) ** 2)
+    X[:, 2] += bow * np.clip(d / .009, 0, 1.2) * (np.exp(-((X0 - .0080) / .0050) ** 2) - .9 * np.exp(-(X0 / .0032) ** 2)) * lip                                 # the two peaks of the upper lip and the dip between them
     if open:
         lo = np.where(INMOUTH, 1., np.exp(-np.maximum(-d - .010, 0) / .020)) * LOWER * FRONT; hi = np.where(INMOUTH, 1., np.exp(-np.maximum(d - .007, 0) / .008)) * UPPER * FRONT
         X[:, 2] += open * (-.0150 * g ** .8 * lo + .0028 * g * hi); X[:, 1] += open * .0018 * g * lo; X[:, 2] -= open * .0045 * LOWER * ~INMOUTH * ss(1.368, 1.350, ZZ) * fall(X0, .03, .07) * ss(.02, -.05, Y0)
@@ -53,7 +57,9 @@ FACES = {1: lambda: O(like(K, .75), dict(chin=.020, jaw=.022, mouth=.020, cheek=
          8: lambda: O(like(K, .9), dict(chin=.036, jaw=.034, mouth=.030, cheek=.028, bone=.016), long=-.010, full=.006, under=.016, round=.30),        # chubby: round all over, a soft double chin
          9: lambda: O(boy(.6), dict(chin=.020, jaw=.028, mouth=.006, cheek=-.003), bone=.014, hollow=.012, long=.024)}                      # angular: cheekbones, hollow cheeks, a strong jaw
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016)}
-MOUTHS = {1: dict(open=1., wide=1.10, smile=.0022), 2: dict(smile=-.0062, wide=.95), 3: dict(skew=.0050, smile=-.0028, wide=.98), 4: dict(full=1.45, smile=-.0024, wide=.97), 5: dict(wide=.74, full=1.12, smile=-.0020)}
+MOUTHS = {1: dict(open=1., wide=1.10, smile=.0022), 2: dict(smile=-.0062, wide=.95), 3: dict(skew=.0050, smile=-.0028, wide=.98), 4: dict(smile=.0048, wide=1.07), 5: dict(smile=-.0100, wide=.96)}      # the expression: smiling, laughing, calm, lopsided, broad smile, serious
+LIPS = {1: dict(full=1.85, wide=.98, pout=.0010), 2: dict(full=.50, wide=1.03, mid=-.4), 3: dict(wide=1.24, full=1.05), 4: dict(wide=.70, full=1.15), 5: dict(up=1.75, lo=1.25, bow=.0030, mid=.6, wide=.92),          # the lips' own shape, the same with every expression: full, thin, wide, small, heart,
+        6: dict(lo=2.0, up=.85, pout=.0006), 7: dict(up=2.0, lo=.95, pout=.0006), 8: dict(wide=.80, full=1.70, mid=1.0, pout=.0020), 9: dict(bow=.0040, up=1.25), 10: dict(wide=1.18, full=1.75, pout=.0010), 11: dict(full=.72, mid=-.7, bow=-.0012, wide=1.06)}   # fuller lower, fuller upper, round, clear bow, wide and full, straight
 def chin(X, w=0., point=0., long=0., fwd=0., ball=0., square=0.):
     """only the chin itself, below the mouth: w = narrower (-) or wider (+), point = narrower towards its tip, long = further down, fwd = forwards (+) or back (-),
     ball = a small round bump on its front, square = corners beside it. It is the same move on every face shape, so it adds to any of them"""
@@ -98,7 +104,7 @@ def worn(V, P, MO, near=.012, far=.045):
     return {n: (np.einsum("ij,ijk->ik", w, m[i]) * k).astype(np.float32) for n, m in MO.items() if n.startswith("face")}
 def morphs():
     """name -> the whole face with that choice"""
-    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), k) for k in range(1, len(EYES))}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"chin{k}": finish(chin(girl(), **v)) for k, v in CHINS.items()}); out.update({f"chinB{k}": finish(cheekbone(girl(), **v)) for k, v in CHEEKS.items()}); out.update({f"chinJ{k}": finish(girl(), then=lambda q, v=v: jawline(q, **v)) for k, v in JAWS.items()}); out["chinD1"] = finish(dimples(girl())); return out
+    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), k) for k in range(1, len(EYES))}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"lips{k}": finish(mouth(girl(), **v)) for k, v in LIPS.items()}); out.update({f"chin{k}": finish(chin(girl(), **v)) for k, v in CHINS.items()}); out.update({f"chinB{k}": finish(cheekbone(girl(), **v)) for k, v in CHEEKS.items()}); out.update({f"chinJ{k}": finish(girl(), then=lambda q, v=v: jawline(q, **v)) for k, v in JAWS.items()}); out["chinD1"] = finish(dimples(girl())); return out
 def teeth(P):
     """the upper teeth and the tongue of a finished face with an open smile (seen only there): they follow the edges of its lips. b = 1 for the tongue"""
     def edge(m): i = np.where(m & (V0[:, 0] > -1e-6))[0]; i = i[np.argsort(P[i, 0])]; return lambda x: (np.interp(np.abs(x), P[i, 0], P[i, 1]), np.interp(np.abs(x), P[i, 0], P[i, 2]), P[i, 0].max())
