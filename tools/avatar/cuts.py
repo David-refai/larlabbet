@@ -1,5 +1,6 @@
 """The hairstyles, after David's sheet of 22 (2026-12-23); the numbers are his. Each gives (groups of locks, info). info: line = where the hair starts, scalp = how the short hair drawn on the skin
-under it grows, tuck = a short style goes in under a hat, tail = a ponytail hangs outside a visor's band, ears = the hair lies over the ears, puffs = balls of small curls, tie = points and triangles of the hair bands."""
+under it grows, tuck = a short style goes in under a hat, tail = a ponytail hangs outside a visor's band, ears = the hair lies over the ears, puffs = balls of small curls, tie = points and triangles of the hair bands
+and beads (tint = their colour, silver = metal), rim = plaits that lie over a hood: between which two heights they are moved out over its edge, each plait in one piece."""
 from flow import *
 from scipy.ndimage import gaussian_filter, maximum_filter1d
 FADED = dict(burn=112, low=4)                              # low: short hair is faded out at the nape, so the line of the hair drawn on the skin lies that many degrees further down than where longer hair ends
@@ -341,13 +342,36 @@ def rows(sk, n, far, out, stop):
     for l_ in np.linspace(-far, far, n):
         a = np.radians(np.linspace(0, 205, 400)); l = np.radians(l_); d = np.stack([np.sin(l) * np.ones_like(a), -np.cos(l) * np.cos(a), np.cos(l) * np.sin(a)], -1); az, th = angles(d); ok = np.nonzero(hairline(az, th, **LINE) > .02)[0]; d = d[ok[0]:]; az, th = angles(d); end = np.nonzero((np.abs(az) > 100) & (th > stop(np.abs(az))))[0]; d = d[:end[0] + 1] if len(end) else d; d = d[np.linspace(0, len(d) - 1, 22).astype(int)]; R.append(sk.at(d, out(np.arange(22.))))
     return R
-def cornrows(sk, body):
-    """thick braids that lie on the head from the forehead to the nape, the skin seen between them, and hang down with a silver bead (no. 13)"""
-    G, ties = [], []
-    for k, A in enumerate(rows(sk, 13, 82, lambda i: .0045 + .0035 * ss(0, 2, i), lambda a: np.interp(a, [100, 130, 180], [97, 118, 136]))):
-        lo = A[-1]; x = np.sign(lo[0]) * max(abs(lo[0]), .02) if abs(lo[0]) > .01 else 0.; out = np.array([[x * 1.06, lo[1] + .014, lo[2] - .045], [x * 1.12, lo[1] + .012 - .06 * abs(x), 1.345], [x * 1.12 + np.sign(x) * .004, max(lo[1], .07) + .014 - .25 * abs(x), 1.262 + .012 * (k % 2)]])
-        A = np.r_[A[:-1:2], out]; Z = out_of(body, A[None], .020)[0]; A = np.where((A[:, 2] < 1.36)[:, None], Z, A); r = np.interp(np.linspace(0, 1, 84), [0, .03, .10, .62, .75, .96, 1], [.0070, .0138, .0162, .0156, .0104, .0094, .0060]); b, n_, w = braid(A, r, turns=17, seg=84, thick=.70); G.append(dict(locks(b, w, w * .66, n_, K=7, tone=[.35, .5, .65], tip=(.8, 2.)), soft=.05)); e, dd = A[-1], unit(A[-1] - A[-2]); c = A[-1] - dd * .022; ties += [ring(c - dd * .006, dd, .0080, .0044, 14, 6), ring(c + dd * .004, dd, .0080, .0044, 14, 6)]
-    return G, dict(scalp=[.02, 2.6], tie=joined(ties), tint="grey")
+def partings(sk, n, gap=.0028, wide=.0150):
+    """the middles of n plaits that lie side by side on the head: from the hairline in front over the crown, above the ears and behind them, to the nape. They share the room equally on lines across the head (the hairline, the crown and the back), so that the skin between them is a thin line all the way. At the back, where there is less room, every other one lets go of the head higher up, and the rest go on under them down to the nape. Gives for each: points on the skin from the front to the nape, and half the width that it has there"""
+    az, th = outline(**LINE); a, t, b, l = LINE["ear"]; q = np.linspace(0, 1, 200); arc = lambda p, r: slerp(unit(direction(*map(float, p)))[None], unit(direction(*map(float, r)))[None], q[:, None])
+    front = np.linspace(0, 62, 200); lines = [direction(front, np.interp(front, az, th) - 1.2), arc((a + 5, 0), (a + 5, t - 8)), arc((180, 55), (b - 5, t - 5)), arc((180, 92), (b + 3, t + 6)), arc((180, 114), (b + 6, t + 15)), arc((180, 140), (b + 12, l + 1))]; at = (np.arange(n) - (n - 1) / 2) / ((n - 1) / 2); X = []
+    for d in lines: P = sk.at(d, np.zeros(200)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; X.append(unit(np.stack([np.interp(np.abs(at) * s[-1], s, d[:, j]) for j in range(3)], 1)) * np.c_[np.sign(at), np.ones(n), np.ones(n)])
+    low = np.minimum(np.arange(n), n - 1 - np.arange(n)) % 2; P = [sk.at(unit(curve_(p[:5 + i], 160)), np.zeros(160)) for p, i in zip(np.stack(X, 1), low)]; W = []
+    for k in range(n): W.append(gaussian_filter1d(np.minimum(np.min([cKDTree(P[j]).query(P[k])[0] for j in (k - 1, k + 1) if 0 <= j < n], axis=0) / 2 - gap / 2, wide), 5, mode="nearest"))
+    return np.array(P), np.array(W), low
+def plait(A, w, long=.56, step=8, nose=.011):
+    """three strands plaited along A, flat side out from the head: w = half its width at each point of A, long = how long each grain of it is, in widths, step = points to each turn, nose = metres of the round start. -> path, normals, half width of the strands"""
+    from scipy.interpolate import CubicSpline
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]; q = np.linspace(0, s[-1], 900); wq = np.interp(q, s, w); f = np.r_[0, np.cumsum(2 * np.pi / (6 * long * (wq[1:] + wq[:-1]) / 2) * np.diff(q))]; t = np.interp(np.linspace(0, f[-1], int(f[-1] / 2 / np.pi * step)), f, q); e = np.array([0, .05, .18, .42]); t = np.r_[nose * e, t[(t > nose * .6) & (t < s[-1] - nose * .75)], s[-1] - nose * 1.25 * e[::-1]]
+    c = CubicSpline(s, A); P, tg = c(t), unit(c(t, 1)); N = hullnormal(P); B = unit(np.cross(tg, N)); N = np.cross(B, tg); r = np.interp(t, s, w) / 1.08 * np.sqrt(np.clip(1 - (1 - np.minimum(np.minimum(t, (s[-1] - t) * .8) / nose, 1)) ** 2, .0004, 1)); f = np.interp(t, q, f)[None] + np.arange(3)[:, None] * 2 * np.pi / 3 + 1.2
+    x, y = np.sin(f) * r * .62, np.sin(2 * f) * r * .36; return P + B * x[..., None] + N * y[..., None], unit(N + B * (.8 * np.sin(f))[..., None]), np.broadcast_to(r * .70, f.shape)
+def cuff(c, d, R, h, seg=16):
+    """a bead: a short tube with rounded edges, c = its middle, d = the way it points, R = its radius, h = half its length"""
+    y = np.array([-1, -.98, -.82, .82, .98, 1]) * h; x = R + np.array([-.0016, -.0003, .0006, .0006, -.0003, -.0016]); a = 2 * np.pi * np.arange(seg) / seg; e = unit(np.cross(d, [.3, .2, 1.])); g = np.cross(d, e); V = c + (np.outer(np.cos(a), e) + np.outer(np.sin(a), g))[:, None] * x[None, :, None] + d * y[None, :, None]
+    i, j = (q.ravel() for q in np.meshgrid(np.arange(seg), np.arange(5), indexing="ij")); q = lambda i, j: i % seg * 6 + j; return V.reshape(-1, 3), np.concatenate([np.c_[q(i, j), q(i + 1, j), q(i + 1, j + 1)], np.c_[q(i, j), q(i + 1, j + 1), q(i, j + 1)]])
+def cornrows(sk, body, n=18):
+    """plaits side by side on the head from the forehead to the nape, only a thin line of skin between them. They hang down behind the ears, close together over the back and two on each side in front of the shoulder, with a silver bead on each (no. 13)"""
+    G, ties = [], []; P, W, low = partings(sk, n); at = np.abs(np.arange(n) - (n - 1) / 2) / ((n - 1) / 2); side = [[(.140, .050, 1.385), (.147, .022, 1.318), (.150, -.016, 1.243)], [(.113, .055, 1.385), (.116, .018, 1.328), (.112, -.028, 1.272), (.106, -.060, 1.216)]]
+    def behind(v, *q): q = np.array(q); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; return [np.interp(v * l[-1], l, q[:, j]) for j in (0, 1)]
+    for k, (A, w, u, i) in enumerate(zip(P, W, at, low)):
+        s, j = np.sign(A[0, 0]), min(k, n - 1 - k); up = .0052 * ss(0, 14, np.arange(160.)) - .0015; A = A + unit(A - C) * up[:, None]; v = u / at[2] * (1.03 if i else .97)
+        if j < 2: hang = side[j]
+        else: d = .004 - .010 * i; hang = [[*behind(v, (0, .128), (.045, .124), (.075, .112), (.092, .098)), 1.362] if i else [*behind(v, (0, .157), (.05, .151), (.085, .137), (.108, .115), (.113, .107)), 1.385], [*behind(v, (0, .152 + d), (.05, .150 + d), (.09, .138 + d), (.112, .124 + d), (.118, .114 + d)), 1.318], [*behind(v, (0, .150 + d), (.05, .149 + d), (.09, .139 + d), (.112, .128 + d), (.120, .120 + d)), 1.250 if i else 1.234]]
+        A = np.r_[A[::4], np.array(hang) * [s, 1, 1]]; Z = out_of(body, A[None], .016)[0]; A = np.where((A[:, 2] < 1.40)[:, None], Z, A); w = np.r_[w[::4], np.linspace(.0122, .0130, len(hang))]
+        q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]; t = np.linspace(0, q[-1], 200); w = np.interp(t, q, w) * (1 - .24 * np.exp(-((q[-1] - t - .028) / .010) ** 2)); A = curve_(A, 200)
+        b, n_, r = plait(A, w); G.append(dict(locks(b, r, r * .66, n_, K=6, tone=[.35, .5, .65], tip=(.8, 2.)), soft=.05)); d = unit(A[-1] - A[-8]); ties.append(cuff(A[-1] - d * .028, d, .0126, .0080))
+    return G, dict(scalp=[.02, 2.6], tie=joined(ties), tint="silver", rim=[1.445, 1.310])
 def sidebraid(sk, body):
     """long waves from a side parting, the sides drawn back in soft rolls, and a loose braid in front of one shoulder (no. 14)"""
     k = dict(w=.0265, thick=.38, soft=.2, bend=(.001, .003), lift=(-.003, .004), over=(.003, .007), taper=(.80, .92), point=(.02, .07), under_up=.070, small=.55, small_t0=(0, .45), small_w=.012, small_t1=(.95, 1.), pts=40, dense=(1.52, 1.10, 2.), sink=.0085, inner_n=30, flick=(-.006, .008), clump=(44, .5, .55), **PART)
@@ -395,7 +419,7 @@ def add_hair(pk, items, name, sk, body, skin, flat):
         for q in pf: q["light"] = ambient(r, q["at"] + q["out"] * (q["R"] * .74)[:, None], q["out"], far=.05, off=.001, k=80)
         pk.balls("cap-" + name, pf); items["cap-" + name] = dict(slot="cap", mat="hair", shine=info.pop("shine", 1))
     if g: calm(lit(outside(g, body), [skin])); pk.locks("hair-" + name, g); n += sum(tris(q) for q in g)
-    if tie: v, t = tie; nm = normals(v, t); pk.add("tie-" + name, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(q)[:2] for q in g]), v, nm, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 3))], bone="head"); items["tie-" + name] = dict(slot="tie", mat="cloth", **({"tint": info.pop("tint")} if "tint" in info else {}))
+    if tie: v, t = tie; nm = normals(v, t); metal = info.get("tint") == "silver"; pk.add("tie-" + name, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(q)[:2] for q in g]), v, nm, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 2)), np.full(len(v), float(metal))], bone="head"); items["tie-" + name] = dict(slot="tie", mat="frame" if metal else "cloth", **({"tint": info.pop("tint")} if "tint" in info else {}))
     parts = [mesh_of(q)[:2] for q in g] + ([ball_] if pf else [])
     if parts and not name.endswith("-hat"): info["dim"] = pk._add(np.round(shadow(joined(parts), skin, normals(*skin)).reshape(-1, 1) * 63).astype(np.uint8) * 4)
     items["hair-" + name] = dict(slot="hair", mat="hair", line=np.round(outline(**L, skin=True), 1).tolist(), **info); return n

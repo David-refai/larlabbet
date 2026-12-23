@@ -14,7 +14,7 @@ import {markPicture} from "./brands";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -293,11 +293,14 @@ function underBrim(a: Float32Array, [x, y, z, dx, dy, dz, size]: number[], what?
     if (w) { a[i] = s * (x + dx * w) + X * k; a[i + 1] = y + dy * w + Y * k; a[i + 2] = z + dz * w + Z * k; }
   }
 }
-/* the hood of a hooded sweater lies on the back, and long hair falls over it: there the hair is moved back by as much as the hood sticks out (its middle and size: `hood` in tools/avatar/clothes.py) */
-function overHood(a: Float32Array) {
-  for (let i = 0; i < a.length; i += 3) {
-    const x = a[i] / .15, w = x * x < .8 ? (Math.sqrt(1 - x * x) - .44) / .56 : 0; if (w <= 0 || a[i + 1] > 1.39 || a[i + 2] > -.06) continue;
-    a[i + 2] -= .068 * w * step(1.39, 1.26, a[i + 1]) * step(.06, .13, -a[i + 2]);
+/* the hood of a hooded sweater lies on the back, and long hair falls over it: there the hair is moved back by as much as the hood sticks out (its middle and size: `hood` in tools/avatar/clothes.py).
+   rim = plaits have to be out over the edge of the hood already where it begins: between which two heights they are moved. A plait keeps its shape, so each piece of it (`whole`: m locks of n rings with k + 1 points) goes as far as its middle does */
+function overHood(a: Float32Array, rim = [1.39, 1.26], whole?: {m: number; n: number; k: number}[]) {
+  const by = (x: number, y: number, z: number) => { x /= .15; const w = x * x < .8 ? (Math.sqrt(1 - x * x) - .44) / .56 : 0; return w <= 0 || y > rim[0] || z > -.06 ? 0 : .068 * w * step(rim[0], rim[1], y) * step(.06, .13, -z); };
+  if (!whole) { for (let i = 0; i < a.length; i += 3) a[i + 2] -= by(a[i], a[i + 1], a[i + 2]); return; }
+  let v = 0; for (const {m, n, k} of whole) {
+    for (let j = 0; j < n; j++) { const at: number[] = [], c = [0, 0, 0]; for (let i = 0; i < m; i++) for (let q = 0; q <= k; q++) at.push((v + (i * n + j) * (k + 1) + q) * 3); for (const p of at) for (let r = 0; r < 3; r++) c[r] += a[p + r] / at.length; const d = by(c[0], c[1], c[2]); if (d) for (const p of at) a[p + 2] -= d; }
+    v += m * n * (k + 1);
   }
 }
 /* the band of a hat that is tipped back lies higher at the forehead and lower at the nape */
@@ -313,7 +316,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
-  if (over) overHood(a);
+  if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks || plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
   if (B >= BODIES) cut(a, name, B < 2 * BODIES);
   if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
@@ -396,7 +399,7 @@ export class Figure3 {
     const hat = l.hat && !cover && items["hat-" + l.hat] ? "hat-" + l.hat : "", hair = hat && items[hat].fit?.[2] == null && items["hair-" + l.hair + "-hat"] ? l.hair + "-hat" : l.hair, onHead = ["hair-", "cap-"].map(q => q + hair).filter(n => !cover && this.d.h.meshes[n]);
     want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.copy(beard(.2)); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + hair]; scalp(mt, st?.line, st?.scalp); const dim = cover ? items[cover].dim : hat ? undefined : st?.dim; dimmed(mt, dim != null ? rows(this.d.raw, dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); uni(mt).stub.value = l.beard === 1 ? stubble() : null; };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
-      want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
+      want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.kind === "girl" && l.top === "tee") hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
