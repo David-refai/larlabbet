@@ -45,7 +45,7 @@ type Focus = "body" | "face" | "hair" | "shoes";
 const FOCUS: Record<Focus, [number, number, number]> = {body: [.975, 2.16, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
 const AGAIN = 4000; // milliseconds
 function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus; ears(hidden: boolean): void; fail(): void}) {
-  const [up, setUp] = useState(false), [wait, setWait] = useState(""), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3, react?: boolean): void; move(m: "wave" | "cheer", s: number): void; look(f: Focus): void} | null>(null);
+  const [up, setUp] = useState(false), [wait, setWait] = useState(""), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3, react?: boolean): void; move(m: "hello" | "cheer"): void; look(f: Focus): void} | null>(null);
   useEffect(() => {
     if (!kit || !cv.current || !box.current) return;
     const {e, d} = kit, room = box.current; let quiet = still(), ratio = Math.min(2, devicePixelRatio || 1);
@@ -83,15 +83,15 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
       if (more) try { if (!again) setWait("Hämtar …"); await more; } catch { if (late()) return; if (!dressed) return fail(); setWait("Det gick inte att hämta valet. Kontrollera att du är uppkopplad."); setTimeout(() => late() || wear(l, react, true), AGAIN); return; }
       if (late()) return; setWait(""); f.wear(l); ears(f.earless); shut = 0; ready = false; changed = vt; if (react && !quiet) life.react(vt); dirty = true; if (!dressed) { dressed = true; show(); }
     };
-    live.current = {wear, move(m, s) { if (!quiet) life.play(m, vt, s); dirty = true; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
+    live.current = {wear, move(m) { if (!quiet) { if (m === "hello") life.hello(vt); else life.start(m, vt); } dirty = true; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
     /* the graphics card gets its programs ready in the background, so the page never stops */
-    const show = () => e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("wave", 1.8); raf = requestAnimationFrame(draw); });
+    const show = () => e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("hello"); raf = requestAnimationFrame(draw); });
     wear(look);
     return () => { off = true; cancelAnimationFrame(raf); ro.disconnect(); live.current = null; el.removeEventListener("pointerdown", pd); el.removeEventListener("pointermove", pm); el.removeEventListener("pointerup", pu); el.removeEventListener("pointercancel", pu); el.removeEventListener("keydown", key); f.dispose(); st.dispose(); };
   }, [kit]);
   useEffect(() => { live.current?.wear(look, true); }, [look]);
   useEffect(() => { live.current?.look(focus); }, [focus]);
-  useEffect(() => { if (cheer) live.current?.move("cheer", 1.3); }, [cheer]);
+  useEffect(() => { if (cheer) live.current?.move("cheer"); }, [cheer]);
   return <div className="avstage" ref={box}><canvas ref={cv} tabIndex={0} role="img" aria-label="Din figur. Dra för att vrida på den." />
     {!up ? <p className="avwait" role="status"><img src="body/fig-start.webp" alt="" />Hämtar din figur …</p> : wait && <p className="avload" role="status">{wait}</p>}</div>;
 }

@@ -28,14 +28,15 @@ export function meshes(): Promise<Data> {
 }
 
 /* ---------- pictures of a look ---------- */
-/* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
+/* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, running to the right */
 export type Pics = {face: string; body: string; walk: string; hop?: string};
-/* frames in the strip of one hop (moves/jump.ts) for the figure that stands on an island */
-export const HOP = 14;
-export const WALK = 12;
+/* the strip of one hop (moves/clips/hop.ts) for the figure that stands on an island: when each picture is taken (s). More of them while it flies. `kjump` in kids.css shows them with the same times */
+export const HOP_AT = Array.from({length: 22}, (_, i) => i < 7 ? .12 * i : i < 17 ? .84 + .075 * (i - 7) : 1.59 + .15 * (i - 17)), HOP = HOP_AT.length;
+/* pictures of one round of running (two steps), and how long it lasts (ms; moves/clips/run.ts) */
+export const WALK = 16, STRIDE = 733;
 const KEY = "horisont-figpics", VER = 30, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
-const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
+const keyOf = (l: Look3) => VER + "." + WALK + "." + HOP + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
 function stored(): Saved { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 export function picsNow(l: Look3 | null): Pics | null {
@@ -67,7 +68,7 @@ export function hop(l: Look3): Promise<string> {
   let b = hopping.get(k);
   if (!b) {
     b = (async () => {
-      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), strip = await e.shootHop(d, l, HOP); p.hop = strip;
+      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), strip = await e.shootHop(d, l, HOP_AT); p.hop = strip;
       try { const all = stored(); localStorage.setItem(KEY, JSON.stringify(all.map(x => x.k === k ? {k, p} : {k: x.k, p: {...x.p, hop: undefined}}))); } catch { /* full: drawn again next time */ }
       return strip;
     })();

@@ -3,7 +3,7 @@
    stored as transparent pictures in body/hz-*.webp. Titles, progress and buttons stay live HTML on top.
    The scene fits the space it is given (one chapter on one screen); on a phone it becomes a zigzag down the page.
    It knows nothing about lessons: any page (grades 2-6 today, maybe 7-9 later) passes the stops to show. */
-import {WALK} from "../../../avatar";
+import {STRIDE, WALK} from "../../../avatar";
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode} from "react";
 
 export type Stop = {
@@ -14,7 +14,7 @@ export type Stop = {
 };
 /* who stands on the current island. "full" is a whole figure standing on the stone, "face" a round portrait on a pin.
    Olle is the default; the picture the pupil chose, or the avatar they designed, takes his place.
-   person: a standing human, drawn taller than the animals. walk: a strip of WALK pictures of the figure walking to the right. hop: a strip of HOP pictures of one real jump, which it does now and then while it stands. */
+   person: a standing human, drawn taller than the animals. walk: a strip of WALK pictures of the figure running to the right. hop: a strip of HOP pictures of one real jump, which it does now and then while it stands. */
 export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; walk?: string; hop?: string};
 export const OLLE: Figure = {src: "body/owl-olle-point.webp", kind: "full", cap: true};
 const IMG = (n: string) => `body/hz-${n}.webp`;
@@ -154,11 +154,11 @@ export function IslandPath({stops, empty, figure = OLLE, from, onArrive}: {stops
       frames.push({transform: "translate(0, 0)"});
       const ms = strides ? Math.min(5200, 1200 + path.length * 95) : Math.min(3200, 900 + path.length * 60), go = el.animate(frames, {duration: ms, easing: "ease-in-out"});
       if (strides) {
-        /* the designed figure really walks: step pictures run while it moves, and it turns to face the way it is going */
+        /* the designed figure really runs: step pictures go on while it moves, and it turns to face the way it is going */
         el.classList.add("walking");
         const n = path.length, face = path.map((q, i) => ((path[i + 1] || {x: fx}).x < q.x - .5 ? -1 : 1));
         strides.animate([...face, face[n - 1]].map(v => ({transform: `scaleX(${v})`, easing: "step-end"})), {duration: ms, easing: "ease-in-out"});
-        strides.animate([{backgroundPositionX: "0%"}, {backgroundPositionX: `${100 * WALK / (WALK - 1)}%`}], {duration: 900, iterations: Math.ceil(ms / 900), easing: `steps(${WALK})`});
+        strides.animate([{backgroundPositionX: "0%"}, {backgroundPositionX: `${100 * WALK / (WALK - 1)}%`}], {duration: STRIDE, iterations: Math.ceil(ms / STRIDE), easing: `steps(${WALK})`});
         const stop = () => el.classList.remove("walking"); go.finished.then(stop, stop);
       }
       /* on arrival the new island lights up and a burst of stars celebrates the finished lesson */
