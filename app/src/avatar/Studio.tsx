@@ -1,9 +1,9 @@
 /* The design page: the figure in 3D (drag to turn it) beside the choices, each shown as a small picture on the pupil's own figure.
-   Used by Min figur (grades 2-6) and Min profil (grades 7-9, who can also choose a light beard). All clothes here are free. */
-import {useEffect, useRef, useState, type ReactNode} from "react";
+   Used by Min figur (grades 2-6) and Min profil (grades 7-9, who are first asked girl or boy and can also choose a light beard). All clothes here are free. */
+import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
-import {engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, underChin, type Look3, type Opt} from "./look";
+import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
+import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -26,11 +26,13 @@ const same = (a: Look3, b: Look3) => JSON.stringify(clean(a)) === JSON.stringify
 const oneOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)], chance = (p: number) => Math.random() < p, upTo = (k: number) => Math.floor(Math.random() * k);
 /* now and then glasses, headphones or earrings, in the colour they have from the start */
 function specs(): Partial<Look3> { const glass = chance(.3) ? oneOf(GLASSES).id : ""; return {glass, glassC: GLASS_START[glass], phones: chance(.12) ? "over" : "", phonesC: oneOf(PHONE_COLOURS)[0], rings: chance(.2) ? oneOf(RINGS).id : "", ringsC: oneOf(["gold", "silver"])}; }
-function random(): Look3 {
-  const skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS).id, topC = oneOf(COLOURS)[0], lash = chance(.5), hair = oneOf(HAIRS.filter(h => h.id !== "hijab")).id;
-  return clean({skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
-    freck: skin < 4 && chance(.3), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(),
-    top: oneOf(TOPS).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
+/* by chance a boy gets one of these hairstyles, and no skirt, blouse, earrings, lashes or lip gloss. By hand everybody can choose everything */
+const SHORT = ["short", "messy", "quiff", "curtain", "fade", "crop", "curly", "afro", "sidefringe", "spiky", "twists", "locs", "cornrows"], SKIRTS = ["skirt", "maxi"];
+function random(kind: string): Look3 {
+  const boy = kind === "boy", skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS.filter(b => !boy || !SKIRTS.includes(b.id))).id, topC = oneOf(COLOURS)[0], lash = !boy && chance(.5), hair = oneOf(HAIRS.filter(h => boy ? SHORT.includes(h.id) : h.id !== "hijab")).id;
+  return clean({kind, skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
+    freck: skin < 4 && chance(.3), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(), ...(boy ? {rings: ""} : {}),
+    top: oneOf(TOPS.filter(t => !boy || t.id !== "blouse")).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
 }
 
 /* ---------- the big figure ---------- */
@@ -77,10 +79,10 @@ function Stage({kit, look, cheer, focus}: {kit: Kit | null; look: Look3; cheer: 
 
 /* ---------- the choices ---------- */
 /* what a small picture needs: a close-up shows the face without glasses and hair in the way, and skips what is outside it */
-const BARE = {glass: "", phones: "", rings: ""};
+const BARE = {glass: "", phones: "", rings: ""}, NEAR = {...BARE, cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0, kind: ""};
 function forView(l: Look3, v: View): Look3 {
-  if (v === "eye" || v === "brow" || v === "nose") return {...l, ...BARE, cover: "", hair: "crop", top: "", bottom: "", shoes: "", h: 1, body: 0};
-  if (v === "mouth" || v === "chin" || v === "beard") return {...l, ...BARE, cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0};
+  if (v === "eye" || v === "brow" || v === "nose") return {...l, ...NEAR, top: ""};
+  if (v === "mouth" || v === "chin" || v === "beard") return {...l, ...NEAR};
   if (v === "shape") return {...l, ...BARE, bottom: "", shoes: "", h: 1};
   if (v === "rings") return {...l, ...BARE, rings: l.rings, hair: "crop", hat: "", bottom: "", shoes: "", h: 1};
   if (v === "phones" || v === "cover") return {...l, bottom: "", shoes: "", h: 1};
@@ -92,18 +94,18 @@ function forView(l: Look3, v: View): Look3 {
 }
 /* the pictures are drawn one at a time, so the page stays quick, and are kept while the page is in use */
 const drawn = new Map<string, string>(); let queue: Promise<unknown> = Promise.resolve(), waiting = 0;
-function Thumb({kit, look, view, name, on, pick, id}: {kit: Kit | null; look: Look3; view: View; name: string; on: boolean; pick: () => void; id: string}) {
-  const l = forView(look, view), k = view + JSON.stringify(l), [src, setSrc] = useState(() => drawn.get(k) || ""), tall = view === "body";
+function Thumb({kit, look, view, name, on, pick, id, big = false}: {kit: Kit | null; look: Look3; view: View; name: string; on?: boolean; pick: () => void; id: string; big?: boolean}) {
+  const l = forView(look, view), k = view + +big + JSON.stringify(l), [src, setSrc] = useState(() => drawn.get(k) || ""), tall = view === "body", x = big ? 2 : 1;
   useEffect(() => {
     const have = drawn.get(k); if (have) { setSrc(have); return; }
     if (!kit) return; let stop = false; waiting++;
     queue = queue.then(() => stop ? undefined : kit.e.warmBooth(kit.d, l)).then(() => new Promise<void>(ok => setTimeout(() => {
-      if (!stop) try { const u = kit.e.booth(kit.d, l, "idle", 0, view, tall ? 168 : 184, tall ? 238 : 184).toDataURL("image/webp", .86); drawn.set(k, u); if (drawn.size > 150) drawn.delete(drawn.keys().next().value!); setSrc(u); } catch (e) { console.warn("avatar picture", e); }
+      if (!stop) try { const u = kit.e.booth(kit.d, l, "idle", 0, view, (tall ? 168 : 184) * x, (tall ? 238 : 184) * x).toDataURL("image/webp", .86); drawn.set(k, u); if (drawn.size > 150) drawn.delete(drawn.keys().next().value!); setSrc(u); } catch (e) { console.warn("avatar picture", e); }
       waiting--; ok();
     })));
     return () => { stop = true; };
   }, [kit, k]);
-  return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{!tall && <span className="avname">{name}</span>}</button>;
+  return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{(!tall || big) && <span className="avname">{name}</span>}</button>;
 }
 const Dots = ({label, list, now, pick}: {label: string; list: {id: string | number; c: string; name: string}[]; now: string | number; pick: (id: never) => void}) =>
   <fieldset className="avset"><legend>{label}</legend><div className="avdots">{list.map(x => <button key={x.id} data-c={x.id} title={x.name} aria-label={x.name} aria-pressed={x.id === now} style={{background: x.c}} onClick={() => pick(x.id as never)} />)}</div></fieldset>;
@@ -112,17 +114,20 @@ const Words = ({label, list, now, pick}: {label: string; list: string[]; now: nu
 const cloth = (l: [string, string][]) => l.map(([id, name]) => ({id, name, c: (FRAME[id] || CLOTH[id]).c}));
 
 export function Studio({onDone, older = false}: {onDone: () => void; older?: boolean}) {
-  const [kit, setKit] = useState<Kit | null>(null), [bad, setBad] = useState(false), [look, setLook] = useState<Look3>(() => myLook() || firstLook());
+  const [kit, setKit] = useState<Kit | null>(null), [bad, setBad] = useState(false), [picked, setLook] = useState<Look3>(() => myLook() || firstLook());
+  /* up to grade 6 everybody has the same body. In grades 7-9 the first question is girl or boy, once; a figure that was there before stays as it is if the question is skipped */
+  const look = useMemo(() => older ? picked : {...picked, kind: ""}, [picked, older]), [fresh] = useState(() => !myLook()), [answered, setAnswered] = useState(asked), ask = older && !answered;
   const [tab, setTab] = useState<Tab>(() => myLook() ? "face" : "ready"), [at, setAt] = useState<Partial<Record<Tab, Part>>>({face: "shape", wear: "top"}), [cheer, setCheer] = useState(0), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
   const load = () => { setBad(false); Promise.all([engine(), meshes()]).then(([e, d]) => alive.current && setKit({e, d})).catch(() => alive.current && setBad(true)); };
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false; }; }, []);
   const set = (p: Partial<Look3>) => setLook(l => ({...l, ...p})), whole = (l: Look3) => { setLook(l); setCheer(x => x + 1); };
   const done = async () => {
-    if (saving) return; setSaving(true); saveLook(look); setTab("ready"); setCheer(x => x + 1);
+    if (saving) return; setSaving(true); saveLook(older ? look : {...look, kind: undefined}); setTab("ready"); setCheer(x => x + 1);
     /* the pictures for the islands and the top bar are made while the figure celebrates */
     await Promise.all([pics(look).catch(() => null), new Promise(r => setTimeout(r, still() ? 0 : 1100))]);
     if (alive.current) onDone();
   };
+  const answer = (l?: Look3) => { if (l) whole(l); setAnswered(true); requestAnimationFrame(() => tabs.current?.querySelector<HTMLElement>("[aria-selected=true]")?.focus()); };
   /* choices that are saved as a number (the shape of something) and as a word (hair and clothes) */
   const shapes = (label: string, list: string[], f: "face" | "chin" | "bone" | "jaw" | "eye" | "brow" | "nose" | "mouth" | "beard" | "body", view: View, order = list.map((_, i) => i)) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => [list[i], i] as const).map(([n, i]) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
@@ -142,25 +147,36 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,
     glass: () => <>{look.glass && colour("Färg", "glassC", WIRES.includes(look.glass) ? WIRE_COLOURS : FRAME_COLOURS)}{kinds("Glasögon", GLASSES, "glass", "glass", id => id && id !== look.glass ? {glassC: GLASS_START[id]} : {})}</>,
     phones: () => <>{look.phones && colour("Färg", "phonesC", PHONE_COLOURS)}{kinds("Hörlurar", PHONES, "phones", "phones")}</>,
-    rings: () => covered(look) ? <p className="avnote">Örhängen syns inte när öronen är täckta.</p> : <>{look.rings && colour("Färg", "ringsC", WIRE_COLOURS)}{kinds("Örhängen", RINGS, "rings", "rings")}</>,
+    rings: () => noRings(look) ? <p className="avnote">Örhängen syns inte när öronen är täckta.</p> : <>{look.rings && colour("Färg", "ringsC", WIRE_COLOURS)}{kinds("Örhängen", RINGS, "rings", "rings")}</>,
     /* a hat; the sporty ones can also carry a brand mark (brands.ts). Not over a head cloth */
     hat: () => covered(look) ? <p className="avnote">Med huvudbonad blir det ingen hatt. Ta av den under Huvudbonad om du vill ha hatt.</p> : <>{look.hat && colour("Färg", "hatC", HAT_COLOURS)}{kinds("Hatt", HATS, "hat", "hat", id => id && id !== look.hat ? {hatC: HAT_START[id] || look.hatC, brand: BRANDABLE.includes(id) ? look.brand : ""} : {})}
       {BRANDABLE.includes(look.hat) && kinds("Märke", [{id: "", name: "Inget"}, ...BRANDS.map(b => ({id: b.id, name: b.name}))], "hat", "brand")}</>,
     /* a head cloth: hijabs, turban, ghutra and shemagh. Each starts in its own colour */
     cover: () => <>{look.cover && colour("Färg", "coverC", COVER_COLOURS)}{kinds("Huvudbonad", COVERS, "cover", "cover", id => id && id !== look.cover ? {coverC: COVER_START[id] || look.coverC} : {})}</>};
-  const panel = part ? show[part]() : tab === "ready" ? <fieldset className="avset"><legend>Börja med en figur och ändra sedan vad du vill</legend><div className="avopts big">{READY.map((l, i) => <Thumb key={i} id={"ready" + i} kit={kit} view="body" look={l} name={"Förslag " + (i + 1)} on={same(l, look)} pick={() => whole(l)} />)}</div></fieldset>
+  const panel = part ? show[part]() : tab === "ready" ? <fieldset className="avset"><legend>Börja med en figur och ändra sedan vad du vill</legend><div className="avopts big">{firstFor(look.kind).map(i => { const l = {...READY[i], kind: look.kind}; return <Thumb key={i} id={"ready" + i} kit={kit} view="body" look={l} name={"Förslag " + (i + 1)} on={same(l, look)} pick={() => whole(l)} />; })}</div></fieldset>
     : tab === "hair" ? <>{covered(look) && <p className="avnote">Håret syns inte under huvudbonaden, men det finns kvar.</p>}{<Dots label="Hårfärg" list={HAIRC.map((q, i) => ({id: i, c: q.c, name: HAIR_NAMES[i]}))} now={look.hairC} pick={(hairC: number) => set({hairC})} />}{TIED.includes(look.hair) && colour("Hårsnodd", "scarfC")}{kinds("Frisyr", HAIRS.filter(h => h.id !== "hijab"), "hair", "hair")}</>
-    : <>{skin}<Words label="Längd" list={HEIGHTS} now={look.h} pick={h => set({h})} /><fieldset className="avset"><legend>Kroppsform</legend><div className="avopts">{BODY_ORDER.map(i => <Thumb key={i} id={"body" + i} kit={kit} view="build" look={{...look, body: i}} name={BODY_NAMES[i]} on={look.body === i} pick={() => set({body: i})} />)}</div></fieldset></>;
+    : <>{older && <Words label="Tjej eller kille" list={KINDS.map(k => k.name)} now={KINDS.findIndex(k => k.id === look.kind)} pick={i => set({kind: KINDS[i].id})} />}{skin}<Words label="Längd" list={HEIGHTS} now={look.h} pick={h => set({h})} /><fieldset className="avset"><legend>Kroppsform</legend><div className="avopts">{BODY_ORDER.map(i => <Thumb key={i} id={"body" + i} kit={kit} view="build" look={{...look, body: i}} name={BODY_NAMES[i]} on={look.body === i} pick={() => set({body: i})} />)}</div></fieldset></>;
   const focus: Focus = tab === "face" || part === "glass" || part === "rings" ? "face" : part === "hat" || part === "cover" || part === "phones" ? "hair" : tab === "hair" ? "hair" : part === "shoes" ? "shoes" : "body";
   const arrow = (e: React.KeyboardEvent) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const i = (TABS.findIndex(t => t[0] === tab) + d + TABS.length) % TABS.length; setTab(TABS[i][0]); tabs.current?.querySelectorAll("button")[i].focus(); };
   if (bad) return <section className="avstudio bad"><p>Det gick inte att hämta figuren. Kontrollera att du är uppkopplad.</p><button className="avbtn" onClick={load}>Försök igen</button><button className="avbtn plain" onClick={onDone}>Tillbaka</button></section>;
+  const stage = <Stage kit={kit} look={look} cheer={cheer} focus={ask ? "body" : focus} />;
+  /* two pictures: a girl and a boy to start from, or the pupil's own figure with each body */
+  if (ask) return <section className="avstudio" aria-label="Skapa din figur">
+    {stage}
+    <div className="avside">
+      <div className="avpanel avask"><h2>Ska din figur vara tjej eller kille?</h2>
+        <div className="avtwo">{KINDS.map((k, i) => { const l = {...(fresh ? READY[i] : look), kind: k.id}; return <Thumb key={k.id} id={k.id} kit={kit} view="body" big look={l} name={k.name} pick={() => answer(l)} />; })}</div>
+        <p>Du kan ändra det senare under Kropp.</p></div>
+      <div className="avend"><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn plain" id="avskip" onClick={() => answer()}>Hoppa över</button></div>
+    </div>
+  </section>;
   return <section className="avstudio" aria-label="Skapa din figur">
-    <Stage kit={kit} look={look} cheer={cheer} focus={focus} />
+    {stage}
     <div className="avside">
       <div className="avtabs" role="tablist" aria-label="Vad vill du ändra?" ref={tabs} onKeyDown={arrow}>{TABS.map(([id, n, d]) => <button key={id} role="tab" data-t={id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{n}</span></button>)}</div>
       {part && <div className="avchips" role="group" aria-label={TABS.find(t => t[0] === tab)![1]}>{parts.map(([id, n]) => <button key={id} data-p={id} aria-pressed={part === id} onClick={() => setAt(a => ({...a, [tab]: id}))}>{n}</button>)}</div>}
       <div className="avpanel" role="tabpanel" key={tab + part}>{panel}</div>
-      <div className="avend"><button className="avbtn plain" id="avrand" onClick={() => whole(random())}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.6 0 2.7.8 3.6 2.2l2.4 3.6c.9 1.4 2 2.2 3.6 2.2H20M17 12l3 3-3 3M4 17h3.2c1.2 0 2.1-.4 2.9-1.2M13.9 8.2C14.7 7.4 15.6 7 16.8 7H20M17 4l3 3-3 3" /></svg>Slumpa</button><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn" id="avdone" disabled={!kit || saving} onClick={done}>{saving ? "Sparar …" : "Spara figuren"}</button></div>
+      <div className="avend"><button className="avbtn plain" id="avrand" onClick={() => whole(random(look.kind))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.6 0 2.7.8 3.6 2.2l2.4 3.6c.9 1.4 2 2.2 3.6 2.2H20M17 12l3 3-3 3M4 17h3.2c1.2 0 2.1-.4 2.9-1.2M13.9 8.2C14.7 7.4 15.6 7 16.8 7H20M17 4l3 3-3 3" /></svg>Slumpa</button><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn" id="avdone" disabled={!kit || saving} onClick={done}>{saving ? "Sparar …" : "Spara figuren"}</button></div>
     </div>
   </section>;
 }

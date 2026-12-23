@@ -6,6 +6,7 @@ export type Look3 = {
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
   hat: string; hatC: string; brand: string;
   cover: string; coverC: string;
+  kind: string;
   bone?: number; jaw?: number; dimple?: boolean;
 };
 export const SKIN = [
@@ -37,6 +38,7 @@ export const START: Look3 = {
   top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
   hat: "", hatC: "navy", brand: "",
   cover: "", coverC: "sand",
+  kind: "",
   bone: 0, jaw: 0, dimple: false,
 };
 
@@ -49,12 +51,14 @@ export const COVERS = opts([["", "Ingen"], ["classic", "Hijab"], ["hijab", "Vira
 /* the piece in the file each one shows (the shemagh is the ghutra's cloth with red checks), and the colour it starts with */
 export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_START: Record<string, string> = {classic: "beige", hijab: "beige", drape: "taupe", sport: "graphite", turban: "sage", wrap: "slate", ghutra: "white", shemagh: "red"};
 export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["graphite", "Grafit"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
-/* the one question hats, headphones and earrings ask: are the hair and the ears under a cloth? */
+/* the one question hats and headphones ask: are the hair and the ears under a cloth? */
 export const covered = (l: {cover?: string}) => !!l.cover;
+/* earrings can't be seen when the ears are under a cloth, except with the turban: below its edge they hang out */
+export const noRings = (l: {cover?: string}) => covered(l) && l.cover !== "turban";
 /* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
 export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
-export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
+export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"], ["blouse", "Blus"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
@@ -79,16 +83,18 @@ export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päro
 export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop", "Liten", "Lång", "Framskjuten", "Tillbakadragen"];
 /* cheekbones and jawline (faces.py BONES, JAWS): 0 = as the face shape has them */
 export const BONES = ["Vanliga", "Höga", "Markerade", "Runda"], JAWS = ["Vanlig", "Mjuk", "Markerad", "Smal"];
-export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora"];
-export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna"];
+export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora", "Små", "Små runda", "Glada", "Rävögon", "Utstående"];
+export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna", "Lyfta", "Fluffiga", "Hårstrå", "Ett snitt", "Två snitt"];
 /* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
-export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9];
+export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9, 10, 11, 12, 13, 14];
 export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
 export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"];
 export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"];
 /* the piece of each beard in the file (tools/avatar/beards.py; stubble is drawn on the skin), and the order the design page shows them in */
 export const BEARD_IDS = ["", "", "mous", "soul", "short", "full", "long", "circle", "chin", "vandyke", "anchor"], BEARD_ORDER = [0, 1, 4, 5, 6, 7, 8, 2, 9, 10, 3];
 export const HEIGHTS = ["Kort", "Mellan", "Lång"];
+/* girl or boy, asked first in grades 7-9 (David 2026-12-23). "" = the body everybody has up to grade 6, also for looks saved before the question was there */
+export const KINDS = opts([["girl", "Tjej"], ["boy", "Kille"]]);
 export const BODIES = 8;
 /* the builds (BUILD in figure.ts): the name of each saved number, and the order on the design page from thin to heavy */
 export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
@@ -113,9 +119,10 @@ export function clean(l: Partial<Look3>): Look3 {
     hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
     /* the hijab used to be a hairstyle: such a look gets the hijab as its cloth, in the colour it had */
     ...(old ? {hair: "long", cover: "hijab", coverC: colour(l.scarfC, s.coverC)} : {cover: one(l.cover, COVERS, ""), coverC: colour(l.coverC, s.coverC)}),
+    kind: one(l.kind, KINDS, ""),
   };
 }
-/* ready figures to start from, so nobody begins with an empty page */
+/* ready figures to start from, so nobody begins with an empty page. Every other one is a girl and a boy, so the first two also stand for the question girl or boy, and the ones that suit the answer come first */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
   {skin: 1, hair: "short", hairC: 2, brow: 3, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
@@ -126,3 +133,4 @@ export const READY: Look3[] = ([
   {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 4, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
   {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
 ] as Partial<Look3>[]).map(clean);
+export const firstFor = (kind: string) => { const all = READY.map((_, i) => i), odd = +(kind === "boy"); return kind ? [...all.filter(i => i % 2 === odd), ...all.filter(i => i % 2 !== odd)] : all; };

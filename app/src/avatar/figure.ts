@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
 import {tip, tipFor, underPeak} from "./peak";
-import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, COVER_PIECE, covered, underChin, type Look3} from "./look";
+import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
@@ -14,7 +14,7 @@ import {markPicture} from "./brands";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -97,17 +97,22 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
 }
 /* the build of the body: every point of the skin, the clothes and the skeleton is moved by the same sums, so everything still fits.
    shoulder = metres outwards; hip, waist, limb and neck = thicker or thinner (a part of the width they have);
-   chest = a broader, deeper chest; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body; soft = how much of a round, heavy body it is (1 = the heaviest): even padding round the arms, and hips and legs after SOFT */
-type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number; soft?: number};
+   chest = a narrower, flatter chest (below zero); broad = a broader upper body at the sides and the back (metres), never in front; belly = a round tummy forwards (metres); arm = the upper arm only, thigh and calf the two halves of the leg; out = arms held further from the body; soft = how much of a round, heavy body it is (1 = the heaviest): even padding round the arms, and hips and legs after SOFT; slope = shoulders and arms go down outwards (metres); hand = larger or smaller hands */
+type Build = {shoulder: number; hip: number; waist: number; limb: number; neck: number; chest?: number; broad?: number; belly?: number; arm?: number; thigh?: number; calf?: number; out?: number; soft?: number; slope?: number; hand?: number};
 export const BUILD: Build[] = [
   {shoulder: 0, hip: 0, waist: 0, limb: 0, neck: 0}, {shoulder: .014, hip: -.02, waist: .05, limb: .06, neck: .10}, {shoulder: .010, hip: .02, waist: .19, limb: .07, neck: .09, out: .06, soft: .3},
   /* added 2026-12-23 from David's sheet of ten bodies: thin, sporty, broad and strong, chubby, heavy */
   {shoulder: -.010, hip: -.10, waist: -.13, limb: -.17, neck: -.07, chest: -.07, calf: -.04},
-  {shoulder: .022, hip: -.04, waist: -.03, limb: .08, neck: .12, chest: .14, arm: .14, thigh: .06, calf: .04, out: .04},
-  {shoulder: .036, hip: .04, waist: .12, limb: .22, neck: .26, chest: .22, arm: .16, thigh: .14, calf: .06, out: .09},
-  {shoulder: .012, hip: 0, waist: .32, limb: .08, neck: .18, chest: .06, belly: .032, out: .17, soft: .6},
-  {shoulder: .016, hip: 0, waist: .48, limb: .10, neck: .26, chest: .08, belly: .05, out: .25, soft: 1},
+  {shoulder: .022, hip: -.04, waist: -.03, limb: .08, neck: .12, broad: .011, arm: .14, thigh: .06, calf: .04, out: .04},
+  {shoulder: .036, hip: .04, waist: .12, limb: .22, neck: .26, broad: .018, arm: .16, thigh: .14, calf: .06, out: .09},
+  {shoulder: .012, hip: 0, waist: .32, limb: .08, neck: .18, broad: .006, belly: .032, out: .17, soft: .6},
+  {shoulder: .016, hip: 0, waist: .48, limb: .10, neck: .26, broad: .008, belly: .05, out: .25, soft: 1},
 ];
+/* grades 7-9: the same eight again for girls (numbers 8-15) and for boys (16-23). A girl: narrower, sloping shoulders, thinner arms, smaller hands, a very light waist, and a strong build shows in the shoulders and arms, not in the chest and thighs. A boy: broader and straighter.
+   Never a bust, hips or any other grown-up shape: the figures are pupils */
+const girl = (b: Build): Build => ({...b, shoulder: b.shoulder - .010, slope: .009, waist: b.waist - .05, limb: b.limb - .08, thigh: (b.thigh || 0) * .5 + .04, calf: (b.calf || 0) + .03, chest: (b.chest || 0) - .03, broad: 0, hand: -.06});
+const boy = (b: Build): Build => ({...b, shoulder: b.shoulder + .008, slope: -.003, waist: b.waist + .02, limb: b.limb + .04, arm: (b.arm || 0) + .04, broad: (b.broad || 0) + .004, hand: .03, out: (b.out || 0) + .02});
+BUILD.push(...BUILD.map(girl), ...BUILD.map(boy));
 const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const line = (y: number, l: number[][]) => { let i = 0; while (i < l.length - 2 && y < l[i + 1][0]) i++; const [a, u] = l[i], [b, v] = l[i + 1]; return u + (v - u) * Math.max(0, Math.min(1, (y - a) / (b - a))); };
 const bell = (y: number, m: number, w: number) => Math.exp(-(((y - m) / w) ** 2));
@@ -127,16 +132,18 @@ const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.1
 /* a cloth over the shoulders lies about this far above the clothes (metres). Where the body widens less and less towards the neck, the cloth moves as the clothes under it do (`over`), or a wide collar would come out through it */
 const ABOVE = .014;
 function build(p: Float32Array | number[], B: Build, over = 0) {
-  const soft = B.soft || 0, chest = B.chest || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0;
+  const soft = B.soft || 0, broad = B.broad || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0, slope = B.slope || 0, hand = B.hand || 0, less = over && slope > 0 ? .5 : 1;      // on narrow, sloping shoulders a cloth over them sinks a little less than the clothes, or a shoulder would come out through it when the figure leans
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i + 1]; if (y > 1.36 + over) continue;
     const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y - over);
-    let dx = 0, dz = 0;
-    /* the trunk */
-    const k = B.hip * bell(y, .80, .11) + B.waist * bell(y, .97, .13) + chest * bell(y, 1.09, .085) * low; dx += body * x * k; dz += body * (z + .026) * k * (z < -.026 ? .8 : 1.15); /* less at the back, so no grown-up seat */
-    /* a round tummy: forwards in the middle, a little to the sides */
-    if (belly && z > -.06) { const t = body * bell(y, .97, .16) * step(-.06, .04, z); dz += t * belly * bell(x, 0, .17); dx += t * belly * .4 * step(0, .12, x) * bell(x, .11, .09); }
-    dx += B.shoulder * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
+    let dx = 0, dy = 0, dz = 0;
+    /* the trunk. A loose jacket moves as many centimetres as a T-shirt (that is where tx and tz stop), or it would bulge. Less at the back, so no grown-up seat. A round body is widest low down (mid), and as wide at the hem as if it were not */
+    const mid = .97 - .03 * soft, tx = Math.min(x, .135), tz = Math.max(-.10, Math.min(.105, z + .026)), k = B.hip * bell(y, .80, .11) + B.waist * bell(y, mid, y > mid ? .13 : .13 - .023 * soft) + (B.chest || 0) * bell(y, 1.09, .085) * low; dx += body * tx * k; dz += body * tz * k * (z < -.026 ? .8 : 1.15);
+    /* broad: from the armpits down to the waist, and with the shoulders above it that gives one even slope. Never forwards, that looks like a bust */
+    if (broad) { const v = body * broad * step(.80, 1.02, y) * (1 - step(1.12, 1.24, y - over)); dx += v * step(0, .11, x); dz -= .6 * v * step(-.026, -.09, z); }
+    /* a round tummy: forwards in the middle, a little to the sides. It sits low, well under the chest */
+    if (belly && z > -.06) { const t = body * belly * step(-.06, .04, z) * bell(y, .94, y > .94 ? .14 : .13); dz += t * bell(x, 0, .17); dx += t * .4 * step(0, .12, x) * bell(x, .11, .09); }
+    dx += B.shoulder * (B.shoulder < 0 ? less : 1) * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
     /* an arm gets thicker round its own line, a leg round its own */
     if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = .022 * soft * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
       dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
@@ -149,8 +156,25 @@ function build(p: Float32Array | number[], B: Build, over = 0) {
       const lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1;
       dx += body * x / .135 * out + leg * ((out - inn) / 2 + lx / r * (out + inn) / 2) * (lx < 0 ? step(0, .05, x) : 1); dz += body * (z + .026) / .10 * (z < -.026 ? back : fore) + leg * lz / r * (lz < 0 ? back : fore);
     }
+    /* sloping shoulders: they go down outwards, and the arms with them. A hand is made smaller or larger from the wrist */
+    if (slope) dy -= slope * less * low * (arm + (1 - arm) * step(.045, .15, x) * step(.98, 1.14, y));
+    if (hand && arm > 0 && y < .90) { const w = arm * hand * step(.90, .83, y); dx += w * (x - ARMX[2][1]); dy += w * (y - ARMX[2][0]); dz += w * (z - ARMZ[2][1]); }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y - over)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
-    p[i] = s * (x + dx); p[i + 2] = z + dz;
+    p[i] = s * (x + dx); p[i + 1] = y + dy; p[i + 2] = z + dz;
+  }
+}
+/* the cut of the clothes in grades 7-9. A girl's T-shirt has shorter sleeves, a little wider at the hem, and lies closer at the sides; its hem stays, or a gap would show when the arms go up. A boy's is looser and longer,
+   and his jeans are wider from the knee down, outwards and backwards. Hems are drawn from the stored points, so the last 3 cm of a sleeve and the turned-up cuff of the jeans move in one piece */
+function cut(a: Float32Array, name: string, girl: boolean) {
+  const tee = name === "top-tee"; if (!tee && (girl || name !== "bot-jeans")) return;
+  for (let i = 0; i < a.length; i += 3) {
+    const s = a[i] < 0 ? -1 : 1, x = Math.abs(a[i]), y = a[i + 1], z = a[i + 2]; let dx = 0, dy = 0, dz = 0;
+    if (tee) {
+      const arm = step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)), t = (x - .148) * .479 - (y - 1.185) * .878, far = (girl ? -.018 : .010) * arm * step(0, .085, t), wide = (girl ? .08 : .04) * arm * step(.03, .10, t);
+      dx = far * .479 + wide * (x - line(y, ARMX)); dy = far * -.878; dz = wide * (z - line(y, ARMZ));
+      const side = (1 - arm) * step(.05, .12, x); if (girl) dx -= side * .004 * bell(y, .985, .055); else { const l = (1 - arm) * step(1.05, .88, y); dx += side * .005 * step(1.12, 1.0, y); dy -= .010 * l; dz += (z < -.026 ? -.005 : .004) * l; }
+    } else if (y < .50) { const lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1, w = step(.50, .26, y) / r; if (lx > 0) dx = .010 * w * lx; dz = (lz < 0 ? .010 : .002) * w * lz; }
+    a[i] = s * (x + dx); a[i + 1] = y + dy; a[i + 2] = z + dz;
   }
 }
 /* a cloth that hangs from the head over the shoulders (n columns of m points each, from the top down, are the first points of the piece) doesn't follow every curve of a wider body:
@@ -180,9 +204,9 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
    it slowly gets back its own shape, so it still hangs out under the hat. fit = [band at the forehead, band at the nape
    (degrees down from the top), how far above that the hat reaches at the forehead (half as far at the nape; null = over the whole top), room under the hat in metres, how soon the hair lets go below the band (degrees, `letGo`),
    for a hat pulled down to the brows: how many degrees to each side of the middle a fringe is tucked in, or its ends would stick out as stumps,
-   and for a hat pulled over the ears: how many degrees further down the band goes there] */
+   and for a hat pulled over the ears: how many degrees further down the band goes there, and how far round it does so, to the front and to the back] */
 const DEG = 180 / Math.PI, CELL = 3, ROUND = 360 / CELL, DOWN = 180 / CELL + 1, letGo = (flare: number) => 14 + 1.2 * flare;
-const bandAt = (fit: number[], az: number) => fit[0] + (fit[1] - fit[0]) * (1 - Math.cos(az / DEG)) / 2 + (fit[6] || 0) * Math.exp(-(((Math.abs(az) - 88) / 26) ** 2));
+const bandAt = (fit: number[], az: number) => fit[0] + (fit[1] - fit[0]) * (1 - Math.cos(az / DEG)) / 2 + (fit[6] || 0) * Math.exp(-(((Math.abs(az) - 88) / (fit[Math.abs(az) < 88 ? 7 : 8] || 26)) ** 2));
 /* the same for every degree round the head, as it is asked for at every point */
 function bands(fit: number[]) { const t = new Float32Array(362); for (let i = 0; i < 362; i++) t[i] = bandAt(fit, i - 180); return (az: number) => { const x = az + 180, i = Math.floor(x); return t[i] + (t[i + 1] - t[i]) * (x - i); }; }
 /* what is worked out once and used again when the next hat is tried on: the last few of each kind */
@@ -277,9 +301,10 @@ function overHood(a: Float32Array) {
 }
 /* the band of a hat that is tipped back lies higher at the forehead and lower at the nape */
 const back = (fit: (number | null)[] | undefined, t: number) => fit && t ? [fit[0]! - t * 180 / Math.PI, fit[1]! + t * 180 / Math.PI, ...fit.slice(2)] : fit;
-/* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards */
+/* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards.
+   Hair and the bands in it follow the build too (B), as braids lie on the shoulders; other pieces that hang on a joint don't */
 function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false, tipped = 0, hair: string[] = []) {
-  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !hangs(name) ? hat : "", knot = hat && loose && d.h.items[hat].drop ? d.h.items[name.replace(/^(cap|tie)-/, "hair-")]?.knot : undefined, band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? hair : [], below = tipped && /^(glass|lens)-/.test(name) ? d.h.items[hat].peak : undefined, key = JSON.stringify(below ? [own, B, hat, tipped] : sunk.length ? [own, B, hat, tipped, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over || knot ? [own, B, press, band, over, press && tipped, !!knot] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
+  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks && !name.startsWith("tie-") ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !hangs(name) ? hat : "", knot = hat && loose && d.h.items[hat].drop ? d.h.items[name.replace(/^(cap|tie)-/, "hair-")]?.knot : undefined, band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? hair : [], below = tipped && /^(glass|lens)-/.test(name) ? d.h.items[hat].peak : undefined, key = JSON.stringify(below ? [own, B, hat, tipped] : sunk.length ? [own, B, hat, tipped, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over || knot ? [own, B, press, band, over, press && tipped, !!knot] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
@@ -288,6 +313,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) overHood(a);
+  if (B >= BODIES) cut(a, name, B < 2 * BODIES);
   if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
@@ -305,6 +331,8 @@ const scarf = (m: THREE.MeshPhysicalMaterial, c: string, checks: boolean, cap = 
 const drop = (m: THREE.Mesh) => ([] as THREE.Material[]).concat(m.material).forEach(x => x.dispose());
 /* the elbows bend forwards round the arm's own cross axis (the arms are modelled held a little out from the body) */
 const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: new THREE.Vector3(.878, -.479, .042).normalize()};
+/* hairstyles that lie on the shoulders. They press the puffed sleeves of the blouse flat, as a hijab does (the move `laid`) */
+const LAID = ["long", "wavy", "wavyfringe", "sidebraid"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = "idle" | "walk" | "cheer" | "wave";
 export class Figure3 {
@@ -369,14 +397,14 @@ export class Figure3 {
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
-    if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
+    if (l.top) use("top-" + l.top, l.topC); if (l.kind === "girl" && l.top === "tee") hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     /* glasses with their lenses, and earrings where the ears can be seen */
     const hid = !!hat && !!items["hair-" + hair]?.ears;
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
       if (t.mat === "lens") { m.castShadow = false; mt.color.set(t.tint || "#eef4f8"); mt.opacity = t.dark || .07; } else { setCol(mt, k.c, "#c9ccd2", k.k); uni(mt).gloss.value = k.k ? 2 : 1; if (t.slot === "phones") mt.roughness = .48; } }; };
-    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !covered(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
+    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !noRings(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
     if (l.beard && items["beard-" + BEARD_IDS[l.beard]]) use("beard-" + BEARD_IDS[l.beard], "");
     /* a hat (not over a head cloth), and on some hats a brand mark */
     if (hat) { use(hat, l.hatC); const lg = items[hat].logo; if (lg && l.brand) { const ink = (CLOTH[l.hatC] || CLOTH.navy).c, light = new THREE.Color(ink).getHSL({h: 0, s: 0, l: 0}).l < .55, key = l.brand + (light ? "w" : "k");
@@ -387,8 +415,10 @@ export class Figure3 {
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
     /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then). The ears stand out from the head (face.py),
        so hair that falls over them lays them back too, or they would come through it */
-    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid || items["hair-" + hair]?.ears ? 1 : 0, hood: hood ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1; if (l.bone) on["chinB" + l.bone] = 1; if (l.jaw) on["chinJ" + l.jaw] = 1; if (l.dimple) on.chinD1 = 1; /* cheekbones, jawline, dimples (faces.py) */
-    this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
+    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid || items["hair-" + hair]?.ears ? 1 : 0, hood: hood ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1; if (l.bone) on["chinB" + l.bone] = 1; if (l.jaw) on["chinJ" + l.jaw] = 1; if (l.dimple) on.chinD1 = 1; /* cheekbones, jawline, dimples (faces.py) */
+    this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.who = KINDS.findIndex(q => q.id === l.kind) + 1; this.body = (l.body < BODIES ? l.body : 0) + this.who * BODIES; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
+    /* under a turban or the beanie only what hangs in the lobe is drawn, and the turban covers the lobes too, so there it is let down until it shows below the edge (`lobes` in tools/avatar/covers.py) */
+    const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops) { drops.geometry.setDrawRange(0, low ? low[1] : Infinity); if (low) drops.position.y -= low[0]; }
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
     for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
@@ -402,25 +432,27 @@ export class Figure3 {
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
   }
-  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private iris = ""; private lid = 0; private stride = 1;
+  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
   place(y: number): [number, number] { const T = this.tall, j = this.rest.head.y; return y > j ? [T.k * j + T.head * (y - j), T.head] : [T.k * y, T.k]; }
   /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
   pose(mv: Move, t: number) {
     const b = this.bones, S = Math.sin, C = Math.cos, w = t * Math.PI * 2, rx = (n: string, x: number, y = 0, z = 0) => b[n].rotation.set(x, y, z);
     const wide = BUILD[this.body]?.out || 0, bend = (n: "foreL" | "foreR", x: number, inn = 0) => { b[n].quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b[n].quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); }, arm = (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1; rx("arm" + side, x, y * s, s * (out < 0 ? out + wide : out)); };
+    /* grades 7-9: a girl (g) stands with her feet closer and one leg at ease, a boy (m) broader and straighter; `near` = how far a leg leans towards the other, more than on the shared body */
+    const g = +(this.who === 1), m = +(this.who === 2), near = g * .032 - m * .026;
     for (const n in b) b[n].rotation.set(0, 0, 0);
     b.hips.position.copy(this.rest.hips); const br = S(t * 1.9) * .012;
     if (mv === "walk") {
-      const s = S(w); b.hips.position.y += Math.abs(C(w)) * .018 - .014; rx("hips", .03, s * .09, C(w) * .02); rx("spine", .02, -s * .09); rx("chest", .01, -s * .09); rx("head", -.05, s * .08);
-      const leg = (side: string, ph: number) => { const a = S(w + ph) * this.stride, kn = Math.max(0, C(w + ph)) * this.stride, z = side === "L" ? -.02 : .02; rx("leg" + side, -a * .46 - .05, 0, z); rx("shin" + side, .10 + kn * .85); rx("foot" + side, a > 0 ? -.12 * a : .34 * -a, 0, -z); };
-      leg("L", 0); leg("R", Math.PI); arm("L", s * .42, -.36); arm("R", -s * .42, -.36); bend("foreL", .26 + .30 * Math.max(0, -s)); bend("foreR", .26 + .30 * Math.max(0, s));
+      const s = S(w), sw = .09 + m * .03; b.hips.position.y += Math.abs(C(w)) * .018 - .014; rx("hips", .03, s * .09, C(w) * .02); rx("spine", .02, -s * .09); rx("chest", .01, -s * sw); rx("head", -.05, s * (sw - .01));
+      const leg = (side: string, ph: number) => { const a = S(w + ph) * this.stride, kn = Math.max(0, C(w + ph)) * this.stride, z = (side === "L" ? -1 : 1) * (.02 + near * .7); rx("leg" + side, -a * .46 - .05, 0, z); rx("shin" + side, .10 + kn * .85); rx("foot" + side, a > 0 ? -.12 * a : .34 * -a, 0, -z); };
+      leg("L", 0); leg("R", Math.PI); arm("L", s * (.42 - g * .06), -.36 + m * .03); arm("R", -s * (.42 - g * .06), -.36 + m * .03); bend("foreL", .26 + .30 * Math.max(0, -s)); bend("foreR", .26 + .30 * Math.max(0, s));
     } else {
       /* the weight rests on one leg, the head leans a little the other way */
-      rx("hips", 0, 0, .022); b.hips.position.x += .008; rx("spine", br, 0, -.030); rx("chest", br * .8, 0, -.012); rx("neck", 0, 0, .014); rx("head", -br + .015, S(t * .7) * .05, .055 + S(t * .5) * .012);
-      arm("L", .03, -.35 + br); arm("R", -.02, -.33 + br); bend("foreL", .10, .10); bend("foreR", .02, .10); rx("handL", 0, 0, -.05); rx("handR", 0, 0, .05);
-      rx("legL", -.045, .12, .012); rx("legR", .015, -.05, -.032); rx("shinL", .07); rx("shinR", .0); rx("footL", -.03, .05, -.034); rx("footR", -.015, -.05, .010);
-      if (mv === "wave") { arm("R", -.12, .92); rx("shoulderR", 0, 0, -.10); b.foreR.rotation.set(-.12, 0, -1.62 + S(t * 9) * .22); rx("handR", 0, .9, S(t * 9 - .5) * .14); rx("head", 0, -.04, -.05); }
+      rx("hips", 0, 0, .022 - m * .010); b.hips.position.x += .008 - m * .004; rx("spine", br, 0, -.030); rx("chest", br * .8, 0, -.012); rx("neck", 0, 0, .014); rx("head", -br + .015, S(t * .7) * .05, .055 - m * .03 + S(t * .5) * .012);
+      arm("L", .03 + g * .05, -.35 + m * .03 + br); arm("R", -.02 + g * .02, -.33 + m * .03 + br); bend("foreL", .10 + g * .12, .10); bend("foreR", .02 + g * .08, .10); rx("handL", 0, 0, -.05); rx("handR", 0, 0, .05);
+      rx("legL", -.045 - g * .05, .12 + g * .06, .012 - near + m * .010); rx("legR", .015, -.05, -.032 + near + m * .010); rx("shinL", .07 + g * .10 - m * .03); rx("shinR", .0); rx("footL", -.03 - g * .05 + m * .03, .05, -.034 + near); rx("footR", -.015, -.05, .010 - near);
+      if (mv === "wave") { arm("R", -.12, .92 - g * .30 + m * .12); rx("shoulderR", 0, 0, -.10 + g * .04); b.foreR.rotation.set(-.12, 0, -1.62 - g * .26 + m * .12 + S(t * 9) * (.22 - g * .06 + m * .06)); rx("handR", 0, .9, S(t * 9 - .5) * .14); rx("head", 0, -.04, -.05); }
       if (mv === "cheer") { const j = Math.abs(S(t * 5)); b.hips.position.y += j * .11; for (const q of ["L", "R"] as const) { const s = q === "L" ? 1 : -1; arm(q, -.10, 1.02 + S(t * 10) * .10); rx("shoulder" + q, 0, 0, s * .16); b["fore" + q].rotation.set(-.10, 0, s * (1.30 + S(t * 10) * .14)); rx("hand" + q, 0, s * -.5, s * .38); rx("shin" + q, .1 + j * .5); rx("leg" + q, -j * .28); rx("foot" + q, j * .4); } rx("head", -.10); }
     }
     /* taller pupils have longer legs and body, not a bigger head */
