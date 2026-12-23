@@ -33,3 +33,15 @@ export function setPhones(p: Float32Array, rest: Pts, s: Seat, under: Pts[]) {
   for (let i = 0; i < p.length; i += 3) { const y = rest[i + 1] - CY, z = rest[i + 2] - CZ; p[i] = rest[i] * .84; p[i + 1] = 1.24 + y * c - z * n; p[i + 2] = .055 + y * n + z * c; const t = top.get(key(p[i], p[i + 2])); if (t) gap.push(t - p[i + 1]); }
   gap.sort((a, b) => a - b); const lift = gap.length ? gap[Math.floor(gap.length * .985)] : 0; for (let i = 1; i < p.length; i += 3) p[i] += lift;
 }
+/* the arms of a pair of glasses go in under a cloth that lies close round the face (a hijab, a turban): on the way back from the front they are led in to
+   the edge of the cloth, and behind the edge they lie inside the head. a = the glasses, cloth = the points of the cloth */
+export function underCloth(a: Float32Array, cloth: Pts) {
+  for (const s of [1, -1]) {
+    let y = 0, n = 0; for (let i = 0; i < a.length; i += 3) if (a[i] * s > .11 && a[i + 2] > .045 && a[i + 2] < .075) { y += a[i + 1]; n++; } if (!n) continue; y /= n;
+    /* the edge just above and just below the arm */
+    const [p, q] = [1, -1].map(u => { let b = [0, y, -1]; for (let i = 0; i < cloth.length; i += 3) { const d = (cloth[i + 1] - y) * u; if (d >= 0 && d < .014 && cloth[i] * s > .09 && cloth[i + 2] > b[2]) b = [cloth[i] * s, cloth[i + 1], cloth[i + 2]]; } return b; }); if (p[2] < 0 || q[2] < 0) continue;
+    const at = (k: number, h: number) => q[k] + (p[k] - q[k]) * (h - q[1]) / Math.max(p[1] - q[1], 1e-4), z = at(2, y);
+    let out = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i + 2] - z) < .005) out = Math.max(out, a[i] * s); out = Math.max(0, out - at(0, y) - .003);
+    for (let i = 0; i < a.length; i += 3) if (a[i] * s > .09) { const e = at(2, a[i + 1]), k = Math.max(0, Math.min(1, (e + .034 - a[i + 2]) / .034)); a[i] -= s * (out * k + .016 * ss(e - .001, e - .008, a[i + 2])); }
+  }
+}
