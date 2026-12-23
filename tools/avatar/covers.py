@@ -250,13 +250,14 @@ def turban(sk, face, A=72, K=16, k=2):
         if not last: dark = dark * np.where(u < 1 / LAP, 1 - .52 * np.exp(-((1 / LAP - u) * W / .0085) ** 2), .47)      # the shadow of the next band
         dark = np.clip(dark * (.55 + .45 * g["ao"].reshape(n, m)), .14, 1.1); dark[:, 0] = .18; g["ao"] = dark.ravel(); out.append(g)
     return out
-def lobes(v=None):
-    """earrings with a covering that hides the ears: what hangs in the lobe still shows, the small rings further up on the ear don't -> for each kind how many metres it is let down, and how much of it is drawn (corners of triangles; what hangs in the lobe comes first).
-    v = the points of the turban: it covers the lobes as well, so there the earrings hang out below its edge"""
-    x, y, z = P0[LOBE]; edge = 0 if v is None else v[(np.abs(v[:, 1] - y) < .012) & (np.abs(v[:, 0] - x) < .014), 2].min(); out = {}
-    for k, inside in (("hoop", .008), ("stud", .0065), ("set", .008)):      # inside = how much of its top the cloth hides
-        g = rings(k, Face(P0)); h = g["V"][g["T"]][..., 2].max(1); n = int(np.argmax(np.r_[h, 9.] > z + .020)); out[k] = [0 if v is None else round(float(h[:n].max() - inside - edge), 4), 3 * n]
-    return out
+def lobes(cover=None):
+    """earrings with a covering that hides the ears: what hangs in the lobe still shows, the small rings further up on the ear don't -> for each kind how many metres it is let down, and how much of it is drawn (corners of triangles; what hangs in the lobe comes first); and how far in towards the head they hang.
+    cover = the turban (points, triangles): it covers the lobes as well and lays the ears flat, so there the earrings come out from under the middle of its hem"""
+    x, y, z = P0[LOBE]; out = {}; edge = close = 0
+    if cover is not None: X = np.arange(x - .040, x + .020, .0005); hit, _, ok = Rays(cover).hit(np.c_[X, 0 * X + y, 0 * X + z - .06], np.array([0, 0, 1.])); low = np.where(ok, hit[:, 2], 9.); edge = low.min(); close = x - X[low < edge + .004].mean()
+    for k, inside in (("hoop", .005), ("stud", .0035), ("set", .0055)):      # inside = how much of its top the cloth hides
+        g = rings(k, Face(P0)); h = g["V"][g["T"]][..., 2].max(1); n = int(np.argmax(np.r_[h, 9.] > z + .020)); out[k] = [0 if cover is None else round(float(h[:n].max() - inside - edge), 4), 3 * n]
+    return out, close
 # ---------- ghutra and shemagh ----------
 RING = (1.632, 1.608)                                               # how high the agal lies over the forehead and at the nape: nearly level
 def ringz(az): return RING[0] + (RING[1] - RING[0]) * (1 - np.cos(np.radians(az))) / 2
@@ -414,10 +415,13 @@ def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
         if "lit" in g: a_[slice(*g["lit"])] = .92                                                # the cap has its shade already
         mo = None
         if soft: mo = {**worn(v, P, MO), **g.get("moves", {})}; mo.update({"chin" + n[4:]: m for n, m in worn(v, P, {"face" + n[4:]: m for n, m in MO.items() if n[:4] == "chin"}).items()}); mo = {n: carried(m, *g["rim"]) for n, m in mo.items()} if "rim" in g else mo; hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]; kw = dict(W=hw)
-        pk.add("cover-" + k, v, t, np.c_[np.clip(a_ * 1.1 * g["ao"], 0, 1), g["c"]], uv=g["uv"], wide=True, keep="hang" in MORE.get(k, {}), morphs=coarse(mo) if soft else None, **kw); items["cover-" + k] = dict(slot="cover", mat="scarf", dim=pk._add(np.round(touch((v, t), skin).reshape(-1, 1) * 63).astype(np.uint8) * 4), **MORE.get(k, {}), **(dict(rings=lobes(v)) if k == "turban" else {})); log("cover-" + k, v, t)
+        hung, close = lobes((v, t)) if k == "turban" else ({}, 0)
+        for n in hung:
+            if "rings-" + n in pk.meshes: pk.inwards("rings-" + n, "flat", close)
+        pk.add("cover-" + k, v, t, np.c_[np.clip(a_ * 1.1 * g["ao"], 0, 1), g["c"]], uv=g["uv"], wide=True, keep="hang" in MORE.get(k, {}), morphs=coarse(mo) if soft else None, **kw); items["cover-" + k] = dict(slot="cover", mat="scarf", dim=pk._add(np.round(touch((v, t), skin).reshape(-1, 1) * 63).astype(np.uint8) * 4), **MORE.get(k, {}), **(dict(rings=hung) if hung else {})); log("cover-" + k, v, t)
     if not ONLY or "hat-beanie" in ONLY:
         skin = (P, T[reg == 0]); B, l, info = beanie(skin); A, K = B.shape[:2]; g = seamed(cloth(B, l, x="knit"), A, K); g["uv"][:, 0] = np.repeat(np.arange(A + 1) * RIBS / A + .5, K); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
-        pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", rings=lobes(), **info); log("hat-beanie", v, t)
+        pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", rings=lobes()[0], **info); log("hat-beanie", v, t)
 if __name__ == "__main__":                                              # python3 covers.py classic ... : simulates these again and keeps them in cache/ (needs the bpy package)
     import sys
     for k in sys.argv[1:] or ["classic", "ghutra"]: X = dict(classic=fall_classic, ghutra=fall_ghutra)[k](*solid()); np.savez_compressed(os.path.join(CACHE, f"cover-{k}.npz"), v=X.astype(np.float32)); print(k, X.shape, flush=True)
