@@ -24,19 +24,13 @@ def nose(X, out=0., down=0., wide=0., wing=0., bridge=0., scan=0.):
     if scan: k = fall(np.hypot(X0 / .026, (ZZ - 1.424) / .034), .55, 1.15) * FRONT * ~EYELID * ~RIM; D += lap(M - G, E0, CALM, 40) * (scan * k)[:, None]
     return X + lap(D, E0, .8 * FRONT * ~INMOUTH, 4)
 def roundface(): return jaw(smile(like(K, .75), 1.35), cheek=.0050, side=.0035, chin=.10, long=-.0040)
-FACES = {1: lambda: finish(roundface(), high=1.9), 2: lambda: finish(jaw(girl(), slim=.075, long=.0050, cheek=-.0015)), 3: lambda: finish(jaw(boy(.55), side=.0035, square=.0030), high=1.9), 4: lambda: finish(jaw(girl(), cheek=.0050, side=-.0050, point=.13, long=.0020))}
-EYES = {1: dict(wide=1.34, high=1.42, up=.0016, tilt=.0030), 2: dict(wide=1.36, high=1.16, up=.0008, tilt=.0012), 3: dict(wide=1.14, high=1.98, up=.0026), 4: dict(wide=1.26, high=1.50, up=.0014, tilt=-.0040), 5: dict(wide=1.02, high=1.42, up=.0010)}
+FACES = {1: lambda: finish(roundface()), 2: lambda: finish(jaw(girl(), slim=.075, long=.0050, cheek=-.0015)), 3: lambda: finish(jaw(boy(.55), side=.0035, square=.0030)), 4: lambda: finish(jaw(girl(), cheek=.0050, side=-.0050, point=.13, long=.0020))}
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016)}
 MOUTHS = {1: dict(open=1., wide=1.10, smile=.0022), 2: dict(smile=-.0062, wide=.95), 3: dict(skew=.0050, smile=-.0028, wide=.98), 4: dict(full=1.45, smile=-.0024, wide=.97), 5: dict(wide=.74, full=1.12, smile=-.0020)}
 CHINS = {1: dict(point=.17, long=.0060), 2: dict(chin=.20, long=-.0030, square=.0030), 3: dict(chin=.28, square=.0075, long=.0015), 4: dict(chin=.10, long=.0075)}
-def shut(P):
-    """the upper lids go down to the lower ones and stay on the eyeball"""
-    q = (P * MIR - EYEC) / EYER; r = np.linalg.norm(q, axis=1); x, z = q[:, 0], q[:, 2]; i = lidloop(2); e = q[i]; a, b = np.argmin(e[:, 0]), np.argmax(e[:, 0]); mid = np.interp(e[:, 0], [e[a, 0], e[b, 0]], [e[a, 2], e[b, 2]]); edge = lambda s: (lambda m: (lambda o: (m[o, 0], m[o, 2]))(np.argsort(m[:, 0])))(e[(e[:, 2] - mid) * s >= -1e-9])
-    top, bot = np.interp(x, *edge(1)), np.interp(x, *edge(-1)); goal = bot - .02; near = (r < 1.75) & (q[:, 1] < .1); f = np.where(z >= top - .02, fall(z - top, -.02, .80), np.where(z > (top + bot) / 2, 1., 0.)) * ss(1.04, .86, np.abs(x - (e[a, 0] + e[b, 0]) / 2) / ((e[b, 0] - e[a, 0]) / 2)) * near; nz = z + (goal - top) * f
-    h = np.hypot(x, nz); y = np.where(near & (h < r * .995), -np.sqrt(np.maximum(r ** 2 - h ** 2, 1e-12)), q[:, 1]); y = q[:, 1] + (y - q[:, 1]) * near * fall(r, 1.25, 1.7); return np.c_[x, y, nz] * EYER * MIR + EYEC * MIR
 def morphs():
     """name -> the whole face with that choice"""
-    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), **v) for k, v in EYES.items()}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"chin{k}": finish(jaw(girl(), **v)) for k, v in CHINS.items()}); return out
+    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), k) for k in range(1, len(EYES))}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"chin{k}": finish(jaw(girl(), **v)) for k, v in CHINS.items()}); return out
 def teeth(P):
     """the upper teeth and the tongue of a finished face with an open smile (seen only there): they follow the edges of its lips. b = 1 for the tongue"""
     def edge(m): i = np.where(m & (V0[:, 0] > -1e-6))[0]; i = i[np.argsort(P[i, 0])]; return lambda x: (np.interp(np.abs(x), P[i, 0], P[i, 1]), np.interp(np.abs(x), P[i, 0], P[i, 2]), P[i, 0].max())

@@ -1,5 +1,5 @@
 """The skeleton and how the skin follows it. Clothes take their weights from the skin under them."""
-from face import *
+from eyes import *
 BONES = [("hips", (0, .025, .79), (0, .020, .90), None), ("spine", (0, .020, .90), (0, .022, 1.05), "hips"), ("chest", (0, .022, 1.05), (0, .040, 1.22), "spine"), ("neck", (0, .040, 1.22), (0, .038, 1.315), "chest"), ("head", (0, .038, 1.315), (0, .0, 1.69), "neck")]
 for s, q in ((1, "L"), (-1, "R")):
     BONES += [("shoulder" + q, (.030 * s, .030, 1.205), (.148 * s, .038, 1.185), "chest"), ("arm" + q, (.148 * s, .038, 1.185), (.249 * s, .036, 1.000), "shoulder" + q), ("fore" + q, (.249 * s, .036, 1.000), (.339 * s, -.022, .840), "arm" + q), ("hand" + q, (.339 * s, -.022, .840), (.360 * s, -.033, .715), "fore" + q),
