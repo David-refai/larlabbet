@@ -110,7 +110,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         vec3 q = vRest - vec3(0., 1.520, -.012); float az = atan(q.x, q.z), up = q.y / length(q);
         if (st < .5) { float t = n3(vec3(w.x * 900. + w.y * 900., w.y * 300., 1.)) * .6 + n3(vRest * 1300.) * .4; diffuseColor.rgb *= mix(.93, 1.06, t); hb = t * .00012; }
         else if (st < 1.5) { vec2 g = fract(w * 260.) - .5; float h = smoothstep(.30, .18, length(g)); diffuseColor.rgb *= 1. - .25 * h; hb = -h * .0002; }
-        else if (st < 2.5) { float t = n3(vRest * 600.) * .5 + n3(vRest * 2400.) * .5; diffuseColor.rgb *= mix(.95, 1.04, t); hb = t * .00008; }
+        else if (st < 2.5) { float m = n3(vRest * 70.), t = n3(vRest * 600.) * .45 + n3(vRest * 2600.) * .35 + n3(vRest * 7000.) * .2; diffuseColor.rgb *= mix(.90, 1.05, m) * mix(.90, 1.07, t); hb = t * .00020 + m * .00025; }   /* felt: a soft, fuzzy wool with a slightly mottled nap */
         else if (st < 3.5) { float r = w.y / .0075, k = fract(r), row = floor(r), d = fract(w.x / .009 + (mod(row, 2.) < 1. ? k : -k) * .9), fade = clamp(1.4 - fwidth(r) * 2., 0., 1.);
           float y = mix(.7, smoothstep(.0, .25, k) * smoothstep(1., .75, k) * (.75 + .25 * smoothstep(.0, .5, abs(d - .5) * 2.)), fade); diffuseColor.rgb *= mix(.72, 1.08, y) * mix(.94, 1.06, h21(vec2(row, floor(w.x / .03)))); hb = y * .0004; }
         else if (st < 4.5) { float c = w.x / .006, r = w.y / .006, hz = abs(fract(c * .5) - .5) * 2., t = fract(r + hz * .9), fade = clamp(1.4 - fwidth(c) * 2., 0., 1.), f = n3(vRest * 1800.);
@@ -147,6 +147,8 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
           reflectedLight.directSpecular += gloss * lit * directLight.color * (k1 * .13 * (.4 + hS) * (vec3(.62, .57, .54) + hTip) + k2 * .30 * (.4 + hS) * hTip);`)));
     }
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
+    /* felt (fedora, cowboy hat, fez, beret) gets a velvety nap: a soft sheen in its own colour at the edges and no shine */
+    if (kind === "hat") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif (abs(vTint.a - .4) < .1) { material.sheenColor = min(diffuseColor.rgb * 2.2 + .06, vec3(1.)); material.sheenRoughness = .32; material.roughness = 1.; material.specularColor *= .3; }");
     if (kind === "hair") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= .75 * vTint.r * gloss;");
     if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat drk = smoothstep(.0, .22, dot(diffuseColor.rgb, vec3(.34))); material.sheenColor *= drk * (1. - .85 * bz); material.specularColor *= mix(.25, 1., drk);");

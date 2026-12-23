@@ -161,10 +161,13 @@ def beret(hd):
     """8 beret: soft felt that lies over the head, puffs out a little past it and leans to one side; a little stalk on top"""
     f, b, off = 58, 96, .006; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)
     g.add(B - unit(B - C) * .005, x="felt")
-    lean = np.sin(a)                                                    # +1 on the figure's left side
-    lift = lambda s, az: .003 + (.040 + .018 * lean) * ss(.02, .20, s) * (1 - .62 * ss(.35, .95, s)) + .004 * lean * ss(.3, 1, s)
-    puffed(g, hd, d0, off, lift, n=26, flat=(O, U, reach(hd, O, U) + off + .004))
-    p = g.piece(); top = hd.at(direction(np.array(150.), np.array(6.)), off + .010); n_ = unit(top - C); st = tube(np.array([top - n_ * .004, top + n_ * .009]), .0030, 8)
+    lean = np.sin(a - .35)                                              # +1 on the figure's left side, a little towards the back
+    wr = lambda s: (.0035 * np.sin(5 * a + 1.3) + .0022 * np.sin(9 * a + .4)) * bell(s, .22, .10)   # soft folds in the felt round the overhang
+    lift = lambda s, az: .003 + (.032 + .028 * lean) * ss(.02, .20, s) * (1 - .62 * ss(.35, .95, s)) + .006 * lean * ss(.3, 1, s) + wr(s)
+    sag = lambda s: -U * (.014 * np.clip(lean, 0, 1) ** 1.5 * bell(s, .22, .12))[:, None]            # the overhang falls down over one ear
+    puffed(g, hd, d0, off, lift, n=26, flat=(O, U, reach(hd, O, U) + off + .002), sag=sag)
+    p = g.piece(); hit, _, _ = Rays((p["V"], p["T"])).hit(C + [0, 0, .5], [0, 0, -1.]); top = hit[0]; n_ = np.array([0, 0, 1.])
+    st = glue(tube(np.array([top - n_ * .004, top + n_ * .012, top + n_ * .017 + [.002, 0, 0]]), .0038, 10, b=1.), tube(np.array([top - n_ * .001, top + n_ * .0015]), .0055, 12, b=1.))   # the little stalk and the tuft it sits in
     return [p, st], dict(fit=[f, b, None, off - .002, 16], seam=[0, 0, 0])
 def flatcap(hd):
     """9 flat cap (newsboy): eight soft tweed panels sewn together under a button on top; low and flat, and at the front the cloth rolls
