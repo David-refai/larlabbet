@@ -3,6 +3,7 @@
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
+import {seenRings} from "./rings";
 import {tip, tipFor, underPeak} from "./peak";
 import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
@@ -357,6 +358,13 @@ export class Figure3 {
       const e = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({roughness: .30, specularIntensity: .45, clearcoat: .30, clearcoatRoughness: .10, envMapIntensity: .5})); e.receiveShadow = true; e.frustumCulled = false; this.bones.head.add(e); this.eyes.push(e);
     }
   }
+  /* no earring can be seen: the hair lies over both ears */
+  earless = false;
+  /* only the earrings that nothing lies over are drawn. low = under a turban or a beanie, only the first corners */
+  private ears(l: Look3, low: number[] | undefined, over: string[], shut: boolean) {
+    const id = "rings-" + l.rings, m = this.mesh[id]; this.earless = shut; if (!m) return; const g = m.geometry, start = (n: string) => geometry(this.d, n).getAttribute("rest").array, all = geometry(this.d, id).index!.array; if (g.index!.array === all) g.setIndex(buf(all.slice(), 1));
+    const see = seenRings(g.getAttribute("position").array, all, low ? low[1] : all.length, [start(id), start("skin")], this.geo.skin.getAttribute("position").array, over.filter(n => this.mesh[n]).map(n => this.geo[n])); g.index!.array.set(see); g.index!.needsUpdate = true; g.setDrawRange(0, see.length); this.earless = !see.length;
+  }
   /* headphones over the ears or round the neck (phones.ts) */
   private listen(id: string, s: Seat, cover = "") {
     const m = this.mesh[id], g = this.geo[id], own = geometry(this.d, id), at = (n: string) => this.geo[n].getAttribute("position").array as Float32Array, b = s.neck ? "chest" : "head", h = this.rest[b], hang = this.d.h.items[cover]?.hang, p = buf(new Float32Array(own.getAttribute("rest").array), 3);
@@ -401,8 +409,8 @@ export class Figure3 {
     if (l.top) use("top-" + l.top, l.topC); if (l.kind === "girl" && l.top === "tee") hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
-    /* glasses with their lenses, and earrings where the ears can be seen */
-    const hid = !!hat && !!items["hair-" + hair]?.ears;
+    /* glasses with their lenses, and earrings where the ears can be seen (rings.ts) */
+    const hid = !cover && !!items["hair-" + hair]?.ears;
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
       if (t.mat === "lens") { m.castShadow = false; mt.color.set(t.tint || "#eef4f8"); mt.opacity = t.dark || .07; } else { setCol(mt, k.c, "#c9ccd2", k.k); uni(mt).gloss.value = k.k ? 2 : 1; if (t.slot === "phones") mt.roughness = .48; } }; };
     if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !noRings(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
@@ -418,7 +426,7 @@ export class Figure3 {
     const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover ? 1 : items["hair-" + hair]?.ears ? 1.35 : 0, hood: hood ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0}; for (const k of ["eye", "mouth", "lips", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1; if (l.bone) on["chinB" + l.bone] = 1; if (l.jaw) on["chinJ" + l.jaw] = 1; if (l.dimple) on.chinD1 = 1; /* cheekbones, jawline, dimples (faces.py) */
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.who = KINDS.findIndex(q => q.id === l.kind) + 1; this.body = (l.body < BODIES ? l.body : 0) + this.who * BODIES; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* under a turban or the beanie only what hangs in the lobe is drawn, and the turban covers the lobes too, so there it is let down until it shows below the edge (`lobes` in tools/avatar/covers.py) */
-    const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops) { drops.geometry.setDrawRange(0, low ? low[1] : Infinity); if (low) drops.position.y -= low[0]; }
+    const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops && low) drops.position.y -= low[0];
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
     for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
@@ -427,6 +435,7 @@ export class Figure3 {
     this.under = {hat, tipped, hair: items["hair-" + hair]?.tuck ? [] : onHead};      // the head gives way under pressed hair, also while the eyes are shut (blink)
     for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, hood, tipped, n === "skin" ? this.under.hair : onHead);
     if (sit) this.listen(ph, sit, cover);
+    this.ears(l, low, [...onHead, "tie-" + hair, sit && !sit.neck ? ph : ""], !cover && !!items["hair-" + hair]?.ears);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.eyeball(this.lid, l.eyes);
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
