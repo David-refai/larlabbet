@@ -1,6 +1,6 @@
 /* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
 export type Look3 = {
-  skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
+  skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; lips?: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
   freckK: number; lashK: number; rouge: number; contour: number; shadow: number; stick: number;
   hair: string; hairC: number; scarfC: string;
   glass: string; glassC: string; phones: string; phonesC: string; rings: string; ringsC: string;
@@ -33,7 +33,7 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
 export const START: Look3 = {
-  skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0,
+  skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, lips: 0, brow: 0, beard: 0, body: 0,
   hair: "short", hairC: 1, scarfC: "teal",
   glass: "", glassC: "black", phones: "", phonesC: "graphite", rings: "", ringsC: "silver",
   top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
@@ -90,7 +90,9 @@ export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "
 /* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
 export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9, 10, 11, 12, 13, 14];
 export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
-export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"];
+/* the mouth's expression; the shape of the lips is chosen apart from it (LIPS) and stays the same when the figure laughs */
+export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Brett leende", "Allvarlig"];
+export const LIPS = ["Naturliga", "Fylliga", "Tunna", "Breda", "Små", "Hjärtformade", "Fyllig underläpp", "Fyllig överläpp", "Runda", "Tydlig båge", "Breda och fylliga", "Raka"];
 export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"];
 /* the piece of each beard in the file (tools/avatar/beards.py; stubble is drawn on the skin), and the order the design page shows them in */
 export const BEARD_IDS = ["", "", "mous", "soul", "short", "full", "long", "circle", "chin", "vandyke", "anchor"], BEARD_ORDER = [0, 1, 4, 5, 6, 7, 8, 2, 9, 10, 3];
@@ -108,11 +110,13 @@ const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 &&
 const one = (v: unknown, o: Opt[], d: string) => o.some(x => x.id === v) ? String(v) : d;
 const frame = (v: unknown, d: string) => typeof v === "string" && (Object.hasOwn(FRAME, v) || Object.hasOwn(CLOTH, v)) ? v : d;
 const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn(CLOTH, v) ? v : d;
+/* before the lips had their own list, mouth 4 and 5 were full and small lips: such a look keeps those lips, with the plain smile */
+const mouthOf = (l: Partial<Look3>) => l.lips == null && (l.mouth === 4 || l.mouth === 5) ? {mouth: 0, lips: l.mouth === 4 ? 1 : 4} : {mouth: num(l.mouth, MOUTHS.length), lips: num(l.lips, LIPS.length)};
 /* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
 export function clean(l: Partial<Look3>): Look3 {
   const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom), old = l.hair === "hijab", lashK = l.lashK === undefined ? +!!l.lash : num(l.lashK, LASHES.length);
   return {
-    skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
+    skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), ...mouthOf(l), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
     freck: !!l.freck, lash: lashBand(lashK), gloss: !!l.gloss,
     bone: num(l.bone, BONES.length), jaw: num(l.jaw, JAWS.length), dimple: !!l.dimple,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
@@ -147,7 +151,7 @@ export const READY: Look3[] = ([
   {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 3, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
   {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 1, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
   {skin: 2, face: 1, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
-  {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 4, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
+  {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 0, lips: 1, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
   {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
 ] as Partial<Look3>[]).map(clean);
 export const firstFor = (kind: string) => { const all = READY.map((_, i) => i), odd = +(kind === "boy"); return kind ? [...all.filter(i => i % 2 === odd), ...all.filter(i => i % 2 !== odd)] : all; };
