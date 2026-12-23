@@ -100,6 +100,14 @@ def maxi(): return skirt(.105, .20, rows=46, frames=50)
 ALL = dict(hoodie=hoodie, sweater=sweater, longtee=longtee, jog=jog, short=short, maxi=maxi)
 def load(n):
     z = np.load(os.path.join(CACHE, n + ".npz")); return z["v"].astype(float), z["q"].astype(int), z["arm"].astype(bool)
+def fitted(c, loop, Q, reach=.020):
+    """moves an edge to the places Q, and the cloth beside it goes along"""
+    P = c.v[loop]; d, i = cKDTree(P).query(c.v, k=4); w = 1 / (d + 1e-5) ** 2; w /= w.sum(1)[:, None]; c.v = c.v + ((Q - P)[i] * w[..., None]).sum(1) * fall(d[:, 0], 0, reach)[:, None]; return c
+def evened(c, loop, it=8, reach=.020):
+    """a hem is stiff with its seams: its edge runs in one calm line, and the cloth just above goes along"""
+    Q = c.v[loop]
+    for _ in range(it): Q = .25 * np.roll(Q, 1, 0) + .5 * Q + .25 * np.roll(Q, -1, 0)
+    return fitted(c, loop, Q, reach)
 def unfolded(n): z = np.load(os.path.join(CACHE, n + ".npz")); return z["flat"].astype(float) if "flat" in z else None      # where each point lay before the cloth fell (tailor.py)
 if __name__ == "__main__":
     os.makedirs(CACHE, exist_ok=True)

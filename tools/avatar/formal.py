@@ -17,7 +17,7 @@ def cuffbutton(b, wr, s, h=.040):
     c = wr.mean(0); k = np.argmax(wr[:, 0] * s); d = unit((wr[k] - c) * [1, 1, 0]); p = wr[k] + d * .0030 - FORE * [s, 1, 1] * (h * .5); return [button(p, d, r=.0040, h=.0016)]
 def shirt(collar=True, pocket=True):
     c = shirtbody(); nk = c.v[c.rim(NECKSIDE)[0]]; L = c.rim(HEMSIDE)[0]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; s = c.p()
-    top = nk[:, 2].min() - .001; out = [s, fold(c, L, .008, .0024), placket(s, top, c.v[L][:, 2].mean() + .010, w=.0110, n=60)]
+    top = nk[:, 2].min() - .001; out = [s, lining(s, L, .020, .0024), placket(s, top, c.v[L][:, 2].mean() + .010, w=.0110, n=60)]
     cf = [plainband(w, FORE * [q, 1, 1], .040, out=.0015, tight=.95, n=56) for w, q in zip(wr, (1, -1))]; out += cf
     for w, q, b in zip(wr, (1, -1), cf): out += cuffbutton(b, w, q)
     if collar: out.append(pointed(nk, over=s))
@@ -41,9 +41,6 @@ def top_shirt():
     """a shirt: collar, a strip with buttons, a chest pocket on the left, buttoned cuffs; worn loose over the trousers"""
     return shirt()[0]
 
-def vcut(c, zv, w0=.004, w1=.062, top=1.24):
-    """cuts a V from the neck down to zv in front; returns the edge loop of the opening"""
-    w = lambda z: w1 * ss(zv, top, z) + w0; c.cut(~((np.abs(c.v[:, 0]) < w(c.v[:, 2])) & (c.v[:, 1] < .01) & (c.v[:, 2] > zv - .01))); return c.rim(lambda p: p[:, 2] > zv - .03)[0]
 def undershirt(cut, collar=True):
     """the white shirt where an open neck shows it: its front, its button strip and its collar"""
     sh, c = shirt(collar=False, pocket=False); v = sh["V"]; keep = cut(v); f = keep[sh["T"]].all(1); u = np.unique(sh["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u))
@@ -61,19 +58,21 @@ def lapel(c, L, s, zv, w=.040, n=70):
         X = P + o * (W * a)[:, None]; j = tr.query(X)[1]; X = c.v[j] + (X - c.v[j]) - N[j] * ((X - c.v[j]) * N[j]).sum(1, keepdims=True); rows.append(X + N[j] * lift)
     rows = [relaxed(r, 2) for r in rows]; m = len(rows); V = np.stack(rows, 1).reshape(-1, 3); T = grid(n, m); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * n0[T[:, 0] // m]).sum() > 0 else T[:, ::-1]
     return piece(V, T, uv=np.ones((len(V), 2)), ao=np.tile([-.55, 1.6, 1.85, 1.85, 1.85, 1.85, 1.85, 1.8, 1.7, -.5], n))
+def only(p, keep):
+    """the part of a piece whose places pass a test"""
+    f = keep(p["V"])[p["T"]].all(1); u = np.unique(p["T"][f]); m = -np.ones(len(p["V"]), int); m[u] = np.arange(len(u)); q = {k: p[k][u] for k in p if k in ("V", "N", "c", "uv", "ao", "at", "flat")}; q["T"] = m[p["T"][f]]; return q
 def backonly(p, a0=.95):
     """only the part of a collar behind the neck (|angle from the front| over a0), for a jacket whose front is the lapels"""
-    v = p["V"]; a = np.abs(np.arctan2(v[:, 0], NC[1] - v[:, 1])); keep = a > a0; f = keep[p["T"]].all(1); u = np.unique(p["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u)); q = {k: p[k][u] for k in ("V", "N", "c", "uv", "ao")}; q["T"] = m[p["T"][f]]; return q
+    return only(p, lambda v: np.abs(np.arctan2(v[:, 0], NC[1] - v[:, 1])) > a0)
 def top_blazer():
     """a smart-casual blazer to the hip: single-breasted with two buttons, lapels, a collar at the back, flap pockets, a chest pocket and buttons at the cuff, over a white shirt"""
-    zv = .905; c = room(calm(loose(Shell("coat"), least=.020), .388), arm=.002, body=.006, elbow=.004, cuff=.004); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0035 * fall(z, 1.17, 1.22) + .002 * ss(1.05, 1.15, z) * ~c.arm)[:, None]; c.smooth_(3)
-    nk = c.v[c.rim(NECKSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; L = vcut(c, zv, w0=.0005, w1=.066); s = c.p()
-    tail = straighttail(c, hem=.715, top=.845, gap=.004, flare=.008); lone = glue(s, tail)
+    zv = .905; c = room(calm(loose(Shell("coat-hip"), least=.020), .388), arm=.002, body=.006, elbow=.004, cuff=.004); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0035 * fall(z, 1.17, 1.22) + .002 * ss(1.05, 1.15, z) * ~c.arm)[:, None]; c.smooth_(3)
+    nk = c.v[c.rim(NECKSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; L = vcut(c, zv, w0=.0005, w1=.066); s = longat(c, c.p()); tail = lone = s
     lp = [lapel(c, L, q, zv) for q in (1, -1)]; col = backonly(flatcollar(nk, stand=.016, fallw=.032, point=.0, over=s), .85)
     cf = [plainband(w, FORE * [q, 1, 1], .012, out=.0010, tight=.97, n=56) for w, q in zip(wr, (1, -1))]
     cb = [b for w, q in zip(wr, (1, -1)) for k in range(3) for b in buttons(glue(s, cf[0 if q > 0 else 1]), [w[:, 2].mean() + .030 + k * .011], (w[:, 0].mean() + q * .016,), r=.0032, tone=1)]
     shirt_ = undershirt(lambda v: (np.abs(v[:, 0]) < .075) & (v[:, 1] < .03) & (v[:, 2] > zv - .06))
-    b = glue(s, tail, *lp, col, *cf, overlap(lone, zv - .005, .715, x0=.006), *buttons(lone, [zv - .012, zv - .082], (.0,), r=.0068, tone=1), *[flap(tail, q, x=.098, z=.800, w=.092, h=.018) for q in (1, -1)],
+    b = glue(s, lining(s, c.rim(HEMSIDE)[0], .026, .0030), *lp, col, *cf, overlap(lone, zv - .005, .717, x0=.006), *buttons(lone, [zv - .012, zv - .082], (.0,), r=.0068, tone=1), *[flap(tail, q, x=.098, z=.800, w=.092, h=.018) for q in (1, -1)],
              patch(s, .082, 1.065, lambda u, v: np.minimum(.030 - np.abs(u), .0065 - np.abs(v)), .064, .016, lift=.0024, rough=.05), *cb, shirt_)
     return b
 
@@ -82,7 +81,7 @@ def top_knitvest():
     zv = .985; c = room(calm(loose(Shell("sweater"), least=.016), .388), arm=0, elbow=0, cuff=0, body=.005); c.v = c.v + shellnormals(c) * .0065; L = vcut(c, zv, w1=.060); hem = c.v[c.rim(HEMSIDE)[0]]
     v, t, n, holes = cutsleeves(c); s = piece(v, t, N=n); s["at"] = beside(v)
     arms = [binding(v[l], q, .014) for l, q in zip(holes, (1, -1))]
-    sh, _ = shirt(pocket=False); out = [s, edgeband(c, L, .016), band(hem, [0, 0, 1], .044, out=-.0005, tight=.965, prof=CUFF), *arms, light(sh)]
+    out = [s, edgeband(c, L, .016), band(hem, [0, 0, 1], .044, out=-.0005, tight=.965, prof=CUFF), *arms]; sh = shirt(pocket=False)[0]; out.append(light(beneath(only(sh, lambda v: (v[:, 2] > zv - .02) | (np.abs(v[:, 0]) > .165)), glue(*out))))
     return glue(*out)
 
 def ruffle(sk, z, down=.070, n=260, waves=26, seed=3, out=.004):
@@ -119,10 +118,10 @@ def loafer():
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out
 WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]], "dress-velvet": [["top-blouse"], ["bot-maxi"]]}
 PIECES = [
-    ("top-shirt", top_shirt, "cloth", ["upper", "fore", "yoke"], dict(seam=[.012, .004])),
-    ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.10)),
+    ("top-shirt", top_shirt, "cloth", ["upper", "fore", "yoke"], dict(stuff="poplin", seam=[.012, .004])),
+    ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10)),
     ("top-knitvest", top_knitvest, "knit", ["upper", "fore", "yoke"], {}),
-    ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(seam=[0, 0], **{"with": WITH["dress-fest"]})),
+    ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(stuff="satin", seam=[0, 0], **{"with": WITH["dress-fest"]})),
     ("top-velvetblazer", None, "cloth", ["upper", "fore", "yoke"], dict(of="top-blazer", stuff="velvet", seam=[.006, .003], hang=.10)),
     ("dress-velvet", None, "cloth", ["upper", "fore", "legs"], dict(of="dress-fest", stuff="velvet", seam=[0, 0], **{"with": WITH["dress-velvet"]})),
     ("shoe-loafer", loafer, "plain", ["feet"], {}),
