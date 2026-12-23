@@ -486,7 +486,7 @@ export class Figure3 {
     this.under = {hat, tipped, hair: items["hair-" + hair]?.tuck ? [] : onHead};      // the head gives way under pressed hair, also while the eyes are shut (blink)
     for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, hood, tipped, n === "skin" ? this.under.hair : onHead);
     if (sit) this.listen(ph, sit, cover);
-    const bagn = Object.keys(this.mesh).find(n => n.startsWith("bag-")); if (bagn) liftBag(this.geo[bagn], items[bagn].probes || [], Object.keys(this.mesh).filter(n => /^(top|bot|dress)-/.test(n)).map(n => this.geo[n]));
+    const bagn = Object.keys(this.mesh).find(n => n.startsWith("bag-")); if (bagn) liftBag(this.geo[bagn], items[bagn].probes || [], Object.keys(this.mesh).filter(n => /^(top|bot|dress)-/.test(n)).map(n => this.geo[n]), new Set(this.d.h.bones.flatMap(([n], i) => /^(arm|fore|hand)/.test(n) ? [i] : [])));
     for (const n of Object.keys(this.mesh)) if (/^(hair|cap|tie|cover)-/.test(n)) overBag(this.geo[n], bagn ? this.geo[bagn] : null, n.startsWith("cover"));
     this.ears(l, low, [...onHead, "tie-" + hair, sit && !sit.neck ? ph : ""], !cover && !!items["hair-" + hair]?.ears);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
