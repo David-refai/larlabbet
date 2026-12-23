@@ -22,15 +22,15 @@ export async function group(bin: string, figs: (Shot & {x: number; z?: number; f
   const k = document.createElement("canvas"); k.width = W; k.height = H; const g = k.getContext("2d")!, bg = g.createLinearGradient(0, 0, 0, H), q = o.bg === null ? [] : o.bg || ["#8fb4fb", "#c6d8ff", "#ffe4d8"]; q.forEach((x, i) => bg.addColorStop(i / (q.length - 1), x)); if (q.length) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } g.drawImage(st.r.domElement, 0, 0); return k.toDataURL("image/png");
 }
 /* the design page's life (blinks and gestures, moves/life.ts) filmed with a stepped clock: one picture every `step` seconds; `react` = times when the pupil changes something */
-export async function film(bin: string, o: {look?: Partial<Look3>; secs: number; step: number; react?: number[]; acts?: [number, string][]; yaw?: number; frames?: boolean; y?: number; see?: number}, W: number, H: number, cols: number) {
+export async function film(bin: string, o: {look?: Partial<Look3>; secs: number; step: number; react?: number[]; acts?: [number, string, number?][]; yaw?: number; frames?: boolean; base?: Move; y?: number; see?: number}, W: number, H: number, cols: number) {
   const d = await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer), st = studio(undefined, W, H), f = new Figure3(d); st.s.add(f.root); f.wear({...START, ...o.look});
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, life = new Life(0, rnd), yaw = o.yaw ?? 14, you = -yaw * Math.PI / 180, n = Math.round(o.secs / o.step);
   while (!f.readyBlink());
   const c = document.createElement("canvas"); c.width = W * cols; c.height = H * Math.ceil(n / cols); const g = c.getContext("2d")!; g.font = "12px sans-serif";
   const out: string[] = [];
   for (let i = 0, react = [...(o.react || [])], acts = [...(o.acts || [])]; i < n; i++) {
-    const t = i * o.step; while (react.length && react[0] <= t) life.react(react.shift()!, you); while (acts.length && acts[0][0] <= t) life.start(acts.shift()![1] as any, t);
-    const fr = life.frame(t, you); f.pose("idle", t, fr.layers, you); f.blink(fr.lid); f.root.rotation.y = yaw * Math.PI / 180;
+    const t = i * o.step; while (react.length && react[0] <= t) life.react(react.shift()!); while (acts.length && acts[0][0] <= t) { const [, mv, len] = acts.shift()!; if (len) life.play(mv as any, t, len); else life.start(mv as any, t); }
+    const fr = life.frame(t, you); f.pose(o.base || "idle", t, fr.layers, you); f.blink(fr.lid); f.root.rotation.y = yaw * Math.PI / 180;
     const see = o.see || 1.2, y = o.y ?? 1.15, dist = see / 2 / Math.tan(10 * Math.PI / 180); st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); st.cam.position.set(0, y + .04 * dist, dist); st.cam.lookAt(0, y, 0); st.r.render(st.s, st.cam);
     if (o.frames) { const k = document.createElement("canvas"); k.width = W; k.height = H; const q = k.getContext("2d")!, bg = q.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#9cc4f5"); bg.addColorStop(1, "#ffe6d8"); q.fillStyle = bg; q.fillRect(0, 0, W, H); q.drawImage(st.r.domElement, 0, 0); out.push(k.toDataURL("image/jpeg", .9)); continue; }
     const X = i % cols * W, Y = Math.floor(i / cols) * H; g.fillStyle = "#cfe0fa"; g.fillRect(X, Y, W, H); g.drawImage(st.r.domElement, X, Y); g.fillStyle = "#123"; g.fillText(t.toFixed(1) + " " + fr.layers.map(l => l.mv + ":" + l.w.toFixed(1)).join(" ") + (fr.lid ? " lid" + fr.lid.toFixed(1) : ""), X + 3, Y + 13);

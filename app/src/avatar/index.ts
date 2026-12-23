@@ -29,7 +29,9 @@ export function meshes(): Promise<Data> {
 
 /* ---------- pictures of a look ---------- */
 /* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, walking to the right */
-export type Pics = {face: string; body: string; walk: string};
+export type Pics = {face: string; body: string; walk: string; hop?: string};
+/* frames in the strip of one hop (moves/jump.ts) for the figure that stands on an island */
+export const HOP = 14;
 export const WALK = 12;
 const KEY = "horisont-figpics", VER = 28, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
@@ -50,10 +52,26 @@ export function pics(l: Look3): Promise<Pics> {
       if (!can3D()) throw new Error("no 3D");
       const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l, WALK);
       mem.set(k, p);
-      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k)].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
+      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: {...x.p, hop: undefined}}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
       return p;
     })();
     busy.set(k, b); b.catch(() => {}).finally(() => busy.delete(k));
+  }
+  return b;
+}
+/* the hop is drawn after the other pictures and on its own, so the islands and "Klar" never wait for it. Only the newest look keeps it
+   on the device (it is the biggest picture, and the storage is small on some phones) */
+const hopping = new Map<string, Promise<string>>();
+export function hop(l: Look3): Promise<string> {
+  const k = keyOf(l), have = picsNow(l)?.hop; if (have) return Promise.resolve(have);
+  let b = hopping.get(k);
+  if (!b) {
+    b = (async () => {
+      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), strip = await e.shootHop(d, l, HOP); p.hop = strip;
+      try { const all = stored(); localStorage.setItem(KEY, JSON.stringify(all.map(x => x.k === k ? {k, p} : {k: x.k, p: {...x.p, hop: undefined}}))); } catch { /* full: drawn again next time */ }
+      return strip;
+    })();
+    hopping.set(k, b); b.catch(() => {}).finally(() => hopping.delete(k));
   }
   return b;
 }

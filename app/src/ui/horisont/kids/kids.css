@@ -246,6 +246,8 @@ body.hzk{overflow-x:clip}
 .kfig.person{margin-bottom:-3%}
 .kwalk{display:none;position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:162/240;translate:-50% 0;background-size:1200% 100%;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28))}
 .kfig.walking .kwalk{display:block}.kfig.walking .kfigimg{visibility:hidden}
+/* the pupil's own figure jumps for real now and then (moves/jump.ts): a strip of HOP pictures in a frame as wide as the standing picture and taller (HOP_SEE in figure.ts), with the same lower edge */
+.kjump{display:none;position:absolute;left:50%;bottom:0;height:calc(100% * 2.22 / 2.06);aspect-ratio:162/259;translate:-50% 0;background-size:1400% 100%;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28));pointer-events:none}
 .kfig.face{width:70%;margin-bottom:6%}
 .kfig.face .kfigimg{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(91,99,232,.55),0 10px 18px rgba(40,60,140,.3);background:#fff}
 .kfig.face::after{content:"";width:16px;height:16px;margin-top:-10px;transform:rotate(45deg);background:#fff;border-radius:0 0 4px 0;box-shadow:3px 3px 6px rgba(40,60,140,.2)}
@@ -253,6 +255,7 @@ body.hzk{overflow-x:clip}
 @media (prefers-reduced-motion:no-preference){
   .kisle.now .kgc{animation:kpulse 2.4s ease-in-out infinite alternate}
   .kolle .kfig{animation:khop 2.8s ease-in-out infinite}
+  .kolle .kfig.hops{animation:none}.kfig.hops:not(.walking) .kjump{display:block;animation:kjump 3.2s infinite}.kfig.hops:not(.walking) .kfigimg{visibility:hidden}
   .kisle{will-change:translate;animation:kfloat 5s ease-in-out infinite alternate}
   .kisle:nth-of-type(2n){animation-delay:-2.5s}.kisle:nth-of-type(3n){animation-duration:6.2s}
   /* tap and hover: the island lifts and glows, and sinks a little when pressed */
@@ -266,6 +269,7 @@ body.hzk{overflow-x:clip}
   .kparty i{animation:kburst 1.4s cubic-bezier(.15,.8,.3,1) forwards}
 }
 @keyframes kpulse{to{box-shadow:0 0 0 1px rgba(80,96,230,.3),0 0 50px rgba(110,120,255,.8),0 16px 30px rgba(60,70,180,.2)}}
+@keyframes kjump{0%{background-position-x:0%}31%{background-position-x:0%;animation-timing-function:steps(14,jump-none)}62.5%{background-position-x:100%;animation-timing-function:step-start}100%{background-position-x:0%}}
 @keyframes khop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-10px)}90%{transform:translateY(0)}}
 @keyframes kfloat{to{translate:0 7px}}
 @keyframes kpop{0%{scale:1}40%{scale:.9}100%{scale:1.06;filter:brightness(1.12) drop-shadow(0 0 26px rgba(255,255,255,.95))}}

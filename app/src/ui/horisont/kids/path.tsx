@@ -14,8 +14,8 @@ export type Stop = {
 };
 /* who stands on the current island. "full" is a whole figure standing on the stone, "face" a round portrait on a pin.
    Olle is the default; the picture the pupil chose, or the avatar they designed, takes his place.
-   person: a standing human, drawn taller than the animals. walk: a strip of WALK pictures of the figure walking to the right. */
-export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; walk?: string};
+   person: a standing human, drawn taller than the animals. walk: a strip of WALK pictures of the figure walking to the right. hop: a strip of HOP pictures of one real jump, which it does now and then while it stands. */
+export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; walk?: string; hop?: string};
 export const OLLE: Figure = {src: "body/owl-olle-point.webp", kind: "full", cap: true};
 const IMG = (n: string) => `body/hz-${n}.webp`;
 /* where the middle of the island's top sits in its picture (fractions of the picture) */
@@ -90,7 +90,7 @@ function IslandStop({s, p, iw, fig, here, flip, party}: {s: Stop; p: Pt; iw: num
   };
   return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (here ? " here" : "") + (flip ? " flip" : "") + (party ? " lit" : "") + (pop ? " pop" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
-    {here && <span className="kolle"><span className={"kfig " + fig.kind + (fig.person ? " person" : "")}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" />{fig.walk && <i className="kwalk" style={{backgroundImage: `url("${fig.walk}")`}} aria-hidden="true" />}</span><img className="kperch" src={IMG("perch")} alt="" /></span>}
+    {here && <span className="kolle"><span className={"kfig " + fig.kind + (fig.person ? " person" : "") + (fig.hop ? " hops" : "")}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" />{fig.walk && <i className="kwalk" style={{backgroundImage: `url("${fig.walk}")`}} aria-hidden="true" />}{fig.hop && <i className="kjump" style={{backgroundImage: `url("${fig.hop}")`}} aria-hidden="true" />}</span><img className="kperch" src={IMG("perch")} alt="" /></span>}
     {party && <span className="kparty" aria-hidden="true">{Array.from({length: 14}, (_, i) => <i key={i} style={{["--a" as string]: (i * 360 / 14 + (i % 2) * 12) + "deg", ["--r" as string]: (0.55 + (i % 3) * 0.17).toFixed(2)}} className={i % 3 ? "dot" : "st"} />)}</span>}
     <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={open}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}

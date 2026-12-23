@@ -11,8 +11,9 @@ import {nod} from "./nod";
 import {point} from "./point";
 import {offer} from "./offer";
 import {thumb} from "./thumb";
+import {jump} from "./jump";
 
-export const BASES = {idle, walk} satisfies Record<string, Move>;
+export const BASES = {idle, walk, jump} satisfies Record<string, Move>;
 export const GESTURES = {wave, cheer, glance, ponder, nod, point, offer, thumb} satisfies Record<string, Move>;
 export type Base = keyof typeof BASES;
 export type Gesture = keyof typeof GESTURES;

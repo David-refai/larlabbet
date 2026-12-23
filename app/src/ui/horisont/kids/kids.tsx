@@ -228,7 +228,7 @@ type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
 const myPic = () => String((S.hz && S.hz.avatar) || "");
 function useFigure(): Figure {
   const mine = useMine(), a = myPic();
-  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, walk: mine.walk};
+  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, walk: mine.walk, hop: mine.hop};
   if (!a || a === "owl-olle" || a === MINE) return OLLE;
   return a.startsWith("av-") ? {src: `body/fig-${a.slice(3)}.webp`, kind: "full", person: true} : {src: `body/${a}.webp`, kind: "full"};
 }
