@@ -6,14 +6,15 @@ The hijab with one fold and the ghutra have fallen by themselves in Blender's cl
 does not need Blender. After a change of head, neck or tops: python3 covers.py classic ghutra
 The cloths over the shoulders follow the head above the neck and the chest below it; turban and beanie follow the head stiffly, like a hat.
 tint: r = light, g = second colour (the cap under a hijab; on the ghutra how near the hem is), b = third colour (dark: the cap under the turban, the cord), a = the stuff: see STUFF.
-uv = metres across and along the cloth (for the weave and the shemagh's checks). The light's directions (normals) are not stored: the app works them out."""
+uv = metres across and along the cloth (for the weave and the shemagh's checks); on the beanie u counts the ribs and v is metres from the fold of its edge. The light's directions (normals) are only stored for the beanie: the app works out the others."""
 from functools import lru_cache
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter, minimum_filter1d
 from clothes import *
 from faces import worn
 from rig import follow, NAMES, IX
 from hair import C, Skull, direction, slerp, angles, curve_, out_of
+from specs import Face, LOBE, rings
 STUFF = dict(crepe=0., jersey=.25, cotton=.5, cord=.75, knit=1.)
 def grid(A, K, ring=True):
     """the quads of A columns x K rows; ring = the last column meets the first"""
@@ -223,18 +224,33 @@ def brow(az):
 def core(sk, d, edge):
     """the shape the bands are wound on: d = directions, edge = how far down it goes there (degrees)"""
     az, th = angles(d); t = np.clip((edge - th) / edge, 0, 1); side = ss(35, 80, np.abs(az)) * ss(150, 110, np.abs(az)); r = sk.r(d) + .004 + ss(0, .16, t) * (.006 - .005 * side + (.017 - .015 * side) * np.sin(np.pi * np.clip(t * 1.1, 0, 1)) ** 1.5); P = C + d * r[..., None]; P[..., 2] += .044 * ss(.30, 1, t); return P
-# the bands in the order they are wound, first round the nape and then over the forehead: side, over the forehead?, from and to (degrees up from the edge). Every band lies on the ones before it
-BANDS = [(sg, front, a, a + 1.25 * w) for sg, front, n, w in ((-1, False, 4, 18.), (1, False, 5, 18.), (-1, True, 4, 23.), (1, True, 5, 18.)) for a in np.arange(n) * w]
-ACROSS = np.r_[0, .022, .10, .20, .30, .40, .47, .53, .61, .70, .80, .90, .978, 1]                 # where the points lie across a band: close together at its edges and in the valley in the middle
+# the bands in the order they are wound, first round the nape and then over the forehead: side, over the forehead?, how many, how many degrees apart, points along each. Every band lies on the ones before it and goes in under the next one
+BANDS = [(sg, front, i, w, i == n - 1, N) for sg, front, n, w, N in ((-1, False, 4, 18., 30), (1, False, 5, 18., 30), (-1, True, 5, 18., 46), (1, True, 5, 18., 46)) for i in range(n)]; LAP = 1.25      # LAP = how wide a band is, compared with how far it is to the next one
+PLEAT = np.array([.03, .10, .21, .37, .56, .76, .92])                                              # where the points lie across a pleat: close together at its lower edge
+ACROSS = np.r_[0, 0, PLEAT / 2, .5, .5 + PLEAT / 2, 1]                                             # and across a band of two pleats. Its first two points lie in the same direction, one down on the cloth below it and one up on the fold: there the band is as thick as cloth is
 def turban(sk, face, A=72, K=16, k=2):
-    """long pleated bands wound slanting round the head, crossing over the forehead, on a tight cloth -> pieces"""
+    """long pleated bands wound slanting round the head, crossing over the forehead, on a tight cloth -> pieces. The pleats lie like tiles on a roof: round and thick at the lower edge, thin at the upper one, where the next one begins.
+    How dark it is in the folds is worked out here from the distance to them, as they are too narrow for the light that is worked out for every point"""
     az = 360 * np.arange(A) / A; ed = brow(az) - 3; t = np.linspace(0, 1, K)[None, :, None]; d = unit(slerp(direction(az, ed)[:, None], direction(np.array(180.), np.array(8.))[None, None] * np.ones((A, 1, 1)), t)); out = [cloth(core(sk, d, ed[:, None]), x="cotton")]
-    for i, (sg, front, a, b) in enumerate(BANDS):
-        D, wide = slice_(sg, front, a, b, n=36 * 4 - 3, m=ACROSS); hit, _, ok = Rays(face, *((g["V"], g["T"]) for g in out)).hit((C + D * .45).reshape(-1, 3), -D.reshape(-1, 3)); r = np.linalg.norm(hit - C, axis=1).reshape(D.shape[:2]); top = maximum_filter(r, (9, 3), mode="nearest")[::4]      # what lies there already
-        D, wide, r = D[::4], wide[::4], gaussian_filter1d(r, 4, axis=0, mode="nearest")[::4] - .0015; n, m, _ = D.shape; u = ACROSS[None]; l = np.linspace(-1.5, 1.5, n)[:, None]
-        rs = np.maximum(gaussian_filter(top, (1.5, 1.2), mode="nearest"), top); v = np.clip(u + .10 * np.sin(np.pi * u) * np.sin(1.3 * l + 2.1 * i), 0, 1); f = (v * k) % 1; j = np.floor(np.minimum(v * k, k - .01)); amp = (1 - .45 * j) * (.80 + .20 * np.sin(2.3 * l + 1.7 * i + 2 * j)) * (lambda m: m + (1 - m) * ss(.15, 1.1, np.abs(l)))(.95 if sg > 0 and front else .55)      # the pleats don't run quite even, and are drawn out flat in the middle, where other bands cross over them
-        q = np.abs(angles(D)[0]); h = (.0024 + .0088 * amp * roll(1 - f, 2.6)) * wide ** .6 * (1 - .45 * ss(40, 75, q) * ss(150, 120, q)); w = np.sin(np.pi * u) ** .20 * ss(1.0, .93, np.abs(l) / 1.5)      # thinner over the ears, where many bands lie on each other
-        out.append(cloth(C + D * (r * (1 - w) + (rs + h) * w)[..., None], ring=False, x="cotton", deep=.0011))
+    for i, (sg, front, nr, wd, last, N) in enumerate(BANDS):
+        D, wide = slice_(sg, front, nr * wd, (nr + LAP) * wd, n=N * 4 - 3, m=ACROSS); hit, _, ok = Rays(face, *((g["V"], g["T"]) for g in out)).hit((C + D * .45).reshape(-1, 3), -D.reshape(-1, 3)); r = np.linalg.norm(hit - C, axis=1).reshape(D.shape[:2]); top = maximum_filter(r, (9, 5), mode="nearest")[::4]      # what lies there already
+        D, wide, r = D[::4], wide[::4], gaussian_filter1d(minimum_filter1d(r, 9, axis=0, mode="nearest"), 3, axis=0, mode="nearest")[::4] - .0015; n, m, _ = D.shape; u = ACROSS[None]; l = np.linspace(-1.5, 1.5, n)[:, None]; al = np.abs(l); ends = ss(.15, 1.1, al)
+        rs = np.maximum(gaussian_filter(top, (2.2, 1.2), mode="nearest"), gaussian_filter(top, (1, 0), mode="nearest")); v = np.clip(u + .12 * np.sin(np.pi * u) * np.sin(1.3 * l + 2.1 * i), 0, 1); f = np.where(u == 1, 1., (v * k) % 1); j = np.floor(np.minimum(v * k, k - .01))      # f = how far up in its pleat a point lies, j = which pleat
+        low = .85 if sg > 0 and front else .70; amp = (1 - .55 * ss(1.05, 1.42, al)) * (1 - .30 * j) * (.85 + .15 * np.sin(2.3 * l + 1.7 * i + 2 * j)) * (low + (1 - low) * ends)      # the pleats don't run quite even, and are drawn out flatter in the middle, where other bands cross over them, and at their ends
+        q = np.abs(angles(D)[0]); h = (.0014 + .0026 * ss(.75, 1.15, al) * front + .0104 * amp * roll(1 - f, 2.6)) * wide ** .6 * (1 - .60 * ss(40, 75, q) * ss(150, 120, q))      # thinner over the ears, where many bands lie on each other
+        w = np.where(np.arange(m) == 0, 0, np.sin(np.pi * np.maximum(u, .5)) ** .20) * ss(1.0, .955, al / 1.5); P = C + D * (r * (1 - w) + (rs + h) * w)[..., None]; g = cloth(P, ring=False, x="cotton")
+        W = gaussian_filter1d(np.linalg.norm(np.diff(P[:, 1:], axis=1), axis=2).sum(1)[:, None], 2, axis=0, mode="nearest"); up, down = f * W / k, (1 - f) * W / k; c = 1 - .30 * (1 - ends) * (.5 + .5 * np.sin(1.9 * l + 2.7 * i + 3.1 * j)) * (j > 0)      # metres from the lower and the upper edge of the pleat; c: here and there the fold in the middle of a band is shallower
+        b = np.where((nr == 0) & (j == 0), .25, 1.)      # the edge round the face is a rounded hem with light on it, not the bottom of a fold
+        dark = (1 - .67 * b * c * np.exp(-(up / .0036) ** 2)) * (1 - .24 * b * c * np.exp(-(up / .0135) ** 2)) * (1 - .55 * c * np.exp(-(down / .0075) ** 2))
+        if not last: dark = dark * np.where(u < 1 / LAP, 1 - .52 * np.exp(-((1 / LAP - u) * W / .0085) ** 2), .47)      # the shadow of the next band
+        dark = np.clip(dark * (.55 + .45 * g["ao"].reshape(n, m)), .14, 1.1); dark[:, 0] = .18; g["ao"] = dark.ravel(); out.append(g)
+    return out
+def lobes(v=None):
+    """earrings with a covering that hides the ears: what hangs in the lobe still shows, the small rings further up on the ear don't -> for each kind how many metres it is let down, and how much of it is drawn (corners of triangles; what hangs in the lobe comes first).
+    v = the points of the turban: it covers the lobes as well, so there the earrings hang out below its edge"""
+    x, y, z = P0[LOBE]; edge = 0 if v is None else v[(np.abs(v[:, 1] - y) < .012) & (np.abs(v[:, 0] - x) < .014), 2].min(); out = {}
+    for k, inside in (("hoop", .008), ("stud", .0065), ("set", .008)):      # inside = how much of its top the cloth hides
+        g = rings(k, Face(P0)); h = g["V"][g["T"]][..., 2].max(1); n = int(np.argmax(np.r_[h, 9.] > z + .020)); out[k] = [0 if v is None else round(float(h[:n].max() - inside - edge), 4), 3 * n]
     return out
 # ---------- ghutra and shemagh ----------
 RING = (1.632, 1.608)                                               # how high the agal lies over the forehead and at the nape: nearly level
@@ -291,19 +307,37 @@ def agal(sk, r=.0128):
     for up, o in ((0., .0255), (2 * r - .0006, .0205)): P = S + e * o + [0, 0, up]; out.append(tube(np.r_[P, P[:2]], r, 10))
     return out
 # ---------- beanie ----------
-DOME = PchipInterpolator([0, .25, .5, .75, .90, .97, 1], [1, .92, .79, .59, .40, .23, 0])                    # how wide the crown still is at each part of its height
-def beanie(sk, face, ribs=44, per=3, turn=29, side=17):
-    """a ribbed, knitted hat with a wide turned-up edge that lies over the upper half of the ears, and a crown that narrows upwards to a round top. turn = how wide the edge is, side = how much further down it goes at the ears (degrees)"""
-    A = ribs * per; az = 360 * np.arange(A) / A; th = 72 + (111 - 72) * (1 - np.cos(np.radians(az))) / 2 + side * np.exp(-((np.abs(np.where(az > 180, 360 - az, az)) - 88) / 26) ** 2); rib = np.cos(2 * np.pi * np.arange(A) / per); rows = []
-    D = direction(az[:, None] * np.ones(14), th[:, None] - np.arange(-4, 10)); hit, _, ok = Rays(face).hit((C + D * .45).reshape(-1, 3), -D.reshape(-1, 3)); ear = np.maximum(np.linalg.norm(hit - C, axis=1).reshape(D.shape[:2]) - sk.r(D), 0).max(1); ear = gaussian_filter1d(maximum_filter(ear, 11, mode="wrap"), 4, mode="wrap")      # how far the ears stand out under the edge
-    def row(down, off, bump=.0014): rows.append(sk.at(direction(az, th - down), np.maximum(off, ear * (1 - (max(down, 0) / (turn + 5)) ** 2) + .0008 + .34 * off) + bump * rib))
-    for down, off in [(4, .004), (1, .005), (-.6, .009), (-.8, .014), (0, .0185), (2, .0205)]: row(down, off)
-    for u in np.linspace(.15, .92, 5): row(turn * u, .0210 + .0025 * np.sin(np.pi * u), .0021)
-    for down, off in [(turn - .6, .0215), (turn + .6, .0190), (turn + .4, .0150), (turn - .5, .0125)]: row(down, off)
-    e = rows[-1] - rib[:, None] * .0014 * unit(rows[-1] - C); top = C + [0, .010, sk.r(np.array([0., 0, 1])) + .042]
-    for s in np.r_[.03, .10, .19, .29, .39, .49, .59, .69, .78, .86, .93, .98, 1.]:
-        q = top + (e - top) * np.array([DOME(s), DOME(s), 1 - s]) - C; r = np.linalg.norm(q, axis=1); d = q / np.maximum(r, 1e-6)[:, None]; rows.append(C + d * (np.maximum(r, sk.r(d) + .009) + .0019 * rib * (1 - s) ** .45 - .0022 * (1 + np.cos(np.radians(az * 9 + 20))) * np.exp(-((s - .84) / .13) ** 2))[:, None])      # drawn together at the top
-    return np.stack(rows, 1), dict(fit=[75, 114, None, .008, 12, 46, side])
+# read off David's picture: a full, round crown that stands well above the head, and a wide turned-up edge whose sides are upright and which stands out as a step from the crown
+TOP, HIGH = 1.766, .166                                             # how high the crown goes, and how far down from there it still widens
+DOME = PchipInterpolator([0, .010, .069, .161, .253, .345, .438, .53, .622, .714, .807, .90, 1, 1.3], [0, .17, .355, .525, .638, .722, .800, .858, .915, .950, .976, .990, 1, 1])      # how wide it is at each part of that
+FOLD = PchipInterpolator([0, 25, 45, 70, 90, 120, 150, 180], [1.675, 1.670, 1.656, 1.629, 1.612, 1.601, 1.597, 1.596])      # how high the fold of the turned-up edge lies round the head (degrees from the front)
+MID = np.array([0, .0085, 0])                                       # the hat's middle line
+RIBS = 40                                                           # knitted ribs round the hat
+def plan(face, az, Z):
+    """how far out the head with its ears reaches from the hat's middle line, in every direction az and at every height Z. From the forehead to the ears and from there to the back it goes straight across, like a taut cloth"""
+    e = np.stack([np.sin(np.radians(az)), -np.cos(np.radians(az)), 0 * az], 1); o = MID + e[:, None] * .45 + np.array([0, 0, 1.]) * Z[None, :, None]; r = np.clip(.45 - Rays(face).dist(o.reshape(-1, 3), np.repeat(-e, len(Z), 0)).reshape(len(az), len(Z)), 0, .4)
+    c = np.cos(np.radians(az[:, None] - az[None])); far = (r[None] * np.maximum(c, 0)[..., None]).max(1); return np.where(c[..., None] > .05, far[None] / np.maximum(c, .05)[..., None], 9.).min(1)
+def beanie(face, per=4, front=68.5, back=111., side=22., wide=(30, 44)):
+    """a ribbed, knitted hat. per = points across each rib, front, back = where its lower edge lies at the forehead and at the nape (degrees down from the top), side = how much further down it goes over the ears and wide = how far round, to the front and to the back (the same sums as `bandAt` in figure.ts)
+    -> points (round x along), metres along from the fold of the edge (+ down over the edge, - up over the crown), what the app must know"""
+    A = RIBS * per; az = 360 * np.arange(A) / A - 180; q = np.abs(az); x, y = np.sin(np.radians(az)), -np.cos(np.radians(az)); e = np.stack([x, y, 0 * az], 1); rib = -np.cos(np.radians(RIBS * az)); ring = lambda v, n: gaussian_filter1d(v, n, mode="wrap")
+    Z = np.arange(1.44, 1.631, .01); H = plan(face, az, Z); far = ring(np.where((Z[None] < 1.46) | (q[:, None] < 50) & (Z[None] < 1.53), 0, H).max(1), 5); head = lambda z: np.array([np.interp(z[i], Z, H[i]) for i in range(A)])       # the widest the head gets under the edge (without the nose)
+    base = ring(np.maximum(.65 / np.sqrt((x / .161) ** 2 + (y / .1655) ** 2) + .35 * far, far + .001), 3); th = np.radians(front + (back - front) * (1 + y) / 2 + side * np.exp(-((q - 88) / np.where(q < 88, *wide)) ** 2)); lo, hi = C[2] + base / np.tan(th), FOLD(q)      # nearly round, and room for the ears; the heights of the edge and of its fold
+    crown = lambda z: (base + .007) * DOME(np.clip((TOP - z) / HIGH, 0, 1.3)); lean = lambda z: .014 * np.clip((z - TOP + HIGH) / HIGH, 0, 1) ** 1.4; near = ring(head(lo), 4) + .013; near = np.maximum(near, .55 * base + .45 * near + .002); out, rows = crown(hi) + .0115, []
+    def row(r, z, bump): rows.append(MID + e * (r + bump * rib)[:, None] + np.stack([0 * z, lean(z), z], 1))
+    for up, r in [(.045, near - .0105), (.020, near - .0105), (.006, near - .0095)]: row(np.maximum(r, head(lo + up) + .002), lo + up, .0012)      # the inside, close to the head and the ears
+    for up, r in [(-.0005, near - .006), (-.0025, near), (.0005, near + .0045)]: row(r, lo + up, .0012)
+    for t in (.07, .20, .36, .54, .72, .88): row(np.array([PchipInterpolator([0, .16, .45, .80, 1], [a + .0045, .55 * a + .45 * m + .005, m, .52 * m + .48 * o + .001, o])(t) for a, m, o in zip(near, base + .0215, out)]), lo + t * (hi - lo), .0019)
+    k = len(rows)
+    for up, r in [(-.0015, 0), (.0015, .0022), (.0012, .0060), (-.0035, .0100)]: row(out - r, hi + up, .0014)
+    turn = np.arccos(1 - np.clip((TOP - hi) / HIGH, 0, 1)); mid = MID + np.array([0, .007, TOP - HIGH])
+    for s in np.r_[.05, .13, .22, .32, .42, .52, .62, .71, .79, .86, .92, .97, 1.]:
+        z = TOP - HIGH * (1 - np.cos(turn * (1 - s))); r = crown(z) * (s < 1); P = MID + e * r[:, None] + np.stack([0 * z, lean(z), z], 1); r = r / .165      # drawn together at the top: eight soft folds and a small hollow in the middle
+        rows.append(P + unit(P - mid) * (.0017 * rib * np.clip(r / .55, 0, 1) ** .7 - .0030 * (1 + np.cos(np.radians(8 * az))) * np.exp(-((r - .26) / .15) ** 2) - .0050 * np.exp(-(r / .10) ** 2))[:, None])
+    P = np.stack(rows, 1); l = np.c_[np.zeros(A), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)]; return P, l[:, k + 1:k + 2] - l, dict(fit=[front + 3, back + 3, None, .008, 12, 46, side, *wide])
+def seamed(g, A, K):
+    """one more column on top of the first one of a closed ring, so that a number that counts round it doesn't run back to 0 in the last gap"""
+    T = g["T"]; c = T // K; T = np.where(((c == A - 1).any(1) & (c == 0).any(1))[:, None] & (c == 0), T + A * K, T); return dict({k: np.concatenate([g[k], g[k][:K]]) for k in ("V", "N", "c", "uv", "ao")}, T=T)
 SPORT = dict(set_=-1.5, tent=0., peak=0., vol=.0035, hem=(1.176, 1.188, 1.206, 1.190, 1.166), wide=(.172, .142, .120), neck=(.114, .116, .112), off=.011, soft=4, ease=20)
 LOOSEHOOD = hoodfolds([.012, .031, .058, .096], 1.2)
 DEEPHOOD = hoodfolds([.009, .023, .043, .072, .110], 1.05)
@@ -375,10 +409,10 @@ def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
         if "lit" in g: a_[slice(*g["lit"])] = .92                                                # the cap has its shade already
         mo = None
         if soft: mo = {**worn(v, P, MO), **g.get("moves", {})}; mo.update({"chin" + n[4:]: m for n, m in worn(v, P, {"face" + n[4:]: m for n, m in MO.items() if n[:4] == "chin"}).items()}); mo = {n: carried(m, *g["rim"]) for n, m in mo.items()} if "rim" in g else mo; hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]; kw = dict(W=hw)
-        pk.add("cover-" + k, v, t, np.c_[np.clip(a_ * 1.1 * g["ao"], 0, 1), g["c"]], uv=g["uv"], wide=True, keep="hang" in MORE.get(k, {}), morphs=coarse(mo) if soft else None, **kw); items["cover-" + k] = dict(slot="cover", mat="scarf", dim=pk._add(np.round(touch((v, t), skin).reshape(-1, 1) * 63).astype(np.uint8) * 4), **MORE.get(k, {})); log("cover-" + k, v, t)
+        pk.add("cover-" + k, v, t, np.c_[np.clip(a_ * 1.1 * g["ao"], 0, 1), g["c"]], uv=g["uv"], wide=True, keep="hang" in MORE.get(k, {}), morphs=coarse(mo) if soft else None, **kw); items["cover-" + k] = dict(slot="cover", mat="scarf", dim=pk._add(np.round(touch((v, t), skin).reshape(-1, 1) * 63).astype(np.uint8) * 4), **MORE.get(k, {}), **(dict(rings=lobes(v)) if k == "turban" else {})); log("cover-" + k, v, t)
     if not ONLY or "hat-beanie" in ONLY:
-        skin = (P, T[reg == 0]); B, info = beanie(sk, skin); g = cloth(B, x="knit"); g["uv"][:, 0] = np.repeat(np.arange(B.shape[0]) / 3., B.shape[1]); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
-        pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", **info); log("hat-beanie", v, t)
+        skin = (P, T[reg == 0]); B, l, info = beanie(skin); A, K = B.shape[:2]; g = seamed(cloth(B, l, x="knit"), A, K); g["uv"][:, 0] = np.repeat(np.arange(A + 1) * RIBS / A + .5, K); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
+        pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", rings=lobes(), **info); log("hat-beanie", v, t)
 if __name__ == "__main__":                                              # python3 covers.py classic ... : simulates these again and keeps them in cache/ (needs the bpy package)
     import sys
     for k in sys.argv[1:] or ["classic", "ghutra"]: X = dict(classic=fall_classic, ghutra=fall_ghutra)[k](*solid()); np.savez_compressed(os.path.join(CACHE, f"cover-{k}.npz"), v=X.astype(np.float32)); print(k, X.shape, flush=True)

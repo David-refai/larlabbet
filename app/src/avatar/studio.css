@@ -34,6 +34,9 @@
 .avbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 26px;border-radius:18px;border:0;font:inherit;font-weight:700;color:#fff;background:var(--hz-blue2,#2f5fe0);cursor:pointer}
 .avbtn.plain{background:none;color:inherit;padding-inline:16px}.avbtn:disabled{opacity:.6;cursor:default}#avrand{margin-right:auto;background:#fff;box-shadow:0 2px 10px rgba(31,52,94,.07)}
 .avstudio button:focus-visible{outline:3px solid var(--av-on);outline-offset:2px}
+/* the first question in grades 7-9: girl or boy */
+.avask{align-items:center;text-align:center;border-top:0;gap:18px}.avask h2{margin:auto 0 0;font-size:1.5rem;line-height:1.25}.avask p{margin:0 0 auto;opacity:.8}
+.avtwo{display:grid;grid-template-columns:repeat(2,minmax(0,230px));justify-content:center;gap:18px;width:100%}.avtwo .avopt{font-size:1.15rem;font-weight:700;padding-bottom:12px}
 .avstudio.bad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:320px}
 @media (hover:hover){.avopt:hover{transform:translateY(-2px)}.avdots button:hover{transform:scale(1.08)}.avopt:not([aria-pressed=true]):hover,.avwords button:not([aria-pressed=true]):hover{border-color:color-mix(in srgb,var(--av-on) 40%,transparent)}.avtabs button:hover{opacity:1}}
 @media (prefers-reduced-motion:reduce){.avstudio *{transition:none!important;animation:none!important}}
@@ -43,6 +46,7 @@
   .avtabs{padding:8px 8px 6px;gap:2px}.avtabs button{min-height:54px;font-size:.8rem;border-radius:14px;gap:2px}.avtabs svg{width:22px;height:22px}
   .avchips{flex-wrap:nowrap;padding:0 12px 8px;gap:6px}.avchips button{padding:8px 14px}.avpanel{padding:4px 12px 14px;gap:16px}.avend{padding:8px 12px 10px;gap:4px}
   .avopts{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.avopts.big{grid-template-columns:repeat(4,1fr);gap:6px}.avopt{border-radius:18px;padding:4px 4px 8px;font-size:.84rem}.avopt.tall{padding:3px}.avpic{border-radius:12px}.avbtn{padding-inline:14px}
+  .avask{gap:10px}.avask h2{font-size:1.2rem}.avtwo{grid-template-columns:repeat(2,minmax(0,124px));gap:12px}.avtwo .avopt{font-size:1rem;padding-bottom:6px}
   .avend .avbtn{padding-inline:12px;font-size:.95rem;white-space:nowrap}
 }
 /* the card that leads here */
