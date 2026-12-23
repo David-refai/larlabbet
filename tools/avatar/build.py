@@ -41,9 +41,7 @@ for n_, f_ in styles.STYLES.items():
     tie = info.pop("tie", None)
     if tie: v, t = tie; n = normals(v, t); pk.add("tie-" + n_, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(g)[:2] for g in g_]), v, n, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 3))], bone="head"); items["tie-" + n_] = dict(slot="tie", mat="cloth")
     items["hair-" + n_] = dict(slot="hair", mat="hair", line=[L_[q] for q in ("front", "temple", "side", "nape", "burn")], **info); print(f"hair-{n_:9s} {sum(len(g['P']) for g in g_):5d} paths {tn + sum(tris(g) for g in g_):6d} t  {time.time() - T1:5.1f}s", flush=True)
-if not ONLY or "hair-hijab" in ONLY:
-    hd = top_hoodie(); m_ = hd["parts"][0][2]; sv, st = hd["V"], hd["T"][:m_ // 3]; v, t, n, uv = styles.hijab(sk, (sv, st, normals(sv, st))); a_ = ambient(Rays((v, t), (P + MO["flat"], T[reg == 0])), v, n, far=.12, off=.002); hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]
-    pk.add("hair-hijab", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), np.zeros((len(v), 3))], hw, uv=uv, nm=n, morphs=worn(v, P, MO)); items["hair-hijab"] = dict(slot="hair", mat="cloth", hides=["hood"], seam=[.006, 0]); log("hair-hijab", v, t)
+from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
 pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[[1, 0]] * 5), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist()); print(os.path.getsize(OUT) // 1024, "KB")
