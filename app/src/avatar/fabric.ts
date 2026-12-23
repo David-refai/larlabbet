@@ -45,6 +45,8 @@ export const FABRICS: Record<Stuff, Cloth> = {
    in the camera's space): a light side and a cooler, shaded one, on the whole figure and in every fold and crease, and the light from all round fades in the folds and under edges */
 export const SIDELIGHT = `{ float sd = dot(normal, vec3(-.76, .38, .53)), deep = smoothstep(.0, .95, vTint.r); vec3 form = mix(vec3(.47, .49, .60), vec3(1.26, 1.20, 1.12), smoothstep(-.46, .90, sd));
   reflectedLight.directDiffuse *= form; reflectedLight.indirectDiffuse *= form * mix(.45, 1., deep); reflectedLight.indirectSpecular *= deep; }`;
+/* the same window for what is worn with the clothes: hats, head cloths, shoes, bags. Weaker, as they sit beside the face or were shaded for the old light (k = how much of it) */
+export const sidelight = (k: number) => `{ vec3 form = mix(vec3(1.), mix(vec3(.47, .49, .60), vec3(1.26, 1.20, 1.12), smoothstep(-.46, .90, dot(normal, vec3(-.76, .38, .53)))), ${k.toFixed(2)}); reflectedLight.directDiffuse *= form; reflectedLight.indirectDiffuse *= form; }`;
 /* the light edge of fuzzy cloth takes after the cloth's own colour, and dark cloth has less of it: white specks on navy wool looked like frost */
 export const NAP = `{ float lm = dot(diffuseColor.rgb, vec3(.34)); material.sheenColor *= smoothstep(.15, .9, vTint.r) * mix(.40, 1., smoothstep(.0, .30, lm)) * mix(vec3(1.), diffuseColor.rgb / max(lm, .03), .5) * (1. - hard); }`;
 /* the shirt that shows under a jacket or a vest (third colour), whatever the jacket is made of */

@@ -230,6 +230,11 @@ def vcut(c, zv, w0=.0008, w1=.062, top=1.24):
     def w(z): k = np.clip((np.asarray(z) - zv) / (top - zv), 0, 1); return w1 * (.7 * k + .3 * k * k * (3 - 2 * k)) + w0
     r = Rays((c.v, quads2tris(c.v, c.q))); c.cut(~((np.abs(c.v[:, 0]) < w(c.v[:, 2])) & (c.v[:, 1] < .01) & (c.v[:, 2] > zv - .01))); L = c.rim(lambda p: p[:, 2] > zv - .03)[0]
     P = c.v[L]; Q = P.copy(); front = (P[:, 1] < .0) & (np.abs(P[:, 0]) < w(P[:, 2]) + .022) & (P[:, 2] < top - .015); Q[front, 2] = np.maximum(P[front, 2], zv - .002); Q[front, 0] = np.sign(P[front, 0]) * np.minimum(w(Q[front, 2]), np.abs(P[front, 0]) + .02); Q[front] = onfront(r, Q[front, 0], Q[front, 2], 0)[0]; fitted(c, L, Q, .020); return L
+def cinched(c, z0, pull=.005, reach=.055):
+    """drawn in at a height by a string or a belt: there the cloth lies in one calm ring, and it falls free again above and below"""
+    a = np.linspace(-np.pi, np.pi, 97)[:-1]; P = loopat(dict(V=c.v, T=quads2tris(c.v, c.q[(~c.arm)[c.q].all(1)])), z0, 96); R = np.hypot(*(P[:, :2] - AXIS).T)
+    for _ in range(14): R = .25 * np.roll(R, 1) + .5 * R + .25 * np.roll(R, -1)
+    d = c.v[:, :2] - AXIS; r = np.hypot(*d.T); g = np.arctan2(d[:, 0], -d[:, 1]); k = fall(np.abs(c.v[:, 2] - z0), .012, reach) * ~c.arm; want = np.interp(g, np.r_[a, np.pi], np.r_[R, R[0]]) - pull; c.v[:, :2] = AXIS + d * (1 + k * (want / np.maximum(r, 1e-6) - 1))[:, None]; return c
 def longat(c, p):
     """a long coat takes its weights below the waist from inside hips and legs, never from the hands beside it"""
     v = c.v; k = 1 - .45 * ss(.86, .78, v[:, 2]) * ~c.arm; a = p["at"].copy(); a[:, :2] = AXIS + (a[:, :2] - AXIS) * k[:, None]; p["at"] = a; return p
