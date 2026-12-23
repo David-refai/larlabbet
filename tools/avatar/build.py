@@ -36,4 +36,4 @@ for n_ in cuts.STYLES:                                                          
 from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
-pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[[1, 0]] * 5), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist()); print(os.path.getsize(OUT) // 1024, "KB")
+pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[NOSTRILS.get(k, [1, 0, 1, 1]) for k in range(len(NOSES) + 1)]), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist()); print(os.path.getsize(OUT) // 1024, "KB")

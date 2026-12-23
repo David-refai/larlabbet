@@ -89,7 +89,8 @@ export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", 
 export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna", "Lyfta", "Fluffiga", "Hårstrå", "Ett snitt", "Två snitt"];
 /* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
 export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9, 10, 11, 12, 13, 14];
-export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
+/* the noses (faces.py NOSES): 5-12 after David 2026-12-23 asked for real kinds and not only higher or lower, the most common first */
+export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad", "Köttig", "Platt och bred", "Nubisk", "Romersk", "Örnnäsa", "Knappnäsa", "Rak", "Stora näsborrar"];
 /* the mouth's expression; the shape of the lips is chosen apart from it (LIPS) and stays the same when the figure laughs */
 export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Brett leende", "Allvarlig"];
 export const LIPS = ["Naturliga", "Fylliga", "Tunna", "Breda", "Små", "Hjärtformade", "Fyllig underläpp", "Fyllig överläpp", "Runda", "Tydlig båge", "Breda och fylliga", "Raka"];
