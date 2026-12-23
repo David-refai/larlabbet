@@ -13,7 +13,7 @@ export const SKIN = [
   {c: "#6c4430", lip: "#653a32", blush: "#683829", glow: "#a86044"}, {c: "#4f3225", lip: "#543029", blush: "#502c22", glow: "#935540"},
 ];
 export const HAIRC = [
-  {c: "#1d1816", tip: "#3a302b"}, {c: "#3a2418", tip: "#5d3d29"}, {c: "#553626", tip: "#855a42"}, {c: "#8a5a34", tip: "#b27d4e"},
+  {c: "#1d1816", tip: "#3a302b"}, {c: "#32221a", tip: "#5d4739"}, {c: "#553626", tip: "#855a42"}, {c: "#8a5a34", tip: "#b27d4e"},
   {c: "#a47640", tip: "#d8ae74", brow: "#8d6435"}, {c: "#cfa45f", tip: "#f3dda8", brow: "#a07a44"}, {c: "#9a4522", tip: "#cc7a44", brow: "#84371c"}, {c: "#8a8a92", tip: "#c4c4cc"},
   {c: "#2c5fd0", tip: "#5f95f2", brow: "#2a2c44"}, {c: "#c8488f", tip: "#ef86bd", brow: "#4a2438"},
 ];
@@ -39,7 +39,7 @@ export const START: Look3 = {
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
-export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"]]);
+export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"]]);
 /* head cloths: worn instead of a hairstyle and saved in `hair`, with their colour in scarfC. They hide the hair and the ears, and no hat goes on top */
 export const SCARVES = ["hijab"];
 export const covered = (l: {hair: string}) => SCARVES.includes(l.hair);
