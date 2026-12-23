@@ -105,7 +105,7 @@ def dress_fest():
     lo = sk["V"][:, 2].min(); return glue(band_, gathers(t, sk, down=.075, waves=58), ruffle(sk, lo + .250, .110), ruffle(sk, lo + .115, .115, seed=5), bow_(W[k] + nrm * .008 - [0, 0, .018], nrm, 1.5))
 
 def loafer():
-    """a polished leather loafer: a low opening with a rolled edge, a stitched seam round the top of the toes, a strap across the instep with a small metal bar in the second colour, and a thin sole"""
+    """a polished leather loafer: a low opening with a rolled edge, a stitched seam round the top of the toes, a strap across the instep with a small metal bar in the second colour, a thin sole and a short light sock"""
     import shoes as S_
     u, t, n, op, D = S_.upper(); y = u[:, 1]; v, t, n = clip(u, t, n, .058 + .045 * ss(-.005, -.050, y) - u[:, 2]); n = unit(normals(v, t)); Ls = loops(t); top = max(Ls, key=lambda l: v[l][:, 2].mean())
     body = piece(v, t, N=n, ao=np.where(v[:, 2] < .030, 1.6, 1.)); lining = piece(v - n * .0014, t[:, ::-1], ao=-.30); P = turned(around(v[top], 72, 4), [0, 0, 1]); rim = S_.lip(P, .0028, -.0012); rim["c"][:] = 0
@@ -113,7 +113,10 @@ def loafer():
     k = np.linspace(-1, 1, 17); ys = -.034 + .0015 * k * k; p, nn, _ = r.hit(np.c_[S_.footline(ys) + k * .029, ys, np.full(17, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(16), np.arange(1, 17)], 1., 4)); p = p + nn * .0016; p[[0, -1]] -= nn[[0, -1]] * .0030; strap = S_.tape(p, nn, w=.013, h=.0024); strap["c"][:] = 0
     m = p[8] + nn[8] * .0022; bit = tube([m - [.008, 0, 0], m, m + [.008, 0, 0]], .0014, 8); bit["c"][:] = [1., 0, 0]
     so = S_.sole(); so["V"][:, 2] *= .62; so["c"][:] = 0; so["ao"] = np.full(len(so["V"]), -.42)
-    return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit))))
+    sk = sock(top=.088, low=.046); sk["c"][:] = [0, 1., 0]       # a short sock in the light third colour, so the leg goes down into the shoe (trousers that cover it hide it, as on the trainers)
+    an = [np.c_[[.110, .068] + np.c_[np.sin(a_), -np.cos(a_)] * (legr(a_, z) + .0012)[:, None], np.full(40, z)] for a_ in [np.linspace(0, 2 * np.pi, 40, endpoint=False)] for z in np.linspace(.044, .140, 7)]
+    ank = rows_(an); ank["c"][:] = 0; ank["ao"] = np.full(len(ank["V"]), -.001)       # inside the sock and under tights and trouser hems: a dark lining round the ankle, so no gap shows when the sock is hidden
+    return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit, ank))), ("sock", mirrored(sk)))
 
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out
 WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]], "dress-velvet": [["top-blouse"], ["bot-maxi"]]}
