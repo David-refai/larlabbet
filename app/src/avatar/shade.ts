@@ -2,7 +2,7 @@
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
 import {BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL} from "./bagshade";
-import {FABRICS, FABRIC_HEAD, SIDELIGHT, stuffOf, type Stuff} from "./fabric";
+import {COTTON, NAP, FABRICS, FABRIC_HEAD, SIDELIGHT, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
    tint on cloth: light in the folds, second colour, third colour, extra      tint on hair: light, tip, tone, which strands */
@@ -206,7 +206,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       if (kind === "flora") col += `{ /* small flowers scattered on the cloth: five light petals round a yellow middle, one in every cell of 3.4 cm, turned and moved at random */
           vec2 g = (arm ? wuv : vec2(atan(vRest.x, vRest.z + .025) * .14, vRest.y)) / .034, id = floor(g), f = fract(g) - .5; float r0 = h21(id), r1 = h21(id + 7.3); f += (vec2(r0, r1) - .5) * .4; float an = atan(f.y, f.x) + r0 * 6.28, d = length(f), pet = .17 + .06 * abs(cos(an * 2.5)), e = min(fwidth(d), .04) + .002;
           float fl = smoothstep(pet + e, pet - e, d) * step(vTint.b, .5) * (1. - rib), mid = smoothstep(.055 + e, .045 - e, d); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(colB, vec3(1.), .7), vec3(.98, .80, .30), mid), fl); }`;
-      col += fab.code;
+      col += `if (vTint.b > .5 && rib < .5) ${COTTON} else { ${fab.code} }`;
       if (kind === "cloth") col += `if (seam.z > .5 && !(vTint.a > .8)) { float X = abs(vRest.x), H = vRest.y, F = vRest.z, side = F + .026 + .056 * smoothstep(.78, .05, H), rnd = atan(X, F + .025) * .135, dq = dot(vec2(rnd - .158, H - .775), vec2(.82, .572));   /* trousers and shorts: side seams and slanted pockets */
           LINE(ink, side, .0007, max(step(.098, X), step(H, .700))); LINE(ink, dq, .0008, step(rnd, .212) * step(.715, H)); LINE(ink, dq + .0050, .0004, step(rnd, .212) * step(.715, H)); hb -= step(rnd, .212) * step(.715, H) * smoothstep(-.0009, .0009, dq) * .0006; LINE(ink, vRest.x, .0007, step(.703, H) * (seam.z < 1.5 ? 1. : 0.)); diffuseColor.rgb *= 1. - .22 * ink; hb -= ink * .0004; ink = 0.; }`;
       col += `if (seam.x > 0.) { float d = vUvH.x * .06 - seam.x; LINE(ink, d, .0006, 1. - rib); if (seam.y > 0.) LINE(ink, vUvH.y * .06 - seam.y, .0006, 1. - rib); diffuseColor.rgb *= 1. - .20 * ink; hb -= ink * .0005; }
@@ -349,7 +349,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           reflectedLight.directSpecular += gloss * lit * directLight.color * (k1 * .085 * (.1 + 1.6 * hs.r) * (vec3(.36, .335, .32) + hTip) + k2 * .14 * (.4 + 1.2 * hs.r) * hTip);`)));
     }
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
-    if (cloth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + SIDELIGHT).replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.sheenColor *= smoothstep(.15, .9, vTint.r);");
+    if (cloth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + SIDELIGHT).replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_SHEEN\n" + NAP + "\n#endif");
     /* felt (fedora, cowboy hat, fez, beret) gets a velvety nap: a soft sheen in its own colour at the edges and no shine */
     if (kind === "hat") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif (vTint.a < .1) material.sheenColor *= .45; if (abs(vTint.a - .4) < .1) { material.sheenColor = (mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .35) * 1.1 + .06) * smoothstep(.05, .85, vTint.r); material.sheenRoughness = .32; material.roughness = 1.; material.specularColor *= .8; }")
       .replace("#include <opaque_fragment>", "if (abs(vTint.a - .4) < .1) { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5); outgoingLight *= .94 + .06 * rim; outgoingLight += mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .6) * rim * .42 * smoothstep(.1, .9, vTint.r); }\n#include <opaque_fragment>");      /* the fuzz catches the light along the outline */
