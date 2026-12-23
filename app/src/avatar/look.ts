@@ -69,8 +69,10 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"]]);
 export const COATS = opts([["jacket", "Jacka"]]);
 export const TRACK_TOPS = opts([]);
-export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"]]);
-export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
+export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["wide", "Vida jeans"], ["baggy", "Baggy jeans"], ["flare", "Utsvängda jeans"], ["ripped", "Slitna jeans"], ["ripbaggy", "Slitna baggy jeans"], ["jshorts", "Jeansshorts"], ["chino", "Chinos"], ["cargo", "Cargobyxor"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["check", "Rutiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
+/* the bottoms made of denim: their colours are the washes in DENIMS */
+export const JEANS = ["jeans", "wide", "baggy", "flare", "ripped", "ripbaggy", "jshorts", "aline"];
+export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"], ["pleat", "Veckad kjol"], ["tartan", "Rutig kjol"], ["aline", "Jeanskjol"], ["tiered", "Volangkjol"]]);
 export const TRACK_BOTTOMS = opts([]);
 /* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
 export const DRESSES = opts([["", "Ingen"]]);
@@ -136,7 +138,7 @@ export function clean(l: Partial<Look3>): Look3 {
     bone: num(l.bone, BONES.length), jaw: num(l.jaw, JAWS.length), dimple: !!l.dimple,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
     glass: one(l.glass, GLASSES, ""), glassC: frame(l.glassC, s.glassC), phones: one(l.phones, PHONES, ""), phonesC: frame(l.phonesC, s.phonesC), rings: one(l.rings, RINGS, ""), ringsC: frame(l.ringsC, s.ringsC),
-    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
+    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, JEANS.includes(bottom) ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
     hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
     /* the hijab used to be a hairstyle: such a look gets the hijab as its cloth, in the colour it had */
     ...(old ? {hair: "long", cover: "hijab", coverC: colour(l.scarfC, s.coverC)} : {cover: one(l.cover, COVERS, ""), coverC: colour(l.coverC, s.coverC)}),
