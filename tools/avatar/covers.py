@@ -98,7 +98,7 @@ def windup(P, body, lines, amp=(.0160, .0145, .0140, .0120), lift=.0055, U=80):
         g = (L[:, k + 1] - L[:, k]) * -.0027                                                     # about how wide the fold is, in metres
         for v in us:
             h = lift * back + np.minimum(.42 * g, amp[k]) * back * roll(v, 1.5)
-            if k == 0: h = (h - lift * back * .55 * ss(.40, 0, v)) * ss(0, .05, v) - .0080 * (v == 0) - .0036 * np.exp(-((v - .46 - .0022 * (u + 70)) / .11) ** 2) * (bell(u, -74, 36, 4) + .8 * bell(u, 78, 28, 4))      # a thin edge, and a crease that comes from behind on both sides
+            if k == 0: h = (h - lift * back * .55 * ss(.40, 0, v)) * ss(0, .05, v) - .0080 * (v == 0) - (.0038 * (bell(u, -74, 36, 4) + .8 * bell(u, 78, 28, 4)) + np.minimum(.0046, .085 * g) * bell(u, 0, 52, 4)) * np.exp(-((v - .46 - .0022 * (u + 70)) / .11) ** 2)      # a thin edge, and a crease that comes from behind on both sides and runs slanting under the chin
             if k == len(FOLDROWS) - 1: h = h - left * sum(d_ * np.exp(-((v - a - b * (u - 30)) / .085) ** 2) * bell(u, m, 30) for a, b, m, d_ in ((.36, -.0060, 34, .0050), (.66, -.0065, 44, .0042)))      # two soft folds that run up over the shoulder
             if k == len(FOLDROWS) - 1: h = h * (1 - left * .55 * ss(.35, .95, v)) if v < 1 else 0 * h - .0050
             S.append(L[:, k] * (1 - v) + L[:, k + 1] * v); H.append(h)
@@ -133,8 +133,8 @@ def turban(sk, face, A=72, K=16, k=2):
     for i, (sg, front, a, b) in enumerate(BANDS):
         D, wide = slice_(sg, front, a, b, n=36 * 4 - 3, m=ACROSS); hit, _, ok = Rays(face, *((g["V"], g["T"]) for g in out)).hit((C + D * .45).reshape(-1, 3), -D.reshape(-1, 3)); r = np.linalg.norm(hit - C, axis=1).reshape(D.shape[:2]); top = maximum_filter(r, (9, 3), mode="nearest")[::4]      # what lies there already
         D, wide, r = D[::4], wide[::4], gaussian_filter1d(r, 4, axis=0, mode="nearest")[::4] - .0015; n, m, _ = D.shape; u = ACROSS[None]; l = np.linspace(-1.5, 1.5, n)[:, None]
-        rs = np.maximum(gaussian_filter(top, (1.5, 1.2), mode="nearest"), top); v = np.clip(u + .10 * np.sin(np.pi * u) * np.sin(1.3 * l + 2.1 * i), 0, 1); f = (v * k) % 1; j = np.floor(np.minimum(v * k, k - .01)); amp = (1 - .45 * j) * (.80 + .20 * np.sin(2.3 * l + 1.7 * i + 2 * j)) * (lambda m: m + (1 - m) * ss(.15, 1.1, np.abs(l)))(.62 if sg > 0 and front else .34)      # the pleats don't run quite even, and are drawn out flat in the middle, where other bands cross over them
-        h = (.0015 + .0085 * amp * roll(1 - f, 1.6)) * wide ** .6; w = np.sin(np.pi * u) ** .20 * ss(1.0, .93, np.abs(l) / 1.5); out.append(cloth(C + D * (r * (1 - w) + (rs + h) * w)[..., None], ring=False, x="cotton"))
+        rs = np.maximum(gaussian_filter(top, (1.5, 1.2), mode="nearest"), top); v = np.clip(u + .10 * np.sin(np.pi * u) * np.sin(1.3 * l + 2.1 * i), 0, 1); f = (v * k) % 1; j = np.floor(np.minimum(v * k, k - .01)); amp = (1 - .45 * j) * (.80 + .20 * np.sin(2.3 * l + 1.7 * i + 2 * j)) * (lambda m: m + (1 - m) * ss(.15, 1.1, np.abs(l)))(.95 if sg > 0 and front else .55)      # the pleats don't run quite even, and are drawn out flat in the middle, where other bands cross over them
+        h = (.0030 + .0085 * amp * roll(1 - f, 2.6)) * wide ** .6; w = np.sin(np.pi * u) ** .20 * ss(1.0, .93, np.abs(l) / 1.5); out.append(cloth(C + D * (r * (1 - w) + (rs + h) * w)[..., None], ring=False, x="cotton", deep=.0013))
     return out
 # ---------- ghutra and shemagh ----------
 RING = (1.632, 1.608)                                               # how high the agal lies over the forehead and at the nape: nearly level
@@ -214,14 +214,14 @@ def make(k, body, sk, face):
     """-> the piece, does it follow the body (else only the head). body, face = what it lies on"""
     if k in HIJABS:
         how = dict(HIJABS[k]); w = how.pop("wound", None); P, l, neck = shawl(body, sk, **how); W = w and windup(P, used(body), w)
-        rows = placed(l, neck, 96, short=.024 * over_hem(180 - 360 * np.arange(len(l)) / len(l))) if w else None; P, l = thin(P, l, 96, 41, rows=rows); X, L = rolled(P, l); g = [cloth(X, L, x="crepe" if w else "jersey", deep=.0022 if w else .0060)]
-        if w: g.append(cloth(W, x="crepe", u0=.5, deep=.0016))
+        rows = placed(l, neck, 96, short=.024 * over_hem(180 - 360 * np.arange(len(l)) / len(l))) if w else None; P, l = thin(P, l, 96, 41, rows=rows); X, L = rolled(P, l); g = [cloth(X, L, x="crepe" if w else "jersey", deep=.0017 if w else .0060)]
+        if w: g.append(cloth(W, x="crepe", u0=.5, deep=.0012))
         if k != "sport": g.append(cloth(under(sk, back=HIJABS[k].get("open_", 0) + 4), ring=False, b=1., x="jersey"))
         return {**glue(*g), **(dict(low=X.shape[0] * X.shape[1]) if w else {})}, True
     if k == "turban": return outside(glue(*turban(sk, face), cloth(under(sk, 40, low=64.), ring=False, c=1., x="jersey")), face), False
     P, l = curtain(body, sk); P, l = thin(P, l, 100, 36, False); cords = agal(sk); cur = cloth(P, l, False, x="cotton"); cur["c"][:, 0] = np.clip(1 - (l[:, -1:] - l) / .045, 0, 1).ravel()      # how near the hem is, for the shemagh's border
     for q in cords: q["c"][:, 1] = 1; q["c"][:, 2] = STUFF["cord"]
-    top = cloth(dome(sk), x="cotton"); a_, th = (np.radians(x) for x in angles(unit(top["V"] - C))); top["uv"] = .112 * th[:, None] * np.c_[np.sin(a_), np.cos(a_)]      # the weave runs straight over the top of the head
+    top = cloth(dome(sk), x="cotton"); a_, th = (np.radians(x) for x in angles(unit(top["V"] - C))); top["uv"] = .180 * th[:, None] * np.c_[np.sin(a_), np.cos(a_)]      # the weave runs straight over the top of the head
     return glue(cur, top, cloth(flap(sk), ring=False, x="cotton", u0=.2), *cords), True
 def outside(g, *others, k=64):
     """without the triangles that nobody can see from anywhere (what lies wholly under other bands); for the stiff pieces"""
