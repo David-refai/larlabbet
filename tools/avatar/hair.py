@@ -51,7 +51,7 @@ def section(K):
     """the cut through a lock: a dome with a flat back; x across, y out"""
     F = K - 2; a = -.12 + (np.pi + .24) * np.arange(F) / (F - 1); return np.r_[np.cos(a), -.5, .5], np.r_[np.where(np.sin(a) > 0, np.sin(a), np.sin(a) * .6), -.55, -.55]
 def lay(g):
-    """lays the locks along the paths: the same sums as `hairLocks` in the app's figure.ts"""
+    """lays the locks along the paths: the same sums as `hairLocks` in the app's figure.ts (which makes locs, `turn`, round at the back too; the light is worked out with this shape)"""
     P, W, H, K = g["P"], g["W"], g["H"], g["K"]; m, n = P.shape[:2]; _, B, N = frame(P, g["N"]); x, y = section(K)
     V = P[:, :, None] + B[:, :, None] * (W[..., None] * x)[..., None] + N[:, :, None] * (H[..., None] * y)[..., None]; nm = unit(B[:, :, None] * (H[..., None] * x)[..., None] + N[:, :, None] * (W[..., None] * y)[..., None]); c, r, k = (q.ravel() for q in np.meshgrid(np.arange(m), np.arange(n - 1), np.arange(K), indexing="ij")); q = lambda r, k: (c * n + r) * K + k % K; a, b, d, e = q(r, k), q(r, k + 1), q(r + 1, k + 1), q(r + 1, k)
     return V.reshape(-1, 3), np.concatenate([np.c_[a, d, b], np.c_[a, e, d]]), nm.reshape(-1, 3)
