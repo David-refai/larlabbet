@@ -4,7 +4,7 @@ P (m, n, 3) points, N (m, n, 3) outward normals, W and H (m, n) half width and h
 tone (m) = lighter or darker, seed (m) = which strands, tip = from where to where along the lock the tip colour comes in, ao (m, n) = light."""
 from rig import *
 from scipy.ndimage import map_coordinates, gaussian_filter, gaussian_filter1d
-C = np.array([0., .012, 1.520])                                      # the middle of the skull
+C = np.array([0., .012, 1.520 + SKULL["lift"]])                       # the middle of the skull (it rises with the head, face.py)
 def direction(az, th):
     """az: degrees from straight ahead towards the figure's left; th: degrees down from the top"""
     a, t = np.radians(az), np.radians(th); return np.stack([np.sin(a) * np.sin(t), -np.cos(a) * np.sin(t), np.cos(t) * np.ones_like(a)], -1)

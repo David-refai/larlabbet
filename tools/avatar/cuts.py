@@ -376,29 +376,26 @@ def calm(groups):
     for g in groups:
         if not g.get("inner"): g["ao"] = np.maximum(np.maximum(g["ao"], .8 * maximum_filter1d(g["ao"], 5, axis=1)), .50)
     return groups
-def outside(groups, body, sk=None):
-    """the outer part of every lock stays outside the skin, or its tip would come out again past a fold, such as where the ear begins. sk = the skull, when the ears are laid flat: hair well outside it is left alone, or the folds of the ear would throw it about"""
+def outside(groups, body):
+    """the outer part of every lock stays outside the skin, or its tip would come out again past a fold, such as where the ear begins"""
     for g in groups:
-        if not g.get("sheet"): P = g["P"]; w = ss(.35, .60, np.linspace(0, 1, P.shape[1]))[None, :] * (1 if sk is None else 1 - ss(.004, .009, sk.off(P))); g["P"] = P + (out_of(body, P, .0012) - P) * w[..., None]
+        if not g.get("sheet"): P = g["P"]; g["P"] = P + (out_of(body, P, .0012) - P) * ss(.35, .60, np.linspace(0, 1, P.shape[1]))[None, :, None]
     return groups
 def shadow(hair, skin, N):
     """how much light the hair leaves for the skin: 128 x 48 numbers round the head, az -180..180 and 30..165 degrees from the top (`dim` in shade.ts)"""
     P = skin[0]; o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 135); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1)); n = unit(n + [0, -.10, .50])
     a = ambient(Rays(hair), p, n, far=.11, off=.002, k=72).reshape(48, 128); return np.clip(.20 + .84 * gaussian_filter(a, .7, mode=("nearest", "wrap")), 0, 1)
-def add_hair(pk, items, name, sk, body, skin, flat=None):
-    """makes one hairstyle and puts it in the file; gives the number of triangles. flat = how the ears move when they are laid flat (hair that covers them)"""
-    g, info = STYLES[name](sk, body)
-    laid = info.get("ears") and flat is not None
-    if laid: v = body[1] + flat; body, skin = (cKDTree(v), v, normals(v, skin[1])), (v, skin[1])
-    L = {**LINE, **info.pop("line", {})}; L["nape"] += L.pop("low", 0); tie, n = info.pop("tie", None), 0
+def add_hair(pk, items, name, sk, body, skin, flat):
+    """makes one hairstyle and puts it in the file; gives the number of triangles. flat = `body` without ears and `skin` with the ears laid back, for hair that falls over them"""
+    g, info = STYLES[name](sk, body); body, skin = flat if info.get("ears") else (body, skin); L = {**LINE, **info.pop("line", {})}; L["nape"] += L.pop("low", 0); tie, n = info.pop("tie", None), 0
     pf = info.pop("puffs", None)
     if "knot" in info: (x, y, z), (dx, dy, dz), k = info["knot"]; info["knot"] = [round(float(q), 4) for q in (x, z, -y, dx, dz, -dy, k)]      # in the app's axes
     if pf:      # round curls are a piece of their own
         ball_ = joined([(q["V"], q["T"]) for q in pf]); r = Rays(ball_, skin); n += len(ball_[1])
         for q in pf: q["light"] = ambient(r, q["at"] + q["out"] * (q["R"] * .74)[:, None], q["out"], far=.05, off=.001, k=80)
         pk.balls("cap-" + name, pf); items["cap-" + name] = dict(slot="cap", mat="hair", shine=info.pop("shine", 1))
-    if g: calm(lit(outside(g, body, sk if laid else None), [skin])); pk.locks("hair-" + name, g); n += sum(tris(q) for q in g)
+    if g: calm(lit(outside(g, body), [skin])); pk.locks("hair-" + name, g); n += sum(tris(q) for q in g)
     if tie: v, t = tie; nm = normals(v, t); pk.add("tie-" + name, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(q)[:2] for q in g]), v, nm, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 3))], bone="head"); items["tie-" + name] = dict(slot="tie", mat="cloth", **({"tint": info.pop("tint")} if "tint" in info else {}))
     parts = [mesh_of(q)[:2] for q in g] + ([ball_] if pf else [])
-    if parts and not name.endswith("-hat"): info["dim"] = pk._add(np.round(shadow(joined(parts), skin, body[2]).reshape(-1, 1) * 63).astype(np.uint8) * 4)
+    if parts and not name.endswith("-hat"): info["dim"] = pk._add(np.round(shadow(joined(parts), skin, normals(*skin)).reshape(-1, 1) * 63).astype(np.uint8) * 4)
     items["hair-" + name] = dict(slot="hair", mat="hair", line=np.round(outline(**L, skin=True), 1).tolist(), **info); return n
