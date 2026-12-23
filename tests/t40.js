@@ -69,9 +69,21 @@ const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await
   if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-glasogon');
   await p.click('.avopt[data-o="cat"]');await p.click('[data-c="red"]');await p.click('[data-p="phones"]');await p.click('.avopt[data-o="over"]');await p.click('[data-c="white"]');await p.click('[data-p="rings"]');await p.click('.avopt[data-o="set"]');await p.click('[data-c="gold"]');
   await p.click('[data-p="hat"]');await p.click('.avopt[data-o="cowboy"]');await p.waitForTimeout(300);if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-horlurar');
-  await p.click('[data-t="hair"]');await p.click('.avopt[data-o="hijab"]');await p.click('[data-t="wear"]');await p.click('[data-p="rings"]');ok(await p.isVisible('.avnote'),'no earrings when the ears are covered');
+  await p.click('[data-p="cover"]');await p.click('.avopt[data-o="hijab"]');await p.click('[data-p="rings"]');ok(await p.isVisible('.avnote'),'no earrings when the ears are covered');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.glass==='cat'&&l.glassC==='red'&&l.phones==='over'&&l.phonesC==='white'&&l.rings==='set'&&l.ringsC==='gold','glasses, headphones and earrings are saved');
   ok(!p.errs.length,'no page errors (glasses) '+p.errs.join(';'))};
+
+/* head coverings: worn over the hairstyle, which is kept; a cloth takes the hat's place, and the hijab that used to be a hairstyle becomes one */
+const covers=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);
+  await p.click('[data-t="hair"]');ok(!(await p.$('.avopt[data-o="hijab"]')),'the hijab is no hairstyle any more');await p.click('.avopt[data-o="wavy"]');await p.click('[data-t="wear"]');await p.click('[data-p="cover"]');
+  ok(await p.$$eval('.avopt',e=>e.length)===8,'seven head coverings and none');const s0=await sum(p);await p.click('.avopt[data-o="shemagh"]');await p.waitForTimeout(500);ok(s0!==await sum(p),'the shemagh is put on');
+  ok(await p.getAttribute('[data-c="red"]','aria-pressed')==='true','it starts in red');if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-huvudbonad');
+  await p.click('[data-p="hat"]');ok(await p.isVisible('.avnote')&&!(await p.$('.avopt[data-o="cap"]')),'no hat over a head covering');await p.click('[data-t="hair"]');ok(await p.isVisible('.avnote')&&await p.getAttribute('.avopt[data-o="wavy"]','aria-pressed')==='true','the hairstyle is kept under it');
+  await p.click('[data-t="wear"]');await p.click('[data-p="cover"]');await p.click('.avopt[data-o="drape"]');await p.click('[data-c="wine"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');ok(await p.isVisible('.avnote'),'a beard is not shown under a hijab');
+  await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.cover==='drape'&&l.coverC==='wine'&&l.hair==='wavy','the head covering is saved, with the hair under it');
+  await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids')),h=P.kids[P.cur].hz;h.fig={...h.fig,hair:'hijab',scarfC:'pink'};delete h.fig.cover;delete h.fig.coverC;localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);
+  await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const o=(await look(p)).fig;ok(o.cover==='hijab'&&o.coverC==='pink'&&o.hair==='long','a figure saved with the old hijab still wears one, in its colour');
+  ok(!p.errs.length,'no page errors (head coverings) '+p.errs.join(';'))};
 
 const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="hair"]');await p.waitForTimeout(400);
   ok(await p.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return document.documentElement.scrollWidth<=390&&r('#avdone').right<=390&&r('.avstage').height>=200}),'phone: figure and choices fit the width');
@@ -81,6 +93,6 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
   await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
-const all={kid,old,walk,older,specs,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+const all={kid,old,walk,older,specs,covers,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
 for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
 await b.close();srv.close()})();

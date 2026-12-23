@@ -4,13 +4,12 @@ shoulders, where they lie on the widest top; their folds are rounded ridges betw
 The cloths over the shoulders follow the head above the neck and the chest below it; turban and beanie follow the head stiffly, like a hat.
 tint: r = light, g = second colour (the cap under a hijab; on the ghutra how near the hem is), b = third colour (dark: the cap under the turban, the cord), a = the stuff: see STUFF.
 uv = metres across and along the cloth (for the weave and the shemagh's checks)."""
-import sys
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter
 from clothes import *
 from faces import worn
 from rig import follow, NAMES, IX
-from hair import C, Skull, direction, slerp, angles, smoothpath, resample, curve_, out_of
+from hair import C, Skull, direction, slerp, angles, curve_, out_of
 STUFF = dict(crepe=0., jersey=.25, cotton=.5, cord=.75, knit=1.)
 def grid(A, K, ring=True):
     """the quads of A columns x K rows; ring = the last column meets the first"""
@@ -162,7 +161,7 @@ def beanie(sk, ribs=44, per=3):
     for down, off in [(turn - .6, .0215), (turn + .6, .0190), (turn + .4, .0150), (turn - .5, .0125)]: row(down, off)
     e = unit(rows[-1] - C)
     for u in np.linspace(.02, 1, 13) ** .9: rows.append(sk.at(slerp(e, T, u), .0130 + .024 * np.sin(np.pi * min(u * 1.05, 1)) ** .7 * (1 - .1 * u) + .020 * u + .0013 * rib * (1 - u) ** .4))
-    return np.stack(rows, 1), dict(fit=[75, 109, None, .004, 6])
+    return np.stack(rows, 1), dict(fit=[75, 109, None, .004, 6, 46])
 SPORT = dict(set_=-1.5, tent=0., peak=0., vol=.0035, hem=(1.176, 1.188, 1.206, 1.190, 1.166), wide=(.172, .142, .120), neck=(.090, .098, .094), off=.011, soft=4)
 LOOSE, LOOSEHOOD = cowl([-.056, -.020, .020, .062, .106], .050, -.026, 1.2), hoodfolds([.022, .062, .105], 1.3)
 DEEP, DEEPHOOD = cowl([-.054, -.028, .000, .030, .062], .040, -.012, .95), hoodfolds([.018, .044, .076, .110], 1.)

@@ -158,10 +158,11 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
 }
 /* hair under a hat: every point of the hair that lies where the hat sits is pulled in until it is just inside the hat, and below the band
    the hair gets back its own shape within a few degrees, so it still hangs out under the hat. fit = [band at the forehead, band at the nape
-   (degrees down from the top), how far above that the hat reaches at the forehead (half as far at the nape; null = over the whole top), room under the hat in metres, degrees below the band to let go] */
+   (degrees down from the top), how far above that the hat reaches at the forehead (half as far at the nape; null = over the whole top), room under the hat in metres, degrees below the band to let go,
+   and for a hat pulled down to the brows: how many degrees to each side of the middle a fringe is tucked in, or its ends would stick out as stumps] */
 type Range = [number, number];
 function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = false, tail = 0, inner: Range[] = []) {
-  if (!fit || !sk) return; const [f, b, span, room, flare] = fit as number[], [cx, cy, cz] = sk.c, D = 180 / Math.PI;
+  if (!fit || !sk) return; const [f, b, span, room, flare, brow = 0] = fit as number[], [cx, cy, cz] = sk.c, D = 180 / Math.PI;
   const R = (az: number, th: number) => { const x = (az + 180) / sk.step, y = Math.min(th / sk.step, sk.rows - 1.001), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, c = sk.cols, at = (p: number, q: number) => sk.R[q * c + ((p % c) + c) % c];
     return ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v) / 10000; };
   for (let i = 0, q = 0; i < a.length; i += 3) {
@@ -174,6 +175,7 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
       if (q < inner.length && i >= inner[q][0] * 3 && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6, 1, below), step(.05, .5, above))); }
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
+    if (brow) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34, band + 22, th); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k; }
   }
 }
