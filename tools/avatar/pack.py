@@ -14,7 +14,8 @@ class Pack:
         v = ax(v[order]); lo, hi = v.min(0), v.max(0); sc = np.maximum(hi - lo, 1e-6); q = (np.round((v - lo) / sc * (2 ** bits - 1)) * 2 ** (16 - bits)).astype(np.uint16)
         m = dict(n=len(v), t=len(t) * 3, lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * (65536 / 65535 if bits == 16 else (2 ** 16) / (2 ** 16 - 2 ** (16 - bits))), 6) for x in sc], p=s._add(q), c=s._add(np.round(np.clip(col[order], 0, 1) * 255).astype(np.uint8)), i=s._add(t.reshape(-1, 1).astype(np.uint16)), **info)
         if W is not None:
-            W = W[order]; i4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, i4, 1); w4 = w4 / w4.sum(1, keepdims=True); wq = np.round(w4 * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); i4 = np.where(wq > 0, i4, 0)
+            W = W[order]; i4 = np.argsort(-W, 1)[:, :5]; w4 = np.take_along_axis(W, i4, 1); w4 = w4[:, :4] - w4[:, 4:]; i4 = i4[:, :4]; w4 = w4 / w4.sum(1, keepdims=True)      # at most four bones move a point. The fifth one's weight is taken off the others too, so that a bone fades out where another one takes its place, and the cloth has no step there
+            wq = np.round(w4 * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); i4 = np.where(wq > 0, i4, 0)
             m.update(si=s._add(i4.astype(np.uint8)), sw=s._add(wq.astype(np.uint8)))
         if nm is not None: m["nm"] = s._add(np.round(ax(nm[order]) * 127).astype(np.int8))
         if al is not None: m["al"] = s._add(np.round(ax(al[order]) * 127).astype(np.int8))

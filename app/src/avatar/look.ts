@@ -52,7 +52,7 @@ export const covered = (l: {cover?: string}) => !!l.cover;
 /* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
 export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
-export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
+export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"], ["blouse", "Blus"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
