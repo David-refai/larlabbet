@@ -47,8 +47,10 @@ export const COVERS = opts([["", "Ingen"], ["classic", "Hijab"], ["hijab", "Vira
 /* the piece in the file each one shows (the shemagh is the ghutra's cloth with red checks), and the colour it starts with */
 export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_START: Record<string, string> = {classic: "beige", hijab: "beige", drape: "taupe", sport: "graphite", turban: "sage", wrap: "slate", ghutra: "white", shemagh: "red"};
 export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["graphite", "Grafit"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
-/* the one question hats, headphones and earrings ask: are the hair and the ears under a cloth? */
+/* the one question hats and headphones ask: are the hair and the ears under a cloth? */
 export const covered = (l: {cover?: string}) => !!l.cover;
+/* earrings can't be seen when the ears are under a cloth, except with the turban: below its edge they hang out */
+export const noRings = (l: {cover?: string}) => covered(l) && l.cover !== "turban";
 /* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
 export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC

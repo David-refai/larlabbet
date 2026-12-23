@@ -251,12 +251,16 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
         if (seam.y > .5) { vec3 q = vRest - vec3(0., 1.250, -.030); float az = atan(q.x, q.z), rr = length(q.xz), ink = 0., e0 = fwidth(az) * rr + .0002, lo = smoothstep(1.345, 1.325, vRest.y) * step(-.5, q.z), d = min(abs(az), abs(abs(az) - .62)) * rr; ink = lo * smoothstep(.0011 + e0, .0011 - e0, d);
           float e1 = fwidth(vRest.y) + .0002; ink = max(ink, smoothstep(.0011 + e1, .0011 - e1, abs(vRest.y - 1.296)) * smoothstep(1.2, .6, abs(az))); float e2 = fwidth(vRest.x) + .0002; ink = max(ink, smoothstep(.0011 + e2, .0011 - e2, abs(abs(vRest.x) - .046)) * smoothstep(1.555, 1.585, vRest.y));
           diffuseColor.rgb *= 1. - .42 * ink; hb -= ink * .0011; }
-        if (st > 3.5) { float r = cos(w.x * 6.2832), fade = clamp(1.4 - fwidth(w.x) * 2.4, 0., 1.), row = w.y / .0042 + abs(fract(w.x * 2.) - .5) * .9, y = smoothstep(.5, .15, abs(fract(row) - .5)), fy = clamp(1.4 - fwidth(row) * 2.2, 0., 1.);
-          r = mix(.2, r, fade); y = mix(.7, y, fy); diffuseColor.rgb *= mix(.70, 1.06, smoothstep(-1., .6, r)) * mix(.84, 1.06, y); hb = r * .0006 + y * .0005; }
+        /* the beanie: broad ribs with deep grooves between them, on the turned-up edge (uv.y > 0) as wide as the ribs, on the crown narrower; two rows of stitches on every rib, small loops in the grooves, and a light line along the fold of the edge */
+        float groove = 1.;
+        if (st > 3.5) { float e = fwidth(w.x) + .0001, fade = clamp(1.5 - e * 2.6, 0., 1.), q = abs(fract(w.x) - .5) * 2., wide = mix(.30, .47, smoothstep(-.012, .002, w.y)), r = smoothstep(wide - .13 - e, wide + .13 + e, q);
+          float row = w.y / .0040 + abs(fract(w.x * 2. + .5) - .5) * 2.6 * r, fy = clamp(1.4 - fwidth(row) * 2.2, 0., 1.), y = mix(.6, smoothstep(.5, .12, abs(fract(row) - .5)), fy), mid = smoothstep(.13 + e * 2., .0, 1. - q) * fade;
+          groove = mix(.62, mix(.34, 1., r), fade); diffuseColor.rgb *= mix(mix(.86, .92, r), 1.03, y) * (1. - .20 * mid * r); hb = r * .0009 * fade + y * .00022 - mid * .0004;
+          float ed = fwidth(w.y) + .0002; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .035, .8 * smoothstep(.0011 + ed, .0011 - ed, abs(w.y))); }
         /* the inside of the cloth is darker, but not where it only just turns away: there a fold would get a dotted outline */
         float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
         /* deep in a fold the light has been thrown back from the cloth itself, so the shade there takes the cloth's own colour */
-        { float ao = mix(.16, 1., smoothstep(.0, .95, vTint.r * (1. - .55 * inside))); vec3 al = diffuseColor.rgb; diffuseColor.rgb *= max(vec3(ao), ((ao * (2.0404 * al - .3324) + (-4.7951 * al + .6417)) * ao + (2.7552 * al + .6903)) * ao); }`;
+        { float ao = mix(.16, 1., smoothstep(.0, .95, vTint.r * groove * (1. - .55 * inside))); vec3 al = diffuseColor.rgb; diffuseColor.rgb *= max(vec3(ao), ((ao * (2.0404 * al - .3324) + (-4.7951 * al + .6417)) * ao + (2.7552 * al + .6903)) * ao); }`;
       nrm = `if (!gl_FrontFacing) { vec3 n = normalize(vNormal), v = normalize(vViewPosition); normal = normalize(mix(n - 2. * min(dot(n, v), 0.) * v, -n, inside)); }
       { float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");

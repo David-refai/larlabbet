@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
 import {tip, tipFor, underPeak} from "./peak";
-import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, COVER_PIECE, covered, underChin, type Look3} from "./look";
+import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, COVER_PIECE, noRings, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
@@ -14,7 +14,7 @@ import {markPicture} from "./brands";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -180,9 +180,9 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
    it slowly gets back its own shape, so it still hangs out under the hat. fit = [band at the forehead, band at the nape
    (degrees down from the top), how far above that the hat reaches at the forehead (half as far at the nape; null = over the whole top), room under the hat in metres, how soon the hair lets go below the band (degrees, `letGo`),
    for a hat pulled down to the brows: how many degrees to each side of the middle a fringe is tucked in, or its ends would stick out as stumps,
-   and for a hat pulled over the ears: how many degrees further down the band goes there] */
+   and for a hat pulled over the ears: how many degrees further down the band goes there, and how far round it does so, to the front and to the back] */
 const DEG = 180 / Math.PI, CELL = 3, ROUND = 360 / CELL, DOWN = 180 / CELL + 1, letGo = (flare: number) => 14 + 1.2 * flare;
-const bandAt = (fit: number[], az: number) => fit[0] + (fit[1] - fit[0]) * (1 - Math.cos(az / DEG)) / 2 + (fit[6] || 0) * Math.exp(-(((Math.abs(az) - 88) / 26) ** 2));
+const bandAt = (fit: number[], az: number) => fit[0] + (fit[1] - fit[0]) * (1 - Math.cos(az / DEG)) / 2 + (fit[6] || 0) * Math.exp(-(((Math.abs(az) - 88) / (fit[Math.abs(az) < 88 ? 7 : 8] || 26)) ** 2));
 /* the same for every degree round the head, as it is asked for at every point */
 function bands(fit: number[]) { const t = new Float32Array(362); for (let i = 0; i < 362; i++) t[i] = bandAt(fit, i - 180); return (az: number) => { const x = az + 180, i = Math.floor(x); return t[i] + (t[i + 1] - t[i]) * (x - i); }; }
 /* what is worked out once and used again when the next hat is tried on: the last few of each kind */
@@ -376,7 +376,7 @@ export class Figure3 {
     const hid = !!hat && !!items["hair-" + hair]?.ears;
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
       if (t.mat === "lens") { m.castShadow = false; mt.color.set(t.tint || "#eef4f8"); mt.opacity = t.dark || .07; } else { setCol(mt, k.c, "#c9ccd2", k.k); uni(mt).gloss.value = k.k ? 2 : 1; if (t.slot === "phones") mt.roughness = .48; } }; };
-    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !covered(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
+    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !noRings(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
     if (l.beard && items["beard-" + BEARD_IDS[l.beard]]) use("beard-" + BEARD_IDS[l.beard], "");
     /* a hat (not over a head cloth), and on some hats a brand mark */
     if (hat) { use(hat, l.hatC); const lg = items[hat].logo; if (lg && l.brand) { const ink = (CLOTH[l.hatC] || CLOTH.navy).c, light = new THREE.Color(ink).getHSL({h: 0, s: 0, l: 0}).l < .55, key = l.brand + (light ? "w" : "k");
@@ -388,6 +388,8 @@ export class Figure3 {
     /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then) */
     const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid ? 1 : 0, hood: hood ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
+    /* under a turban or the beanie only what hangs in the lobe is drawn, and the turban covers the lobes too, so there it is let down until it shows below the edge (`lobes` in tools/avatar/covers.py) */
+    const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops) { drops.geometry.setDrawRange(0, low ? low[1] : Infinity); if (low) drops.position.y -= low[0]; }
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
     for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
