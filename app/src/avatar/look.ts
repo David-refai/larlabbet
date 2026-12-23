@@ -24,7 +24,7 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
   denim: {c: "#3f6292", b: "#c98f4a"},
   /* hat colours from David's sheet (felt, straw, khaki) */
-  brown: {c: "#8a5a3a"}, tan: {c: "#a77b52"}, olive: {c: "#66703f"}, khaki: {c: "#b9ab86"}, wine: {c: "#8f1d22"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
+  brown: {c: "#77503a"}, tan: {c: "#a08569"}, olive: {c: "#5a6340"}, khaki: {c: "#a99d80"}, wine: {c: "#7d1f28"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
