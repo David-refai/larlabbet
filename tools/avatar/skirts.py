@@ -24,6 +24,9 @@ def hull():
 def hullr(t, z):
     a, zs, R = hull(); z = np.clip(np.broadcast_to(z, np.shape(t)), zs[-1], zs[0]); f = np.interp(-z, -zs, np.arange(len(zs))); i = np.minimum(f.astype(int), len(zs) - 2); f = f - i
     return np.array([np.interp(x, a, R[y]) * (1 - g) + np.interp(x, a, R[y + 1]) * g for x, y, g in zip(t % (2 * np.pi), i, f)])
+def hips(na=32, nz=12):
+    """the same as a small table for the app, in tenths of a millimetre: nz rows from TOP down to .44, na angles from the front round over the left side"""
+    a = np.arange(na) * 2 * np.pi / na; return dict(top=TOP, low=.44, na=na, at=[round(float(AXIS[0]), 4), round(float(-AXIS[1]), 4)], r=[int(round(x * 1e4)) for z in np.linspace(TOP, .44, nz) for x in hullr(a, np.full(na, z))])
 class Net:
     """rows x n points. v = where they are, rest = the shape the cloth is cut to, flat = where each point lies on the garment for what is drawn on it"""
     def __init__(s, X, rest=None, flat=None, closed=True):
