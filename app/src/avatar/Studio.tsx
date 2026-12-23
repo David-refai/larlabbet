@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
+import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, MOLES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
 import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
@@ -32,7 +32,7 @@ const SHORT = ["short", "messy", "quiff", "curtain", "fade", "crop", "curly", "a
 function random(kind: string): Look3 {
   const boy = kind === "boy", skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS.filter(b => !boy || !SKIRTS.includes(b))).id, topC = oneOf(COLOURS)[0], lash = !boy && chance(.5), hair = oneOf(HAIRS.filter(h => boy ? SHORT.includes(h.id) : h.id !== "hijab")).id;
   return clean({kind, skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, bone: chance(.3) ? upTo(BONES.length) : 0, jaw: chance(.3) ? upTo(JAWS.length) : 0, dimple: chance(.2), nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), lips: upTo(LIPS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
-    freck: skin < 4 && chance(.3), freckK: upTo(FRECKS.length), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(), ...(boy ? {rings: ""} : {}),
+    freck: skin < 4 && chance(.3), freckK: upTo(FRECKS.length), mole: chance(.2) ? 1 << upTo(MOLES.length) : 0, moleS: chance(.5), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(), ...(boy ? {rings: ""} : {}),
     top: oneOf(TOPS.filter(t => !boy || t.id !== "blouse")).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
 }
 
@@ -152,9 +152,9 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => [list[i], i] as const).map(([n, i]) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
   const kinds = (label: string, list: Opt[], view: View, f: "hair" | "top" | "bottom" | "shoes" | "glass" | "phones" | "rings" | "hat" | "brand" | "cover", extra: (id: string) => Partial<Look3> = () => ({})) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div></fieldset>;
-  const flip = (label: string, f: "gloss" | "dimple") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
+  const flip = (label: string, f: "gloss" | "dimple" | "moleS") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
   const colour = (label: string, f: "topC" | "botC" | "shoesC" | "glassC" | "phonesC" | "ringsC" | "scarfC" | "hatC" | "coverC", list = COLOURS) => <Dots label={label} list={cloth(list)} now={look[f]} pick={(c: string) => set({[f]: c})} />;
-  /* freckles and lashes for everybody; blush, contour, eyeshadow and lipstick from grade 7 (MAKEUP_OLDER in look.ts) */
+  /* freckles, beauty marks and lashes for everybody; blush, contour, eyeshadow and lipstick from grade 7 (MAKEUP_OLDER in look.ts) */
   const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{names.map((n, i) => <Thumb key={n} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={n} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
   const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
@@ -163,6 +163,9 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}</>,
     makeup: () => <>{few("Fräknar", ["Inga", ...FRECKS], look.freck ? look.freckK + 1 : 0, i => ({freck: i > 0, freckK: Math.max(0, i - 1)}), "nose")}
+      {/* beauty marks: each place is switched on and off by itself, and its picture shows that one alone */}
+      <fieldset className="avset"><legend>Skönhetsfläckar</legend><div className="avopts">{["Inga", ...MOLES].map((n, i) => <Thumb key={n} id={"mole" + i} kit={kit} view={[0, 2, 3, 4].includes(i) ? "nose" : "mouth"} look={{...look, mole: i && 1 << i - 1, moleS: false}} name={n} on={i ? !!(look.mole >> i - 1 & 1) : !look.mole} pick={() => setLook(l => ({...l, mole: i && l.mole ^ 1 << i - 1}))} />)}</div></fieldset>
+      {!!look.mole && flip("Fläckar på andra sidan", "moleS")}
       {few("Ögonfransar", LASHES, look.lashK, i => ({lashK: i, lash: lashBand(i)}), "eye")}
       {paints && <>{few("Rouge", ROUGES.map(x => x.name), look.rouge, rouge => ({rouge}), "nose")}{few("Kontur och lyster", CONTOURS, look.contour, contour => ({contour}), "nose")}
         {few("Ögonskugga", SHADOWS.map(x => x.name), look.shadow, shadow => ({shadow}), "eye")}{few("Läppstift", STICKS.map(x => x.name), look.stick, stick => ({stick}), "mouth")}</>}</>,

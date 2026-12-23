@@ -150,6 +150,7 @@ David's sheet of ten, in his order: `round` Runda, `square` Fyrkantiga, `bold` K
 `PW=… node tests/t40.js` (after `bash build.sh`). `ONLY=kid,old,walk,older,kind,specs,covers,phone,flat` picks parts, `SHOTS=folder` saves screenshots.
 
 ## Makeup, freckles and lashes (`makeup.ts`)
+- **Beauty marks** (`moles()`, David 2026-12-23): eight places in `MOLES`, for all grades. `mole` holds one bit for each place, so several can be worn at once; `moleS` moves them to the other side of the face. New places go last. They are painted after everything else, dark brown on light skin and nearly black with a thin lighter edge on dark skin, and a little raised in the surface picture. The picture is stretched over the side of the face, so marks there are drawn narrower (`thin`).
 - Painted on the face picture by `facePicture()`: `cheeks()` (blush `rouge`, contour and light `contour`) before the freckles, `lids()` (eyeshadow `shadow`, laid with multiply so the dark line shows through) and `lashes()` after the lids block; the lipstick `stick` is mixed into the lip colour by `stickOf()`.
 - Fields in `Look3`: `freckK` (kind, when `freck` is on), `lashK` (0 none, 1 natural = the band from `build.py`, 2 long, 3 full, 4 lower lashes, 5 fine without the band; `lash` = `lashBand(lashK)`), `rouge`, `contour`, `shadow`, `stick`. 0 = none; an old look keeps its lashes as kind 1 and its freckles as kind 0.
 - Colours are made deeper on darker skin (`on()`), so a choice shows on every skin colour and stays light.
