@@ -54,6 +54,8 @@ type Lid = {fold: number; lid: number; bag: number; arch: [number, number, numbe
 const LIDS: Lid[] = [
   {fold: .75, lid: .30, bag: .16, arch: [32, .30, .16, 0]}, {fold: .75, lid: .30, bag: .12, arch: [43, .30, .22, .06]}, {fold: 0, lid: 0, bag: .08, arch: [29, .18, .10, 0], puff: [16, .34]}, {fold: .22, lid: 0, bag: .40, arch: [33, .50, .46, .26], puff: [21, .46]}, {fold: .75, lid: .30, bag: .18, arch: [33, .32, .18, 0]},
   {fold: .85, lid: .16, bag: .36, arch: [32, .62, .30, .04]}, {fold: .95, lid: -.10, bag: .85, arch: [30, .85, .80, .60]}, {fold: 0, lid: 0, bag: .08, arch: [27, .18, .10, 0], puff: [14, .32]}, {fold: .70, lid: -.30, bag: .55, arch: [37, .48, .40, .14]}, {fold: .75, lid: .30, bag: .10, arch: [48, .32, .24, .08]},
+  /* 2026-12-23: small, small round, smiling, fox (no fold, tilted up), prominent */
+  {fold: .75, lid: .30, bag: .14, arch: [26, .28, .14, 0]}, {fold: .70, lid: .30, bag: .10, arch: [27, .26, .14, 0]}, {fold: .75, lid: .30, bag: .16, arch: [32, .30, .16, 0]}, {fold: 0, lid: 0, bag: .08, arch: [30, .18, .10, 0], puff: [15, .30]}, {fold: .55, lid: .36, bag: .14, arch: [34, .30, .18, .04]},
 ];
 /* brows, one row per shape in look.ts BROWS (David's sheet of ten, 2026-12-23):
    w = thickness, arch = height of the arch (share of the length), peak = where along the brow it is highest (0 at the nose, 1 at the tail),
