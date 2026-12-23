@@ -1,6 +1,7 @@
 /* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
 export type Look3 = {
   skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
+  freckK: number; lashK: number; rouge: number; contour: number; shadow: number; stick: number;
   hair: string; hairC: number; scarfC: string;
   glass: string; glassC: string; phones: string; phonesC: string; rings: string; ringsC: string;
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
@@ -38,6 +39,7 @@ export const START: Look3 = {
   hat: "", hatC: "navy", brand: "",
   cover: "", coverC: "sand",
   kind: "",
+  freckK: 0, lashK: 0, rouge: 0, contour: 0, shadow: 0, stick: 0,
 };
 
 /* ---------- the choices on the design page, in Swedish ---------- */
@@ -104,10 +106,10 @@ const frame = (v: unknown, d: string) => typeof v === "string" && (Object.hasOwn
 const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn(CLOTH, v) ? v : d;
 /* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
 export function clean(l: Partial<Look3>): Look3 {
-  const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom), old = l.hair === "hijab";
+  const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom), old = l.hair === "hijab", lashK = l.lashK === undefined ? +!!l.lash : num(l.lashK, LASHES.length);
   return {
     skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
-    freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss,
+    freck: !!l.freck, lash: lashBand(lashK), gloss: !!l.gloss,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
     glass: one(l.glass, GLASSES, ""), glassC: frame(l.glassC, s.glassC), phones: one(l.phones, PHONES, ""), phonesC: frame(l.phonesC, s.phonesC), rings: one(l.rings, RINGS, ""), ringsC: frame(l.ringsC, s.ringsC),
     top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
@@ -115,8 +117,23 @@ export function clean(l: Partial<Look3>): Look3 {
     /* the hijab used to be a hairstyle: such a look gets the hijab as its cloth, in the colour it had */
     ...(old ? {hair: "long", cover: "hijab", coverC: colour(l.scarfC, s.coverC)} : {cover: one(l.cover, COVERS, ""), coverC: colour(l.coverC, s.coverC)}),
     kind: one(l.kind, KINDS, ""),
+    /* makeup: none unless chosen. A look from before the lash kinds keeps its lashes as the natural ones */
+    freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),
   };
 }
+/* Freckles, lashes and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.
+   Freckles and lashes are for everybody; blush, contour, eyeshadow and lipstick are shown on the design page from grade 7 (MAKEUP_OLDER). 0 means none in every list but FRECKS */
+export const MAKEUP_OLDER = true;
+/* freck switches freckles on, freckK says which kind */
+export const FRECKS = ["Strödda", "Över näsan", "Många", "Få", "Kinderna"];
+/* 0 = none, 5 = fine painted lashes without the dark band (lash is false then) */
+export const LASHES = ["Inga", "Naturliga", "Långa", "Fylliga", "Med underfransar", "Lätta"];
+export const lashBand = (k: number) => k > 0 && k !== 5;
+export const ROUGES: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#ee8aa0"}, {name: "Persika", c: "#f39c7c"}, {name: "Korall", c: "#ee7a6a"}, {name: "Bär", c: "#c9566f"}, {name: "Solkysst", c: "#e88a66"}];
+export const CONTOURS = ["Ingen", "Kindben", "Kindben och käke", "Lyster", "Kontur och lyster"];
+/* eyeshadow: soft colours; shine = a little glitter that catches the light */
+export const SHADOWS: {name: string; c: string; shine?: number}[] = [{name: "Ingen", c: ""}, {name: "Naturell", c: "#b98a72"}, {name: "Brun", c: "#8a5a40"}, {name: "Rosa", c: "#e1909e"}, {name: "Persika", c: "#eea27c"}, {name: "Brons", c: "#b0703c", shine: 1}, {name: "Lila", c: "#8a78c8"}, {name: "Blågrå", c: "#7f97b8"}, {name: "Guld", c: "#d4a85a", shine: 1}];
+export const STICKS: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#e0708a"}, {name: "Persika", c: "#ee8c74"}, {name: "Korall", c: "#e4625a"}, {name: "Hallon", c: "#c63e62"}, {name: "Bär", c: "#9c3452"}, {name: "Röd", c: "#c9343a"}];
 /* ready figures to start from, so nobody begins with an empty page. Every other one is a girl and a boy, so the first two also stand for the question girl or boy, and the ones that suit the answer come first */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
