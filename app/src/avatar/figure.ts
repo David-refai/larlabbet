@@ -119,7 +119,7 @@ function build(p: Float32Array | number[], B: Build) {
       dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
     if (leg > 0 && y > .10) { const f = step(.10, .24, y), m = f * (B.limb + thigh * step(.40, .60, y) + calf * bell(y, .33, .09)), lx = x - line(y, LEGX), lz = z - line(y, LEGZ), r = Math.hypot(lx, lz) || 1, pad = fat * step(.12, .30, y) * (.6 + .4 * step(.40, .68, y)) / r;
       dx += leg * lx * (m + pad) + leg * f * B.hip * .06; dz += leg * lz * (m + pad); }
-    const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.085, .125, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
+    const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 2] = z + dz;
   }
 }

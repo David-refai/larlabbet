@@ -47,8 +47,17 @@ def twohalves(v, t, n, s=-1, snap=.002):
         if len(q) > 2 and max(x[i] if i < len(x) else 0 for i in q) > 1e-6: T += [(q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)]
     V, N, T = np.array(V), np.array(N), np.array(T); V[len(v):, 0] = 0; u = np.unique(T); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); V, N, T = V[u], N[u], m[T]; mid = V[:, 0] == 0; N[mid, 0] = 0; k = np.where(mid, np.arange(len(V)), len(V) + np.cumsum(~mid) - 1)
     return np.r_[V, V[~mid] * [-1, 1, 1]], np.r_[T, k[T][:, ::-1]], unit(np.r_[N, N[~mid] * [-1, 1, 1]])
+def atneck(v, t, n, near=.0045, least=.0030):
+    """David's young man has a slimmer neck than the figure: the cloth round the neck is moved out until it lies on the figure's own neck and shoulders, and the cloth beside it follows softly"""
+    E = np.unique(np.sort(np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=0); neck = max(loops(t)[1:4], key=lambda l: v[l, 2].mean()); want = np.full(len(v), near); want[neck] = least; n0 = normals(v, t)
+    seen = ss(1.20, 1.23, v[:, 2]) * fall(np.hypot(v[:, 0], v[:, 1] - NC[1]), .105, .125); room = ss(1.16, 1.24, v[:, 2]) * fall(np.abs(v[:, 0]), .11, .17)
+    for _ in range(4):
+        _, hn, h = skin_at(v); d = D = np.maximum(want - h, 0) * seen
+        for _ in range(40): D = np.maximum(lap(D[:, None], E, room, 1)[:, 0], d)
+        v = v + hn * D[:, None]
+    return v, t, unit(n + (normals(v, t) - n0))
 def tee():
-    v, t, n = twohalves(*RAW("tee")); p = piece(v, t, N=n, x=.5 * ((np.abs(v[:, 0]) > .150) & (along(v) > .02))); Ls = loops(t); hem = Ls[0]; neck = max(Ls[1:4], key=lambda l: v[l, 2].mean()); sl = [l for l in Ls[1:4] if l is not neck]
+    v, t, n = atneck(*twohalves(*RAW("tee"))); p = piece(v, t, N=n, x=.5 * ((np.abs(v[:, 0]) > .150) & (along(v) > .02))); Ls = loops(t); hem = Ls[0]; neck = max(Ls[1:4], key=lambda l: v[l, 2].mean()); sl = [l for l in Ls[1:4] if l is not neck]
     D = np.stack([edgedist(v, t, l) for l in [hem, neck, *sl]], 1); p["uv"] = np.c_[np.minimum(D[:, [0, 2, 3]].min(1), .06) / .06, np.minimum(D[:, 1], .06) / .06]      # metres from the hems and from the neck, for the seams
     out = [p, inside(p, hem, [(lambda q: q * [.975, .97, 1] + [0, 0, .010], .3), (lambda q: q * [.955, .95, 1] + [0, .001, .045], .1)]), inside(p, neck, [(lambda q: (q - [0, NC[1], 0]) * [.97, .97, 1] + [0, NC[1], -.012], .5), (lambda q: (q - [0, NC[1], 0]) * [1.02, 1.02, 1] + [0, NC[1], -.040], .3)])]
     for l in sl: s = np.sign(v[l, 0].mean()); d = ARMD * [s, 1, 1]; c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c, d=d: c + (q - c) * .94 - d * .008, .3), (lambda q, c=c, d=d: c + (q - c) * .90 - d * .045, .1)]))
