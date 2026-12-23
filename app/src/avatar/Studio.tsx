@@ -38,8 +38,8 @@ function random(kind: string): Look3 {
 
 /* ---------- the big figure ---------- */
 type Focus = "body" | "face" | "hair" | "shoes";
-/* what the camera looks at: height, how much is seen from top to bottom, and how much has to fit across */
-const FOCUS: Record<Focus, [number, number, number]> = {body: [.93, 2.06, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
+/* what the camera looks at: height, how much is seen from top to bottom, and how much has to fit across. The tallest figure reaches 2.05 when it jumps for joy */
+const FOCUS: Record<Focus, [number, number, number]> = {body: [.975, 2.16, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
 function Stage({kit, look, cheer, focus}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus}) {
   const [up, setUp] = useState(false), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3): void; move(m: Move, s: number): void; look(f: Focus): void} | null>(null);
   useEffect(() => {
