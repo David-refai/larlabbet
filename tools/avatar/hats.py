@@ -196,7 +196,7 @@ def plain(hd):
     p = g.piece(); uv = p["uv"].reshape(NA + 1, -1, 2); y = uv[..., 1].copy(); c = 2 * n + 1; m = c + len(side); L = y[:, m - 1] - y[:, c]
     uv[:, :c, 1] = np.abs(y[:, :c] - y[:, n:n + 1]); uv[:, c:m, 1] = 2 + (y[:, c:m] - y[:, c:c + 1]) * (L.mean() / L)[:, None]; uv[:, m:, 1] = 3 + y[:, m:] - y[:, m:m + 1]; p["uv"] = uv.reshape(-1, 2)      # the rows of stitches are counted from the brim's edge
     ao = p["ao"].reshape(NA + 1, -1); ao[:, c - 1:c + 1] = .25; ao[:, c - 2] = .72; ao[:, c + 1] = .6; p["ao"] = ao.reshape(-1)
-    return [p], dict(fit=[f, b, None, .007, 18], seam=[0, .0165, float(2 + L.mean() - .0048)], logo=(0, f - 20, .038, .026, off + .012))
+    return [p], dict(fit=[f, b, None, .007, 18], seam=[0, .0165, float(2 + L.mean() - .0048)], drop=1, logo=(0, f - 20, .038, .026, off + .012))
 def fedora(hd, cowboy=False):
     """5 fedora: a dented crown with a ribbon, the brim down at the front and up at the back.  10 cowboy hat: higher crown, sides of the brim curled up"""
     f, b, off = (71, 92, .013) if not cowboy else (70, 91, .014); B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid(); a = np.radians(AZ)

@@ -95,10 +95,10 @@ def bundle(A, R, flat=1., turn=0., wave=0., freq=1.):
     def path(p, mid):
         a = np.radians(np.asarray(p, float))[:, None] + turn * t[None]; q = A[None] + (u[None] * np.cos(a)[..., None] + w[None] * np.sin(a)[..., None] * flat) * R[None, :, None]; return q + (u * np.sin(9 * freq * t + mid * .02)[:, None] + w * np.cos(9 * freq * t + mid * .02)[:, None] * .6)[None] * wave * t[None, :, None]
     tr = cKDTree(A); return path, lambda q: unit(q - A[tr.query(q.reshape(-1, 3))[1]].reshape(q.shape))
-def ball(c, R, up, turns=1.1, squash=.86):
-    """a bun: hair wound round a ball, from the bottom to the middle on top -> (path, normal)"""
+def ball(c, R, up, turns=1.1, squash=.86, open_=8):
+    """a bun: hair wound round a ball, from the bottom to the middle on top, where it leaves a hole of `open_` degrees -> (path, normal)"""
     up = unit(np.asarray(up, float)); e1 = unit(np.cross(up, [1., .02, .03])); e2 = np.cross(up, e1); n = 30; t = np.linspace(0, 1, n)[None]
-    def path(p, mid): a = np.radians(np.asarray(p, float))[:, None] + turns * 2 * np.pi * t; th = np.radians(158 - 150 * t); return c + ((e1 * np.cos(a)[..., None] + e2 * np.sin(a)[..., None]) * np.sin(th)[..., None] + up * (np.cos(th) * squash - .10 * ss(.72, 1, t))[..., None]) * R
+    def path(p, mid): a = np.radians(np.asarray(p, float))[:, None] + turns * 2 * np.pi * t; th = np.radians(158 - (158 - open_) * t); return c + ((e1 * np.cos(a)[..., None] + e2 * np.sin(a)[..., None]) * np.sin(th)[..., None] + up * (np.cos(th) * squash - .10 * ss(.72, 1, t))[..., None]) * R
     return path, lambda q: unit((q - c) + up * 1e-4)
 def ring(c, axis_, R, r, n=30, seg=9):
     """a hair band"""
