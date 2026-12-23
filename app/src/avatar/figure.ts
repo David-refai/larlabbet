@@ -200,7 +200,7 @@ function build(p: Float32Array | number[], B: Build, over = 0) {
 /* the cut of the clothes in grades 7-9. A girl's T-shirt has shorter sleeves, a little wider at the hem, and lies closer at the sides; its hem stays, or a gap would show when the arms go up. A boy's is looser and longer,
    and his jeans are wider from the knee down, outwards and backwards. Hems are drawn from the stored points, so the last 3 cm of a sleeve and the turned-up cuff of the jeans move in one piece */
 function cut(a: Float32Array, name: string, girl: boolean) {
-  const tee = name === "top-tee" || name === "top-fit"; if (!tee && (girl || name !== "bot-jeans")) return;
+  const tee = name === "top-tee" || name === "top-fit" && girl; /* top-fit is only worn under the dresses, which are cut on it as it is: a boy's longer, looser T-shirt would come out through them */ if (!tee && (girl || name !== "bot-jeans")) return;
   for (let i = 0; i < a.length; i += 3) {
     const s = a[i] < 0 ? -1 : 1, x = Math.abs(a[i]), y = a[i + 1], z = a[i + 2]; let dx = 0, dy = 0, dz = 0;
     if (tee) {
