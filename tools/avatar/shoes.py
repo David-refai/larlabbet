@@ -14,7 +14,7 @@ def sole(high=False):
     """a cup sole: straight sides, a rounded lower edge that lifts a little at the toes, and an upper edge that goes in over the upper"""
     a, d, R = outline(); n = len(a); P = MID + d * R[:, None]; y = P[:, 1]; top = (.0275 if high else .0240) + .0030 * ss(-.05, -.125, y) + .0030 * ss(.02, .12, y); low = .0045 * ss(-.075, -.128, y) + .0015 * ss(.09, .126, y); pr = [(0., 0., 1), (.55, 0., 1), (.93, 0., 1), (-.0035, 0, 0), (-.0010, .0012, 0), (.0006, .0045, 0), (.0012, .35, 2), (.0008, .7, 2), (.0002, .93, 2), (-.0008, 1., 2), (-.0026, 1.005, 2), (-.0080, .95, 2)]
     out = []; h = []
-    for o, k, m in pr: r = R * o if m == 1 else R + o; q = low + k if m < 2 else low + (top - low) * k; out.append(np.c_[MID + d * r[:, None], q]); h.append(np.clip((q - low) / (top - low), 0, 1))
+    for o, k, m in pr: r = R * o if m == 1 else R + o; q = low + k if m < 2 else low + (top - low) * k; out.append(np.c_[MID + d * r[:, None], q]); h.append(np.clip((q - low) / (top - low), 0, 1) if o > -.0020 or m < 2 else np.ones(n))      # 1 all over the upper edge, so no stripe is drawn on it
     out = [np.r_[X, X[:1]] for X in out]; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[P, P[:1]], axis=0), axis=1))]; k = len(pr); V = np.stack(out, 1).reshape(-1, 3); T = grid(n + 1, k); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); g = T[:, 0] % k == 6; T = T if (f[g][:, :2] * (V[T[g, 0]][:, :2] - MID)).sum() > 0 else T[:, ::-1]
     N_ = normals(V, T); N_[:k] = N_[-k:] = unit(N_[:k] + N_[-k:]); h = np.array([np.r_[q, q[:1]] for q in h]).T.ravel(); return piece(V, T, x=1., c=float(high), N=N_, uv=np.c_[np.repeat(s, k) / .7, h])
 def upper(high=False):
