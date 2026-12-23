@@ -49,6 +49,8 @@ export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_ST
 export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["graphite", "Grafit"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
 /* the one question hats, headphones and earrings ask: are the hair and the ears under a cloth? */
 export const covered = (l: {cover?: string}) => !!l.cover;
+/* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
+export const underChin = (l: {cover?: string}) => ["hijab", "drape", "sport", "wrap"].includes(l.cover || "");
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
 export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);

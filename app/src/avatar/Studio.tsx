@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BEARDS, BEARD_ORDER, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, COVERS, COVER_COLOURS, COVER_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, covered, type Look3, type Opt} from "./look";
+import {BEARDS, BEARD_ORDER, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, COVERS, COVER_COLOURS, COVER_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, covered, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -76,8 +76,8 @@ function Stage({kit, look, cheer, focus}: {kit: Kit | null; look: Look3; cheer: 
 /* ---------- the choices ---------- */
 /* what a small picture needs: a close-up shows the face without glasses and hair in the way, and skips what is outside it */
 function forView(l: Look3, v: View): Look3 {
-  if (v === "eye" || v === "brow" || v === "nose") return {...l, glass: "", hair: "crop", top: "", bottom: "", shoes: "", h: 1, body: 0};
-  if (v === "mouth" || v === "chin" || v === "beard") return {...l, glass: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0};
+  if (v === "eye" || v === "brow" || v === "nose") return {...l, glass: "", cover: "", hair: "crop", top: "", bottom: "", shoes: "", h: 1, body: 0};
+  if (v === "mouth" || v === "chin" || v === "beard") return {...l, glass: "", cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0};
   if (v === "shape") return {...l, glass: "", bottom: "", shoes: "", h: 1};
   if (v === "hair") return {...l, cover: "", bottom: "", shoes: "", h: 1};
   if (v === "glass" || v === "cover") return {...l, bottom: "", shoes: "", h: 1};
@@ -131,7 +131,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{flip("Fräknar", "freck")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}{flip("Ögonfransar", "lash")}</>,
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
-    mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER),
+    mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => <>{underChin(look) && <p className="avnote">Skägg syns inte under en hijab.</p>}{shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER)}</>,
     top: () => <>{colour("Färg", "topC")}{kinds("Överdel", TOPS, "top", "top")}</>,
     bottom: () => <>{colour("Färg", "botC", look.bottom === "jeans" ? DENIMS : COLOURS)}{kinds("Nederdel", BOTTOMS, "bottom", "bottom", id => (id === "jeans") === (look.bottom === "jeans") ? {} : {botC: id === "jeans" ? "denim" : "navy"})}</>,
     shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,

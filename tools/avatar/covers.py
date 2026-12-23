@@ -56,7 +56,7 @@ def shawl(body, sk, set_=5., tent=7., peak=.006, open_=0., big=1., vol=.014, hem
         t = t[:, 0]; r0, r1 = np.linalg.norm(e[i] - C), np.linalg.norm(nr[i] - C); hull = sk.r(d) + .0075 + vol * np.sin(np.pi * t) ** .7; w = np.maximum(ss(.72, 1, t), np.clip(q[i] - 110, 0, 40) / 40); R = hull * (1 - w) + (r0 + (r1 - r0) * t) * w; R[0] = r0
         c = np.r_[C + d * R[:, None], curve_([nr[i], mid[i], he[i]], 40)[1:]]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; u = np.linspace(0, l[-1], K); P.append(np.stack([np.interp(u, l, c[:, j]) for j in range(3)], 1)); S0.append(l[39] / l[-1])
     P = np.array(P); t = np.linspace(0, 1, K)[None] * np.ones((A, 1)); body = used(body); low = fall(P[..., 2], 1.285, 1.310); ax_ = np.array([0, .030]); rr = np.linalg.norm(P[..., :2] - ax_, axis=-1); at = lambda z: np.array([np.interp(z, P[i, ::-1, 2], rr[i, ::-1]) for i in range(A)])[:, None]      # from the ears' height it runs straight in to the neck
-    z = P[..., 2]; most = at(1.275) + (at(1.490) - at(1.275)) * np.clip((z - 1.275) / .215, 0, 1) + tuck; w = ss(1.268, 1.300, z) * fall(z, 1.470, 1.495) * fall(q, 118, 142)[:, None] * ss(.03, .32, t); P[..., :2] = ax_ + (P[..., :2] - ax_) * (1 + (np.minimum(most / rr, 1) - 1) * w)[..., None]
+    z = P[..., 2]; most = at(1.290) + (at(1.500) - at(1.290)) * np.clip((z - 1.290) / .210, 0, 1) + tuck; w = ss(1.285, 1.318, z) * fall(z, 1.480, 1.505) * fall(q, 118, 142)[:, None] * ss(.03, .32, t); P[..., :2] = ax_ + (P[..., :2] - ax_) * (1 + (np.minimum(most / rr, 1) - 1) * w)[..., None]; P = P + (gaussian_filter1d(P, 9, axis=1, mode="nearest") - P) * (bell(z, 1.480, .050) * ss(.03, .30, t))[..., None]
     tr = (cKDTree(body[0]), body[0], normals(*body)); keep = ss(0, .05, t); P = smoothgrid(P, 14, keep); P = P + (gaussian_filter1d(P, 12, axis=1, mode="nearest") - P) * bell(P[..., 2], 1.275, .045)[..., None]      # no sharp crease where the neck meets the chest
     for _ in range(3): P = smoothgrid(lie(tr, P, off, low), 10, keep * low)
     l = np.concatenate([np.zeros((A, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1); s = l - gaussian_filter1d(np.array(S0) * l[:, -1], 10, mode='wrap')[:, None]; s = gaussian_filter1d(s, 8, axis=0, mode='wrap'); w = np.degrees(al)[:, None] * np.ones_like(l); h = np.zeros_like(l)
@@ -163,7 +163,7 @@ def beanie(sk, ribs=44, per=3):
     e = unit(rows[-1] - C)
     for u in np.linspace(.02, 1, 13) ** .9: rows.append(sk.at(slerp(e, T, u), .0130 + .024 * np.sin(np.pi * min(u * 1.05, 1)) ** .7 * (1 - .1 * u) + .020 * u + .0013 * rib * (1 - u) ** .4))
     return np.stack(rows, 1), dict(fit=[75, 109, None, .004, 6])
-SPORT = dict(set_=-1.5, tent=0., peak=0., vol=.0035, hem=(1.176, 1.188, 1.206, 1.190, 1.166), wide=(.172, .142, .120), neck=(.086, .096, .090), off=.007, soft=4)
+SPORT = dict(set_=-1.5, tent=0., peak=0., vol=.0035, hem=(1.176, 1.188, 1.206, 1.190, 1.166), wide=(.172, .142, .120), neck=(.090, .098, .094), off=.011, soft=4)
 LOOSE, LOOSEHOOD = cowl([-.056, -.020, .020, .062, .106], .050, -.026, 1.2), hoodfolds([.022, .062, .105], 1.3)
 DEEP, DEEPHOOD = cowl([-.054, -.028, .000, .030, .062], .040, -.012, .95), hoodfolds([.018, .044, .076, .110], 1.)
 # ---------- putting them in the file ----------
