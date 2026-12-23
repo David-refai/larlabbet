@@ -44,8 +44,23 @@ export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Pt
   const big = new Float32Array(P), even = new Float32Array(P);
   for (let i = 0; i < P; i++) { let b = lift[i]; for (let j = 0; j < P; j++) if (lift[j] > b && d(i, j) < .025) b = lift[j]; big[i] = b; }
   for (let i = 0; i < P; i++) { let s = 0, t = 0; for (let j = 0; j < P; j++) { const e = d(i, j); if (e < .04) { const w = 1 - e / .04; s += big[j] * w; t += w; } } even[i] = Math.max(lift[i], s / t); }
+  /* the bag itself is stiffer than its straps: it is moved and tilted as one thing (an even slope through what its back side would need), so that nothing that is sewn on it sinks into it.
+     Its probes are those that may be lifted far; a point near the straps' ends goes softly over from the one to the other */
+  const stiff = probes.map(p => (p[6] ?? 0) > .04), T = slope(probes.map((p, k) => stiff[k] ? [a[L!.at[k] * 3], a[L!.at[k] * 3 + 1], a[L!.at[k] * 3 + 2], even[k]] : null).filter(q => q) as number[][]), way = probes.find((_, k) => stiff[k]);
   const {i: I, w: Wt} = L;
-  for (let j = 0; j < a.length / 3; j++) { let x = 0, y = 0, z = 0; for (let q = 0; q < 4; q++) { const k = I[j * 4 + q], w = Wt[j * 4 + q] * even[k], p = probes[k]; x += p[3] * w; y += p[4] * w; z += p[5] * w; } a[j * 3] += x; a[j * 3 + 1] += y; a[j * 3 + 2] += z; }
+  for (let j = 0; j < a.length / 3; j++) {
+    let x = 0, y = 0, z = 0, body = 0; for (let q = 0; q < 4; q++) { const k = I[j * 4 + q], v = Wt[j * 4 + q]; if (stiff[k] && T) { body += v; continue; } const w = v * even[k], p = probes[k]; x += p[3] * w; y += p[4] * w; z += p[5] * w; }
+    if (body && way && T) { const h = Math.max(0, T[0] + T[1] * a[j * 3] + T[2] * a[j * 3 + 1] + T[3] * a[j * 3 + 2]) * body; x += way[3] * h; y += way[4] * h; z += way[5] * h; } a[j * 3] += x; a[j * 3 + 1] += y; a[j * 3 + 2] += z;
+  }
+}
+/* the even slope h = t0 + t1 x + t2 y + t3 z nearest to the points [x, y, z, h], raised by most of what it leaves out */
+function slope(P: number[][]) {
+  if (P.length < 4) return null; const c = [0, 1, 2].map(i => P.reduce((s, q) => s + q[i], 0) / P.length), M = Array.from({length: 4}, () => new Float64Array(5));
+  for (const q of P) { const f = [1, q[0] - c[0], q[1] - c[1], q[2] - c[2]]; for (let i = 0; i < 4; i++) { for (let j = 0; j < 4; j++) M[i][j] += f[i] * f[j]; M[i][4] += f[i] * q[3]; } }
+  for (let i = 1; i < 4; i++) M[i][i] += P.length * .0004;                              // holds the tilt back where the points say little about it
+  for (let i = 0; i < 4; i++) for (let r = 0; r < 4; r++) if (r !== i) { const k = M[r][i] / M[i][i]; for (let j = i; j < 5; j++) M[r][j] -= k * M[i][j]; }
+  const t = M.map((r, i) => r[4] / r[i]); let more = 0; for (const q of P) more = Math.max(more, q[3] - t[0] - t[1] * (q[0] - c[0]) - t[2] * (q[1] - c[1]) - t[3] * (q[2] - c[2]));
+  return [t[0] + more * .6 - t[1] * c[0] - t[2] * c[1] - t[3] * c[2], t[1], t[2], t[3]];
 }
 /* called from wear() after every piece has its shape: g = the bag's own copy, probes = from its row, under = the positions of the other pieces.
    form() leaves the points alone when nothing about the bag itself changed, so the shape before the lift is kept and used again */
@@ -61,17 +76,18 @@ export function liftBag(g: THREE.BufferGeometry, probes: number[][], under: THRE
    goes softly out over the top of a backpack and in again below it. Whatever lies inside that outline is moved out to it.
    g = the hair or the cloth, bag = the bag's own copy (null: no bag, the stored shape comes back) */
 const AN = 144, CM = .01, Y0 = .70, YN = 70, AX = -.026, UPS = .55, DOWNS = 1.1;
-export function overBag(g: THREE.BufferGeometry, bag: THREE.BufferGeometry | null) {
+export function overBag(g: THREE.BufferGeometry, bag: THREE.BufferGeometry | null, cloth = false) {
   if (!g.userData.key) { const r = g.getAttribute("rest"); if (!r) return; g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(r.array as Float32Array), 3)); g.userData.key = "[[],0]"; }
   const p = g.getAttribute("position") as THREE.BufferAttribute, a = p.array as Float32Array, b = g.userData.unbagged as Float32Array | undefined;
   if (!b || b.length !== a.length || g.userData.bagFor !== g.userData.key) g.userData.unbagged = a.slice(); else a.set(b);
   g.userData.bagFor = g.userData.key; p.needsUpdate = true; if (!bag) return;
-  const F = outline(bag); 
+  const F = outline(bag), deep = cloth ? .30 : .10, layer = cloth ? .05 : .08;
   for (let i = 0; i < a.length; i += 3) {
     const x = a[i], y = a[i + 1], z = a[i + 2] - AX, r = Math.hypot(x, z), yi = (y - Y0) / CM - .5; if (yi < 0 || yi >= YN - 1 || r < .02) continue;
     const t = (Math.atan2(x, z) / Math.PI + 1) / 2 * AN - .5, i0 = Math.floor(t), j0 = Math.floor(yi), ft = t - i0, fy = yi - j0, at = (u: number, v: number) => F[(((u % AN) + AN) % AN) * YN + v];
     const R = (at(i0, j0) * (1 - ft) + at(i0 + 1, j0) * ft) * (1 - fy) + (at(i0, j0 + 1) * (1 - ft) + at(i0 + 1, j0 + 1) * ft) * fy;
-    if (R > r) { const k = R / r; a[i] = x * k; a[i + 2] = z * k + AX; }
+    /* what lay deeper still lies a little deeper, so that the layers of the hair and the two sides of a cloth stay in order */
+    const to = R + deep * Math.max(-.2 * layer, r - R + layer); if (R > .02 && to > r) { const k = to / r; a[i] = x * k; a[i + 2] = z * k + AX; }
   }
 }
 function outline(bag: THREE.BufferGeometry) {
@@ -81,9 +97,11 @@ function outline(bag: THREE.BufferGeometry) {
     const x = q[j], y = q[j + 1], z = q[j + 2] - AX, yi = Math.round((y - Y0) / CM - .5); if (yi < 0 || yi >= YN) continue;
     const u = Math.floor((Math.atan2(x, z) / Math.PI + 1) / 2 * AN) % AN, r = Math.hypot(x, z) + .008; if (r > F[u * YN + yi]) F[u * YN + yi] = r;
   }
+  /* the hair and the cloth have fewer points than the bag, so a strap counts a little wider and higher than it is */
+  { const G = F.slice(); for (let u = 0; u < AN; u++) for (let v = 1; v < YN - 1; v++) for (let du = -2; du <= 2; du++) for (let dv = -1; dv <= 1; dv++) G[u * YN + v] = Math.max(G[u * YN + v], F[((u + du + AN) % AN) * YN + v + dv]); F = G; }
   /* a cell with no point of the bag between two that have one is filled; then the slopes above and below, and two rounds of evening out round and up */
   for (let n = 0; n < 2; n++) { const G = F.slice(); for (let u = 0; u < AN; u++) for (let v = 0; v < YN; v++) if (!F[u * YN + v]) { const l = F[((u + AN - 1) % AN) * YN + v], r = F[((u + 1) % AN) * YN + v], d = v ? F[u * YN + v - 1] : 0, e = v < YN - 1 ? F[u * YN + v + 1] : 0; if (l && r) G[u * YN + v] = (l + r) / 2; else if (d && e) G[u * YN + v] = (d + e) / 2; } F = G; }
   for (let u = 0; u < AN; u++) { for (let v = 1; v < YN; v++) F[u * YN + v] = Math.max(F[u * YN + v], F[u * YN + v - 1] - CM * UPS); for (let v = YN - 2; v >= 0; v--) F[u * YN + v] = Math.max(F[u * YN + v], F[u * YN + v + 1] - CM * DOWNS); }
-  for (let n = 0; n < 2; n++) { const G = F.slice(); for (let u = 0; u < AN; u++) for (let v = 1; v < YN - 1; v++) { let s = 0, w = 0; for (let du = -2; du <= 2; du++) for (let dv = -1; dv <= 1; dv++) { const k = F[((u + du + AN) % AN) * YN + v + dv], c = 1 / (1 + du * du + dv * dv); s += k * c; w += c; } G[u * YN + v] = Math.max(F[u * YN + v] * .0, s / w); } F = G; }
+  for (let n = 0; n < 2; n++) { const G = F.slice(); for (let u = 0; u < AN; u++) for (let v = 1; v < YN - 1; v++) { let s = 0, w = 0; for (let du = -2; du <= 2; du++) for (let dv = -1; dv <= 1; dv++) { const k = F[((u + du + AN) % AN) * YN + v + dv], c = 1 / (1 + du * du + dv * dv); s += k * c; w += c; } G[u * YN + v] = s / w; } F = G; }
   return F;
 }
