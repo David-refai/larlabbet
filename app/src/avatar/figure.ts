@@ -177,8 +177,9 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
     const th = Math.acos(Math.max(-1, Math.min(1, y / l))) * D, az = Math.atan2(x, z) * D, band = f + (b - f) * (1 - Math.cos(az / D)) / 2 + side * Math.exp(-(((Math.abs(az) - 88) / 26) ** 2));
     const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 26, r = R(az, th), within = q < inner.length && i >= inner[q][0] * 3, late = within && side ? 2 : 1; let to = l;
     /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor.
+       Under a closed hat the hair comes out along the head and swells slowly to its own shape, twice as far down as `flare` says, or it would stand out as a shelf.
        Under a hat with a thick edge the inner layers come out later than the outer hair (late), or they would show through it as dark spots */
-    if (below < late && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - (span == null ? .0045 : .007); if (l > lim && below < 1) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
+    if (below < (span == null ? 2 : late) && above < 1 && !(span != null && tail && l > r + tail)) { const base = r + room - (span == null ? .0045 : .007), lim = base + (span == null ? Math.max(0, l - base) * step(0, 2, below) : .06 * below * below); if (l > lim && (span == null || below < 1)) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
       if (within && to > r - .008) to += (r - .008 - to) * (1 - Math.max(late > 1 ? step(1.2, 2, below) : step(.15, .65, below), step(.05, .5, above))); }
     /* well inside a closed hat nobody sees the hair, so it goes in under the skin: a thin or low crown must not let it through */
     if (span == null && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
@@ -283,20 +284,21 @@ export class Figure3 {
     if (cover) use(cover, l.coverC); else if (l.hair) { for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, items["tie-" + l.hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     /* glasses with their lenses, and earrings where the ears can be seen */
+    const hat = l.hat && !cover && items["hat-" + l.hat] ? "hat-" + l.hat : "";
+    const hid = !!hat && !!items["hair-" + l.hair]?.ears;
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
       if (t.mat === "lens") { m.castShadow = false; mt.color.set(t.tint || "#eef4f8"); mt.opacity = t.dark || .07; } else { setCol(mt, k.c, "#c9ccd2", k.k); uni(mt).gloss.value = k.k ? 2 : 1; if (t.slot === "phones") mt.roughness = .48; } }; };
-    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !covered(l)) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
+    if (l.glass) { gear("glass-" + l.glass, l.glassC); gear("lens-" + l.glass, ""); } if (l.rings && !covered(l) && !hid) gear("rings-" + l.rings, l.ringsC); if (l.phones) gear("phones-" + l.phones, l.phonesC);
     if (l.beard && items["beard-" + BEARD_IDS[l.beard]]) use("beard-" + BEARD_IDS[l.beard], "");
     /* a hat (not over a head cloth), and on some hats a brand mark */
-    const hat = l.hat && !cover && items["hat-" + l.hat] ? "hat-" + l.hat : "";
     if (hat) { use(hat, l.hatC); const lg = items[hat].logo; if (lg && l.brand) { const ink = (CLOTH[l.hatC] || CLOTH.navy).c, light = new THREE.Color(ink).getHSL({h: 0, s: 0, l: 0}).l < .55, key = l.brand + (light ? "w" : "k");
       want[lg] = m => { const mt = m.material as THREE.MeshPhysicalMaterial; if (mt.userData.mark === key) return; const pic = markPicture(l.brand, light ? "#ffffff" : "#1d1f26", () => { if (mt.map) mt.map.needsUpdate = true; }); if (!pic) { m.visible = false; return; }
         mt.map?.dispose(); mt.map = new THREE.Texture(pic); mt.map.colorSpace = THREE.SRGBColorSpace; mt.map.anisotropy = 4; mt.map.needsUpdate = true; mt.needsUpdate = true; mt.userData.mark = key; m.visible = true; }; } }
     for (const h of hide) delete want[h];
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
-    /* ears lie flat under a head cloth, and where a hat presses long hair on them */
-    const on: Record<string, number> = {flat: cover || hat && items["hair-" + l.hair]?.ears && !l.rings ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
+    /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then) */
+    const on: Record<string, number> = {flat: cover || hid ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     if (worn && this.geo[worn]) form(this.d, worn, this.geo[worn], on, this.body, hat);
