@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BEARDS, BEARD_ORDER, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, underChin, type Look3, type Opt} from "./look";
+import {BEARDS, BEARD_ORDER, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -147,7 +147,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,
     glass: () => <>{look.glass && colour("Färg", "glassC", WIRES.includes(look.glass) ? WIRE_COLOURS : FRAME_COLOURS)}{kinds("Glasögon", GLASSES, "glass", "glass", id => id && id !== look.glass ? {glassC: GLASS_START[id]} : {})}</>,
     phones: () => <>{look.phones && colour("Färg", "phonesC", PHONE_COLOURS)}{kinds("Hörlurar", PHONES, "phones", "phones")}</>,
-    rings: () => covered(look) ? <p className="avnote">Örhängen syns inte när öronen är täckta.</p> : <>{look.rings && colour("Färg", "ringsC", WIRE_COLOURS)}{kinds("Örhängen", RINGS, "rings", "rings")}</>,
+    rings: () => noRings(look) ? <p className="avnote">Örhängen syns inte när öronen är täckta.</p> : <>{look.rings && colour("Färg", "ringsC", WIRE_COLOURS)}{kinds("Örhängen", RINGS, "rings", "rings")}</>,
     /* a hat; the sporty ones can also carry a brand mark (brands.ts). Not over a head cloth */
     hat: () => covered(look) ? <p className="avnote">Med huvudbonad blir det ingen hatt. Ta av den under Huvudbonad om du vill ha hatt.</p> : <>{look.hat && colour("Färg", "hatC", HAT_COLOURS)}{kinds("Hatt", HATS, "hat", "hat", id => id && id !== look.hat ? {hatC: HAT_START[id] || look.hatC, brand: BRANDABLE.includes(id) ? look.brand : ""} : {})}
       {BRANDABLE.includes(look.hat) && kinds("Märke", [{id: "", name: "Inget"}, ...BRANDS.map(b => ({id: b.id, name: b.name}))], "hat", "brand")}</>,
