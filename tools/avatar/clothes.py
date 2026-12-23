@@ -177,11 +177,11 @@ def skin(X):
     d, i = cKDTree(P0).query(X, k=6); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; n = unit((NB[i] * w[..., None]).sum(1)); return n, ((X - (P0[i] * w[..., None]).sum(1)) * n).sum(1)
 def neckband(c, h, prof, out=.0005, close=.0045, n=90, it=2, ribs=0, col=(0, 0)):
     """the band round the neck. It lies on the shoulders and round the neck, `close` metres from the skin at its upper edge, instead of standing straight up"""
-    P = turned(around(c.v[c.rim(NECKSIDE)[0]], n, it), [0, 0, 1]); m = P.mean(0) + [0, 0, .05]; N, g0 = skin(P); u = np.cross(unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)), N); u = u if (u * (m - P)).sum() > 0 else -u; R = []
+    P = turned(around(c.v[c.rim(NECKSIDE)[0]], n, it), [0, 0, 1]); m = P.mean(0) + [0, 0, .05]; N, g0 = skin(P); u = np.cross(unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)), N); u = unit(relaxed(u if (u * (m - P)).sum() > 0 else -u, 10)); R = []
     for a, o in prof:
         X = P - u * a * h
         for _ in range(3): d, g = skin(X); X = X + d * (g0 + (close - g0) * np.clip(-a, 0, 1) - g)[:, None]
-        R.append((X, d, o + out))
+        R.append((relaxed(X, 12), unit(relaxed(d, 12)), o + out))      # one calm line all the way round, also where neck and shoulder meet
     # where the cloth under its lower edge stands out more than the band, the band goes over it
     r = Rays((c.v, quads2tris(c.v, c.q))); b = np.max([.02 - r.dist(X + d * .02, -d, .02) + .0008 - o for (X, d, o), (a, _) in zip(R, prof) if a >= 0 and o > 0], 0); b = gaussian_filter1d(np.maximum(maximum_filter1d(b, 5, mode="wrap"), 0), 2.5, mode="wrap")
     k = len(prof); ln = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum(); return ribbed(np.stack([X + d * (o + b * min(1, 1 + a / .9))[:, None] for (X, d, o), (a, _) in zip(R, prof)], 1).reshape(-1, 3), n, k, ribs or max(8, round(ln / .0082)), col, lambda v: skin(v)[0])
@@ -226,17 +226,10 @@ def strings(sh, z=1.219, L=.128):
         p = np.r_[[c - n * .004, c + n * .0030], p[1:]]; out += [tube(p, .0031, 8, c=1.), tube([p[-1] + [0, 0, .004], p[-1] + [0, 0, .0035], p[-1] + [0, 0, -.012], p[-1] + [0, 0, -.0125]], [.0030, .0041, .0041, .0030], 10, b=1.)]
     return out
 def vcut(c, zv, w0=.0008, w1=.062, top=1.24):
-    """cuts a V from the neck down to zv in front, along a clean line with a small round tip; returns the edge loop of the opening"""
+    """cuts a V from the neck down to zv in front, along a clean line; returns the edge loop of the opening"""
     def w(z): k = np.clip((np.asarray(z) - zv) / (top - zv), 0, 1); return w1 * (.7 * k + .3 * k * k * (3 - 2 * k)) + w0
     r = Rays((c.v, quads2tris(c.v, c.q))); c.cut(~((np.abs(c.v[:, 0]) < w(c.v[:, 2])) & (c.v[:, 1] < .01) & (c.v[:, 2] > zv - .01))); L = c.rim(lambda p: p[:, 2] > zv - .03)[0]
-    P = c.v[L]; Q = P.copy(); front = (P[:, 1] < .0) & (np.abs(P[:, 0]) < w(P[:, 2]) + .022) & (P[:, 2] < top - .015); m = front & (P[:, 2] > zv + .014); Q[m, 0] = np.sign(P[m, 0]) * np.minimum(w(Q[m, 2]), np.abs(P[m, 0]) + .02); X = Q.copy()
-    for _ in range(4): X = .25 * np.roll(X, 1, 0) + .5 * X + .25 * np.roll(X, -1, 0)
-    tip = front & ~m; Q[tip] = X[tip]; Q[front] = onfront(r, Q[front, 0], Q[front, 2], 0)[0]; fitted(c, L, Q, .020); return L
-def cinched(c, z0, pull=.005, reach=.055):
-    """drawn in at a height by a string or a belt: there the cloth lies in one calm ring, and it falls free again above and below"""
-    a = np.linspace(-np.pi, np.pi, 97)[:-1]; P = loopat(dict(V=c.v, T=quads2tris(c.v, c.q[(~c.arm)[c.q].all(1)])), z0, 96); R = np.hypot(*(P[:, :2] - AXIS).T)
-    for _ in range(14): R = .25 * np.roll(R, 1) + .5 * R + .25 * np.roll(R, -1)
-    d = c.v[:, :2] - AXIS; r = np.hypot(*d.T); g = np.arctan2(d[:, 0], -d[:, 1]); k = fall(np.abs(c.v[:, 2] - z0), .012, reach) * ~c.arm; want = np.interp(g, np.r_[a, np.pi], np.r_[R, R[0]]) - pull; c.v[:, :2] = AXIS + d * (1 + k * (want / np.maximum(r, 1e-6) - 1))[:, None]; return c
+    P = c.v[L]; Q = P.copy(); front = (P[:, 1] < .0) & (np.abs(P[:, 0]) < w(P[:, 2]) + .022) & (P[:, 2] < top - .015); Q[front, 2] = np.maximum(P[front, 2], zv - .002); Q[front, 0] = np.sign(P[front, 0]) * np.minimum(w(Q[front, 2]), np.abs(P[front, 0]) + .02); Q[front] = onfront(r, Q[front, 0], Q[front, 2], 0)[0]; fitted(c, L, Q, .020); return L
 def longat(c, p):
     """a long coat takes its weights below the waist from inside hips and legs, never from the hands beside it"""
     v = c.v; k = 1 - .45 * ss(.86, .78, v[:, 2]) * ~c.arm; a = p["at"].copy(); a[:, :2] = AXIS + (a[:, :2] - AXIS) * k[:, None]; p["at"] = a; return p
@@ -279,6 +272,10 @@ def calm(c, sleeve):
     c.smooth_(24, w); l = c.rim(HEMSIDE)[0]; c.v[l] = relaxed(c.v[l]); w = fall(cKDTree(c.v[l]).query(c.v)[0], .012, .05) * ~c.arm * (c.v[:, 2] < 1); w[l] = 0; return c.smooth_(8, w)
 def neckline(c, even=.65, reach=.055):
     """the neck opening in one even slope from the nape down to the front. In the simulation it bends up behind the shoulders and sags at the nape, which gives the neck band two corners. The cloth keeps its distance to the neck"""
+    if c.flat is not None:      # tailor.py cuts it as an oval, but where neck and shoulder meet it follows the skin in two small corners: here it becomes one calm line, the same on both sides
+        L = c.rim(NECKSIDE)[0]; d = c.v[L, :2] - NC; a = np.arctan2(d[:, 0], -d[:, 1]); A = np.stack([np.cos(k * a) for k in range(4)], 1); even_ = lambda x: A @ np.linalg.lstsq(A, x, rcond=None)[0]; r = even_(np.hypot(*d.T)); Q = np.c_[NC + np.c_[np.sin(a), -np.cos(a)] * r[:, None], even_(c.v[L, 2])]
+        for _ in range(5): n, g = skin(Q); Q = Q + relaxed(n * np.maximum(.0070 - g, 0)[:, None], 10) * 1.6
+        return fitted(c, L, relaxed(Q, 3), reach)
     P = c.v[c.rim(NECKSIDE)[0]]; m = P.mean(0); a = np.arctan2(P[:, 0] - m[0], P[:, 1] - m[1]); A = np.stack([f(k * a) for k in range(5) for f in (np.cos, np.sin)][:1] + [f(k * a) for k in range(1, 5) for f in (np.cos, np.sin)], 1); k = np.linalg.lstsq(A, P[:, 2], rcond=None)[0]; k[:3] = 0; Q = P - np.c_[P[:, :2] * 0, A @ k * even]; h = skin(P)[1]
     for _ in range(3): n, g = skin(Q); Q = Q + n * (h - g)[:, None]
     D = relaxed(Q - P, 6); d, i = cKDTree(P).query(c.v, k=4); w = 1 / (d + 1e-5) ** 2; w /= w.sum(1)[:, None]; c.v = c.v + (D[i] * w[..., None]).sum(1) * fall(d[:, 0], 0, reach)[:, None]; n, g = skin(c.v); c.v = c.v + n * (np.maximum(.0065 - g, 0) * (d[:, 0] < reach))[:, None]; return c
@@ -290,6 +287,9 @@ def top_knit():
 def top_stripe():
     c = neckline(calm(loose(Shell("longtee")), .392)); s_ = c.p(); return glue(s_, lining(s_, c.rim(HEMSIDE)[0], .020, .0026), *[band(c.v[c.rim(side(s))[0]], FORE * [s, 1, 1], .024, out=-.0015, tight=.95, n=56, prof=CREW) for s in (1, -1)], neckband(c, .017, FLAT_, out=.0005))
 LEGSIDE = lambda s: (lambda p: (p[:, 2] < .6) & (p[:, 0] * s > 0))
+def top_tee():
+    """a loose T-shirt: a ribbed band round the neck, turned hems with a row of stitches at the waist and on the sleeves"""
+    c = neckline(calm(loose(Shell("tee")), .170)); s_ = c.p(); return glue(s_, *[lining(s_, c.rim(k)[0], .020, .0026) for k in (HEMSIDE, side(1), side(-1))], neckband(c, .017, FLAT_, out=.0005))
 def bot_jog():
     c = lowshell("jog"); c.smooth_(60, fall(np.hypot(c.v[:, 0], (c.v[:, 2] - .690) * .8), .030, .100)); return glue(c.p(), *[band(c.v[c.rim(LEGSIDE(s))[0]], [0, 0, 1], .034, out=-.001, tight=.93, n=60, prof=CUFF) for s in (1, -1)])
 def clip(v, t, n, h):
@@ -426,7 +426,7 @@ def plainband(L, up, h, **k):
     p = band(L, up, h, prof=PLAIN, **k); e = np.tile([1, 1, .0, .5, .07, 0, 1, 1], len(p["V"]) // 8 + 1)[:len(p["V"])]; p["c"][:, 2] = 0; p["uv"] = np.c_[np.ones(len(p["V"])), np.ones(len(p["V"]))]; return p
 def button(p, n, r=.0048, h=.0018, seg=16):
     """a small, round button with a raised edge"""
-    a = np.linspace(0, 2 * np.pi, seg, endpoint=False); u = unit(np.cross(n, [0, 0, 1.])); v = np.cross(n, u); R = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v; pr = [(1., -.0006), (1.03, h * .5), (.96, h), (.82, h * 1.02), (.70, h * .72), (.0001, h * .66)]; V = np.stack([p + R * (r * q) + n * z for q, z in pr], 1).reshape(-1, 3); T = grid(seg, len(pr), True); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f @ n).sum() > 0 else T[:, ::-1]; return piece(V, T, c=1.)
+    a = np.linspace(0, 2 * np.pi, seg, endpoint=False); u = unit(np.cross(n, [0, 0, 1.])); v = np.cross(n, u); R = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v; pr = [(1., -.0006), (1.03, h * .5), (.96, h), (.82, h * 1.02), (.70, h * .72), (.0001, h * .66)]; V = np.stack([p + R * (r * q) + n * z for q, z in pr], 1).reshape(-1, 3); T = grid(seg, len(pr), True); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f @ n).sum() > 0 else T[:, ::-1]; b = piece(V, T, c=1.); b["c"][:, 2] = .15; return b      # .15 = something hard: no threads and no creases on it (shade.ts)
 def placket(sh, top, low, w=.0135, n=44):
     """the strip down the middle of the front with the buttons on it"""
     r = Rays((sh["V"], sh["T"])); pr = [(-1.07, -.0024), (-1., .0011), (-.88, .0022), (-.45, .0025), (0, .0026), (.45, .0025), (.88, .0022), (1., .0011), (1.07, -.0024)]; z = np.linspace(low, top, n); u = np.array([a for a, _ in pr]); X, Z = np.meshgrid(u * w, z, indexing="ij"); p, m = onfront(r, X, Z, 0); E = edges_of(grid(len(u), n)); e = np.tile(np.minimum(np.arange(n), np.arange(n)[::-1]) > 0, len(u)) * 1.; q = lap(p, E, e, 6); m = unit(lap(m, E, 1., 14)); q = q + m * np.maximum(((p - q) * m).sum(1), 0).reshape(len(u), n).max(0)[None].repeat(len(u), 0).reshape(-1)[:, None]; V = q + m * (np.array([o for _, o in pr])[:, None] * (1 - .5 * ss(top - .016, top - .004, z))).reshape(-1)[:, None]; T = grid(len(u), n); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]
