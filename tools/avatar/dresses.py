@@ -21,8 +21,7 @@ def gathers(g, under, h=.032, down=.055, n=240, waves=46, seed=4):
         z = z0 - down * t; Rs = .4 - r.dist(np.c_[AXIS + d * .4, z], np.c_[-d, 0 * a], .4); R = R0 * (1 - ss(0, .7, t)) + (Rs + .0016) * ss(0, .7, t); amp = .0055 * np.sin(np.pi * min(1, t * 1.25)) ** .8 * (1 - t) ** .6
         rows.append(np.c_[AXIS + d * (R + amp * (.5 + .5 * np.cos(ph + 1.3 * t)))[:, None], z])
     p = rows_(rows); p["c"][:] = 0; p["uv"][:] = 1; p["ao"][:] = 1.; return p
-def skirt(name):
-    c = skirtshell(name); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .010 if name == "short" else .012, .002))
+def skirt(name): return falling(name)        # the skirts that fell in the simulation (skirts.py): the ones the dresses wear
 
 def dress_check():
     """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
@@ -47,10 +46,10 @@ def dress_pinafore():
 
 def dress_flower():
     """a long dress with small flowers (the material `flora`): the blouse, with its gathered sleeves and buttons, over the long skirt, and a band low at the blouse's hem"""
-    t, sk = top_blouse(), skirt("maxi"); return glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))
+    t, sk = top_blouse(), skirt("maxi"); return sash(t, sk)          # the long skirt is gathered at the waist already
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
 WITH = {"dress-check": [["top-tee"], ["bot-skirt"]], "dress-pinafore": [["top-tee", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
 PIECES = [("dress-check", dress_check, "check", ["upper", "legs", "sock"], dict(seam=[0, 0], stuff="poplin", worn=.5, **{"with": WITH["dress-check"]})),
           ("dress-pinafore", dress_pinafore, "cord", ["upper", "legs", "sock"], dict(seam=[.010, 0], stuff="cord", worn=.5, **{"with": WITH["dress-pinafore"]})),
-          ("dress-flower", dress_flower, "flora", ["upper", "fore", "legs"], dict(seam=[0, 0], stuff="viscose", worn=.5, **{"with": WITH["dress-flower"]}))]
+          ("dress-flower", dress_flower, "flora", ["upper", "fore", "legs"], dict(seam=[0, 0], stuff="satin", worn=.5, **{"with": WITH["dress-flower"]}))]
