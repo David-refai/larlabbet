@@ -86,12 +86,15 @@ def cap(hd, flat=False):
 def visor(hd):
     """3 a sun visor: only a band and a peak, the top of the head is open"""
     f, b, off, H = 64, 98, .008, .046; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()
-    brim(g, B, O, U, e, np.clip(1 - (AZ / 70) ** 2, 0, 1) ** .42 * .112, lambda u: -.016 * u - .008 * u * u - .026 * np.clip(AZ / 70, -1, 1) ** 2 * u ** 1.3, t=.0062, under=0., ahead=.5)
+    brim(g, B, O, U, e, np.clip(1 - (AZ / 78) ** 2, 0, 1) ** .85 * .108, lambda u: -.016 * u - .008 * u * u - .008 * np.clip(AZ / 78, -1, 1) ** 2 * u ** 1.3, t=.0068, under=0., ahead=.5)
     up = [hd.at(unit(slerp(d0, np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape), k)), off + .002) for k in (.0, .18, .26)]
     hb = np.linalg.norm(up[2] - up[0], axis=1); s_ = H / np.maximum(hb, 1e-6) * (.75 + .25 * np.cos(np.radians(AZ)))
     top = [hd.at(unit(slerp(d0, np.broadcast_to(direction(np.array(180.), np.array(0.)), d0.shape), (.26 * s_ * k)[:, None])), off + .002) for k in (.5, 1.)]
-    g.add(top[0]); g.add(top[1]); t_ = unit(top[1] - top[0]); n_ = unit(top[1] - C); g.add(top[1] + t_ * .003 - n_ * .003); g.add(top[1] - n_ * .006); g.add(top[0] - n_ * .006); g.add(B - unit(B - C) * .006)
-    p = g.piece(); return [p], dict(fit=[f, b, 17, off - .002, 14], seam=[0, 0, 0], logo=(0, f - 9, .044, .020, off + .003))
+    T = .0065; n_ = unit(top[1] - C); t_ = unit(top[1] - top[0])         # a padded band about 6 mm thick, its top edge rolled round
+    g.add(top[0] + n_ * .0008); g.add(top[1] - t_ * .002 + n_ * .0006)
+    for q in np.linspace(.25, .75, 3) * np.pi: g.add(top[1] - t_ * .002 + t_ * (T / 2 + .0005) * np.sin(q) - n_ * (T / 2) * (1 - np.cos(q)))
+    g.add(top[1] - t_ * .002 - n_ * T); g.add(top[0] - n_ * T); g.add(B - unit(B - C) * T)
+    p = g.piece(); return [p], dict(fit=[f, b, 17, off - .002, 14], seam=[0, .009, 0], logo=(0, f - 9, .044, .020, off + .003))
 def bucket(hd):
     """4 bucket hat: soft crown, a brim that slopes down all round with stitched rings, air holes and a chin cord"""
     f, b, off = 70, 92, .012; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()
@@ -111,11 +114,13 @@ def fedora(hd, cowboy=False):
     def shape(P, f_, h_):
         q = P - O; s = np.clip((h_ - rib) / (H - rib), 0, 1); side = (q @ np.cross(U, e[0]))[:, None] if False else None
         x_ = q @ np.array([1., 0, 0]); y_ = q @ np.array([0, -1., 0])                                     # across, forward
-        pinch = .30 * np.exp(-((np.abs(np.degrees(a)) - 40) / 20) ** 2) * s ** 2                     # the two dents at the front
-        P = P - np.c_[x_, -y_ * 0, np.zeros_like(x_)] * (pinch * .26)[:, None]
-        crease = np.exp(-(x_ / .034) ** 2) * ss(.45, 1, s) ** 1.5 * (.8 + .2 * np.tanh(-y_ / .04)) * (.016 if not cowboy else .028)   # the long dent along the top
+        pk = .30 if cowboy else .55
+        pinch = pk * np.exp(-((np.abs(np.degrees(a)) - 38) / 16) ** 2) * ss(.3, .9, s) ** 1.5                     # the two dents at the front
+        hz = q - U * (q @ U)[:, None]
+        P = P - np.c_[x_, -y_ * 0, np.zeros_like(x_)] * (pinch * .26)[:, None] - hz * (pinch * (0 if cowboy else .26))[:, None] - U * (pinch * (0 if cowboy else .022))[:, None]
+        crease = np.exp(-(x_ / .034) ** 2) * ss(.45, 1, s) ** 1.5 * (.8 + .2 * np.tanh(-y_ / .04)) * (.024 if not cowboy else .028)   # the long dent along the top
         return P - U * crease[:, None]
-    lathe(g, O, U, e, B, prof, x="felt", shape=shape, hd=hd, top=.052 if not cowboy else .050, off=off)
+    lathe(g, O, U, e, B, prof, x="felt", shape=shape, hd=hd, top=.040 if not cowboy else .050, off=off)
     return [g.piece()], dict(fit=[f, b, None, off - .003, 22], seam=[0, 0, 0])
 def straw(hd):
     """6 straw hat with a wide, soft brim and a ribbon"""
