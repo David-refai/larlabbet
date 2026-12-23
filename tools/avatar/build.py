@@ -19,7 +19,7 @@ q = (P * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]); a_ = along(P); ax
 seen = (P, T[(reg == 0) | (reg == 2) | (reg == 3)])                                                    # the skin that shades the clothes
 pk.add("skin", P, Tk, np.c_[ao, frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "burn": 112}, skin=True) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, bare), beard(P)), ss(.5, 1, inm)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
 LA = [lashes((S @ q, T), k) for k, q in enumerate(KINDS)]; v, t, uv = LA[0]; pk.add("lash", v, t, np.ones((len(v), 4)), uv=uv, bone="head", morphs={**{f"face{k}": lashes((S @ FM[f"face{k}"], T))[0] - v for k in FACES}, **{f"eye{k}": LA[k][0] - v for k in range(1, len(EYES))}, **{f"shut{k}": lashes((S @ q, T), k, 1.)[0] - LA[k][0] for k, q in enumerate(SHUT)}}); items["lash"] = dict(slot="lash", mat="lash")
-v, t, col = teeth(FM["mouth1"]); pk.add("teeth", v, t, col, bone="head", morphs={f"face{k}": teeth(FM["mouth1"] + FM[f"face{k}"] - P0)[0] - v for k in FACES}); items["teeth"] = dict(slot="teeth", mat="plain")
+v, t, col = teeth(FM["mouth1"]); pk.add("teeth", v, t, col, bone="head", morphs={f"{n}{k}": teeth(FM["mouth1"] + FM[f"{n}{k}"] - P0)[0] - v for n, K in (("face", FACES), ("lips", LIPS)) for k in K}); items["teeth"] = dict(slot="teeth", mat="plain")
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if ONLY and name not in ONLY: return
     g = g(); a_ = ambient(Rays((g["V"], g["T"][:len(g["T"]) - g.get("thin", 0)]), under), g["V"], g["N"], far=.12, off=.002); a_ = np.where(g["ao"] < 0, -g["ao"], np.where(g["ao"] > 1, np.maximum(a_, g["ao"] - 1), np.minimum(a_, g["ao"]))); W_ = follow(g["V"], P, W, g["T"], at=g.get("at")); pt = {}
@@ -36,4 +36,4 @@ for n_ in cuts.STYLES:                                                          
 from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
-pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[[1, 0]] * 5), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist()); print(os.path.getsize(OUT) // 1024, "KB")
+pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[NOSTRILS.get(k, [1, 0, 1, 1]) for k in range(len(NOSES) + 1)]), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist()); print(os.path.getsize(OUT) // 1024, "KB")

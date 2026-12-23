@@ -95,15 +95,15 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   const spot = (x: number, y: number, rx: number, ry: number, cl: string, a: number) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(cl, a)); q.addColorStop(.5, rgba(cl, a * .55)); q.addColorStop(1, rgba(cl, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   /* living skin: patches of slightly different colour, never one flat tone */
   for (let i = 0; i < 260; i++) spot(r() * N, r() * N, (18 + 50 * r()) * u, (18 + 50 * r()) * u, r() < .5 ? warm : mix(col.c, "#fff3dc", .5), .05 + .05 * r());
-  const lips = stickOf(l, col.c, col.lip) || (l.gloss ? col.lip : mix(col.c, col.lip, .66)), lid = P(k.rings[2]), ex = lid.reduce((a, q) => a + q[0], 0) / lid.length, ey = lid.reduce((a, q) => a + q[1], 0) / lid.length, [nw, nu] = k.noses[l.nose] || [1, 0], NS = (s: number): Pt => { const q = P(k.nostril, 1)[0]; return [N / 2 + s * (q[0] - N / 2) * nw, q[1] - nu * N]; }, ns = NS(1), slit = P(k.slit), my = slit[0][1], mid = N / 2;
+  const lips = stickOf(l, col.c, col.lip) || (l.gloss ? col.lip : mix(col.c, col.lip, .66)), lid = P(k.rings[2]), ex = lid.reduce((a, q) => a + q[0], 0) / lid.length, ey = lid.reduce((a, q) => a + q[1], 0) / lid.length, [nw, nu, nz = 1, nr = 1] = k.noses[l.nose] || [1, 0], NS = (s: number): Pt => { const q = P(k.nostril, 1)[0]; return [N / 2 + s * (q[0] - N / 2) * nw, q[1] - nu * N]; }, ns = NS(1), slit = P(k.slit), my = slit[0][1], mid = N / 2;
   both(s => { const x = s > 0 ? ex : N - ex; spot(x + s * 26 * u, ey + 118 * u, 100 * u, 74 * u, col.blush, .42); spot(x, ey - 20 * u, 118 * u, 90 * u, mix(col.c, "#8c3a2c", .5), .13); });
   spot(mid, ns[1] - 14 * u, 50 * u, 36 * u, col.blush, .42); spot(mid, my + 74 * u, 70 * u, 26 * u, col.blush, .22); spot(mid, ey - 150 * u, 190 * u, 80 * u, mix(col.c, "#fff2d8", .6), .25); spot(mid, ey + 24 * u, 22 * u, 70 * u, mix(col.c, "#fff6e4", .7), .28);
   /* makeup and freckles (makeup.ts) */
   const F: Face = {g, h, N, u, l, c: col.c, P, rings: k.rings, mid: [mid, ey], eye: [ex, ey], nose: ns, mouth: my, corner: s => P(k.slit, s).pop()!};
   cheeks(F); if (l.freck) freckles(F, r);
   /* nose: two nostrils and the soft shade under the tip */
-  soft(g, 16 * u, rgba(dark, .5), () => { g.beginPath(); g.ellipse(mid, ns[1] + 7 * u, 26 * u, 6 * u, 0, 0, 7); g.fill(); });
-  both(s => { const [x, y] = NS(s); soft(g, 5 * u, rgba(mix(dark, "#2a0806", .55), .95), () => { g.beginPath(); g.ellipse(x, y, 7.5 * u, 3.6 * u, s * -.35, 0, 7); g.fill(); }); });
+  soft(g, 16 * u, rgba(dark, .5), () => { g.beginPath(); g.ellipse(mid, ns[1] + 7 * u, 26 * u * (.4 + .6 * nz), 6 * u, 0, 0, 7); g.fill(); });
+  both(s => { const [x, y] = NS(s); soft(g, 5 * u, rgba(mix(dark, "#2a0806", .55), .95), () => { g.beginPath(); g.ellipse(x, y, 7.5 * u * nz, 3.6 * u * nz * nr, s * -.35, 0, 7); g.fill(); }); });
   /* lips */
   const L1 = P(k.lipU), R1 = P(k.lipU, -1), L2 = P(k.lipL), R2 = P(k.lipL, -1), upper = [...R1.slice().reverse(), ...L1.slice(1)], lower = [...R2.slice().reverse(), ...L2.slice(1)], line = [...P(k.slit, -1).reverse(), ...slit.slice(1)];
   const ring = [...upper, ...lower.slice().reverse()];
