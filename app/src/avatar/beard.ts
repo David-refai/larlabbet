@@ -13,12 +13,13 @@ const bareEdge = (th: number) => 75.5 + Math.max(0, 104 - th) * .5;
 const GROWS = [[0, 119.9], [4.5, 119], [9.7, 120], [14.9, 121.4], [20.3, 123.4], [26, 125], [34, 125.4], [44, 124.4], [54, 121.4], [62, 117.4], [68.5, 112], [73, 106], [75.5, 99], [76, 92], [76, 70], [90, 70], [89.5, 104], [88, 114], [85, 122], [78, 130], [66, 138], [50, 144.5], [30, 148.5], [0, 150.5]];
 const BARE = [[0, 122.7], [4.2, 123], [8.8, 123.5], [14, 124.5], [19.5, 125.3], [22.4, 127], [23.4, 129.2], [23.2, 131.8], [21.1, 134.1], [17, 135.3], [13.3, 136], [9.7, 135.9], [5.9, 135.4], [3.8, 133.6], [7, 131.8], [0, 131.3]];
 let grows: THREE.DataTexture | null = null;
-/* how deep inside its outline every place is: one point to a degree, 0..96 round and 76..152 down; .5 = the edge, 1 = 8 degrees inside */
+/* how deep inside its outline every place is: one point to a degree, 0..96 round and 76..152 down; .5 = the edge, 1 = 8 degrees inside. Made when stubble is first worn.
+   The two halves of the face are alike and a place is never nearer to the other half's outline than to its own, so one half is enough */
 export function stubble() {
   if (grows) return grows; const W = 96, H = 76, D = new Uint8Array(W * H);
-  const deep = (P: number[][], x: number, y: number) => { let d = 1e9, ins = false; const n = P.length, Q = [...P, ...P.slice().reverse().map(([a, t]) => [-a, t])];
-    for (let i = 0; i < n * 2; i++) { const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % (n * 2)], ex = (bx - ax) * .8, ey = by - ay, px = (x - ax) * .8, py = y - ay, t = Math.max(0, Math.min(1, (px * ex + py * ey) / (ex * ex + ey * ey || 1))); d = Math.min(d, Math.hypot(px - ex * t, py - ey * t)); if (ay > y !== by > y && x < ax + (y - ay) * (bx - ax) / (by - ay)) ins = !ins; }
-    return ins ? d : -d; };
+  const deep = (P: number[][], x: number, y: number) => { let d = 1e9, ins = false;
+    for (let i = 1; i < P.length; i++) { const ax = P[i - 1][0], ay = P[i - 1][1], bx = P[i][0], by = P[i][1], ex = (bx - ax) * .8, ey = by - ay, px = (x - ax) * .8, py = y - ay, t = Math.max(0, Math.min(1, (px * ex + py * ey) / (ex * ex + ey * ey))), u = px - ex * t, v = py - ey * t; d = Math.min(d, u * u + v * v); if (ay > y !== by > y && x < ax + (y - ay) * (bx - ax) / (by - ay)) ins = !ins; }
+    return ins ? Math.sqrt(d) : -Math.sqrt(d); };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = i + .5, y = 76.5 + j; D[j * W + i] = Math.max(0, Math.min(255, 127.5 + Math.min(deep(GROWS, x, y), -deep(BARE, x, y)) * 255 / 16)); }
   grows = new THREE.DataTexture(D, W, H, THREE.RedFormat); grows.magFilter = grows.minFilter = THREE.LinearFilter; grows.unpackAlignment = 1; grows.needsUpdate = true; return grows;
 }
@@ -50,7 +51,7 @@ export function beardGeometry(rows: Rows, b: BeardInfo, skin: THREE.BufferGeomet
   ids.forEach((v, i) => { for (let r = 0; r < 3; r++) V.push(sp[v * 3 + r]); const x = nb[i * 3], y = nb[i * 3 + 2], z = -nb[i * 3 + 1], l = Math.hypot(x, y, z) || 1; N.push(x / l, y / l, z / l); });
   for (let k = 0; k < b.fine; k++) T = finer(V, T, N, A, W);
   const n = V.length / 3; if (n !== b.n) console.warn("beard: points", n, b.n);
-  const pos = new Float32Array(n * 3), off = new Float32Array(n * 3), low = new Float32Array(n * 3), cut = new Float32Array(n * 3), uv = new Float32Array(n * 2), tint = new Uint8Array(n * 4), ix = new Uint8Array(n * 4), wt = new Uint8Array(n * 4), side = new Float32Array(n), dn = new Float32Array(n), D = b.down;
+  const pos = new Float32Array(n * 3), off = new Float32Array(n * 3), low = new Float32Array(n * 3), cut = new Float32Array(n * 3), uv = new Float32Array(n * 2), tint = new Uint8Array(n * 4), ix = new Uint8Array(n * 4), wt = new Uint8Array(n * 4), side = new Float32Array(n), dn = new Float32Array(n), edge = new Float32Array(n), D = b.down;
   let far = 0; for (let i = 0; i < n; i++) far = Math.max(far, val[i * 4 + 1]);
   for (let i = 0; i < n; i++) {
     const h = (val[i * 4] - b.zero) * b.hs, g = val[i * 4 + 1] * b.gs, a = A[i * 3];
@@ -58,19 +59,19 @@ export function beardGeometry(rows: Rows, b: BeardInfo, skin: THREE.BufferGeomet
     if (th < 112) { const less = (h - Math.max(-.002, (Math.abs(Math.atan2(qx, qz)) * 57.2958 - bareEdge(th)) * .0008)) * Math.min(1, (112 - th) / 8); if (less > 0) for (let r = 0; r < 3; r++) cut[i * 3 + r] = N[i * 3 + r] * less; }
     for (let r = 0; r < 3; r++) { pos[i * 3 + r] = V[i * 3 + r] + N[i * 3 + r] * h + D[r] * g; low[i * 3 + r] = D[r] * g; off[i * 3 + r] = N[i * 3 + r] * h; }
     for (let r = 0; r < 4; r++) { ix[i * 4 + r] = si[a * 4 + r]; wt[i * 4 + r] = sw[a * 4 + r]; }
-    /* across the locks and along the hair (in metres), for the strands of the hair shader */
-    const m = V[i * 3] < 0 ? -1 : 1, l = lane[i] * b.ss, s = l > b.mid / 2 + 10 ? l - b.mid : m * (l - .5), turn = val[i * 4 + 3] / 255 * Math.PI; side[i] = m * Math.sin(turn); dn[i] = -Math.cos(turn); uv[i * 2] = s * 2.5; uv[i * 2 + 1] = (1.52 - pos[i * 3 + 1]) * 6;
+    /* s = which lock (its middle at a whole number), so metres across the locks and along the hair for the strands of the hair shader (a lock is 13 mm wide in a beard and 6 mm in a moustache, and the strands are a fifth as wide as on the head, as they lie side by side here and not in thin locks). edge = how near the groove between two locks */
+    const m = V[i * 3] < 0 ? -1 : 1, l = lane[i] * b.ss, lip = l > b.mid / 2 + 10, s = lip ? l - b.mid - .5 : m * (l - .5), turn = val[i * 4 + 3] / 255 * Math.PI; side[i] = m * Math.sin(turn); dn[i] = -Math.cos(turn); uv[i * 2] = s * (lip ? .032 : .075); uv[i * 2 + 1] = 1.6 - pos[i * 3 + 1]; edge[i] = Math.abs(s - Math.round(s)) * 1.5;
     const tip = far > 40 ? Math.min(1, Math.max(0, (val[i * 4 + 1] / far - .55) / .45)) : 0;
-    tint[i * 4] = val[i * 4 + 2]; tint[i * 4 + 1] = (.22 + tip * tip * (3 - 2 * tip) * .5) * 255; tint[i * 4 + 2] = (.5 + .22 * Math.sin(Math.round(s) * 2.3)) * 255; tint[i * 4 + 3] = .35 * 255;
+    tint[i * 4] = val[i * 4 + 2]; tint[i * 4 + 1] = (.5 + tip * tip * (3 - 2 * tip) * .5) * 255; tint[i * 4 + 2] = (.6 + .22 * Math.sin(Math.round(s) * 2.3)) * 255; tint[i * 4 + 3] = .35 * 255;
   }
   const keep: number[] = []; for (let i = 0; i < T.length; i += 3) if (val[T[i] * 4] > b.zero || val[T[i + 1] * 4] > b.zero || val[T[i + 2] * 4] > b.zero) keep.push(T[i], T[i + 1], T[i + 2]);
   const geo = new THREE.BufferGeometry(), at = (a: THREE.TypedArray, k: number, norm = false) => new THREE.BufferAttribute(a, k, norm);
   geo.setAttribute("position", at(pos, 3)); geo.setAttribute("rest", at(pos, 3)); geo.setAttribute("huv", at(uv, 2)); geo.setAttribute("tint", at(tint, 4, true));
   geo.setAttribute("skinIndex", at(ix, 4)); geo.setAttribute("skinWeight", at(wt, 4, true)); geo.setIndex(at(n > 65535 ? Uint32Array.from(keep) : Uint16Array.from(keep), 1)); geo.computeVertexNormals();
   /* the way the hair grows: down the face, and out from the middle on a moustache */
-  const nm = geo.getAttribute("normal").array as Float32Array, al = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const fx = side[i], fy = dn[i], d = fx * nm[i * 3] + fy * nm[i * 3 + 1], x = fx - nm[i * 3] * d, y = fy - nm[i * 3 + 1] * d, z = -nm[i * 3 + 2] * d, l = Math.hypot(x, y, z) || 1; al[i * 3] = x / l; al[i * 3 + 1] = y / l; al[i * 3 + 2] = z / l; }
-  geo.setAttribute("along", at(al, 3)); geo.userData.an = Uint16Array.from(A); geo.userData.share = Float32Array.from(W); geo.userData.off = off; geo.userData.low = low; geo.userData.cut = cut; return geo;
+  const nm = geo.getAttribute("normal").array as Float32Array, al = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const fx = side[i], fy = dn[i], d = fx * nm[i * 3] + fy * nm[i * 3 + 1], x = fx - nm[i * 3] * d, y = fy - nm[i * 3 + 1] * d, z = -nm[i * 3 + 2] * d, l = Math.hypot(x, y, z) || 1; al.set([x / l, y / l, z / l, edge[i]], i * 4); }
+  geo.setAttribute("along", at(al, 4)); geo.userData.an = Uint16Array.from(A); geo.userData.share = Float32Array.from(W); geo.userData.off = off; geo.userData.low = low; geo.userData.cut = cut; return geo;
 }
 
 const own = (g: THREE.BufferGeometry, name: string) => { const a = g.getAttribute(name); if (g.userData.mine?.[name]) return a.array as Float32Array; const n = new THREE.BufferAttribute(new Float32Array(a.array.length), 3); g.setAttribute(name, n); (g.userData.mine ||= {})[name] = 1; return n.array as Float32Array; };
