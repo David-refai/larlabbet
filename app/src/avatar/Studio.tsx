@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BEARDS, BODIES, BOTTOMS, BROWS, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, type Look3, type Opt} from "./look";
+import {BEARDS, BODIES, BOTTOMS, BROW_ORDER, BROWS, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 
 type Tab = "ready" | "face" | "hair" | "body" | "wear";
@@ -116,8 +116,8 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     if (alive.current) onDone();
   };
   /* choices that are saved as a number (the shape of something) and as a word (hair and clothes) */
-  const shapes = (label: string, list: string[], f: "face" | "chin" | "eye" | "brow" | "nose" | "mouth" | "beard" | "body", view: View) =>
-    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map((n, i) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
+  const shapes = (label: string, list: string[], f: "face" | "chin" | "eye" | "brow" | "nose" | "mouth" | "beard" | "body", view: View, order = list.map((_, i) => i)) =>
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => [list[i], i] as const).map(([n, i]) => <Thumb key={n} id={f + i} kit={kit} view={view} look={{...look, [f]: i}} name={n} on={look[f] === i} pick={() => set({[f]: i})} />)}</div></fieldset>;
   const kinds = (label: string, list: Opt[], view: View, f: "hair" | "top" | "bottom" | "shoes" | "glass", extra: (id: string) => Partial<Look3> = () => ({})) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div></fieldset>;
   const flip = (label: string, f: "freck" | "lash" | "gloss") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
@@ -127,7 +127,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const show: Record<Part, () => ReactNode> = {
     shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{flip("Fräknar", "freck")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}{flip("Ögonfransar", "lash")}</>,
-    brow: () => shapes("Ögonbryn", BROWS, "brow", "brow"), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
+    brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
     mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => shapes("Skägg", BEARDS, "beard", "beard"),
     top: () => <>{colour("Färg", "topC")}{kinds("Överdel", TOPS, "top", "top")}</>,
     bottom: () => <>{colour("Färg", "botC", look.bottom === "jeans" ? DENIMS : COLOURS)}{kinds("Nederdel", BOTTOMS, "bottom", "bottom", id => (id === "jeans") === (look.bottom === "jeans") ? {} : {botC: id === "jeans" ? "denim" : "navy"})}</>,
