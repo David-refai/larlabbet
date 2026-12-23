@@ -5,7 +5,7 @@ uv: on the upper and the tongue = along the foot from the toes to the heel, and 
 from clothes import *
 MID = np.array([.1300, 0.]); ANKLE = np.array([.110, .068])
 def along_(q): return np.c_[(q[:, 1] + .13) / .27, .5 + (q[:, 0] - footline(q[:, 1])) / .2]
-def outline(n=128):
+def outline(n=104):
     """the edge of the sole seen from above, for every angle round MID: a little outside the upper"""
     v, t, _ = RAW("upper"); r = Rays((v, t)); a = np.linspace(0, 2 * np.pi, n, endpoint=False); d = np.c_[np.sin(a), -np.cos(a), 0 * a]; R = np.max([.3 - np.minimum(r.dist(np.c_[MID + d[:, :2] * .3, np.full(n, z)], -d, .3), .3) for z in (.026, .029, .032, .035)], 0); R = np.maximum.reduce([np.roll(R, k) for k in (-1, 0, 1)])
     for _ in range(12): R = .25 * np.roll(R, 1) + .5 * R + .25 * np.roll(R, -1)
@@ -19,7 +19,7 @@ def sole(high=False):
     N_ = normals(V, T); N_[:k] = N_[-k:] = unit(N_[:k] + N_[-k:]); h = np.array([np.r_[q, q[:1]] for q in h]).T.ravel(); return piece(V, T, x=1., c=float(high), N=N_, uv=np.c_[np.repeat(s, k) / .7, h])
 def upper(high=False):
     """the scanned upper, finer and calmer: the sculpted laces are smoothed away. The opening lies close round the leg, and the lower edge goes on down inside the sole"""
-    u, t, n = RAW("upper"); u, t, n = finer(u, t, n, lambda q: np.ones(len(q), bool), .0058, 1); Ls = loops(t)[:2]; lo, op = sorted(Ls, key=lambda l: u[l, 2].mean()); E = edges_of(t); D = edgedist(u, t, op); B = edgedist(u, t, lo); instep = fall(np.abs(u[:, 0] - footline(u[:, 1])), .026, .040) * ss(-.100, -.080, u[:, 1]) * (u[:, 2] > .045); w = np.minimum(ss(0, .008, D), ss(0, .008, B)); u = lap(u, E, w * np.maximum(instep, .35), 40)
+    u, t, n = RAW("upper"); u, t, n = finer(u, t, n, lambda q: np.ones(len(q), bool), .0080, 1); Ls = loops(t)[:2]; lo, op = sorted(Ls, key=lambda l: u[l, 2].mean()); E = edges_of(t); D = edgedist(u, t, op); B = edgedist(u, t, lo); instep = fall(np.abs(u[:, 0] - footline(u[:, 1])), .026, .040) * ss(-.100, -.080, u[:, 1]) * (u[:, 2] > .045); w = np.minimum(ss(0, .008, D), ss(0, .008, B)); u = lap(u, E, w * np.maximum(instep, .35), 40)
     P = u[op]; c = P.mean(0)      # the opening becomes a calm loop
     for _ in range(12): P = .25 * np.roll(P, 1, 0) + .5 * P + .25 * np.roll(P, -1, 0)
     e = P[:, :2] - ANKLE; a = np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi); lr = legr(LEGA, .100); P = np.c_[ANKLE + e * ((np.interp(a, np.r_[LEGA, 2 * np.pi], np.r_[lr, lr[0]]) + (.0056 if high else .0072)) / np.linalg.norm(e, axis=1))[:, None], P[:, 2]]
