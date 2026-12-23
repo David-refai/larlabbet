@@ -6,27 +6,34 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 
 - **Where:** Min figur (grades 2-6, `kids.tsx`) and Min profil (grades 7-9, `hz.tsx`) open `app/src/avatar/Studio.tsx`. Beards are offered in grades 7-9 only (`older`).
 - **Saved as** `S.hz.fig` (a `Look3` record, `look.ts`) with `S.hz.avatar = "fig3d"`. Numbers in it are places in the lists, so **new choices go last**. `clean()` repairs old or unknown values.
-- **Code:** `figure.ts` = unpacking, skeleton, faces, clothes, poses (idle, walk, cheer, wave), lights, camera, pictures. `shade.ts` = skin, hair and cloth (three.js' own materials with a few changed lines). `paint.ts` = brows, lips, freckles, iris. `index.ts` = loading, 3D check, picture cache (`localStorage "horisont-figpics"`, newest 4 looks; raise `VER` when the figure's look changes). three.js is imported only when it is needed.
+- **Code:** `figure.ts` = unpacking, skeleton, faces, clothes, poses (idle, walk, cheer, wave), lights, camera, pictures. `shade.ts` = skin, hair and cloth (three.js' own materials with a few changed lines). `paint.ts` = brows, lips, freckles, iris. The ten brows (David's sheet 2026-12-23) are rows of the `BROW` table in `paint.ts` (thickness, arch, peak, angle, tilt, start, tail, fluff, joined); the design page shows them in `BROW_ORDER` (his numbers 1-10). `index.ts` = loading, 3D check, picture cache (`localStorage "horisont-figpics"`, newest 4 looks; raise `VER` when the figure's look changes). three.js is imported only when it is needed.
 - **On the islands** the figure is pictures made on the device: one standing and a strip of 12 steps (`Figure.walk` in `path.tsx`). A friend's figure can be shown the same way from their `Look3`.
 - **Without 3D** (claude.ai artifact build, no WebGL) the design page is not offered and the ready figures remain. A device that can't keep up gets a coarser picture first, and then a figure that only moves when something is changed.
 
 ## The meshes (`tools/avatar`)
-`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (3.2 MB, about 20 s; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
+`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (4 MB, about 20 s; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
 
 | File | What |
 |---|---|
 | `base.npz` | the points every face and body shares: Blender Studio's Human Base Meshes (CC0) |
 | `scan.npz`, `cache/scan-clothes.npz` | the same points laid on three of David's own models (girl, child, young man), and the T-shirt, jeans and shoes cut out of the young man |
-| `face.py`, `faces.py`, `marks.py` | the head, the eyes, and every face choice as a small move of the same points, so all choices can be mixed |
+| `face.py`, `faces.py` | the head, and every face choice as a small move of the same points, so all choices can be mixed |
+| `eyes.py` | the ten kinds of eyes, open and shut |
+| `marks.py` | where the lids, lips and brows are on the face picture, and the lash line |
+| `faces.py` `outline()` | the ten face shapes (David's picture of 10 heads, 2026-12-23): the edge of the face is moved out or in at each height, the chin made longer, the cheeks fuller; done after the head is joined to the neck. `worn()` lets a piece on the head (the hijab, hats) follow the face shape |
 | `rig.py` | the skeleton and how skin and clothes follow it |
 | `drape.py` | clothes that Blender's cloth simulation lets fall (hoodie, knits, joggers, skirts); results are kept in `cache/`. Needs the `bpy` package, only when a garment changes |
 | `clothes.py` | hems, cuffs, pockets, laces, glasses, and which piece hides what |
-| `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab |
+| `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab. The styles follow David's sheet of 22 hairstyles (2026-12-23): thick, soft locks with volume, blunt ends; `fringe()` adds bangs. 24 styles + hijab (no adult balding style) |
 | `beards.py` | beards and moustaches (grades 7-9): a shell over the skin; the file keeps only which skin triangles, their smoothed normals and 3 bytes per point, and `app/src/avatar/beard.ts` cuts the triangles the same way and lays the beard on the face that is shown, so it follows every face, chin, mouth and build. Stubble (1) is drawn by the skin shader |
 | `pack.py` | the file format |
 | `view.mjs` | pictures of any look: `PW=… node tools/avatar/view.mjs out.png '[{"look":{"top":"knit"},"yaw":20,"y":1.0,"see":1.2}]' 480 480 1` |
 
 **A new garment or hairstyle:** write its function, add a `wearit(...)` line in `build.py` (or a line in `STYLES`), build, then add its id and Swedish name last in the list in `look.ts`.
+
+**The eyes** (David 2026-12-23: smaller, and ten kinds from his picture: almond as the base, round, monolid, hooded, upturned, downturned, deep-set, narrow, sleepy, large). `EYES` in `eyes.py` holds each kind as curves seen from the front, measured on his picture in steps of 1.1 mm: the edge of the upper and the lower lid, the fold, how thick the dark line is and where its tip ends. They are laid on the eyeball, and the skin around follows softly, so a kind looks the same on every face. What is painted for each kind (fold, shade round the eye, pale lid) is a row of `LIDS` in `paint.ts`. `shut0`-`shut9` are the same eyes closed; a blink shows open, half shut and shut. The eyeball is made in `figure.ts` from the opening between the lids. A new kind goes last in `EYES` (both places) and `LIDS`.
+
+**Body builds:** `BUILD` in `figure.ts` (8 since 2026-12-23, from David's sheet of ten bodies): thin, average, broader, sporty, strong, chubby, round, heavy. `build()` moves skin, clothes and joints by the same sums, so every garment and the walk fit each build; `out` holds the arms further from a wider body. Names and the order on the page (thin to heavy) are `BODY_NAMES` and `BODY_ORDER` in `look.ts`. Builds stay child-like: no muscles drawn, no grown-up waist, hips or seat.
 
 **Rules that must stay:** the figure is a child or a young teenager and is always dressed. Torso and hips are not in the file at all, only head, neck, arms, hands, legs and feet; a short skirt comes with tights.
 
