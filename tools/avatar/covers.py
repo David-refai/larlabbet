@@ -205,8 +205,8 @@ def browband(face, sk, A=56, K=16):
     return np.array([[sk.at(slerp(a, b, np.maximum(t, 0)), .0008 if t < 0 else .0040) for t in np.linspace(-.05, 1, K)] for a, b in zip(d0, d1)])
 # ---------- turban ----------
 # where the lines of a band begin, how high they reach in the middle, and where they end, by how many degrees up from the turban's edge they lie: (degrees up, degrees round, degrees down from the top).
-# The lowest line begins under one ear and passes over the forehead; the ones above it begin further and further back, so that the folds run side by side past the ear instead of meeting in a point
-FRONT = dict(start=[(0, 95, 126), (30, 112, 120), (65, 132, 110), (110, 152, 98)], top=56., end=[(0, -146, 106), (45, -156, 96), (110, -170, 84)])
+# The lowest line begins under one ear and passes over the forehead; the ones above it begin further and further back, so that the folds run side by side past the ear instead of meeting in a point, but none of them as far as the middle of the back: there the bands round the nape lie open, side by side all the way up
+FRONT = dict(start=[(0, 95, 126), (30, 112, 120), (65, 130, 109), (110, 144, 92)], top=56., end=[(0, -146, 106), (45, -152, 95), (110, -150, 78)])
 BACK = dict(start=[(0, 90, 126), (25, 82, 106), (55, 76, 86), (90, 70, 66)], top=-118., end=[(0, -112, 118), (30, -100, 98), (60, -92, 80), (90, -84, 62)])
 def overears(D):
     """the cloth reaches further down over the ears than a straight band would"""
