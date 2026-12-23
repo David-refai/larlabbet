@@ -43,12 +43,12 @@ export function cheeks(f: Face) {
   both(s => { spot(g, X(s, 34), Y(116), 86 * u, 58 * u, col, a, s * -.3); spot(g, X(s, 80), Y(90), 60 * u, 38 * u, col, a * .4, s * -.5); });
 }
 
-/* freckles of five kinds. The first is the one that was always there, drawn with the face's own random numbers, so a saved look stays the same */
+/* freckles of five kinds, clear enough to be seen (David 2026-12-23: freckles are in fashion). The first is the one that was always there, drawn with the face's own random numbers, so a saved look stays the same */
 export function freckles(f: Face, r: () => number) {
-  const {g, u, l, c} = f, ink = mix(c, l.freckK && depth(c) > .5 ? "#2a1206" : "#8a4520", .60), gs = (q: () => number) => (q() + q() + q() - 1.5) / .75;
-  const dot = (x: number, y: number, s: number, a: number, q: () => number) => { g.fillStyle = rgba(ink, a); g.beginPath(); g.ellipse(x, y, (1.2 + 1.9 * q()) * u * s, (1.1 + 1.5 * q()) * u * s, q() * 3, 0, 7); g.fill(); };
+  const {g, u, l, c} = f, ink = mix(c, depth(c) > .5 ? "#2a1206" : "#7a3612", .80), gs = (q: () => number) => (q() + q() + q() - 1.5) / .75;
+  const dot = (x: number, y: number, s: number, a: number, q: () => number) => { s *= 1.3; a = Math.min(.95, a * 1.6); g.fillStyle = rgba(ink, a); g.beginPath(); g.ellipse(x, y, (1.2 + 1.9 * q()) * u * s, (1.1 + 1.5 * q()) * u * s, q() * 3, 0, 7); g.fill(); };
   const [ex, ey] = f.eye, mid = f.mid[0], N = f.N;
-  if (!l.freckK) { for (let i = 0; i < 126; i++) { const s = i % 5 === 0 ? 0 : i % 2 ? 1 : -1, x = s ? (s > 0 ? ex : N - ex) + (gs(r) * 46 - s * 8) * u : mid + gs(r) * 34 * u, y = ey + (s ? 96 + gs(r) * 22 : 62 + gs(r) * 24) * u; g.fillStyle = rgba(ink, .20 + .34 * r()); g.beginPath(); g.ellipse(x, y, (1.2 + 1.9 * r()) * u, (1.1 + 1.5 * r()) * u, r() * 3, 0, 7); g.fill(); } return; }
+  if (!l.freckK) { for (let i = 0; i < 126; i++) { const s = i % 5 === 0 ? 0 : i % 2 ? 1 : -1, x = s ? (s > 0 ? ex : N - ex) + (gs(r) * 46 - s * 8) * u : mid + gs(r) * 34 * u, y = ey + (s ? 96 + gs(r) * 22 : 62 + gs(r) * 24) * u; g.fillStyle = rgba(ink, .34 + .50 * r()); g.beginPath(); g.ellipse(x, y, (1.2 + 1.9 * r()) * u * 1.3, (1.1 + 1.5 * r()) * u * 1.3, r() * 3, 0, 7); g.fill(); } return; }
   const q = dice(40 + l.freckK);
   /* over the nose: a band across the bridge and the inner cheeks */
   if (l.freckK === 1) for (let i = 0; i < 120; i++) { const t = gs(q), x = mid + t * 110 * u, y = ey + (70 + Math.abs(t) * 26 + gs(q) * 16) * u; dot(x, y, 1, .22 + .32 * q(), q); }
