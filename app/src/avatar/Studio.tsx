@@ -4,7 +4,7 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
+import {BEARDS, BEARD_ORDER, BONES, JAWS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, TIED, TOPS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -28,9 +28,9 @@ const oneOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)], 
 /* now and then glasses, headphones or earrings, in the colour they have from the start */
 function specs(): Partial<Look3> { const glass = chance(.3) ? oneOf(GLASSES).id : ""; return {glass, glassC: GLASS_START[glass], phones: chance(.12) ? "over" : "", phonesC: oneOf(PHONE_COLOURS)[0], rings: chance(.2) ? oneOf(RINGS).id : "", ringsC: oneOf(["gold", "silver"])}; }
 /* by chance a boy gets one of these hairstyles, and no skirt, blouse, earrings, lashes or lip gloss. By hand everybody can choose everything */
-const SHORT = ["short", "messy", "quiff", "curtain", "fade", "crop", "curly", "afro", "sidefringe", "spiky", "twists", "locs", "cornrows"], SKIRTS = ["skirt", "maxi"];
+const SHORT = ["short", "messy", "quiff", "curtain", "fade", "crop", "curly", "afro", "sidefringe", "spiky", "twists", "locs", "cornrows"];
 function random(kind: string): Look3 {
-  const boy = kind === "boy", skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS.filter(b => !boy || !SKIRTS.includes(b.id))).id, topC = oneOf(COLOURS)[0], lash = !boy && chance(.5), hair = oneOf(HAIRS.filter(h => boy ? SHORT.includes(h.id) : h.id !== "hijab")).id;
+  const boy = kind === "boy", skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS.filter(b => !boy || !SKIRTS.includes(b))).id, topC = oneOf(COLOURS)[0], lash = !boy && chance(.5), hair = oneOf(HAIRS.filter(h => boy ? SHORT.includes(h.id) : h.id !== "hijab")).id;
   return clean({kind, skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, bone: chance(.3) ? upTo(BONES.length) : 0, jaw: chance(.3) ? upTo(JAWS.length) : 0, dimple: chance(.2), nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), lips: upTo(LIPS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
     freck: skin < 4 && chance(.3), freckK: upTo(FRECKS.length), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(), ...(boy ? {rings: ""} : {}),
     top: oneOf(TOPS.filter(t => !boy || t.id !== "blouse")).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
@@ -40,8 +40,9 @@ function random(kind: string): Look3 {
 type Focus = "body" | "face" | "hair" | "shoes";
 /* what the camera looks at: height, how much is seen from top to bottom, and how much has to fit across. The tallest figure reaches 2.05 when it jumps for joy */
 const FOCUS: Record<Focus, [number, number, number]> = {body: [.975, 2.16, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
-function Stage({kit, look, cheer, focus, ears}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus; ears(hidden: boolean): void}) {
-  const [up, setUp] = useState(false), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3): void; move(m: Move, s: number): void; look(f: Focus): void} | null>(null);
+const AGAIN = 4000; // milliseconds
+function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus; ears(hidden: boolean): void; fail(): void}) {
+  const [up, setUp] = useState(false), [wait, setWait] = useState(""), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3): void; move(m: Move, s: number): void; look(f: Focus): void} | null>(null);
   useEffect(() => {
     if (!kit || !cv.current || !box.current) return;
     const {e, d} = kit, room = box.current; let quiet = still(), ratio = Math.min(2, devicePixelRatio || 1);
@@ -66,23 +67,31 @@ function Stage({kit, look, cheer, focus, ears}: {kit: Kit | null; look: Look3; c
     const pd = (v: PointerEvent) => { down = v.clientX; vel = 0; el.setPointerCapture(v.pointerId); }, pm = (v: PointerEvent) => { if (down === null) return; vel = (v.clientX - down) * .55; yaw += vel; down = v.clientX; dirty = true; }, pu = () => { down = null; };
     const key = (v: KeyboardEvent) => { if (v.key === "ArrowLeft" || v.key === "ArrowRight") { yaw += v.key === "ArrowLeft" ? -15 : 15; dirty = true; v.preventDefault(); v.stopPropagation(); } };
     el.addEventListener("pointerdown", pd); el.addEventListener("pointermove", pm); el.addEventListener("pointerup", pu); el.addEventListener("pointercancel", pu); el.addEventListener("keydown", key);
-    live.current = {wear(l) { f.wear(l); ears(f.earless); dirty = true; }, move(m, s) { mv = m; t0 = performance.now(); until = s; lid = s + 1; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
+    /* a look is put on when all its pieces are here; until then the figure keeps what it has on. Without a connection it tries again now and then */
+    let off = false, dressed = false, next = look;
+    const wear = async (l: Look3, again = false) => {
+      next = l; const more = e.need(d, l), late = () => off || next !== l;
+      if (more) try { if (!again) setWait("Hämtar …"); await more; } catch { if (late()) return; if (!dressed) return fail(); setWait("Det gick inte att hämta valet. Kontrollera att du är uppkopplad."); setTimeout(() => late() || wear(l, true), AGAIN); return; }
+      if (late()) return; setWait(""); f.wear(l); ears(f.earless); dirty = true; if (!dressed) { dressed = true; show(); }
+    };
+    live.current = {wear, move(m, s) { mv = m; t0 = performance.now(); until = s; lid = s + 1; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
     /* the graphics card gets its programs ready in the background, so the page never stops */
-    let off = false; live.current.wear(look); e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("wave", 1.8); raf = requestAnimationFrame(draw); });
+    const show = () => e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("wave", 1.8); raf = requestAnimationFrame(draw); });
+    wear(look);
     return () => { off = true; cancelAnimationFrame(raf); ro.disconnect(); live.current = null; el.removeEventListener("pointerdown", pd); el.removeEventListener("pointermove", pm); el.removeEventListener("pointerup", pu); el.removeEventListener("pointercancel", pu); el.removeEventListener("keydown", key); f.dispose(); st.dispose(); };
   }, [kit]);
   useEffect(() => { live.current?.wear(look); }, [look]);
   useEffect(() => { live.current?.look(focus); }, [focus]);
   useEffect(() => { if (cheer) live.current?.move("cheer", 1.3); }, [cheer]);
   return <div className="avstage" ref={box}><canvas ref={cv} tabIndex={0} role="img" aria-label="Din figur. Dra för att vrida på den." />
-    {!up && <p className="avwait" role="status"><img src="body/fig-start.webp" alt="" />Hämtar din figur …</p>}</div>;
+    {!up ? <p className="avwait" role="status"><img src="body/fig-start.webp" alt="" />Hämtar din figur …</p> : wait && <p className="avload" role="status">{wait}</p>}</div>;
 }
 
 /* ---------- the choices ---------- */
 /* what a small picture needs: a close-up shows the face without glasses and hair in the way, and skips what is outside it */
-const BARE = {glass: "", phones: "", rings: ""}, NEAR = {...BARE, cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0, kind: ""};
+const BARE = {glass: "", phones: "", rings: ""}, NEAR = {...BARE, bag: "", cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0, kind: ""};
 function forView(l: Look3, v: View): Look3 {
-  if (v === "eye" || v === "brow" || v === "nose") return {...l, ...NEAR, top: ""};
+  if (v === "eye" || v === "brow" || v === "nose") return {...l, ...NEAR, top: "", dress: ""};
   if (v === "mouth" || v === "chin" || v === "beard") return {...l, ...NEAR};
   if (v === "shape") return {...l, ...BARE, bottom: "", shoes: "", h: 1};
   if (v === "rings") return {...l, ...BARE, rings: l.rings, hair: "crop", hat: "", bottom: "", shoes: "", h: 1};
@@ -90,20 +99,24 @@ function forView(l: Look3, v: View): Look3 {
   if (v === "hair") return {...l, phones: "", cover: "", bottom: "", shoes: "", h: 1};
   if (v === "glass") return {...l, phones: "", bottom: "", shoes: "", h: 1};
   if (v === "hat") return {...l, ...BARE, cover: "", bottom: "", shoes: "", h: 1};
-  if (v === "top") return {...l, ...BARE, hair: "crop", h: 1};
+  if (v === "top") return {...l, ...BARE, dress: "", bag: "", hair: "crop", h: 1};
+  if (v === "bottom") return {...l, dress: "", bag: "", h: 1};
   return v === "body" ? l : {...l, h: 1};
 }
-/* the pictures are drawn one at a time, so the page stays quick, and are kept while the page is in use */
+/* the pieces for all the pictures are fetched at the same time. The pictures are drawn one at a time as their pieces come, so the page stays quick, and are kept while the page is in use */
 const drawn = new Map<string, string>(); let queue: Promise<unknown> = Promise.resolve(), waiting = 0;
 function Thumb({kit, look, view, name, on, pick, id, big = false}: {kit: Kit | null; look: Look3; view: View; name: string; on?: boolean; pick: () => void; id: string; big?: boolean}) {
   const l = forView(look, view), k = view + +big + JSON.stringify(l), [src, setSrc] = useState(() => drawn.get(k) || ""), tall = view === "body", x = big ? 2 : 1;
   useEffect(() => {
     const have = drawn.get(k); if (have) { setSrc(have); return; }
-    if (!kit) return; let stop = false; waiting++;
-    queue = queue.then(() => stop ? undefined : kit.e.warmBooth(kit.d, l)).then(() => new Promise<void>(ok => setTimeout(() => {
-      if (!stop) try { const u = kit.e.booth(kit.d, l, "idle", 0, view, (tall ? 168 : 184) * x, (tall ? 238 : 184) * x).toDataURL("image/webp", .86); drawn.set(k, u); if (drawn.size > 150) drawn.delete(drawn.keys().next().value!); setSrc(u); } catch (e) { console.warn("avatar picture", e); }
-      waiting--; ok();
-    })));
+    if (!kit) return; let stop = false; const draw = () => { if (stop) return; waiting++; queue = queue.then(async () => {
+      try {
+        if (!stop) await kit.e.warmBooth(kit.d, l); await new Promise(ok => setTimeout(ok));
+        if (!stop) { const u = kit.e.booth(kit.d, l, "idle", 0, view, (tall ? 168 : 184) * x, (tall ? 238 : 184) * x).toDataURL("image/webp", .86); drawn.set(k, u); if (drawn.size > 150) drawn.delete(drawn.keys().next().value!); setSrc(u); }
+      } catch (e) { console.warn("avatar picture", e); }
+      waiting--;
+    }); };
+    const get = () => { if (stop) return; const more = kit.e.need(kit.d, l); if (more) more.then(draw, () => setTimeout(get, AGAIN)); else draw(); }; get();
     return () => { stop = true; };
   }, [kit, k]);
   return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{(!tall || big) && <span className="avname">{name}</span>}</button>;
@@ -119,7 +132,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   /* up to grade 6 everybody has the same body. In grades 7-9 the first question is girl or boy, once; a figure that was there before stays as it is if the question is skipped */
   const look = useMemo(() => older ? picked : {...picked, kind: ""}, [picked, older]), [fresh] = useState(() => !myLook()), [answered, setAnswered] = useState(asked), ask = older && !answered;
   const [tab, setTab] = useState<Tab>(() => myLook() ? "face" : "ready"), [at, setAt] = useState<Partial<Record<Tab, Part>>>({face: "shape", wear: "top"}), [cheer, setCheer] = useState(0), [earless, setEarless] = useState(false), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
-  const load = () => { setBad(false); Promise.all([engine(), meshes()]).then(([e, d]) => alive.current && setKit({e, d})).catch(() => alive.current && setBad(true)); };
+  const load = () => { setBad(false); Promise.all([engine(), meshes()]).then(async ([e, d]) => { await e.need(d, look); if (alive.current) setKit({e, d}); }).catch(() => alive.current && setBad(true)); };
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false; }; }, []);
   const set = (p: Partial<Look3>) => setLook(l => ({...l, ...p})), whole = (l: Look3) => { setLook(l); setCheer(x => x + 1); };
   const done = async () => {
@@ -167,7 +180,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const focus: Focus = tab === "face" || part === "glass" || part === "rings" ? "face" : part === "hat" || part === "cover" || part === "phones" ? "hair" : tab === "hair" ? "hair" : part === "shoes" ? "shoes" : "body";
   const arrow = (e: React.KeyboardEvent) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const i = (TABS.findIndex(t => t[0] === tab) + d + TABS.length) % TABS.length; setTab(TABS[i][0]); tabs.current?.querySelectorAll("button")[i].focus(); };
   if (bad) return <section className="avstudio bad"><p>Det gick inte att hämta figuren. Kontrollera att du är uppkopplad.</p><button className="avbtn" onClick={load}>Försök igen</button><button className="avbtn plain" onClick={onDone}>Tillbaka</button></section>;
-  const stage = <Stage kit={kit} look={look} cheer={cheer} focus={ask ? "body" : focus} ears={setEarless} />;
+  const stage = <Stage kit={kit} look={look} cheer={cheer} focus={ask ? "body" : focus} ears={setEarless} fail={() => setBad(true)} />;
   /* two pictures: a girl and a boy to start from, or the pupil's own figure with each body */
   if (ask) return <section className="avstudio" aria-label="Skapa din figur">
     {stage}
