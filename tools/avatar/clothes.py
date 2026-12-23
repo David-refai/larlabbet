@@ -152,7 +152,7 @@ def beside(v, body=1, inn=.020, z=(1.125, 1.065)):
     """where the cloth of a top takes its weights from: beside the arms (`body`) a little further in, so that it goes with the body and doesn't lift like a wing with the arm that is close to it"""
     x = np.abs(v[:, 0]); return v - np.c_[np.sign(v[:, 0]) * inn * body * ss(.10, .14, x) * ss(*z, v[:, 2]) * ss(.86, .94, v[:, 2]), np.zeros((len(v), 2))]
 class Shell:
-    def __init__(s, name): s.v, s.q, s.arm = load(name); s.flat = unfolded(name)
+    def __init__(s, name): s.name = name; s.v, s.q, s.arm = load(name); s.flat = unfolded(name)
     rim = Cloth.rim
     def open_(s):
         """the points on all open edges"""
@@ -164,7 +164,7 @@ class Shell:
         """as a piece. uv = how far (6 cm = 1) the open edges below the neck and the armholes are, for the seams"""
         e = edges_of(s.q); ah = np.unique(e[s.arm[e[:, 0]] != s.arm[e[:, 1]]].ravel()); ah = ah[s.arm[ah]]; rim = [i for l in s.rim(lambda p: (p[:, 2] < 1.0) | (np.abs(p[:, 0]) > .2)) for i in l]; F = s.v if s.flat is None else s.flat; far = lambda L: np.minimum(cKDTree(F[L]).query(F)[0], .06) / .06 if len(L) else np.ones(len(F)); return piece(s.v, quads2tris(s.v, s.q), x=.5 * s.arm, uv=np.c_[far(rim), far(ah)]) | dict(at=beside(s.v, ~s.arm)) | ({} if s.flat is None else dict(flat=s.flat))
     def cut(s, keep): f = keep[s.q].all(1); q = s.q[f]; u = np.unique(q); m = -np.ones(len(s.v), int); m[u] = np.arange(len(u)); s.v, s.arm, s.q, s.flat = s.v[u], s.arm[u], m[q], None if s.flat is None else s.flat[u]; return s
-def side(s): return lambda p: p[:, 0] * s > .25
+def side(s): return lambda p: (p[:, 0] * s > .16) & (p[:, 2] > .76)      # the end of a sleeve, long or short
 HEMSIDE = lambda p: (np.abs(p[:, 0]) < .22) & (p[:, 2] < 1.0); NECKSIDE = lambda p: (np.abs(p[:, 0]) < .13) & (p[:, 2] > 1.17)
 def loose(c, top=.86, least=.013, near=.0065):
     """tops keep clear of the hips, so that trousers and skirts fit under them"""
@@ -272,7 +272,9 @@ def calm(c, sleeve):
     """no pleat down the middle of the chest, and the last bit of the sleeves lies smooth under the cuff"""
     L = np.concatenate([c.rim(side(s))[0] for s in (1, -1)]); w = fall(np.abs(c.v[:, 0]), .012, .05) * ss(.95, 1.02, c.v[:, 2]) * ~c.arm; c.smooth_(14, w); w = ss(sleeve - .055, sleeve - .012, along(c.v)) * c.arm; w[L] = 0
     if c.flat is not None:      # tailor.py cuts the edges straight, and the folds over the cuffs are wanted. Only the small gathers under the neck go, and the hem runs as evenly as the band that is sewn to it
-        c.smooth_(22, fall(np.abs(c.v[:, 0]), .055, .105) * ss(1.04, 1.13, c.v[:, 2]) * ~c.arm); return evened(c, c.rim(HEMSIDE)[0], 10, .030)
+        c.smooth_(22, fall(np.abs(c.v[:, 0]), .055, .105) * ss(1.04, 1.13, c.v[:, 2]) * ~c.arm)
+        if c.name != "hoodie": w = fall(np.abs(c.v[:, 0]), .07, .12) * ~c.arm; c.v[:, 1] += w * (np.maximum(-c.v[:, 1] - .106, 0) * .7 - np.maximum(c.v[:, 1] - .150, 0) * .5 * (c.name == "sweater"))      # cloth that gathers over a ribbed hem made a round belly in the middle of the front, and a bump at the back (David: less bending in the middle; the hoodie's shape is the one he chose)
+        return evened(c, c.rim(HEMSIDE)[0], 10, .030)
     for s in (1, -1): l = c.rim(side(s))[0]; c.v[l] = relaxed(c.v[l])
     c.smooth_(24, w); l = c.rim(HEMSIDE)[0]; c.v[l] = relaxed(c.v[l]); w = fall(cKDTree(c.v[l]).query(c.v)[0], .012, .05) * ~c.arm * (c.v[:, 2] < 1); w[l] = 0; return c.smooth_(8, w)
 def neckline(c, even=.65, reach=.055):
@@ -330,7 +332,7 @@ def bot_maxi():
     return falling("maxi")
 def falling(n, deep=.024, thick=.0030):
     """a skirt that fell in the simulation (skirts.py), with an inside at the hem"""
-    c = Shell("sk-" + n); p = c.p(); return glue(p, lining(p, c.rim(lambda q: q[:, 2] < .6)[0], deep, thick))
+    from skirts import tucked; c = tucked(Shell("sk-" + n)); p = c.p(); return glue(p, lining(p, c.rim(lambda q: q[:, 2] < .6)[0], deep, thick))
 def tights(lo, hi):
     """dark tights belong to the short skirt: they end high up under it and go down inside the shoes. High shoes hide the ankles"""
     c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); e = np.c_[np.abs(c.v[:, 0]), c.v[:, 1]] - [.110, .068]; r = np.linalg.norm(e, axis=1); l_ = legr(LEGA, .100); most = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_, l_[0]]) + .0030; k = fall(c.v[:, 2], .100, .128); e *= (1 - k + k * np.minimum(1, most / r))[:, None]

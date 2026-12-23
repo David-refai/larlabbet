@@ -27,6 +27,9 @@ def hullr(t, z):
 def hips(na=32, nz=12):
     """the same as a small table for the app, in tenths of a millimetre: nz rows from TOP down to .44, na angles from the front round over the left side"""
     a = np.arange(na) * 2 * np.pi / na; return dict(top=TOP, low=.44, na=na, at=[round(float(AXIS[0]), 4), round(float(-AXIS[1]), 4)], r=[int(round(x * 1e4)) for z in np.linspace(TOP, .44, nz) for x in hullr(a, np.full(na, z))])
+def tucked(c, room=.0070, down=.752, free=.712):
+    """every top goes over the skirt and ends about `down`: above that no fold stands further out than `room` from where the skirt lies on the hips, and from there down to `free` the folds are let go"""
+    d = c.v[:, :2] - AXIS; r = np.linalg.norm(d, axis=1); out = np.maximum(r - hullr(np.arctan2(d[:, 0], -d[:, 1]), np.minimum(c.v[:, 2], TOP)), 0); c.v[:, :2] += d / r[:, None] * ((room * (1 - np.exp(-out / room)) - out) * ss(free, down, c.v[:, 2]))[:, None]; return c
 class Net:
     """rows x n points. v = where they are, rest = the shape the cloth is cut to, flat = where each point lies on the garment for what is drawn on it"""
     def __init__(s, X, rest=None, flat=None, closed=True):
@@ -105,7 +108,7 @@ def balloon():
 LOW = lambda p: p[:, 2] < .66
 def sewn_(n, deep=.024, thick=.0030):
     """a skirt from the cache with an inside at its hem: the shell and the piece"""
-    c = Shell("sk-" + n); p = c.p(); hems = [l for l in c.rim(LOW)]; F = c.flat; p["uv"][:, 0] = np.min([edgedist(F, p["T"], l) for l in hems], 0).clip(0, .06) / .06; return c, glue(p, *[lining(p, l, deep, thick) for l in hems])
+    c = tucked(Shell("sk-" + n)); p = c.p(); hems = [l for l in c.rim(LOW)]; F = c.flat; p["uv"][:, 0] = np.min([edgedist(F, p["T"], l) for l in hems], 0).clip(0, .06) / .06; return c, glue(p, *[lining(p, l, deep, thick) for l in hems])
 def front(r, x, z, lift=0.): o = np.c_[np.atleast_1d(x), np.full(np.size(z), -.6), np.atleast_1d(z)]; P, N, ok = r.hit(o, [0, 1., 0]); return P + N * lift, N
 def copper(p): p["c"][:, :2] = [1., 0.]; return p
 def bot_aline():
@@ -123,7 +126,7 @@ def bot_zigzag():
     c, p = sewn_("zigzag", .012); e = edges_of(c.q); lab = connected_components(adj(len(c.v), e), directed=False)[1]; under = lab == lab[0]; d, j = cKDTree(c.v).query(p["V"]); p["c"][:, 0] = np.where(under[j], 1., 0.)       # the lower layer in the second colour
     return parted(("skirt", p), ("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
 def bot_balloon():
-    c = Shell("sk-balloon"); p = c.p(); p["uv"][:] = 1.; L = c.rim(LOW)[0]; return glue(p, plainband(c.v[L], [0, 0, 1.], .030, out=.0008, tight=.985, n=132))
+    c = tucked(Shell("sk-balloon")); p = c.p(); p["uv"][:] = 1.; L = c.rim(LOW)[0]; return glue(p, plainband(c.v[L], [0, 0, 1.], .030, out=.0008, tight=.985, n=132))
 def rope(P, r, **k): return tube(np.asarray(P), r, **k)
 def bot_kilt():
     """a kilt: a flat front that is wrapped over from one side, pleats round the back, two leather straps with buckles and a big pin"""
