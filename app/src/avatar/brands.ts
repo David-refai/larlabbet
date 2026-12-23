@@ -9,7 +9,7 @@ const word = (g: CanvasRenderingContext2D, t: string, size = 17) => { g.font = `
 export const BRANDS: Brand[] = [
   {id: "nike", name: "Nike", stars: 200, draw: g => { sign(g, "M96 22C70 34 44 46 30 51 16 56 8 53 9 45 10 39 15 33 21 27 14 37 13 44 19 46 25 48 38 43 96 22Z"); word(g, "NIKE", 17); }},
   {id: "adidas", name: "Adidas", stars: 200, draw: g => { sign(g, "M18 66 30 59 40 74H24ZM36 56 49 48 66 74H50ZM54 44 68 36 92 74H76Z"); word(g, "adidas", 19); }},
-  {id: "puma", name: "Puma", stars: 180, draw: g => { g.font = "900 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("PUMA", 50, 52); }},
+  {id: "puma", name: "Puma", stars: 180, draw: g => { g.font = "900 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("PUMA", 50, 52, 90); }},
   {id: "norrsken", name: "Norrsken", stars: 150, draw: g => { sign(g, "M50 4 57 27 81 28 62 42 69 66 50 52 31 66 38 42 19 28 43 27Z"); word(g, "NORRSKEN", 15); }},
   {id: "blixt", name: "Blixt", stars: 150, draw: g => { sign(g, "M58 2 28 42h18l-7 30 33-42H54Z"); word(g, "BLIXT", 19); }},
   {id: "fjall", name: "Fjäll", stars: 120, draw: g => { sign(g, "M6 70 34 24l13 19 15-25 32 52Z"); word(g, "FJÄLL", 18); }},
