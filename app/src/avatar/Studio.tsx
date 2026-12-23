@@ -26,13 +26,13 @@ const same = (a: Look3, b: Look3) => JSON.stringify(clean(a)) === JSON.stringify
 const oneOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)], chance = (p: number) => Math.random() < p, upTo = (k: number) => Math.floor(Math.random() * k);
 /* now and then glasses, headphones or earrings, in the colour they have from the start */
 function specs(): Partial<Look3> { const glass = chance(.3) ? oneOf(GLASSES).id : ""; return {glass, glassC: GLASS_START[glass], phones: chance(.12) ? "over" : "", phonesC: oneOf(PHONE_COLOURS)[0], rings: chance(.2) ? oneOf(RINGS).id : "", ringsC: oneOf(["gold", "silver"])}; }
-/* by chance a boy gets one of these hairstyles, and no skirt, earrings, lashes or lip gloss. By hand everybody can choose everything */
+/* by chance a boy gets one of these hairstyles, and no skirt, blouse, earrings, lashes or lip gloss. By hand everybody can choose everything */
 const SHORT = ["short", "messy", "quiff", "curtain", "fade", "crop", "curly", "afro", "sidefringe", "spiky", "twists", "locs", "cornrows"], SKIRTS = ["skirt", "maxi"];
 function random(kind: string): Look3 {
   const boy = kind === "boy", skin = upTo(SKIN.length), bottom = oneOf(BOTTOMS.filter(b => !boy || !SKIRTS.includes(b.id))).id, topC = oneOf(COLOURS)[0], lash = !boy && chance(.5), hair = oneOf(HAIRS.filter(h => boy ? SHORT.includes(h.id) : h.id !== "hijab")).id;
   return clean({kind, skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), brow: upTo(BROWS.length), body: upTo(BODIES), h: upTo(HEIGHTS.length),
     freck: skin < 4 && chance(.3), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(), ...(boy ? {rings: ""} : {}),
-    top: oneOf(TOPS).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
+    top: oneOf(TOPS.filter(t => !boy || t.id !== "blouse")).id, topC, bottom, botC: bottom === "jeans" ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), shoes: oneOf(SHOES).id, shoesC: oneOf(["white", "white", "black", topC])});
 }
 
 /* ---------- the big figure ---------- */

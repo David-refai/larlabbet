@@ -332,19 +332,20 @@ def inarm(P):
     s = np.zeros(len(P))
     for _ in range(30): c, d, o, b = armline(s); s = s + ((P - c) * d).sum(1)
     c, d, o, b = armline(s); x, y = ((P - c) * o).sum(1), ((P - c) * b).sum(1); return s, np.arctan2(y, x) % (2 * np.pi), np.hypot(x, y)
-def sleeve(R, n=150, rows=36, folds=30, seed=5, puff=1., low=1.):
+def sleeve(R, wide, n=150, rows=36, folds=30, seed=5, puff=1., low=1.):
     """a full sleeve for the left arm, sewn into the armhole R (its edge as a function of the angle): it stands up from the seam in gathers, is widest under the shoulder and above the wrist, and hangs a little over the cuff.
-    Returns its rings (rows x n), the same rings drawn in to the skin right under them (for the weights), and how far each ring is from the seam along the cloth"""
+    Returns its rings (rows x n), the same rings drawn in to the skin right under them (for the weights), and the way each point goes when a cape or long hair lies on the shoulders: in under `wide`, the hoodie's surface, which they are fitted to"""
     rng = np.random.default_rng(seed); skin_ = Rays((P0, T0)); per = n // folds; G = {k: np.array(v, float) for k, v in PROFILE.items()}; step_ = np.hypot(*np.diff(G["out"], axis=0).T) ** .72; k = np.r_[0, np.cumsum(step_)]; k /= k[-1]; u = np.linspace(0, 1, rows); G = {a: np.stack([PchipInterpolator(k, g[:, j])(u) for j in (0, 1)], 1) for a, g in G.items()}; O, B, I, F = (G[a] for a in ("out", "back", "inn", "front")); ln = np.r_[0, np.cumsum(np.hypot(*np.diff(O, axis=0).T))]
     # the folds: each takes `per` columns. They lie close together over the shoulder and there are few under the arm
     mid = 2 * np.pi * (np.arange(folds) + .5) / folds; w0 = (1 + rng.uniform(-.28, .28, folds)) * (1 + .55 * np.clip(-np.cos(mid), 0, 1)); e = np.r_[0, np.cumsum(w0)]; e = e / e[-1] * 2 * np.pi; f = np.arange(n) / per; i = f.astype(int); w = e[i] + (e[i + 1] - e[i]) * (f - i); h = np.abs(np.sin(np.pi * (f - i))) ** .8
-    A1, L1 = puff * rng.uniform(.0030, .0066, folds) * (.30 + .70 * ss(-.75, -.1, np.cos(mid))), rng.uniform(.040, .140, folds); A2, L2 = low * rng.uniform(.0022, .0044, folds), rng.uniform(.035, .125, folds); slow = lambda x, y: .0030 * np.sin(5 * x + 1.7 * np.sin(6 * y) + 1.) + .0022 * np.sin(8 * x - 14 * y + 2.) + .0014 * np.sin(11 * x + 21 * y); P, at = np.empty((rows, n, 3)), np.empty((rows, n, 3))
+    A1, L1 = puff * rng.uniform(.0030, .0066, folds) * (.30 + .70 * ss(-.75, -.1, np.cos(mid))), rng.uniform(.040, .140, folds); A2, L2 = low * rng.uniform(.0022, .0044, folds), rng.uniform(.035, .125, folds); slow = lambda x, y: .0030 * np.sin(5 * x + 1.7 * np.sin(6 * y) + 1.) + .0022 * np.sin(8 * x - 14 * y + 2.) + .0014 * np.sin(11 * x + 21 * y); P, at, D = np.empty((3, rows, n, 3))
     for j in range(rows):
         x, y = ln[j], ln[-1] - ln[j]; ww = w + .05 * np.sin(22 * x + 3 * w) * ss(0, .06, x) * ss(0, .05, y); co, sn = np.cos(ww), np.sin(ww); q = lambda j, v: O[j, v] * np.clip(co, 0, 1) ** 2 + I[j, v] * np.clip(-co, 0, 1) ** 2 + B[j, v] * np.clip(sn, 0, 1) ** 2 + F[j, v] * np.clip(-sn, 0, 1) ** 2
         r = 1 / np.sqrt((co / np.where(co > 0, O[j, 1], I[j, 1])) ** 2 + (sn / np.where(sn > 0, B[j, 1], F[j, 1])) ** 2); r = r + (np.interp(ww % (2 * np.pi), np.arange(9) * np.pi / 4, WRISTR + WRISTR[:1]) - r) * fall(y, .004, .022); c, d, o, b = armline(q(j, 0)); ray = o * co[:, None] + b * sn[:, None]; X = c + ray * r[:, None]
         if j == 0: off = R(w) - X
         t1, t2 = A1[i] * ss(0, .010, x) * fall(x, L1[i] * .35, L1[i]), A2[i] * ss(0, .008, y) * fall(y, L2[i] * .3, L2[i]); X = X + off * (fall(x, .010, .115) if j else 1.) + ray * ((t1 + t2) * h + slow(w, x) * ss(.05, .11, x) * ss(.02, .08, y) * (1 - .6 * np.clip(-co, 0, 1) ** 2))[:, None]; P[j] = X; at[j] = c + ray * np.minimum(np.linalg.norm(X - c, axis=1), skin_.dist(c, ray, .2) + .006)[:, None]
-    return P, at, ln
+        g_, k_ = wide[0].query(X, 12); g_ = np.exp(-(g_ / .008) ** 2) + 1e-9; g_ /= g_.sum(1)[:, None]; m = unit((wide[2][k_] * g_[:, :, None]).sum(1)); up = ((X - (wide[1][k_] * g_[:, :, None]).sum(1)) * m).sum(1); to = ss(-.4, .3, sn); D[j] = -m * (((1 - to) * ss(.05, .65, co) + to * ss(-.75, -.2, co)) * fall(q(j, 0), .10, .25) * np.log1p(np.exp((up + .0015) / .002)) * .002 * ss(0, .010, x))[:, None]
+    return P, at, D
 def ringat(L):
     """the armhole's edge as a function of the angle round the arm"""
     s, a, r = inarm(L); k = np.argsort(a); a, L = a[k], L[k]; A = np.r_[a - 2 * np.pi, a, a + 2 * np.pi]; X = np.r_[L, L, L]; return lambda w: np.stack([np.interp(w % (2 * np.pi), A, X[:, j]) for j in range(3)], 1)
@@ -376,10 +377,10 @@ def top_blouse():
     """a blouse: straight and loose, buttoned at the front, with full sleeves that are gathered at the shoulders and into the cuffs"""
     c = calm(loose(Shell("longtee")), .392); L = c.rim(HEMSIDE)[0]; m = fall(np.abs(c.v[:, 0]), .022, .060) * (c.v[:, 1] < .02) * ss(1.262, 1.225, c.v[:, 2]); m[L] = 0; c.smooth_(40, m); v, t, n, holes = cutsleeves(c); far = lambda P: np.minimum(cKDTree(P).query(v)[0], .06) / .06
     x = np.abs(v[:, 0]); body = dict(piece(v, t, N=n, uv=np.c_[far(c.v[L]), far(np.concatenate([v[l] for l in holes]))], ao=1. + .5 * (cKDTree(np.concatenate([v[l] for l in holes])).query(v)[0] < .012)), at=v - np.c_[np.sign(v[:, 0]) * .020 * ss(.10, .14, x) * ss(1.150, 1.115, v[:, 2]), np.zeros((len(v), 2))])      # beside the arms the cloth goes with the body, not with the arm that is close to it
-    out, seams, k = [body], [], len(v)
+    out, seams, laid, k = [body], [], [np.zeros((len(v), 3))], len(v); h = loose(Shell("hoodie")); wide = cKDTree(h.v), h.v, normals(h.v, quads2tris(h.v, h.q))
     for s, l in zip((1, -1), holes):
-        S = np.array([s, 1, 1]); P, A, ln = sleeve(ringat(v[l] * S), seed=5 if s > 0 else 11); r, m = P.shape[:2]; hid = P[:1] + unit(P[0].mean(0) - P[0]) * .004 - [.007, 0, 0]; P, A = np.r_[hid, P], np.r_[hid, A]; V = P.reshape(-1, 3) * S; T = grid(m, r + 1, True); T = T // (r + 1) + T % (r + 1) * m      # the first ring lies hidden inside the shoulder
-        f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (V[T].mean(1) - (P.mean(1) * S)[T[:, 0] // m])).sum() > 0 else T[:, ::-1]; out.append(dict(piece(V, T, x=.5, uv=np.ones((len(V), 2)), ao=np.where(np.repeat(np.r_[0, ln], m) < .012, 1.55, 1.)), at=A.reshape(-1, 3) * S))
+        S = np.array([s, 1, 1]); P, A, D = sleeve(ringat(v[l] * S), wide, seed=5 if s > 0 else 11); r, m = P.shape[:2]; hid = P[:1] + unit(P[0].mean(0) - P[0]) * .004 - [.007, 0, 0]; P, A = np.r_[hid, P], np.r_[hid, A]; laid += [np.zeros((m, 3)), D.reshape(-1, 3) * S]; V = P.reshape(-1, 3) * S; T = grid(m, r + 1, True); T = T // (r + 1) + T % (r + 1) * m      # the first ring lies hidden inside the shoulder
+        f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (V[T].mean(1) - (P.mean(1) * S)[T[:, 0] // m])).sum() > 0 else T[:, ::-1]; out.append(dict(piece(V, T, x=.5, uv=np.ones((len(V), 2)), ao=np.where(np.arange(len(V)) < 4 * m, 1.55, 1.)), at=A.reshape(-1, 3) * S))
         seams.append(sewn(l, inarm(v[l] * S)[1], k + m + np.arange(m), inarm(P[1])[1])); k += len(V)
     for s, g in zip((1, -1), out[1:3]): out.append(plainband(g["V"][-m:], FORE * [s, 1, 1], .030, out=.0, n=64, it=6))
-    neck = neckband(c, .013, out=.0002, tight=.965, n=90, it=2, prof=FLAT_); neck["c"][:, 2] = 0; neck["uv"][:] = 1; g = glue(*out, fold(c, L), neck, placket(body, c.v[c.rim(NECKSIDE)[0]][:, 2].min() - .001, .7745)); g["T"] = np.r_[g["T"], *seams]; return g
+    neck = neckband(c, .013, out=.0002, tight=.965, n=90, it=2, prof=FLAT_); neck["c"][:, 2] = 0; neck["uv"][:] = 1; g = glue(*out, fold(c, L), neck, placket(body, c.v[c.rim(NECKSIDE)[0]][:, 2].min() - .001, .7745)); g["T"] = np.r_[g["T"], *seams]; laid = np.concatenate(laid); g["morphs"] = dict(laid=np.r_[laid, np.zeros((len(g["V"]) - len(laid), 3))]); return g
