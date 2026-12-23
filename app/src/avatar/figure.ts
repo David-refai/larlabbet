@@ -2,7 +2,7 @@
    and separate pieces for hair, clothes and glasses that all follow the same skeleton. A look is a small record of choices,
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
-import {SKIN, HAIRC, EYEC, CLOTH, HEIGHT, BEARD_IDS, type Look3} from "./look";
+import {SKIN, HAIRC, EYEC, CLOTH, HEIGHT, BEARD_IDS, covered, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, uni, type Kind} from "./shade";
 import {beardGeometry, onSkin, type BeardInfo} from "./beard";
@@ -222,17 +222,19 @@ export class Figure3 {
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") setCol(mt, hc.brow || hc.c, hc.c); else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.slot === "glass") setCol(mt, k.c, "#23252f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
-    if (l.hair) for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, l.hair === "hijab" ? l.scarfC : ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", ""); if (l.glass) use("glass-" + l.glass, l.glassC);
+    if (l.hair) for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, covered(l) ? l.scarfC : ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC);
+    if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
+    if (l.glass) use("glass-" + l.glass, l.glassC);
     if (l.beard && items["beard-" + BEARD_IDS[l.beard]]) use("beard-" + BEARD_IDS[l.beard], "");
-    /* a hat (not over a hijab), and on some hats a brand mark */
-    const hat = l.hat && l.hair !== "hijab" && items["hat-" + l.hat] ? "hat-" + l.hat : "";
+    /* a hat (not over a head cloth), and on some hats a brand mark */
+    const hat = l.hat && !covered(l) && items["hat-" + l.hat] ? "hat-" + l.hat : "";
     if (hat) { use(hat, l.hatC); const lg = items[hat].logo; if (lg && l.brand) { const ink = (CLOTH[l.hatC] || CLOTH.navy).c, light = new THREE.Color(ink).getHSL({h: 0, s: 0, l: 0}).l < .55, key = l.brand + (light ? "w" : "k");
       want[lg] = m => { const mt = m.material as THREE.MeshPhysicalMaterial; if (mt.userData.mark === key) return; const pic = markPicture(l.brand, light ? "#ffffff" : "#1d1f26", () => { if (mt.map) mt.map.needsUpdate = true; }); if (!pic) { m.visible = false; return; }
         mt.map?.dispose(); mt.map = new THREE.Texture(pic); mt.map.colorSpace = THREE.SRGBColorSpace; mt.map.anisotropy = 4; mt.map.needsUpdate = true; mt.needsUpdate = true; mt.userData.mark = key; m.visible = true; }; } }
     for (const h of hide) delete want[h];
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
-    const on: Record<string, number> = {flat: l.hair === "hijab" ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
+    const on: Record<string, number> = {flat: covered(l) ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; for (const n of Object.keys(this.mesh)) form(this.d, n, this.geo[n], on, this.body, hat);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"));
     this.stand();

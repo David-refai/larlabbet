@@ -1,7 +1,8 @@
 /* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
 export type Look3 = {
   skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
-  hair: string; hairC: number; scarfC: string; glass: string; glassC: string;
+  hair: string; hairC: number; scarfC: string;
+  glass: string; glassC: string;
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
   hat: string; hatC: string; brand: string;
 };
@@ -26,12 +27,22 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   brown: {c: "#8a5a3a"}, tan: {c: "#a77b52"}, olive: {c: "#66703f"}, khaki: {c: "#b9ab86"}, wine: {c: "#8f1d22"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
-export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1, hat: "", hatC: "navy", brand: ""};
+/* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
+export const START: Look3 = {
+  skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0,
+  hair: "short", hairC: 1, scarfC: "teal",
+  glass: "", glassC: "black",
+  top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
+  hat: "", hatC: "navy", brand: "",
+};
 
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"]]);
+/* head cloths: worn instead of a hairstyle and saved in `hair`, with their colour in scarfC. They hide the hair and the ears, and no hat goes on top */
+export const SCARVES = ["hijab"];
+export const covered = (l: {hair: string}) => SCARVES.includes(l.hair);
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
 export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
@@ -69,10 +80,14 @@ const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn
 /* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
 export function clean(l: Partial<Look3>): Look3 {
   const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom);
-  return {skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
-    freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss, hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC), glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
+  return {
+    skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
+    freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss,
+    hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
+    glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
     top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
-    hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : ""};
+    hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
+  };
 }
 /* ready figures to start from, so nobody begins with an empty page */
 export const READY: Look3[] = ([
