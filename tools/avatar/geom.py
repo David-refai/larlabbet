@@ -84,3 +84,9 @@ def ambient(rays, P, N, far=.16, k=96, off=.0012, chunk=20000):
         p, n = P[c:c + chunk], N[c:c + chunk]; t = unit(np.cross(n, np.where(np.abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]))); b = np.cross(n, t); rot = r.uniform(0, 6.283, len(p)); cr, sr = np.cos(rot)[:, None], np.sin(rot)[:, None]; t, b = t * cr + b * sr, b * cr - t * sr
         d = (t[:, None] * D[None, :, :1] + b[:, None] * D[None, :, 1:2] + n[:, None] * D[None, :, 2:]).reshape(-1, 3); o = np.repeat(p + n * off, k, 0); q = rays.dist(o, d, 9).reshape(-1, k); out[c:c + chunk] = 1 - np.clip(1 - q / far, 0, 1).mean(1) if False else 1 - (np.clip(1 - q / far, 0, 1) ** .7).mean(1)
     return out
+def hollows(V, T, N, it=(3, 14), dip=(.0012, .0045)):
+    """how much each point lies in the bottom of a fold (0..1) and how much on its ridge (0..1), measured at two sizes of fold. `dip` = the depth in metres that counts as a full fold.
+    Points in the same place count as one, so a seam between two pieces is no edge"""
+    j = np.unique(np.round(V / 2e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); k = j[2].reshape(-1); P = V[j[1]]; t = k[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]; E = edges_of(t); n = np.zeros_like(P); np.add.at(n, k, N); n = unit(n); low = np.zeros(len(P)); high = np.zeros(len(P)); Q, done = P, 0
+    for i, d in zip(it, dip): Q = lap(Q, E, 1., i - done, 1.); done = i; h = ((Q - P) * n).sum(1) / d; low = np.maximum(low, ss(-.15, 1.15, h)); high = np.maximum(high, ss(-.15, 1.15, -h))
+    m = lap(np.c_[low, high], E, 1., 2, 1.); return m[k, 0], m[k, 1]

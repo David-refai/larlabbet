@@ -4,7 +4,7 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BAGS, SETS, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
+import {BAGS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, clean, covered, firstFor, noRings, underChin, type Look3, type Opt} from "./look";
 import type {View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -181,7 +181,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
     mouth: () => <>{shapes("Läppar", LIPS, "lips", "mouth")}{shapes("Uttryck", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => <>{underChin(look) && <p className="avnote">Skägg syns inte under en hijab.</p>}{shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER)}</>,
     coat: () => <>{colour("Färg", "topC")}{kinds("Jackor och kappor", COATS, "top", "top", clothes)}</>,
-    top: () => <>{colour("Färg", "topC")}{kinds("Tröjor och toppar", SWEATERS, "top", "top", clothes)}</>,
+    top: () => <>{colour("Färg", "topC")}{kinds("Tröjor och toppar", SWEATERS, "top", "top", clothes)}{kinds("Skjortor och kavajer", SMART, "top", "top", clothes)}</>,
     bottom: () => <>{colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : COLOURS)}{kinds("Byxor och jeans", TROUSERS, "bottom", "bottom", pants)}</>,
     skirt: () => <>{look.dress ? colour("Färg", "dressC") : colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : COLOURS)}{kinds("Kjolar", SKIRTS, "bottom", "bottom", pants)}{DRESSES.length > 1 && kinds("Klänningar", DRESSES, "body", "dress")}</>,
     sport: () => SETS.length + TRACK_TOPS.length + TRACK_BOTTOMS.length ? <>{SETS.length > 0 && sets()}{colour("Färg", "topC")}{TRACK_TOPS.length > 0 && kinds("Tröjor", TRACK_TOPS, "top", "top", clothes)}{TRACK_BOTTOMS.length > 0 && kinds("Byxor", TRACK_BOTTOMS, "bottom", "bottom", pants)}</> : <p className="avnote">Träningskläder kommer snart.</p>,

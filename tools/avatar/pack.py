@@ -16,8 +16,8 @@ class Pack:
     def _add(s, a):
         a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
         b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return At(o)
-    def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, **info):
-        """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded)."""
+    def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, flat=None, **info):
+        """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded). flat: where each point of a cloth lay before it fell into folds."""
         assert len(v) < 65536, name
         ids, first = np.unique(t.reshape(-1), return_index=True); order = ids if keep else ids[np.argsort(first)]; new = np.zeros(len(v), np.int64); new[order] = np.arange(len(order)); t = new[t]   # points in drawing order
         v = ax(v[order]); s.side[name] = np.sign(v[:, 0]); lo, hi = v.min(0), v.max(0); sc = np.maximum(hi - lo, 1e-6); q = (np.round((v - lo) / sc * (2 ** bits - 1)) * 2 ** (16 - bits)).astype(np.uint16)
@@ -28,6 +28,7 @@ class Pack:
             m.update(si=s._add(i4.astype(np.uint8)), sw=s._add(wq.astype(np.uint8)))
         if nm is not None: m["nm"] = s._add(np.round(ax(nm[order]) * 127).astype(np.int8))
         if al is not None: m["al"] = s._add(np.round(ax(al[order]) * 127).astype(np.int8))
+        if flat is not None: F = ax(flat[order]); lo, sc = F.min(0), np.maximum(np.ptp(F, 0), 1e-6); m["fl"] = [round(float(x), 6) for x in (*lo, *(sc * 65536 / 65528))]; m["f"] = s._add((np.round((F - lo) / sc * 8191) * 8).astype(np.uint16))
         if wide: a, b = uv.min(0), np.ptp(uv, 0); m["us"] = [round(float(x), 5) for x in (a[0], b[0], a[1], b[1])]; uv = (uv - a) / b      # coordinates in metres instead of 0..1
         if uv is not None: m["uv"] = s._add(np.round(np.clip(uv[order], 0, 1) * 65535).astype(np.uint16))
         if morphs:

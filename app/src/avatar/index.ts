@@ -33,7 +33,7 @@ export type Pics = {face: string; body: string; walk: string; hop?: string};
 /* frames in the strip of one hop (moves/jump.ts) for the figure that stands on an island */
 export const HOP = 14;
 export const WALK = 12;
-const KEY = "horisont-figpics", VER = 29, KEEP = 4;
+const KEY = "horisont-figpics", VER = 30, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
