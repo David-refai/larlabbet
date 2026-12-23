@@ -206,7 +206,8 @@ def add_hats(pk, items, skin, faces, ONLY=None):
         if k in ("cap", "snap", "visor"): g["c"][:, 2] = np.where(np.arange(len(g["V"])) >= len(parts[0]["V"]), STUFF["twill"], g["c"][:, 2])
         a_ = ambient(Rays((g["V"], g["T"]), skin), g["V"], g["N"], far=.10, off=.002); lg = info.pop("logo", None)
         pk.add("hat-" + k, g["V"], g["T"], np.c_[np.clip(a_ * 1.08, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head")
-        ft = info["fit"]; ft[0] += 3; ft[1] += 3; ft[4] = 6                 # the hair is pressed a little below the hat's edge too, so none peeks out under it
+        ft = info["fit"]; ft[0] += 11 if k in ("cap", "snap", "flat", "visor") else 3; ft[1] += 3; ft[4] = 6      # under a peak the fringe is pressed further down, so it does not stick out in front
+                       # the hair is pressed a little below the hat's edge too, so none peeks out under it
         items["hat-" + k] = dict(slot="hat", mat="hat", **info)
         if lg:
             p = logo_patch(hd, *lg); d_ = unit(p["V"] - C); hit, _, ok = Rays((g["V"], g["T"])).hit(C + d_ * .4, -d_); p["V"] = np.where(ok[:, None], hit + d_ * .0009, p["V"]); p["N"] = normals(p["V"], p["T"]); pk.add("hatlogo-" + k, p["V"], p["T"], np.ones((len(p["V"]), 4)), uv=p["uv"], nm=p["N"], bone="head"); items["hat-" + k]["logo"] = "hatlogo-" + k; items["hatlogo-" + k] = dict(slot="hatlogo", mat="logo")
