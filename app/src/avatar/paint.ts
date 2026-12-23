@@ -59,9 +59,11 @@ const LIDS: Lid[] = [
    w = thickness, arch = height of the arch (share of the length), peak = where along the brow it is highest (0 at the nose, 1 at the tail),
    sharp = 0 a round bow .. 1 an angle, tilt = how much lower the start by the nose sits, len = length,
    head = 0 a soft fading start .. 1 a square start, body = where the tail starts to thin, tail = how thick the very end stays,
-   fluff = loose hairs over the edge, join = sparse hairs that run on towards the middle */
-type Brow = {w: number; arch: number; peak: number; sharp: number; tilt: number; len: number; head: number; body: number; tail: number; fluff: number; join: number};
-const B = (w: number, arch: number, peak: number, sharp: number, tilt: number, len: number, head: number, body: number, tail: number, fluff = 0, join = 0): Brow => ({w, arch, peak, sharp, tilt, len, head, body, tail, fluff, join});
+   fluff = loose hairs over the edge, join = sparse hairs that run on towards the middle,
+   and for the newer looks (2026-12-23): lift = hairs combed upwards (laminated brows), fill = how strong the soft shape under the hairs is,
+   crisp = sharp single strokes (hair-stroke brows), slits = shaved gaps near the tail */
+type Brow = {w: number; arch: number; peak: number; sharp: number; tilt: number; len: number; head: number; body: number; tail: number; fluff: number; join: number; lift: number; fill: number; crisp: number; slits: number};
+const B = (w: number, arch: number, peak: number, sharp: number, tilt: number, len: number, head: number, body: number, tail: number, fluff = 0, join = 0, more: Partial<Brow> = {}): Brow => ({w, arch, peak, sharp, tilt, len, head, body, tail, fluff, join, lift: 0, fill: 1, crisp: 0, slits: 0, ...more});
 const BROW: Brow[] = [
   B(1.00, .110, .64, .35, .03, 1.00, .25, .50, .16),          /* 1 Mjuka: a soft arch that thins to a fine tail */
   B(.92, .150, .52, 0, -.01, 1.00, .15, .45, .26),            /* 4 Böjda: a round bow */
@@ -72,7 +74,12 @@ const BROW: Brow[] = [
   B(1.45, .095, .60, .20, .02, 1.02, .40, .60, .34, 1),       /* 5 Buskiga: thick and fluffy */
   B(1.25, .190, .80, 1, .10, 1.00, .60, .76, .04),            /* 7 Vinklade: rises in a straight line to a pointed corner */
   B(.80, .018, .60, 0, -.01, .97, .35, .62, .40),             /* 8 Platta: flat and calm, a little thinner */
-  B(1.42, .055, .62, .20, .01, 1.03, .55, .62, .34, .75, 1)]; /* 10 Sammanvuxna: full and almost meeting over the nose */
+  B(1.42, .055, .62, .20, .01, 1.03, .55, .62, .34, .75, 1),  /* 10 Sammanvuxna: full and almost meeting over the nose */
+  B(1.30, .085, .66, .30, .02, 1.02, .45, .62, .30, 0, 0, {lift: 1, fill: .45, crisp: .7}),   /* Lyfta: laminated, every hair combed straight up and out, the lines show */
+  B(1.25, .080, .64, .25, .02, 1.02, .30, .60, .28, .45, 0, {lift: .6, fill: .30, crisp: .3}), /* Fluffiga: soft laminated, airy and feathery */
+  B(1.05, .105, .64, .35, .03, 1.00, .30, .52, .18, 0, 0, {fill: .28, crisp: 1}),            /* Hårstrå: few, sharp hair strokes on bare skin */
+  B(1.10, .090, .64, .35, .02, 1.00, .40, .58, .26, 0, 0, {slits: 1}),                       /* Ett snitt: one shaved gap near the tail */
+  B(1.10, .090, .64, .35, .02, 1.00, .40, .58, .26, 0, 0, {slits: 2})];                      /* Två snitt: two shaved gaps */
 /* how high the arch is at t (0..1) for a round bow (sharp 0) or an angle (sharp 1), highest at the peak */
 const bow = (t: number, b: Brow) => { const p = b.peak, round = Math.sin(Math.PI * (t < p ? t / p * .5 : .5 + (t - p) / (1 - p) * .5)), corner = t < p ? t / p : 1 - ((t - p) / (1 - p)) ** 1.25; return round * (1 - b.sharp) + Math.max(0, corner) * b.sharp; };
 const smoothstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -132,18 +139,21 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     const W = 31 * u * bb.w, rise = .02 + .10 * (1 - bb.head);
     const wide = (t: number) => W * (bb.head > .6 ? .82 + .18 * smoothstep(0, rise, t) : Math.sqrt(smoothstep(-.02, rise, t)) * (.62 + .38 * smoothstep(0, .30, t))) * (1 - (1 - bb.tail) * smoothstep(bb.body, 1.02, t) ** 1.1);
     gb.clearRect(0, 0, N, N);
-    soft(gb, 5 * u, rgba(br, .72), () => swell(gb, line, t => wide(t) * .94, 60)); soft(gb, 2 * u, rgba(br, .80), () => swell(gb, line, t => wide(t) * .80, 60));
+    soft(gb, 5 * u, rgba(br, .72 * bb.fill), () => swell(gb, line, t => wide(t) * .94, 60)); soft(gb, 2 * u, rgba(br, .80 * bb.fill), () => swell(gb, line, t => wide(t) * .80, 60));
     /* hairs: up and a little outwards at the start, then lying outwards, the lower ones pointing a bit up and the upper ones a bit down */
-    const n = Math.round(330 * bb.w * bb.len * (1 + .35 * bb.fluff));
-    for (let i = 0; i < n; i++) { const t = Math.min(.995, r()), q = at(line, t), q1 = at(line, t + .02), a = Math.atan2(q1[1] - q[1], s * (q1[0] - q[0])), w = wide(t), up = 1 - smoothstep(.04, .22, t), v = up > .5 ? .05 + .4 * r() : (r() - .5) * (.9 + .55 * bb.fluff);
-      const x = q[0] - s * Math.sin(a) * v * w, y = q[1] + Math.cos(a) * v * w, d1 = a * (1 - up * .9) + (-Math.PI / 2 + .25) * up * .9 - v * .5 * (1 - up), dir = s > 0 ? d1 : Math.PI - d1, len = up > .5 ? w * (.45 + .3 * r()) : (w * (.55 + .5 * r()) * (1 + .6 * bb.fluff) + 6 * u) * (1 - .35 * t), bend = s * (.15 + .2 * r()) * (1 - up);
-      const dark = r() < .7; gb.strokeStyle = rgba(dark ? mix(br, "#000000", .35 * r()) : mix(br, "#ffffff", .18), dark ? .45 + .35 * r() : .30); gb.lineWidth = (.9 + .9 * r()) * u * (bb.w < .7 ? .8 : 1); gb.lineCap = "round";
+    const n = Math.round(330 * bb.w * bb.len * (1 + .35 * bb.fluff) * (1 + .5 * bb.lift) * (1 - .35 * bb.crisp * (1 - bb.lift)));
+    for (let i = 0; i < n; i++) { const t = Math.min(.995, r()), q = at(line, t), q1 = at(line, t + .02), a = Math.atan2(q1[1] - q[1], s * (q1[0] - q[0])), w = wide(t), up = 1 - smoothstep(.04, .22, t), lf = bb.lift * (1 - .75 * smoothstep(.62, .95, t)), v = up > .5 || lf > .3 ? .5 - (.9 + .3 * lf) * r() ** (1 - .4 * lf) : (r() - .5) * (.9 + .55 * bb.fluff);
+      const x = q[0] - s * Math.sin(a) * v * w, y = q[1] + Math.cos(a) * v * w, d0 = a * (1 - up * .9) + (-Math.PI / 2 + .25) * up * .9 - v * .5 * (1 - up), d1 = d0 * (1 - lf) + (a - 1.05 + .25 * (r() - .5)) * lf, dir = s > 0 ? d1 : Math.PI - d1, len = (up > .5 ? w * (.45 + .3 * r()) : (w * (.55 + .5 * r()) * (1 + .6 * bb.fluff) + 6 * u) * (1 - .35 * t)) * (1 - .45 * lf) + lf * w * (.45 + .30 * r()), bend = s * (.15 + .2 * r()) * (1 - up);
+      const dark = r() < .7 + .2 * bb.crisp; gb.strokeStyle = rgba(dark ? mix(br, "#000000", .35 * r()) : mix(br, "#ffffff", .18), dark ? (.45 + .35 * r()) * (1 - bb.crisp) + (.78 + .18 * r()) * bb.crisp : .30); gb.lineWidth = (.9 + .9 * r()) * u * (bb.w < .7 ? .8 : 1) * (1 - .25 * bb.crisp); gb.lineCap = "round";
       gb.beginPath(); gb.moveTo(x, y); gb.quadraticCurveTo(x + Math.cos(dir) * len * .5, y + Math.sin(dir) * len * .5, x + Math.cos(dir + bend) * len, y + Math.sin(dir + bend) * len); gb.stroke(); }
     /* almost joined: thin, short hairs that run on towards the middle of the forehead */
     if (bb.join) for (let i = 0; i < 70; i++) { const t = r(), x = p0[0] + (mid - p0[0]) * t * .92, y = p0[1] + bb.tilt * L + (r() - .4) * W * .7 * (1 - .4 * t), len = (8 + 8 * r()) * u * (1 - .5 * t);
       gb.strokeStyle = rgba(br, (.32 + .25 * r()) * (1 - .55 * t)); gb.lineWidth = (.7 + .6 * r()) * u; gb.beginPath(); gb.moveTo(x, y); gb.quadraticCurveTo(x + s * len * .15, y - len * .55, x + s * len * .35, y - len); gb.stroke(); }
     /* the start by the nose is lighter than the rest, as on a real face */
     gb.save(); gb.globalCompositeOperation = "destination-in"; const fade = gb.createLinearGradient(p0[0] - ux * W, 0, p0[0] + ux * L * .35, 0); fade.addColorStop(0, `rgba(0,0,0,${bb.join ? .55 : .25 + .45 * bb.head})`); fade.addColorStop(1, "rgba(0,0,0,1)"); gb.fillStyle = fade; gb.fillRect(0, 0, N, N); gb.restore();
+    /* shaved gaps: thin cuts across the brow near the tail, leaning a little outwards */
+    if (bb.slits) { gb.save(); gb.globalCompositeOperation = "destination-out"; gb.fillStyle = "#000"; for (let j = 0; j < bb.slits; j++) { const t = bb.slits > 1 ? .60 + .11 * j : .66, q = at(line, t), q1 = at(line, t + .02);
+      gb.save(); gb.translate(q[0], q[1]); gb.rotate(Math.atan2(q1[1] - q[1], q1[0] - q[0]) - s * .22); gb.fillRect(-2.8 * u, -W * 1.2, 5.6 * u, W * 2.4); gb.restore(); } gb.restore(); }
     g.drawImage(cb, 0, 0);
   });
   /* a chin with a small dimple */
