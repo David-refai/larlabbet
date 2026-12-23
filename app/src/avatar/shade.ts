@@ -79,7 +79,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     if (CLOTHS.includes(kind)) {
       /* patterns are worked out per pixel from the place on the cloth, so they stay sharp. extra: 0 body, .5 sleeve, 1 ribbing; on hems uv = how far (6 cm = 1) the edge and the neck are */
       head += "uniform vec3 seam; float hb;\n" + PLACE;
-      col = `place(); float rib = step(.8, vTint.a), ink = 0.; hb = 0.; diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b);`;
+      col = `place(); float rib = step(.8, vTint.a), ink = 0.; hb = 0.; diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, ${kind === "jacket" ? "smoothstep(.5 - fwidth(vTint.g), .5 + fwidth(vTint.g), vTint.g)" : "vTint.g"}), colC, vTint.b);`;
       if (kind === "stripe") col += `{ float ea = fwidth(sA), eb = fwidth(vRest.y), e = (arm ? ea : eb) / .066 * 2., p = abs(fract((arm ? sA + .012 : 1.21 - vRest.y) / .066) - .5) * 2.; diffuseColor.rgb = mix(diffuseColor.rgb, colB, smoothstep(.52 - e, .52 + e, p) * (1. - rib)); }`;
       if (kind === "denim") col += `{ float tw = n3(vec3(wuv * vec2(520., 90.), 1.)) * .5 + n3(vec3(wuv * vec2(1100., 260.), 4.)) * .5, lg = abs(vRest.x); diffuseColor.rgb *= mix(.88, 1.12, tw);
           float worn = exp(-pow((lg - .092) / .036, 2.) - pow((vRest.y - .56) / .12, 2.)) * smoothstep(-.03, .02, vRest.z) + .6 * exp(-pow((lg - .096) / .032, 2.) - pow((vRest.y - .42) / .05, 2.)) * smoothstep(-.03, .02, vRest.z); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.22 + .05, worn * .6); hb = tw * .00022; float sd = abs(wuv.x) - (vRest.y < .72 ? .0911 : .2121); LINE(ink, sd, .0007, 1.); diffuseColor.rgb *= 1. - .10 * smoothstep(.006, .0, abs(sd)); }`;
