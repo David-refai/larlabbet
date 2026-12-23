@@ -22,7 +22,7 @@ const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('#hzkme');ok(await p.isVisible('#avopen')&&!(await p.$('.kfiglist [data-a="fig3d"]')),'Min figur offers "Skapa figur"');
   await p.click('#avopen');await ready(p);await p.waitForTimeout(500);ok(!(await p.$('.avask')),'no question girl or boy in grades 2-6');
   const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
-  ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder','five tabs in Swedish');
+  ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder|Tillbehör','six tabs in Swedish');
   await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});ok(new Set(await p.$$eval('.avpic img',e=>e.map(x=>x.src))).size===8,'eight different figures to start from');
   const s0=await sum(p);await p.focus('.avstage canvas');for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');await p.waitForTimeout(400);ok(s0!==await sum(p),'the figure turns');
   await p.click('.avopt[data-o="ready6"]');ok(await p.getAttribute('.avopt[data-o="ready6"]','aria-pressed')==='true','a ready figure can be chosen');
@@ -76,13 +76,13 @@ const kind=async()=>{const p=await mk(1366,768,8),open=async()=>{await p.click('
   await p.click('#avback');ok(!p.errs.length,'no page errors (girl or boy) '+p.errs.join(';'))};
 
 /* glasses, headphones and earrings: chosen in the wardrobe, each with its colour, and saved */
-const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="wear"]');
+const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="gear"]');
   await p.click('[data-p="glass"]');ok(await p.$$eval('.avopt',e=>e.length)===9,'eight pairs of glasses and none');const s0=await sum(p);await p.click('.avopt[data-o="aviator"]');await p.waitForTimeout(500);ok(s0!==await sum(p),'the glasses are put on');
   ok(await p.getAttribute('[data-c="gold"]','aria-pressed')==='true'&&!(await p.$('[data-c="tortoise"]')),'a metal frame starts in gold and has metal colours');
   if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-glasogon');
   await p.click('.avopt[data-o="cat"]');await p.click('[data-c="red"]');await p.click('[data-p="phones"]');await p.click('.avopt[data-o="over"]');await p.click('[data-c="white"]');await p.click('[data-p="rings"]');await p.click('.avopt[data-o="set"]');await p.click('[data-c="gold"]');
   await p.click('[data-p="hat"]');await p.click('.avopt[data-o="cowboy"]');await p.waitForTimeout(300);if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-horlurar');
-  const hair=async id=>{await p.click('[data-t="hair"]');await p.click(`.avopt[data-o="${id}"]`);await p.click('[data-t="wear"]');await p.click('[data-p="rings"]');await p.waitForTimeout(300);return !!(await p.$('.avnote'))&&!!(await p.$('.avopt[data-o="hoop"]'))};
+  const hair=async id=>{await p.click('[data-t="hair"]');await p.click(`.avopt[data-o="${id}"]`);await p.click('[data-t="gear"]');await p.click('[data-p="rings"]');await p.waitForTimeout(300);return !!(await p.$('.avnote'))&&!!(await p.$('.avopt[data-o="hoop"]'))};
   ok(await hair('long')&&!(await hair('short')),'long hair over the ears hides the earrings, and says so');
   await p.click('[data-p="cover"]');await p.click('.avopt[data-o="hijab"]');await p.click('[data-p="rings"]');ok(await p.isVisible('.avnote'),'no earrings when the ears are covered');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.glass==='cat'&&l.glassC==='red'&&l.phones==='over'&&l.phonesC==='white'&&l.rings==='set'&&l.ringsC==='gold','glasses, headphones and earrings are saved');
@@ -90,12 +90,12 @@ const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await
 
 /* head coverings: worn over the hairstyle, which is kept; a cloth takes the hat's place, and the hijab that used to be a hairstyle becomes one */
 const covers=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);await p.click('#avskip');
-  await p.click('[data-t="hair"]');ok(!(await p.$('.avopt[data-o="hijab"]')),'the hijab is no hairstyle any more');await p.click('.avopt[data-o="wavy"]');await p.click('[data-t="wear"]');await p.click('[data-p="cover"]');
+  await p.click('[data-t="hair"]');ok(!(await p.$('.avopt[data-o="hijab"]')),'the hijab is no hairstyle any more');await p.click('.avopt[data-o="wavy"]');await p.click('[data-t="gear"]');await p.click('[data-p="cover"]');
   ok(await p.$$eval('.avopt',e=>e.length)===9,'eight head coverings and none');const s0=await sum(p);await p.click('.avopt[data-o="shemagh"]');await p.waitForTimeout(500);ok(s0!==await sum(p),'the shemagh is put on');
   ok(await p.getAttribute('[data-c="red"]','aria-pressed')==='true','it starts in red');if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-huvudbonad');
   await p.click('.avopt[data-o="turban"]');await p.click('[data-p="rings"]');ok(!(await p.$('.avnote'))&&!!(await p.$('.avopt[data-o="hoop"]')),'earrings can be worn with the turban');
   await p.click('[data-p="hat"]');ok(await p.isVisible('.avnote')&&!(await p.$('.avopt[data-o="cap"]')),'no hat over a head covering');await p.click('[data-t="hair"]');ok(await p.isVisible('.avnote')&&await p.getAttribute('.avopt[data-o="wavy"]','aria-pressed')==='true','the hairstyle is kept under it');
-  await p.click('[data-t="wear"]');await p.click('[data-p="cover"]');await p.click('.avopt[data-o="drape"]');await p.click('[data-c="wine"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');ok(await p.isVisible('.avnote'),'a beard is not shown under a hijab');
+  await p.click('[data-t="gear"]');await p.click('[data-p="cover"]');await p.click('.avopt[data-o="drape"]');await p.click('[data-c="wine"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');ok(await p.isVisible('.avnote'),'a beard is not shown under a hijab');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.cover==='drape'&&l.coverC==='wine'&&l.hair==='wavy','the head covering is saved, with the hair under it');
   await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids')),h=P.kids[P.cur].hz;h.fig={...h.fig,hair:'hijab',scarfC:'pink'};delete h.fig.cover;delete h.fig.coverC;localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);
   await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const o=(await look(p)).fig;ok(o.cover==='hijab'&&o.coverC==='pink'&&o.hair==='long','a figure saved with the old hijab still wears one, in its colour');
@@ -106,9 +106,18 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
   ok(await p.evaluate(()=>[...document.querySelectorAll('.avend button,.avtabs button')].every(b=>b.getBoundingClientRect().height>=44)),'phone: buttons are easy to tap');
   if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'))};
 
+/* every piece is a file of its own. Only what is shown is fetched; without a connection the figure keeps what it has on and says so, and the choice comes when it can */
+const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(path.join(root,'body/avatar')).length;p.on('request',r=>{const m=/body\/avatar\/(.+)\.bin\?\w+$/.exec(r.url());if(m)got.push(m[1])});
+  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});
+  ok(got[0]==='index'&&got.includes('skin')&&got.length<files/2&&new Set(got).size===got.length,`the suggestions fetch ${got.length} of ${files} files, each once`);
+  const n=got.length;await p.click('[data-t="wear"]');await p.waitForFunction(()=>[...document.querySelectorAll('.avopts')].every(e=>e.querySelectorAll('.avopt').length===e.querySelectorAll('.avpic img').length),{timeout:50000});ok(got.slice(n).every(f=>f.startsWith('top-')||f==='hair-crop'),'the wardrobe fetches only the tops: '+got.slice(n).join());
+  await p.click('[data-t="gear"]');await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await sum(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
+  ok(s0===await sum(p),'without a connection the figure keeps what it has on, and the page says so');await shot(p,'utan-natet');
+  await p.unroute(/body\/avatar\/cover-/);await p.waitForSelector('.avload',{state:'detached'});await p.waitForTimeout(300);ok(s0!==await sum(p),'and with one again it is put on by itself');await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===9,{timeout:50000});ok(true,'and all the small pictures come');ok(!p.errs.length,'no page errors (pieces) '+p.errs.join(';'))};
+
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
   await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
-const all={kid,old,walk,older,kind,specs,covers,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+const all={kid,old,walk,older,kind,specs,covers,phone,parts,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
 for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
 await b.close();srv.close()})();

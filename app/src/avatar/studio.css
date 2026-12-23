@@ -6,6 +6,9 @@
 .avwait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0;font-weight:700}
 .avwait img{height:min(62%,420px);opacity:.55;animation:avwait 1.8s ease-in-out infinite alternate}
 @keyframes avwait{to{opacity:.85}}
+/* a choice that is still being fetched, shown only if it takes a while */
+.avload{position:absolute;left:14px;right:14px;bottom:14px;width:fit-content;margin:0 auto;padding:10px 18px;border-radius:18px;background:rgba(255,255,255,.94);font-weight:700;text-align:center;box-shadow:0 4px 16px rgba(31,52,94,.13);animation:avload .2s .35s both}
+@keyframes avload{from{opacity:0}}
 .avside{display:flex;flex-direction:column;min-height:0;min-width:0}
 .avstudio svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .avtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px 18px 12px;flex:none}
