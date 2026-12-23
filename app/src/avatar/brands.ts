@@ -16,7 +16,7 @@ export const BRANDS: Brand[] = [
   {id: "horisont", name: "Horisont", stars: 100, draw: g => { g.lineWidth = 9; g.beginPath(); g.arc(50, 50, 24, Math.PI, 0); g.stroke(); g.fillRect(14, 54, 72, 8); word(g, "HORISONT", 14); }},
 ];
 /* a plain hat costs its own stars; a branded one costs the brand's stars instead, so it feels worth saving for */
-export const HAT_STARS: Record<string, number> = {cap: 40, snap: 50, visor: 30, bucket: 50, fedora: 80, straw: 60, fez: 70, beret: 60, flat: 70, cowboy: 90};
+export const HAT_STARS: Record<string, number> = {cap: 40, snap: 50, visor: 30, plain: 40, bucket: 50, fedora: 80, straw: 60, fez: 70, beret: 60, flat: 70, cowboy: 90};
 export const brandOf = (id: string) => BRANDS.find(b => b.id === id);
 
 /* the picture laid on the hat: drawn once per brand and ink colour */
