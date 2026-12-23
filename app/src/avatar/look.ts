@@ -3,6 +3,7 @@ export type Look3 = {
   skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
   hair: string; hairC: number; scarfC: string; glass: string; glassC: string;
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
+  hat: string; hatC: string; brand: string;
 };
 export const SKIN = [
   {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8"}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c"},
@@ -23,7 +24,7 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   denim: {c: "#3f6292", b: "#c98f4a"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
-export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1};
+export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1, hat: "", hatC: "navy", brand: ""};
 
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
@@ -33,6 +34,11 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
 export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"]]);
 export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
+/* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
+export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["bucket", "Buckethatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"]]);
+export const BRANDABLE = ["cap", "snap", "visor", "bucket"];
+/* the colour a hat starts with when it is picked (straw and felt look best in their own colours) */
+export const HAT_START: Record<string, string> = {cap: "navy", snap: "grey", visor: "white", bucket: "sand", fedora: "sand", straw: "sand", fez: "red", beret: "green", flat: "grey", cowboy: "orange"};
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta"], CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"], EYES = ["Stora", "Mandel", "Avlånga", "Runda", "Milda", "Små"], BROWS = ["Mjuka", "Böjda", "Tjocka", "Raka", "Tunna"],
@@ -49,7 +55,8 @@ export function clean(l: Partial<Look3>): Look3 {
   const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom);
   return {skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
     freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss, hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC), glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
-    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1)};
+    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
+    hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : ""};
 }
 /* ready figures to start from, so nobody begins with an empty page */
 export const READY: Look3[] = ([

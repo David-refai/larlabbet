@@ -31,6 +31,13 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 
 **Origin and licence:** the base mesh is CC0. David made the three models himself with an AI tool and gave them to this project on 2026-12-23. Before the app is sold or opened to the public, check that tool's licence. The original models and the scripts that fitted the base mesh to them are not in the repo; they are in the project's files (`horisont/avatar/ny3`).
 
+## Hats (`tools/avatar/hats.py`, David 2026-12-23)
+David's sheet of ten hats, in his order: `cap` Keps, `snap` Snapback, `visor` Skärm, `bucket` Buckethatt, `fedora` Fedora, `straw` Stråhatt, `fez` Fez, `beret` Basker, `flat` Sixpence, `cowboy` Cowboyhatt. Saved in the look as `hat`, `hatC` (a cloth colour) and `brand`.
+- Every hat is one grid round the head (brim, band, crown), fitted to the skull, plus small pieces (button, tassel, chin cord). They follow the head bone like the glasses, about 10 KB each. Material `hat` in `shade.ts`: tint.a picks twill, mesh, felt, straw, tweed or leather.
+- **Hair under a hat:** `underHat` in `figure.ts` pulls every hair point (hair-, cap- and tie- pieces) that lies where the hat sits to just inside it; below the band the hair keeps its shape, so it hangs out under the hat. Each hat's `fit` says where its band runs; the skull every 8 degrees is in the file's header (`skull`). Hairstyles need nothing of their own. A hijab hides the hat.
+- **Brands:** `cap`, `snap`, `visor` and `bucket` have a patch on the front (`hatlogo-<hat>`) where a brand mark is laid as a picture (`brands.ts`). Only invented marks are in the repo (Norrsken, Blixt, Fjäll, Horisont): the repo is public and real brands are not decided. A real mark is a `BRANDS` entry with `src` pointing to a picture kept outside the repo.
+- **Stars:** `HAT_STARS` and `Brand.stars` are suggestions only (plain hats 30-90, branded 100-150). The shop is not built.
+
 ## Story characters
 `tools/avatar/cutout.py` cuts the 12 story characters out of their full-length pictures on white (`fig-*.webp`), so they stand on the islands with their whole body. `fig-start.webp` and `fig-group.webp` are pictures of the ready figures, made with `view.mjs`.
 

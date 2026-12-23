@@ -51,3 +51,4 @@
 /* before the first figure: a picture of what can be made, cut off at the knees */
 .avlead.first{gap:34px;padding:18px 28px 0 26px}.avlead.first img{height:auto;width:min(330px,42%);aspect-ratio:680/440;object-fit:cover;object-position:top;margin:0}
 @media (max-width:620px){.avlead{gap:12px;padding-inline:12px}.avlead img{height:150px}.avlead.first{flex-direction:column;align-items:stretch;padding:18px 18px 0;gap:0}.avlead.first img{order:2;align-self:center;width:min(100%,340px)}}
+.avnote{margin:14px 0;opacity:.8}

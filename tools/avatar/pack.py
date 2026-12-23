@@ -3,7 +3,7 @@ with the byte planes apart, which more than halves the size. Blender's axes beco
 import json, gzip, struct, numpy as np
 def ax(a): return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 class Pack:
-    def __init__(s): s.meshes, s.buf, s.n = {}, [], 0
+    def __init__(s): s.meshes, s.buf, s.n, s.extra = {}, [], 0, {}     # extra: more fields for the header (the skull for hats)
     def _add(s, a):
         a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
         b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return o
@@ -39,5 +39,5 @@ class Pack:
                 x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.round(np.c_[g["tone"], g["seed"]] * 255).astype(np.uint8))))
         s.meshes[name] = dict(locks=out, bone="head", **info)
     def save(s, path, **extra):
-        h = json.dumps(dict(meshes=s.meshes, **extra), separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
+        h = json.dumps(dict(meshes=s.meshes, **s.extra, **extra), separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
         with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f: f.write(struct.pack("<I", len(h)) + h + b"".join(s.buf))
