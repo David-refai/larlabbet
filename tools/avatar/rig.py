@@ -4,12 +4,33 @@ BONES = [("hips", (0, .025, .79), (0, .020, .90), None), ("spine", (0, .020, .90
 for s, q in ((1, "L"), (-1, "R")):
     BONES += [("shoulder" + q, (.030 * s, .030, 1.205), (.148 * s, .038, 1.185), "chest"), ("arm" + q, (.148 * s, .038, 1.185), (.249 * s, .036, 1.000), "shoulder" + q), ("fore" + q, (.249 * s, .036, 1.000), (.339 * s, -.022, .840), "arm" + q), ("hand" + q, (.339 * s, -.022, .840), (.360 * s, -.033, .715), "fore" + q),
               ("leg" + q, (.080 * s, .025, .745), (.0936 * s, .041, .43), "hips"), ("shin" + q, (.0936 * s, .041, .43), (.1105 * s, .061, .10), "leg" + q), ("foot" + q, (.1105 * s, .061, .10), (.128 * s, -.10, .02), "shin" + q)]
+# finger joints (2026-12-23, for pointing): last in the list, so the places of the bones above keep their meaning. The index finger and the
+# other three together each bend in two joints (one joint alone folds a finger flat), and the thumb in one. Measured on the base mesh's hand.
+for s, q in ((1, "L"), (-1, "R")):
+    BONES += [("index" + q, (.355 * s, -.049, .770), (.355 * s, -.049, .738), "hand" + q), ("indexTip" + q, (.355 * s, -.049, .738), (.355 * s, -.049, .695), "index" + q),
+              ("grip" + q, (.356 * s, .002, .770), (.356 * s, .002, .741), "hand" + q), ("gripTip" + q, (.356 * s, .002, .741), (.356 * s, .002, .700), "grip" + q),
+              ("thumb" + q, (.338 * s, -.058, .805), (.328 * s, -.088, .765), "hand" + q)]
+FINGERS = {"index", "indexTip", "grip", "gripTip", "thumb"}
 NAMES = [b[0] for b in BONES]; IX = {n: i for i, n in enumerate(NAMES)}
+def fingers(W, P):
+    """the fingers take their part of the hand's weight: the index finger and the other three by how far forward a point lies (the fingers
+    are apart), each in two pieces split at the middle joint, the thumb with the ball of the thumb. At rest nothing moves, as the weights add up as before"""
+    y, z = P[:, 1], P[:, 2]; W = W.copy()
+    thumb = ss(-.060, -.067, y) * (1 - ss(.815, .832, z)); down = ss(.779, .763, z) * (1 - thumb); front = ss(-.032, -.041, y)
+    for q in "LR":
+        h = IX["hand" + q]; side = (P[:, 0] > 0) if q == "L" else (P[:, 0] < 0); w = W[:, h] * side
+        for nm, k in (("index", down * front * (1 - ss(.745, .731, z))), ("indexTip", down * front * ss(.745, .731, z)),
+                      ("grip", down * (1 - front) * (1 - ss(.748, .734, z))), ("gripTip", down * (1 - front) * ss(.748, .734, z)), ("thumb", thumb)):
+            W[:, IX[nm + q]] = w * k
+        W[:, h] -= w * (thumb + down)
+    return W
+
 ARM = inset(262, 263, *range(272, 287), 359)
 def weights(P):
     """weights for the points of the base mesh (N0 x bones)"""
     D = np.zeros((N0, len(BONES))); sx = P[:, 0]; z = P[:, 2]
     for i, (nm, h, t, p) in enumerate(BONES):
+        if nm[:-1] in FINGERS: continue
         h, t = np.array(h), np.array(t); d = t - h; k = np.clip((P - h) @ d / (d @ d), 0, 1); q = np.linalg.norm(P - h - k[:, None] * d, axis=1)
         side = {"L": 1, "R": -1}.get(nm[-1], 0) if nm not in ("head",) else 0; limb = nm[:3] in ("arm", "for", "han"); leg = nm[:3] in ("leg", "shi", "foo"); sho = nm[:3] == "sho"; w = 1 / (q + .006) ** 5
         if side: w = w * (ss(-.012, .012, sx * side) if leg else (sx * side > 0))
@@ -20,7 +41,7 @@ def weights(P):
         elif nm == "hips": w = w * ss(.62, .75, z)
         elif not limb and not sho: w = w * (z > .74)
         D[:, i] = w
-    W = D / np.maximum(D.sum(1), 1e-9)[:, None]; hd = z > 1.350; W[hd] = 0; W[hd, IX["head"]] = 1; W = lap(W, E0, np.where(hd, 0, 1.), 14); return W / np.maximum(W.sum(1), 1e-6)[:, None]
+    W = D / np.maximum(D.sum(1), 1e-9)[:, None]; hd = z > 1.350; W[hd] = 0; W[hd, IX["head"]] = 1; W = lap(W, E0, np.where(hd, 0, 1.), 14); W = W / np.maximum(W.sum(1), 1e-6)[:, None]; return fingers(W, P)
 def follow(P, skinP, skinW, T=None, it=6, k=8, at=None):
     """weights for a garment: from the skin points nearest to it (or to `at`), then smoothed over the cloth"""
     d, ix = cKDTree(skinP).query(P if at is None else at, k=k); w = 1 / (d + .004) ** 2; w /= w.sum(1)[:, None]; X = (skinW[ix] * w[..., None]).sum(1)
