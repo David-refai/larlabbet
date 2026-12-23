@@ -81,7 +81,7 @@ FACES = {1: lambda: O(like(K, .75), dict(chin=.020, jaw=.022, mouth=.020, cheek=
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016),
          5: dict(bulb=1.10, width=.22, flare=.0020, out=.0025),                                                              # fleshy: a big round end, the most common nose
          6: dict(width=.85, flare=.0050, broad=1.0, bridge=-.0060, flat=.0050, bulb=.35),                                    # flat and wide: low broad bridge, wide base
-         7: dict(width=.55, bridge=-.0020, down=.0050, size=.12, hook=.0020, flare=.0035),                                   # Nubian: long, low bridge, wide base, the end hanging
+         7: dict(width=.55, bridge=-.0020, down=.0050, size=.12, hook=.0020, flare=.0035),                                   # long and wide (Lång och bred): long, low bridge, wide base, the end hanging
          8: dict(hump=.0130, bridge=.0070, out=.0040, down=.0040, size=.10),                                                  # Roman: a high bridge with a soft bump
          9: dict(hump=.0120, bridge=.0080, hook=.0130, out=.0050, size=.14),                                                  # hawk: a strong bump, the end bent down
          10: dict(out=-.0030, down=-.0030, width=-.14, bulb=.45),                                                              # button: small and round
