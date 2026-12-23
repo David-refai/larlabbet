@@ -62,7 +62,7 @@ export function scalp(m: THREE.Material, line?: number[], fade?: number[]) {
   for (let i = 0, k = 0; i < 128; i++) { const a = i / 127 * 180; while (k < AT.length - 2 && a > AT[k + 1]) k++; d[i] = Math.round((v[k] + (v[k + 1] - v[k]) * Math.min(1, (a - AT[k]) / (AT[k + 1] - AT[k]))) / 180 * 255); }
   u.line.value.needsUpdate = true; u.grow.value.set(fade[0], fade[1], fade[2] || 0, fade[3] || 0);
 }
-/* the soft shadow of the hair on the skin: how much light is left, 128 x 48 numbers round the head (`shadow` in tools/avatar/cuts.py) */
+/* the soft shadow of the hair or of a head cloth on the skin: how much light is left, 128 x 48 numbers round the head (`shadow` in tools/avatar/cuts.py, `touch` in covers.py) */
 export function dimmed(m: THREE.Material, light?: Uint8Array) {
   const u = uni(m), t = u.dim.value as THREE.DataTexture; u.dimK.value = light ? 1 : 0; if (!light) return;
   (t.image.data as Uint8Array).set(light.subarray(0, 128 * 48)); t.needsUpdate = true;
@@ -254,9 +254,12 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
           diffuseColor.rgb *= 1. - .42 * ink; hb -= ink * .0011; }
         if (st > 3.5) { float r = cos(w.x * 6.2832), fade = clamp(1.4 - fwidth(w.x) * 2.4, 0., 1.), row = w.y / .0042 + abs(fract(w.x * 2.) - .5) * .9, y = smoothstep(.5, .15, abs(fract(row) - .5)), fy = clamp(1.4 - fwidth(row) * 2.2, 0., 1.);
           r = mix(.2, r, fade); y = mix(.7, y, fy); diffuseColor.rgb *= mix(.70, 1.06, smoothstep(-1., .6, r)) * mix(.84, 1.06, y); hb = r * .0006 + y * .0005; }
+        /* the inside of the cloth is darker, but not where it only just turns away: there a fold would get a dotted outline */
+        float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
         /* deep in a fold the light has been thrown back from the cloth itself, so the shade there takes the cloth's own colour */
-        { float ao = mix(.16, 1., smoothstep(.0, .95, vTint.r)); vec3 al = diffuseColor.rgb; diffuseColor.rgb *= max(vec3(ao), ((ao * (2.0404 * al - .3324) + (-4.7951 * al + .6417)) * ao + (2.7552 * al + .6903)) * ao); }`;
-      nrm = `{ float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
+        { float ao = mix(.16, 1., smoothstep(.0, .95, vTint.r * (1. - .55 * inside))); vec3 al = diffuseColor.rgb; diffuseColor.rgb *= max(vec3(ao), ((ao * (2.0404 * al - .3324) + (-4.7951 * al + .6417)) * ao + (2.7552 * al + .6903)) * ao); }`;
+      nrm = `if (!gl_FrontFacing) { vec3 n = normalize(vNormal), v = normalize(vViewPosition); normal = normalize(mix(n - 2. * min(dot(n, v), 0.) * v, -n, inside)); }
+      { float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
     if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
