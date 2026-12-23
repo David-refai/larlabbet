@@ -21,7 +21,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 | `rig.py` | the skeleton and how skin and clothes follow it |
 | `drape.py` | clothes that Blender's cloth simulation lets fall (hoodie, knits, joggers, skirts); results are kept in `cache/`. Needs the `bpy` package, only when a garment changes |
 | `clothes.py` | hems, cuffs, pockets, laces, glasses, and which piece hides what |
-| `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab |
+| `hair.py`, `styles.py` | hair as combed sheets, loose locks and curls; one function per hairstyle, and the hijab. The styles follow David's sheet of 22 hairstyles (2026-12-23): thick, soft locks with volume, blunt ends; `fringe()` adds bangs. 24 styles + hijab (no adult balding style) |
 | `pack.py` | the file format |
 | `view.mjs` | pictures of any look: `PW=… node tools/avatar/view.mjs out.png '[{"look":{"top":"knit"},"yaw":20,"y":1.0,"see":1.2}]' 480 480 1` |
 
