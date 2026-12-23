@@ -39,7 +39,7 @@ def outline(X, w=None, long=0., full=0., under=0., hollow=0., bone=0., round=0.)
     D[:, 0] += X[:, 0] * f * round * ss(1.372, 1.336, ZZ)
     if under: g = ss(.02, -.02, Y0) * np.exp(-((ZZ - 1.336) / .010) ** 2) * fall(X0, .035, .070) * ~EAR; D[:, 1] -= under * .4 * g; D[:, 2] -= under * g
     lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; eye = np.exp(-((ZZ - 1.462) / .022) ** 2) * fall(X0, .065, .085) * FRONT
-    return X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .9, 44)
+    return X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .9, 44) * ss(1.285, 1.315, ZB)[:, None]                                    # the neckline stays where it is, or the skin would come through the collar
 def O(X, w=None, **k):
     """a finished face with another outline: it is made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it"""
     return finish(X, then=lambda q: outline(q, w, **k))
