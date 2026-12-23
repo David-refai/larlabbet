@@ -82,6 +82,8 @@ const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await
   if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-glasogon');
   await p.click('.avopt[data-o="cat"]');await p.click('[data-c="red"]');await p.click('[data-p="phones"]');await p.click('.avopt[data-o="over"]');await p.click('[data-c="white"]');await p.click('[data-p="rings"]');await p.click('.avopt[data-o="set"]');await p.click('[data-c="gold"]');
   await p.click('[data-p="hat"]');await p.click('.avopt[data-o="cowboy"]');await p.waitForTimeout(300);if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-horlurar');
+  const hair=async id=>{await p.click('[data-t="hair"]');await p.click(`.avopt[data-o="${id}"]`);await p.click('[data-t="wear"]');await p.click('[data-p="rings"]');await p.waitForTimeout(300);return !!(await p.$('.avnote'))&&!!(await p.$('.avopt[data-o="hoop"]'))};
+  ok(await hair('long')&&!(await hair('short')),'long hair over the ears hides the earrings, and says so');
   await p.click('[data-p="cover"]');await p.click('.avopt[data-o="hijab"]');await p.click('[data-p="rings"]');ok(await p.isVisible('.avnote'),'no earrings when the ears are covered');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.glass==='cat'&&l.glassC==='red'&&l.phones==='over'&&l.phonesC==='white'&&l.rings==='set'&&l.ringsC==='gold','glasses, headphones and earrings are saved');
   ok(!p.errs.length,'no page errors (glasses) '+p.errs.join(';'))};

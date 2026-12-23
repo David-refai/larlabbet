@@ -63,7 +63,18 @@ def headscale(X):
         i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i]; h = p[np.argmin(p[:, 1])]; w = ss(.009, .030, _ROOT[i])[:, None]
         dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
         t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
-    return X
+    return chinbreak(X)
+BREAK = dict(dent=.0095, pad=.0045, down=.0040)
+def chinbreak(X, dent=None, pad=None, down=None):
+    """the soft break between the cheek and the chin (David 2026-12-23, from a Snapchat girl): seen at an angle the cheek comes down and in, the outline turns a little
+    below the corner of the mouth, and the chin goes on as a form of its own. dent = how far the skin there goes in (along its normal), pad = the chin's own round front out, down = the chin a little longer"""
+    b = BREAK; dent, pad, down = (b[k] if v is None else v for k, v in (("dent", dent), ("pad", pad), ("down", down)))
+    z = V0[:, 2]; front = ss(-.03, -.075, V0[:, 1]) * ~EAR * ~INMOUTH; n = normals(X, quads2tris(X, Q))
+    a, e = np.array([.036, 1.372]), np.array([.054, 1.344]); t = np.clip(((np.c_[X0, z] - a) @ (e - a)) / ((e - a) @ (e - a)), 0, 1)                  # a line from under the corner of the mouth down and out to the jaw
+    g = np.exp(-(np.linalg.norm(np.c_[X0, z] - (a + t[:, None] * (e - a)), axis=1) / .0080) ** 2) * np.sin(np.pi * (.15 + .7 * t)) * front              # where the cheek turns into the chin
+    c = np.exp(-((z - 1.345) / .0110) ** 2 - (X0 / .0210) ** 2) * front                                           # the chin's own round front
+    D = n * (pad * c - dent * g)[:, None]; D[:, 2] -= down * ss(1.364, 1.338, z) * fall(X0, .022, .050) * front
+    lips = ss(1.360, 1.368, z) * ss(1.402, 1.394, z) * fall(X0, .032, .044); return X + lap(D, E0, ~INMOUTH * (1 - lips) * .7, 6) * ss(1.300, 1.322, z + .4 * np.maximum(-V0[:, 1] - .03, 0))[:, None]
 def unscale(p): return (np.asarray(p, float) - NECK) / HS + NECK
 def onbody(X): X = K * (1 - JOIN[:, None]) + X * JOIN[:, None]; near = fall(np.abs(_zw - 1.335 - .05 * ss(-.03, .05, V0[:, 1])), .02, .06) * (V0[:, 2] > 1.25) * ~EAR * ~(INMOUTH); return lap(X, E0, near * .6 * (_front < .06), 10)
 
