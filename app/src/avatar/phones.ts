@@ -15,12 +15,12 @@ export function seat(cover: Pts, soft = false): Seat {
   if (soft) return {up: Math.min(.034, up * .6), out: Math.min(.010, out * .3), neck: false};
   return {up, out, neck: brim > 3 || out > .045 || up > .075};
 }
-/* hair under the headphones */
+/* hair under the headphones: pressed together, but the layers keep their order */
 export function underPhones(a: Float32Array, s: Seat) {
   if (s.neck) return; const w = BW + s.out - .004, h = BH + s.up - .004;
   for (let i = 0; i < a.length; i += 3) {
     const x = a[i], y = a[i + 1], z = a[i + 2], k = 1 - ss(.018, .046, Math.abs(z - BZ));
-    if (k > 0 && y > HY - .02) { const e = Math.hypot(x / w, Math.max(0, y - HY) / h); if (e > 1) { const f = 1 + (1 / e - 1) * k; a[i] = x * f; if (y > HY) a[i + 1] = HY + (y - HY) * f; } }
+    if (k > 0 && y > HY - .02) { const e = Math.hypot(x / w, Math.max(0, y - HY) / h); if (e > .92) { const f = 1 + ((1 - .08 * Math.exp((.92 - e) / .08)) / e - 1) * k; a[i] = x * f; if (y > HY) a[i + 1] = HY + (y - HY) * f; } }
     const c = 1 - ss(1, 1.4, oval(a[i + 1], z)), l = .122 + s.out; if (c > 0 && Math.abs(a[i]) > l) a[i] = Math.sign(a[i]) * (Math.abs(a[i]) + (l - Math.abs(a[i])) * c);
   }
 }
