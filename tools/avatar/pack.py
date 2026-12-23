@@ -35,9 +35,16 @@ class Pack:
                 m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); out.append(dict(m=m, n=n, k=0, c=g["c"], flip=g["flip"], tip=list(g["tip"]), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc],
                     **({"in": 1} if g.get("inner") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), x=s._add(np.round(g["ao"].reshape(-1, 1) * 255).astype(np.uint8)), q=s._add(np.round(np.clip(np.c_[g["tone"], g["seed"], g["hw"] / .06], 0, 1) * 255).astype(np.uint8)))); continue
             m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); w, h = float(g["W"].max()), float(g["H"].max())
-            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], **({"in": 1} if g.get("inner") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
-                x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.round(np.c_[g["tone"], g["seed"]] * 255).astype(np.uint8))))
+            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], **({"in": 1} if g.get("inner") else {}), **({"s": g["soft"]} if g.get("soft") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
+                x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.c_[np.round(np.c_[g["tone"], g["seed"]] * 255), np.clip(np.round(g["far"] * 1000), 0, 255)].astype(np.uint8))))
         s.meshes[name] = dict(locks=out, bone="head", **info)
+    def balls(s, name, sets, **info):
+        """small round curls: only where each lies, which way it faces, its size, its turn, its strands and how much light reaches it; the app builds them (curls.ts)"""
+        out = []
+        for g in sets:
+            P = ax(g["at"]); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); r = float(g["R"].max()); out.append(dict(m=len(P), rings=g["rings"], segs=g["segs"], turns=g["turns"], r=round(r, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)),
+                q=s._add(np.c_[np.round(ax(g["out"]) * 127).astype(np.int8).view(np.uint8), np.round(g["R"] / r * 255).astype(np.uint8), (np.round(g["spin"] / (2 * np.pi) * 127).astype(int) + 128 * (g["way"] < 0)).astype(np.uint8), np.round(np.clip(np.c_[g["tone"], g["seed"], g["light"]], 0, 1) * 255).astype(np.uint8)])))
+        s.meshes[name] = dict(curls=out, bone="head", **info)
     def save(s, path, **extra):
         h = json.dumps(dict(meshes=s.meshes, **s.extra, **extra), separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
         with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f: f.write(struct.pack("<I", len(h)) + h + b"".join(s.buf))

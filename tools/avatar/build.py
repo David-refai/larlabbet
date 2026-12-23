@@ -1,6 +1,6 @@
 """Builds the figure's file.   python3 build.py                       everything -> app/public/body/avatar.bin
                              python3 build.py part.bin hair-long,top-tee   only these pieces, to look at them with view.mjs"""
-import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import styles
+import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar.bin"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items = {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
@@ -30,17 +30,8 @@ wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007,
 from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)
 from hats import add_hats; pk.extra["skull"] = add_hats(pk, items, skin, [P0, *[FM[k] for k in FM if k[:4] in ("face", "chin")]], ONLY)       # the ten hats (hats.py)
 sk = Skull(S @ P0, T); body = (cKDTree(S @ P0), S @ P0, N)
-T_ = {}
-for n_, f_ in styles.STYLES.items():
-    if ONLY and "hair-" + n_ not in ONLY: continue
-    g_, info = f_(sk, body); L_ = {**LINE, **info.pop("line", {})}; pf = info.pop("puffs", None); tn = 0
-    if pf:      # tight curls: small coils, each a piece of its own
-        k = np.cumsum([0] + [len(q["V"]) for q in pf]); v, n, l_, u_, to, se = (np.concatenate([q[x] for q in pf]) for x in ("V", "N", "L", "U", "tone", "seed")); t = np.concatenate([q["T"] + a for q, a in zip(pf, k)]); a_ = ambient(Rays((v, t), skin), v, n, far=.05, off=.002, k=40); tn = len(t)
-        pk.add("cap-" + n_, v, t, np.c_[np.clip(a_ * 1.25, 0, 1), np.clip(a_, 0, 1) ** 2 * .5, to, se], uv=u_, nm=n, al=l_, wide=True, bone="head"); items["cap-" + n_] = dict(slot="cap", mat="hair", shine=info.pop("shine", 1))
-    if g_: lit(g_, [skin]); pk.locks("hair-" + n_, g_)
-    tie = info.pop("tie", None)
-    if tie: v, t = tie; n = normals(v, t); pk.add("tie-" + n_, v, t, np.c_[np.clip(ambient(Rays((v, t), *[mesh_of(g)[:2] for g in g_]), v, n, far=.05, off=.002) * 1.2, 0, 1), np.zeros((len(v), 3))], bone="head"); items["tie-" + n_] = dict(slot="tie", mat="cloth")
-    items["hair-" + n_] = dict(slot="hair", mat="hair", line=[L_[q] for q in ("front", "temple", "side", "nape", "burn")], **info); print(f"hair-{n_:9s} {sum(len(g['P']) for g in g_):5d} paths {tn + sum(tris(g) for g in g_):6d} t  {time.time() - T1:5.1f}s", flush=True)
+for n_ in cuts.STYLES:                                                                                # the hairstyles (cuts.py)
+    if not ONLY or "hair-" + n_ in ONLY: print(f"hair-{n_:9s} {cuts.add_hair(pk, items, n_, sk, body, skin):6d} t  {time.time() - T1:5.1f}s", flush=True)
 from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]

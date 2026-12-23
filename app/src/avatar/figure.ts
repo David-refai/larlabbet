@@ -5,14 +5,15 @@ import * as THREE from "three";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
 import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, COVER_PIECE, covered, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
-import {material, scalp, uni, type Kind} from "./shade";
+import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {beardGeometry, onSkin, BURNS, type BeardInfo} from "./beard";
+import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
 
-type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo};
+type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer; the numbers are explained in tools/avatar/hair.py */
-type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; tuck?: boolean; tail?: number; fit?: (number | null)[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number};
+type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; s?: number};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -35,6 +36,7 @@ const buf = (a: THREE.TypedArray, k: number, norm = false) => new THREE.BufferAt
 export function geometry(d: Data, name: string): THREE.BufferGeometry {
   if (d.geo[name]) return d.geo[name];
   const m = d.h.meshes[name]; if (m.beard) return d.geo[name] = beardGeometry((at, n, k, b) => rows(d.raw, at, n, k, b), m.beard, geometry(d, "skin"));
+  if (m.curls) return d.geo[name] = curlGeometry((at, n, k, b) => rows(d.raw, at, n, k, b), m.curls);
   const g = m.locks ? hairLocks(d.raw, m.locks) : new THREE.BufferGeometry();
   if (!m.locks) {
     const raw = d.raw, q = rows(raw, m.p, m.n, 3, 2), pos = new Float32Array(m.n * 3);
@@ -42,24 +44,26 @@ export function geometry(d: Data, name: string): THREE.BufferGeometry {
     g.setAttribute("position", buf(pos, 3)); g.setAttribute("rest", buf(pos, 3)); g.setAttribute("tint", buf(rows(raw, m.c, m.n, 4, 1), 4, true));
     if (m.si != null) { g.setAttribute("skinIndex", buf(rows(raw, m.si, m.n, 4, 1), 4)); g.setAttribute("skinWeight", buf(rows(raw, m.sw!, m.n, 4, 1), 4, true)); }
     g.setAttribute("huv", m.uv == null ? buf(new Uint8Array(m.n * 2), 2, true) : m.us ? buf(Float32Array.from(rows(raw, m.uv, m.n, 2, 2), (v, i) => m.us![i % 2 * 2] + v / 65535 * m.us![i % 2 * 2 + 1]), 2) : buf(rows(raw, m.uv, m.n, 2, 2), 2, true));
-    if (m.al != null) g.setAttribute("along", buf(signed(rows(raw, m.al, m.n, 3, 1)), 3, true));
+    if (m.al != null) { const q = signed(rows(raw, m.al, m.n, 3, 1)), l = new Int8Array(m.n * 4); for (let i = 0; i < q.length; i++) l[Math.floor(i / 3) * 4 + i % 3] = q[i]; g.setAttribute("along", buf(l, 4, true)); }
     g.setIndex(buf(rows(raw, m.i, m.t, 1, 2), 1)); if (m.nm != null) g.setAttribute("normal", buf(signed(rows(raw, m.nm, m.n, 3, 1)), 3, true)); else g.computeVertexNormals();
   }
   return d.geo[name] = g;
 }
-/* hair: rounded, tapering locks laid along the stored paths (the same sums as `lay` in tools/avatar/hair.py) */
+/* hair: flat, tapering locks laid along the stored paths (the same sums as `lay` in tools/avatar/hair.py). huv = metres across the lock and along it, so that a hair is equally thin
+   in a wide lock and in a narrow one; along = which way the hairs run, and how near the edge of the lock a point is. c.s = how much of the normal comes from the calm shape of the
+   whole head of hair (1) instead of the lock itself (0): the light then falls over the hair as a whole, and not on each lock as if it were a tube */
 function hairLocks(raw: Uint8Array, groups: Locks[]) {
-  let nv = 0, ni = 0; for (const c of groups) { nv += c.m * c.n * (c.k + 1); ni += (c.c ? c.m / c.c * (c.c - 1) : c.m * c.k) * (c.n - 1) * 6; }
+  let nv = 0, ni = 0; for (const c of groups) { nv += c.m * c.n * (c.c ? 1 : c.k + 1); ni += (c.c ? c.m / c.c * (c.c - 1) : c.m * c.k) * (c.n - 1) * 6; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), tan = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), q3 = new THREE.Vector3(), inner: Range[] = []; let v = 0, o = 0;
   for (const c of groups) {
-    if (c.in) inner.push([v, v + c.m * c.n * (c.c ? 1 : c.k + 1)]);
+    const calm = c.s || 0; if (c.in) inner.push([v, v + c.m * c.n * (c.c ? 1 : c.k + 1)]);
     const smooth = (t: number) => { const s = Math.max(0, Math.min(1, (t - c.tip[0]) / (c.tip[1] - c.tip[0]))); return s * s * (3 - 2 * s) * 255; };
     if (c.c) {
-      /* a sheet: c.c columns side by side make one lock; the light comes from the shape itself */
-      const K = c.c, q = rows(raw, c.p, c.m * c.n, 3, 2), x = rows(raw, c.x, c.m * c.n, 1, 1), a = rows(raw, c.q, c.m / K, 3, 1), v0 = v, s = c.flip ? -1 : 1, P = (k: number, j: number, r: number) => pos[(v0 + k * c.n + j) * 3 + r];
+      /* a sheet: c.c columns side by side; the light comes from the shape itself */
+      const K = c.c, q = rows(raw, c.p, c.m * c.n, 3, 2), x = rows(raw, c.x, c.m * c.n, 1, 1), a = rows(raw, c.q, c.m / K, 3, 1), v0 = v, s = c.flip ? -1 : 1, P = (k: number, j: number, r: number) => pos[(v0 + k * c.n + j) * 3 + r], mid = c.n >> 1;
       for (let i = 0; i < q.length; i++) pos[v0 * 3 + i] = c.lo[i % 3] + q[i] / 65536 * c.sc[i % 3];
-      for (let i = 0; i < c.m; i++) { const l = Math.floor(i / K), k = i % K, u = Math.sin(Math.PI / 2 * (2 * k / (K - 1) - 1) * .96) / Math.sin(Math.PI / 2 * .96) * a[l * 3 + 2] / 255 * 2;
+      for (let i = 0, u = 0; i < c.m; i++) { const l = Math.floor(i / K), k = i % K; u = k ? u + Math.hypot(P(i, mid, 0) - P(i - 1, mid, 0), P(i, mid, 1) - P(i - 1, mid, 1), P(i, mid, 2) - P(i - 1, mid, 2)) : 0;
         for (let j = 0, far = 0; j < c.n; j++, v++) {
           const e = Math.max(j - 1, 0), f = Math.min(j + 1, c.n - 1), g = k ? i - 1 : i, h = k < K - 1 ? i + 1 : i; if (j) far += Math.hypot(P(i, j, 0) - P(i, j - 1, 0), P(i, j, 1) - P(i, j - 1, 1), P(i, j, 2) - P(i, j - 1, 2));
           T.set(P(i, f, 0) - P(i, e, 0), P(i, f, 1) - P(i, e, 1), P(i, f, 2) - P(i, e, 2)).normalize(); B.set(P(h, j, 0) - P(g, j, 0), P(h, j, 1) - P(g, j, 1), P(h, j, 2) - P(g, j, 2)); N.crossVectors(B, T).normalize().multiplyScalar(s);
@@ -69,21 +73,22 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
         } }
       continue;
     }
-    const F = c.k - 2, X: number[] = [], Y: number[] = [], Uu: number[] = [];
-    for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); Uu.push(k === c.k ? 1.7 : j < F ? 1 - 2 * j / (F - 1) : j === F ? -1.25 : 1.45); }
-    const q = rows(raw, c.p, c.m * c.n, 3, 2), nm = signed(rows(raw, c.nm, c.m * c.n, 3, 1)), x = rows(raw, c.x, c.m * c.n, 3, 1), a = rows(raw, c.q, c.m, 2, 1), P = new Float32Array(q.length);
+    const F = c.k - 2, X: number[] = [], Y: number[] = [], E: number[] = [];
+    for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); E.push(j < F ? 1 - 2 * j / (F - 1) : j === F ? -1 : 1); }
+    const q = rows(raw, c.p, c.m * c.n, 3, 2), nm = signed(rows(raw, c.nm, c.m * c.n, 3, 1)), x = rows(raw, c.x, c.m * c.n, 3, 1), a = rows(raw, c.q, c.m, 3, 1), P = new Float32Array(q.length);
     for (let i = 0; i < P.length; i++) P[i] = c.lo[i % 3] + q[i] / 65536 * c.sc[i % 3];
-    for (let i = 0; i < c.m; i++) for (let j = 0, far = 0; j < c.n; j++) {
-      const p = i * c.n + j, e = Math.max(j - 1, 0) + i * c.n, f = Math.min(j + 1, c.n - 1) + i * c.n, W = x[p * 3] / 255 * c.w, H = x[p * 3 + 1] / 255 * c.h, tip = smooth(j / (c.n - 1));
-      if (j) far += Math.hypot(P[p * 3] - P[p * 3 - 3], P[p * 3 + 1] - P[p * 3 - 2], P[p * 3 + 2] - P[p * 3 - 1]);
-      T.set(P[f * 3] - P[e * 3], P[f * 3 + 1] - P[e * 3 + 1], P[f * 3 + 2] - P[e * 3 + 2]).normalize(); N.set(nm[p * 3], nm[p * 3 + 1], nm[p * 3 + 2]); B.crossVectors(T, N).normalize(); N.crossVectors(B, T);
-      for (let k = 0; k <= c.k; k++, v++) {
-        q3.set(0, 0, 0).addScaledVector(B, X[k] * H).addScaledVector(N, Y[k] * W).normalize();
-        for (let r = 0; r < 3; r++) { pos[v * 3 + r] = P[p * 3 + r] + B.getComponent(r) * W * X[k] + N.getComponent(r) * H * Y[k]; nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = T.getComponent(r) * 127; }
-        uv[v * 2] = Uu[k]; uv[v * 2 + 1] = far; tint[v * 4] = x[p * 3 + 2]; tint[v * 4 + 1] = tip; tint[v * 4 + 2] = a[i * 2]; tint[v * 4 + 3] = a[i * 2 + 1];
-        if (j && k) { const y = v - 1, z = v - c.k - 1; idx[o++] = z - 1; idx[o++] = v; idx[o++] = z; idx[o++] = z - 1; idx[o++] = y; idx[o++] = v; }
-      }
-    }
+    for (let i = 0; i < c.m; i++) { let wide = 0; for (let j = 0; j < c.n; j++) wide = Math.max(wide, x[(i * c.n + j) * 3] / 255 * c.w);
+      for (let j = 0, far = a[i * 3 + 2] / 1000; j < c.n; j++) {   // a lock that comes out of the hair itself, and not of the skin, has no dark root
+        const p = i * c.n + j, e = Math.max(j - 1, 0) + i * c.n, f = Math.min(j + 1, c.n - 1) + i * c.n, W = x[p * 3] / 255 * c.w, H = x[p * 3 + 1] / 255 * c.h, tip = smooth(j / (c.n - 1));
+        if (j) far += Math.hypot(P[p * 3] - P[p * 3 - 3], P[p * 3 + 1] - P[p * 3 - 2], P[p * 3 + 2] - P[p * 3 - 1]);
+        T.set(P[f * 3] - P[e * 3], P[f * 3 + 1] - P[e * 3 + 1], P[f * 3 + 2] - P[e * 3 + 2]).normalize(); N.set(nm[p * 3], nm[p * 3 + 1], nm[p * 3 + 2]); B.crossVectors(T, N).normalize(); N.crossVectors(B, T);
+        for (let k = 0; k <= c.k; k++, v++) {
+          q3.set(0, 0, 0).addScaledVector(B, X[k] * H).addScaledVector(N, Y[k] * W).normalize(); if (calm && k % c.k < F) q3.lerp(N, calm).normalize();
+          for (let r = 0; r < 3; r++) { pos[v * 3 + r] = P[p * 3 + r] + B.getComponent(r) * W * X[k] + N.getComponent(r) * H * Y[k]; nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = T.getComponent(r) * 127; }
+          tan[v * 4 + 3] = E[k] * 127; uv[v * 2] = X[k] * wide; uv[v * 2 + 1] = far; tint[v * 4] = x[p * 3 + 2]; tint[v * 4 + 1] = tip; tint[v * 4 + 2] = a[i * 3]; tint[v * 4 + 3] = a[i * 3 + 1];
+          if (j && k) { const y = v - 1, z = v - c.k - 1; idx[o++] = z - 1; idx[o++] = v; idx[o++] = z; idx[o++] = z - 1; idx[o++] = y; idx[o++] = v; }
+        }
+      } }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", buf(pos, 3)); g.setAttribute("rest", buf(pos, 3)); g.setAttribute("normal", buf(nor, 3)); g.setAttribute("along", buf(tan, 4, true)); g.setAttribute("tint", buf(tint, 4, true)); g.setAttribute("huv", buf(uv, 2)); g.setIndex(buf(idx, 1)); g.userData.inner = inner; return g;
 }
@@ -173,7 +178,7 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
     const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 26, r = R(az, th), within = q < inner.length && i >= inner[q][0] * 3, late = within && side ? 2 : 1; let to = l;
     /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor.
        Under a hat with a thick edge the inner layers come out later than the outer hair (late), or they would show through it as dark spots */
-    if (below < late && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - .004; if (l > lim && below < 1) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
+    if (below < late && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - (span == null ? .0045 : .007); if (l > lim && below < 1) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
       if (within && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6 * late, late, below), step(.05, .5, above))); }
     /* well inside a closed hat nobody sees the hair, so it goes in under the skin: a thin or low crown must not let it through */
     if (span == null && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
@@ -183,14 +188,22 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
     const k = to / l; if (k !== 1) { a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k; }
   }
 }
+/* the hood of a hooded sweater lies on the back, and long hair falls over it: there the hair is moved back by as much as the hood sticks out (its middle and size: `hood` in tools/avatar/clothes.py) */
+function overHood(a: Float32Array) {
+  for (let i = 0; i < a.length; i += 3) {
+    const x = a[i] / .15, w = x * x < .8 ? (Math.sqrt(1 - x * x) - .44) / .56 : 0; if (w <= 0 || a[i + 1] > 1.39 || a[i + 2] > -.06) continue;
+    a[i + 2] -= .068 * w * step(1.39, 1.26, a[i + 1]) * step(.06, .13, -a[i + 2]);
+  }
+}
 /* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards */
-function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null) {
-  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose ? hat : "", band = phones && loose ? phones : null, key = JSON.stringify(cloth ? [own, B, cloth.id, cloth.userData.key] : band ? [own, B, press, band] : press ? [own, B, press] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
+function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false) {
+  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose ? hat : "", band = phones && loose ? phones : null, over = hood && loose, key = JSON.stringify(cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over ? [own, B, press, band, over] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
+  if (over) overHood(a);
   if (B) build(a, BUILD[B]);
   if (press) underHat(a, d.h.items[press]?.fit, d.h.skull, d.h.items[name]?.tuck, d.h.items[name]?.tail, geometry(d, name).userData.inner);
   if (band) underPhones(a, band);
@@ -262,12 +275,12 @@ export class Figure3 {
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
     /* a head cloth hides the hairstyle, which stays in the look; under a hijab no short hair is drawn on the skin either, as its edge lies on the sideburns */
     const cover = l.cover && items["cover-" + (COVER_PIECE[l.cover] || l.cover)] ? "cover-" + (COVER_PIECE[l.cover] || l.cover) : "", bare = !!cover && !!items[cover].bare;
-    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.set(beard[0]).lerp(new THREE.Color(beard[1]), .2); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); };
+    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.set(beard[0]).lerp(new THREE.Color(beard[1]), .2); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + l.hair]; scalp(mt, st?.line, st?.scalp); dimmed(mt, st?.dim != null && !cover && !(l.hat && items["hat-" + l.hat]) ? rows(this.d.raw, st.dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") { setCol(mt, beard[0], beard[1]); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
-    if (cover) use(cover, l.coverC); else if (l.hair) { for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, l.scarfC); }
+    if (cover) use(cover, l.coverC); else if (l.hair) { for (const q of ["hair-", "cap-"]) if (items[q + l.hair]) use(q + l.hair, ""); if (items["tie-" + l.hair]) use("tie-" + l.hair, items["tie-" + l.hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     /* glasses with their lenses, and earrings where the ears can be seen */
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
@@ -282,12 +295,13 @@ export class Figure3 {
     for (const h of hide) delete want[h];
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
-    const on: Record<string, number> = {flat: cover ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
+    /* ears lie flat under a head cloth, and where a hat presses long hair on them */
+    const on: Record<string, number> = {flat: cover || hat && items["hair-" + l.hair]?.ears && !l.rings ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     if (worn && this.geo[worn]) form(this.d, worn, this.geo[worn], on, this.body, hat);
     if (ph) sit = worn && this.geo[worn] ? seat(this.geo[worn].getAttribute("position").array) : seat(["hair-", "cap-"].flatMap(q => this.geo[q + l.hair] && this.mesh[q + l.hair] ? [...this.geo[q + l.hair].getAttribute("rest").array] : []), true);
-    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null);
+    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"));
     if (sit) this.listen(ph, sit);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + l.hair]?.scalp);
     this.stand();
