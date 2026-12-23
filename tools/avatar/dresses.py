@@ -26,7 +26,10 @@ def skirt(name):
 
 def dress_check():
     """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
-    t, sk = tee(), skirt("short"); return glue(sash(t, sk), gathers(t, sk))
+    t, sk = tee(), skirt("short"); nk = t["V"][(np.abs(t["V"][:, 0]) < .006) & (t["V"][:, 1] < 0)][:, 2].max(); return glue(sash(t, sk), gathers(t, sk), buttons(t, nk - .004, .868))
+def buttons(sh, top, low, w=.0120):
+    """a buttoned strip down the front, from the neck to the waist band (the blouse's `placket`)"""
+    p = placket(sh, top, low, w=w); return p
 
 def pinafore_cut(v, low=.812):
     """where a pinafore's bodice has cloth (>= 0): a square neck in front and behind, broad straps over the shoulders, and nothing at the arms"""
@@ -34,12 +37,13 @@ def pinafore_cut(v, low=.812):
     return np.minimum.reduce([z - low, np.maximum(top, strap), arm])
 def dress_pinafore():
     """a pinafore dress of corduroy over the white T-shirt, with two patch pockets on the skirt: its own piece is the bodice, laid 4 mm over the T-shirt, the band and the pockets"""
-    v, t, n = atneck(*twohalves(*RAW("tee"))); v, t, n = finer(v, t, n, lambda q: np.abs(pinafore_cut(q)) < .008, least=.008, it=1)
+    v, t, n = atneck(*twohalves(*RAW("tee"))); v, t, n = finer(v, t, n, lambda q: np.abs(pinafore_cut(q)) < .008, least=.0045, it=2)
     v, t, n = clip(v, t, n, pinafore_cut(v)); v = v + n * .0042; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
     D = np.stack([edgedist(v, t, l) for l in Ls], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.ones(len(v))]; nv = normals(v, t)
     edges = [inside(p, l, [(lambda q, l=l: q - nv[l] * .0030, .5), (lambda q, l=l: q - nv[l] * .0030 + (v[l].mean(0) - q) * .03, .3)]) for l in Ls]
     sk = skirt("short"); pk = [patch(sk, s * .068, .690, lambda u, w: np.minimum(.027 - np.abs(u), .025 - np.abs(w)), .056, .052, lift=.0030) for s in (1, -1)]
-    bod = glue(p, *edges); w = glue(bod, tee()); return glue(bod, sash(w, sk), gathers(w, sk), *pk)       # the band lies over the T-shirt's hem too
+    bod = glue(p, *edges); w = glue(bod, tee()); r = Rays((bod["V"], bod["T"])); q, m = onfront(r, np.array([.075, -.075]), np.array([1.100, 1.100]), .0008)
+    return glue(bod, sash(w, sk), gathers(w, sk), *pk, *[button(a, b, r=.0062, h=.0024, seg=20) for a, b in zip(q, m)])      # a button where each strap meets the bib       # the band lies over the T-shirt's hem too
 
 def dress_flower():
     """a long dress with small flowers (the material `flora`): the blouse, with its gathered sleeves and buttons, over the long skirt, and a band low at the blouse's hem"""
