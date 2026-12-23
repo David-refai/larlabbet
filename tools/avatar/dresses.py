@@ -22,7 +22,6 @@ def gathers(g, under, h=.032, down=.055, n=240, waves=46, seed=4):
         rows.append(np.c_[AXIS + d * (R + amp * (.5 + .5 * np.cos(ph + 1.3 * t)))[:, None], z])
     p = rows_(rows); p["c"][:] = 0; p["uv"][:] = 1; p["ao"][:] = 1.; return p
 def skirt(name):
-    if "falling" in globals(): return falling(name)        # the skirts that fell in the simulation (skirts.py), the same ones the dresses wear
     c = skirtshell(name); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .010 if name == "short" else .012, .002))
 
 def dress_check():
@@ -52,7 +51,7 @@ def dress_pinafore():
 
 def dress_flower():
     """a long dress with small flowers (the material `flora`): the blouse, with its gathered sleeves and buttons, over the long skirt, and a band low at the blouse's hem"""
-    t, sk = top_blouse(), skirt("maxi"); return sash(t, sk) if "falling" in globals() else glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))          # the long skirt that fell is gathered at the waist already
+    t, sk = top_blouse(), skirt("maxi"); return glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
 WITH = {"dress-check": [["top-fit"], ["bot-skirt"]], "dress-pinafore": [["top-fit", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
