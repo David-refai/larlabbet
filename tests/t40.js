@@ -20,7 +20,7 @@ const sum=p=>p.evaluate(()=>document.querySelector('.avstage canvas').toDataURL(
 const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('.knav button[data-v="lessons"]');ok(await p.isVisible('.kisle.now .kfig.full img[src*="owl-olle"]'),'Olle is the figure before one is made');
   await p.click('#hzkme');ok(await p.isVisible('#avopen')&&!(await p.$('.kfiglist [data-a="fig3d"]')),'Min figur offers "Skapa figur"');
-  await p.click('#avopen');await ready(p);await p.waitForTimeout(500);
+  await p.click('#avopen');await ready(p);await p.waitForTimeout(500);ok(!(await p.$('.avask')),'no question girl or boy in grades 2-6');
   const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
   ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder','five tabs in Swedish');
   await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});ok(new Set(await p.$$eval('.avpic img',e=>e.map(x=>x.src))).size===8,'eight different figures to start from');
@@ -32,7 +32,7 @@ const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('[data-p="bottom"]');await p.click('.avopt[data-o="shorts"]');await p.click('[data-c="navy"]');
   ok(!(await look(p)).fig,'nothing is saved before Spara');await shot(p,'design-dator');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
-  const l=await look(p);ok(l.avatar==='fig3d'&&l.fig.hair==='curly'&&l.fig.top==='stripe'&&l.fig.topC==='red'&&l.fig.bottom==='shorts'&&l.fig.botC==='navy'&&l.fig.mouth===1&&l.fig.skin===6,'the look is saved with the profile');
+  const l=await look(p);ok(l.avatar==='fig3d'&&l.fig.hair==='curly'&&l.fig.top==='stripe'&&l.fig.topC==='red'&&l.fig.bottom==='shorts'&&l.fig.botC==='navy'&&l.fig.mouth===1&&l.fig.skin===6&&!('kind' in l.fig),'the look is saved with the profile, without girl or boy');
   ok(await p.getAttribute('.kfiglist [data-a="fig3d"]','aria-pressed')==='true'&&await p.isVisible('#hzkme img[src^="data:image/webp"]'),'it is the chosen figure and stands in the bar');await shot(p,'min-figur');
   await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(400);
   ok(await p.isVisible('.kisle.now .kfig.person img[src^="data:image/webp"]'),'it stands on the current island');await shot(p,'oar-dator');
@@ -59,8 +59,21 @@ const walk=async()=>{const p=await mk(1366,768,5,{motion:true});
   ok(!(await p.$('.kfig.walking')),'and it stands still when it has arrived');ok(!p.errs.length,'no page errors (walk) '+p.errs.join(';'))};
 
 const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);
-  await p.click('#avopen');await ready(p);await p.click('.avopt[data-o="ready3"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');await p.click('.avopt[data-o="beard1"]');await p.waitForTimeout(500);await shot(p,'design-ak8');await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
+  await p.click('#avopen');await ready(p);await p.click('#avskip');await p.click('.avopt[data-o="ready3"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');await p.click('.avopt[data-o="beard1"]');await p.waitForTimeout(500);await shot(p,'design-ak8');await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
   ok((await look(p)).fig.beard===1,'grade 8: a light beard can be chosen');ok(await p.isVisible('.hzav.fig img[src^="data:image/webp"]'),'grade 8: the figure\'s portrait is the profile picture');await shot(p,'profil-ak8');ok(!p.errs.length,'no page errors (grade 8) '+p.errs.join(';'))};
+
+/* girl or boy: the first question in grades 7-9, asked once. A figure from before the question keeps its body if it is skipped, and in grades 2-6 the answer does not show */
+const kind=async()=>{const p=await mk(1366,768,8),open=async()=>{await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p)},save=async()=>{await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});return (await look(p)).fig},now=()=>p.$$eval('.avwords',e=>[...e[0].querySelectorAll('[aria-pressed=true]')].map(x=>x.textContent).join());
+  await open();ok(await p.isVisible('.avask')&&!(await p.$('.avtabs'))&&(await p.$$eval('.avask .avopt',e=>e.map(x=>x.textContent).join('|')))==='Tjej|Kille','grade 8: girl or boy is the first question');
+  await p.waitForFunction(()=>document.querySelectorAll('.avask .avpic img').length===2,{timeout:50000});await shot(p,'fraga-ak8');const s0=await sum(p);
+  await p.click('.avopt[data-o="boy"]');await p.waitForTimeout(500);ok(s0!==await sum(p)&&!(await p.$('.avask'))&&(await p.$$eval('.avopt',e=>e.slice(0,2).map(x=>x.dataset.o).join()))==='ready1,ready3','the answer changes the figure, and the suggestions that suit it come first');
+  await p.click('#avrand');await p.click('[data-t="body"]');ok(await now()==='Kille','a figure by chance keeps the answer');await shot(p,'kropp-ak8');
+  await p.click('.avopt[data-o="body4"]');const a=await save();ok(a.kind==='boy'&&a.body===4,'boy is saved with the figure');
+  await open();ok(!(await p.$('.avask')),'the question is asked only once');await p.click('[data-t="body"]');const s1=await sum(p);await p.click('.avwords button:text-is("Tjej")');await p.waitForTimeout(400);ok(s1!==await sum(p)&&await now()==='Tjej','it can be changed under Kropp');ok((await save()).kind==='girl','girl is saved');
+  /* a figure made before the question was there */
+  await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));delete P.kids[P.cur].hz.fig.kind;localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);const old=(await look(p)).fig;await open();ok(await p.isVisible('.avask'),'a figure from before the question is asked once');
+  await p.click('#avskip');await p.click('[data-t="body"]');ok(await now()==='','skipping leaves the figure as it was');const b=await save();ok(b.kind===''&&JSON.stringify({...b,kind:undefined})===JSON.stringify(old),'and everything else in it is the same');await open();ok(!(await p.$('.avask')),'and it is not asked again');
+  await p.click('#avback');ok(!p.errs.length,'no page errors (girl or boy) '+p.errs.join(';'))};
 
 /* glasses, headphones and earrings: chosen in the wardrobe, each with its colour, and saved */
 const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="wear"]');
@@ -74,7 +87,7 @@ const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await
   ok(!p.errs.length,'no page errors (glasses) '+p.errs.join(';'))};
 
 /* head coverings: worn over the hairstyle, which is kept; a cloth takes the hat's place, and the hijab that used to be a hairstyle becomes one */
-const covers=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);
+const covers=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p);await p.click('#avskip');
   await p.click('[data-t="hair"]');ok(!(await p.$('.avopt[data-o="hijab"]')),'the hijab is no hairstyle any more');await p.click('.avopt[data-o="wavy"]');await p.click('[data-t="wear"]');await p.click('[data-p="cover"]');
   ok(await p.$$eval('.avopt',e=>e.length)===9,'eight head coverings and none');const s0=await sum(p);await p.click('.avopt[data-o="shemagh"]');await p.waitForTimeout(500);ok(s0!==await sum(p),'the shemagh is put on');
   ok(await p.getAttribute('[data-c="red"]','aria-pressed')==='true','it starts in red');if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-huvudbonad');
@@ -93,6 +106,6 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
   await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
-const all={kid,old,walk,older,specs,covers,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+const all={kid,old,walk,older,kind,specs,covers,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
 for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
 await b.close();srv.close()})();
