@@ -55,8 +55,27 @@ const LIDS: Lid[] = [
   {fold: .75, lid: .30, bag: .16, arch: [32, .30, .16, 0]}, {fold: .75, lid: .30, bag: .12, arch: [43, .30, .22, .06]}, {fold: 0, lid: 0, bag: .08, arch: [29, .18, .10, 0], puff: [16, .34]}, {fold: .22, lid: 0, bag: .40, arch: [33, .50, .46, .26], puff: [21, .46]}, {fold: .75, lid: .30, bag: .18, arch: [33, .32, .18, 0]},
   {fold: .85, lid: .16, bag: .36, arch: [32, .62, .30, .04]}, {fold: .95, lid: -.10, bag: .85, arch: [30, .85, .80, .60]}, {fold: 0, lid: 0, bag: .08, arch: [27, .18, .10, 0], puff: [14, .32]}, {fold: .70, lid: -.30, bag: .55, arch: [37, .48, .40, .14]}, {fold: .75, lid: .30, bag: .10, arch: [48, .32, .24, .08]},
 ];
-/* brows: how thick, how much more arch, how far down towards the nose, how long */
-const BROW = [[1, 0, 0, 1], [.85, .012, .004, 1.02], [1.55, .002, .003, 1], [1.12, -.011, -.002, .98], [.62, .006, 0, 1.02]];
+/* brows, one row per shape in look.ts BROWS (David's sheet of ten, 2026-12-23):
+   w = thickness, arch = height of the arch (share of the length), peak = where along the brow it is highest (0 at the nose, 1 at the tail),
+   sharp = 0 a round bow .. 1 an angle, tilt = how much lower the start by the nose sits, len = length,
+   head = 0 a soft fading start .. 1 a square start, body = where the tail starts to thin, tail = how thick the very end stays,
+   fluff = loose hairs over the edge, join = sparse hairs that run on towards the middle */
+type Brow = {w: number; arch: number; peak: number; sharp: number; tilt: number; len: number; head: number; body: number; tail: number; fluff: number; join: number};
+const B = (w: number, arch: number, peak: number, sharp: number, tilt: number, len: number, head: number, body: number, tail: number, fluff = 0, join = 0): Brow => ({w, arch, peak, sharp, tilt, len, head, body, tail, fluff, join});
+const BROW: Brow[] = [
+  B(1.00, .110, .64, .35, .03, 1.00, .25, .50, .16),          /* 1 Mjuka: a soft arch that thins to a fine tail */
+  B(.92, .150, .52, 0, -.01, 1.00, .15, .45, .26),            /* 4 Böjda: a round bow */
+  B(1.55, .065, .70, .55, .02, 1.00, .95, .70, .42, .15),     /* 9 Kraftiga: thick and full with a square start */
+  B(1.00, .030, .62, 0, .00, 1.00, .45, .64, .34),            /* 2 Raka: straight, even thickness */
+  B(.50, .115, .60, .25, .02, 1.02, .10, .40, .14),           /* 6 Tunna: a thin line with a soft arch */
+  B(.86, .215, .62, .95, .07, 1.00, .30, .42, .12),           /* 3 Höga: a high, sharp arch */
+  B(1.45, .095, .60, .20, .02, 1.02, .40, .60, .34, 1),       /* 5 Buskiga: thick and fluffy */
+  B(1.25, .190, .80, 1, .10, 1.00, .60, .76, .04),            /* 7 Vinklade: rises in a straight line to a pointed corner */
+  B(.80, .018, .60, 0, -.01, .97, .35, .62, .40),             /* 8 Platta: flat and calm, a little thinner */
+  B(1.42, .055, .62, .20, .01, 1.03, .55, .62, .34, .75, 1)]; /* 10 Sammanvuxna: full and almost meeting over the nose */
+/* how high the arch is at t (0..1) for a round bow (sharp 0) or an angle (sharp 1), highest at the peak */
+const bow = (t: number, b: Brow) => { const p = b.peak, round = Math.sin(Math.PI * (t < p ? t / p * .5 : .5 + (t - p) / (1 - p) * .5)), corner = t < p ? t / p : 1 - ((t - p) / (1 - p)) ** 1.25; return round * (1 - b.sharp) + Math.max(0, corner) * b.sharp; };
+const smoothstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export type FaceColours = {c: string; lip: string; blush: string; hair: string};
 export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   const mk = () => { const c = document.createElement("canvas"); c.width = c.height = N; return [c, c.getContext("2d")!] as const; }, [c, g] = mk(), [c2, h] = mk(), u = N / 1024, r = dice(11);
@@ -103,13 +122,29 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     g.fillStyle = ink; curve(g, [...line, ...edge.slice().reverse()], true); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2 * u; g.lineJoin = "round"; curve(g, edge.slice(0, 17)); g.stroke();
     soft(g, 3 * u, rgba(ink, .5), () => swell(g, cut(low, .74, 1), t => (.6 + 2 * t) * u));
   });
-  /* brows: one soft shape with a few strokes of hair in it */
-  const br = mix(col.hair, "#1a0f0b", .25);
-  const [bw, ba, bd, bl] = BROW[l.brow] || BROW[0];
-  both(s => { const p = P(k.brow, s).map(([x, y], i, a): Pt => { const t = i / (a.length - 1), x0 = a[0][0]; return [x0 + (x - x0) * bl, y - (ba * Math.sin(Math.PI * Math.min(1, t * 1.15)) - bd * (1 - t)) * N]; }), W = 30 * u * bw, wide = (t: number) => W * Math.sqrt(Math.min(1, .05 + t / .10)) * (.70 + .30 * Math.min(1, t * 4)) * (1 - .90 * Math.max(0, (t - .36) / .64) ** 1.25);
-    soft(g, 7 * u, rgba(br, .7), () => swell(g, p, t => wide(t) * .86)); soft(g, 2.5 * u, rgba(br, .96), () => swell(g, p, t => wide(t) * .90));
-    for (let i = 0; i < 90 * Math.sqrt(bw); i++) { const t = .02 + r() * .90, q = at(p, t), q1 = at(p, t + .03), a = Math.atan2(q1[1] - q[1], q1[0] - q[0]), v = (r() - .5) * .8, w = wide(t), dir = a - s * (.55 - .5 * t) * (v < 0 ? -.6 : 1), len = (15 + 12 * r()) * u * (1 - .4 * t), x = q[0], y = q[1] + v * w;
-      g.strokeStyle = rgba(r() < .55 ? mix(br, "#ffffff", .22) : mix(br, "#000000", .4), .26); g.lineWidth = (1.2 + 1.2 * r()) * u; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(dir) * len * .5, y + Math.sin(dir) * len * .5, x + Math.cos(a) * len, y + Math.sin(a + (dir - a) * .5) * len); g.stroke(); }
+  /* brows: a soft shape that fades in by the nose, and hundreds of hairs that grow up at the start and outwards along the rest */
+  const br = mix(col.hair, "#1a0f0b", .25), bb = BROW[l.brow] || BROW[0], [cb, gb] = mk();
+  both(s => {
+    const base = P(k.brow, s), p0 = base[0], p1 = base[base.length - 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * bb.len, ux = (p1[0] - p0[0]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), uy = (p1[1] - p0[1]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    /* the middle line: the measured start and direction, our own arch, and the start pulled down for tilted shapes */
+    const line: Pt[] = []; for (let i = 0; i <= 48; i++) { const t = i / 48; line.push([p0[0] + ux * L * t, p0[1] + uy * L * t - bb.arch * 1.7 * L * bow(t, bb) + bb.tilt * L * (1 - t) ** 1.4]); }
+    if (bb.sharp > .5) for (let n = 0; n < 2; n++) for (let i = 1; i < line.length - 1; i++) line[i] = [(line[i - 1][0] + 2 * line[i][0] + line[i + 1][0]) / 4, (line[i - 1][1] + 2 * line[i][1] + line[i + 1][1]) / 4];
+    const W = 31 * u * bb.w, rise = .02 + .10 * (1 - bb.head);
+    const wide = (t: number) => W * (bb.head > .6 ? .82 + .18 * smoothstep(0, rise, t) : Math.sqrt(smoothstep(-.02, rise, t)) * (.62 + .38 * smoothstep(0, .30, t))) * (1 - (1 - bb.tail) * smoothstep(bb.body, 1.02, t) ** 1.1);
+    gb.clearRect(0, 0, N, N);
+    soft(gb, 5 * u, rgba(br, .72), () => swell(gb, line, t => wide(t) * .94, 60)); soft(gb, 2 * u, rgba(br, .80), () => swell(gb, line, t => wide(t) * .80, 60));
+    /* hairs: up and a little outwards at the start, then lying outwards, the lower ones pointing a bit up and the upper ones a bit down */
+    const n = Math.round(330 * bb.w * bb.len * (1 + .35 * bb.fluff));
+    for (let i = 0; i < n; i++) { const t = Math.min(.995, r()), q = at(line, t), q1 = at(line, t + .02), a = Math.atan2(q1[1] - q[1], s * (q1[0] - q[0])), w = wide(t), up = 1 - smoothstep(.04, .22, t), v = up > .5 ? .05 + .4 * r() : (r() - .5) * (.9 + .55 * bb.fluff);
+      const x = q[0] - s * Math.sin(a) * v * w, y = q[1] + Math.cos(a) * v * w, d1 = a * (1 - up * .9) + (-Math.PI / 2 + .25) * up * .9 - v * .5 * (1 - up), dir = s > 0 ? d1 : Math.PI - d1, len = up > .5 ? w * (.45 + .3 * r()) : (w * (.55 + .5 * r()) * (1 + .6 * bb.fluff) + 6 * u) * (1 - .35 * t), bend = s * (.15 + .2 * r()) * (1 - up);
+      const dark = r() < .7; gb.strokeStyle = rgba(dark ? mix(br, "#000000", .35 * r()) : mix(br, "#ffffff", .18), dark ? .45 + .35 * r() : .30); gb.lineWidth = (.9 + .9 * r()) * u * (bb.w < .7 ? .8 : 1); gb.lineCap = "round";
+      gb.beginPath(); gb.moveTo(x, y); gb.quadraticCurveTo(x + Math.cos(dir) * len * .5, y + Math.sin(dir) * len * .5, x + Math.cos(dir + bend) * len, y + Math.sin(dir + bend) * len); gb.stroke(); }
+    /* almost joined: thin, short hairs that run on towards the middle of the forehead */
+    if (bb.join) for (let i = 0; i < 70; i++) { const t = r(), x = p0[0] + (mid - p0[0]) * t * .92, y = p0[1] + bb.tilt * L + (r() - .4) * W * .7 * (1 - .4 * t), len = (8 + 8 * r()) * u * (1 - .5 * t);
+      gb.strokeStyle = rgba(br, (.32 + .25 * r()) * (1 - .55 * t)); gb.lineWidth = (.7 + .6 * r()) * u; gb.beginPath(); gb.moveTo(x, y); gb.quadraticCurveTo(x + s * len * .15, y - len * .55, x + s * len * .35, y - len); gb.stroke(); }
+    /* the start by the nose is lighter than the rest, as on a real face */
+    gb.save(); gb.globalCompositeOperation = "destination-in"; const fade = gb.createLinearGradient(p0[0] - ux * W, 0, p0[0] + ux * L * .35, 0); fade.addColorStop(0, `rgba(0,0,0,${bb.join ? .55 : .25 + .45 * bb.head})`); fade.addColorStop(1, "rgba(0,0,0,1)"); gb.fillStyle = fade; gb.fillRect(0, 0, N, N); gb.restore();
+    g.drawImage(cb, 0, 0);
   });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
