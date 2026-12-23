@@ -113,9 +113,10 @@ def loafer():
     k = np.linspace(-1, 1, 17); ys = -.034 + .0015 * k * k; p, nn, _ = r.hit(np.c_[S_.footline(ys) + k * .029, ys, np.full(17, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(16), np.arange(1, 17)], 1., 4)); p = p + nn * .0016; p[[0, -1]] -= nn[[0, -1]] * .0030; strap = S_.tape(p, nn, w=.013, h=.0024); strap["c"][:] = 0
     m = p[8] + nn[8] * .0022; bit = tube([m - [.008, 0, 0], m, m + [.008, 0, 0]], .0014, 8); bit["c"][:] = [1., 0, 0]
     so = S_.sole(); so["V"][:, 2] *= .62; so["c"][:] = 0; so["ao"] = np.full(len(so["V"]), -.42)
-    sk = sock(top=.088, low=.046); sk["c"][:] = [0, 1., 0]       # a short sock in the light third colour, so the leg goes down into the shoe (trousers that cover it hide it, as on the trainers)
-    an = [np.c_[[.110, .068] + np.c_[np.sin(a_), -np.cos(a_)] * (legr(a_, z) + .0012)[:, None], np.full(40, z)] for a_ in [np.linspace(0, 2 * np.pi, 40, endpoint=False)] for z in np.linspace(.044, .140, 7)]
-    ank = rows_(an); ank["c"][:] = [0, 0, 1.]; ank["ao"] = np.full(len(ank["V"]), 1.)       # inside the sock and under tights and trouser hems: a dark matt sock round the ankle (tint.a = 1 in the plain material), so no gap shows when the sock is hidden
+    A = np.linspace(0, 2 * np.pi, 72, endpoint=False); D = np.c_[np.sin(A), -np.cos(A)]; ring = lambda z, o: np.c_[[.110, .068] + D * (legr(A, z) + o)[:, None], np.full(72, z)]
+    zs = np.r_[np.linspace(.056, .128, 9), .134, .139, .141, .140]; sk = rows_([ring(z, .0022 + .0036 * ss(.058, .068, z) + (.0010 if .13 < z < .141 else 0) - (.0026 if i == len(zs) - 1 else 0)) for i, z in enumerate(zs)]); sk["c"][:] = [0, 1., 0]
+    sk["ao"] = np.tile(np.r_[np.linspace(.55, 1, 3), np.ones(len(zs) - 3)], 72)      # a light sock to the ankle bone, starting inside the shoe and narrower than its heel, so it never comes through the leather
+    ank = rows_([ring(z, .0008 + .0040 * ss(.056, .066, z) - .0008 * ss(.126, .132, z)) for z in np.linspace(.044, .132, 14)]); ank["c"][:] = [0, 0, 1.]; ank["ao"] = np.full(len(ank["V"]), 1.)       # inside the sock and under tights and trouser hems: a dark matt knitted sock (tint.a = 1 in the plain material), so no gap shows when the light sock is hidden; over the tights' lower edge, below the light sock's top and inside it
     return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit, ank))), ("sock", mirrored(sk)))
 
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out
