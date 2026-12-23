@@ -14,9 +14,11 @@ const SRC = () => (window as {HZ_AVATAR?: string}).HZ_AVATAR || "body/avatar.bin
 export const can3D = () => WITH3D && (/^http/.test(location.protocol) || /^data:/.test(SRC())) && typeof DecompressionStream !== "undefined" && want3D();
 export const engine = () => WITH3D ? import("./figure") : Promise.reject(new Error("no 3D"));
 
-export const myLook = (): Look3 | null => S.hz && S.hz.fig ? clean(S.hz.fig) : null;
+/* girl or boy counts in grades 7-9 only, and is saved only there: a pupil who comes up to grade 7 with a figure is asked once */
+export const myLook = (): Look3 | null => { if (!S.hz || !S.hz.fig) return null; const l = clean(S.hz.fig); return S.grade < 7 ? {...l, kind: ""} : l; };
+export const asked = () => !!(S.hz && S.hz.fig) && S.hz.fig.kind !== undefined;
 export const usesMine = () => !!(S.hz && S.hz.avatar === MINE && S.hz.fig);
-export function saveLook(l: Look3) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
+export function saveLook(l: Partial<Look3>) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
 export const firstLook = (): Look3 => ({...READY[0]});
 
 let data: Promise<Data> | null = null;
