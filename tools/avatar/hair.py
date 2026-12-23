@@ -51,6 +51,7 @@ COLS = 11
 def across(c=COLS): return np.sin(np.pi / 2 * (2 * np.arange(c) / (c - 1) - 1) * .96) / np.sin(np.pi / 2 * .96)
 def combed(path, p0, p1, width=11., relief=.0085, lift=.0045, narrow=(.50, 1., .10), jitter=.10, drift=.35, seed=1, tone=(.15, .85), split=(), tip=(.35, 1.), curl=True, n=30, vary=.35, flare=(0, 0), normal=None, end=.0):
     """path(p) -> (m, n, 3): the calm path for every place p (degrees round the head). The sheet from p0 to p1 is cut into locks about `width` degrees wide (always cut at `split`).
+    a group whose tones stay under .4 is an inner layer: dark, and pressed in under the skin at the edge of a hat.
     relief = how much the locks bulge, lift = how much some lie above others, narrow = from where to where along the hair they get thinner, and how thin the tips are,
     flare = how far the tips stand out (from, to), normal = outwards at a point (else the middle of the head), end = how much of the bulge is left where the hair starts (0..1)"""
     r = np.random.default_rng(seed); ed = [p0]
@@ -63,7 +64,7 @@ def combed(path, p0, p1, width=11., relief=.0085, lift=.0045, narrow=(.50, 1., .
         rise = np.maximum(ss(.0, .22, t), end); A = relief * (.22 + .78 * rise) * (.35 + .65 * nr); pr = (1 - np.abs(x) ** 2.6) ** .62; pr2 = np.cos(x * 5.5 + ph[j] * 3) * (1 - x * x) * .10; h = up[j] * rise * ss(1.02, .75, t) + A * (pr + pr2)[:, None] - .0012 + r.uniform(*flare) * ss(.45, 1., t) ** 1.5; e = np.zeros((COLS, n))
         if curl and j in (0, L - 1): e = ss(.35, 1., (x if j else -x))[:, None] * np.minimum(.0105, .003 + .02 * t)[None] * ss(1, .7, t)[None]     # the free edge bends in towards the head
         q = q + N * (h - e)[..., None]; G.append(q); Ns.append(N); W[j] = np.linalg.norm(q[-1] - q[0], axis=-1).max() / 2
-    P = np.concatenate(G); u, v = grads(P, COLS); s = np.sign((np.cross(u, v).reshape(P.shape) * np.concatenate(Ns)).sum()) or 1; return dict(sheet=True, P=P, c=COLS, tip=tip, tone=r.uniform(*tone, L), seed=r.uniform(0, 1, L), hw=W, flip=int(s < 0))
+    P = np.concatenate(G); u, v = grads(P, COLS); s = np.sign((np.cross(u, v).reshape(P.shape) * np.concatenate(Ns)).sum()) or 1; return dict(sheet=True, inner=tone[1] <= .4, P=P, c=COLS, tip=tip, tone=r.uniform(*tone, L), seed=r.uniform(0, 1, L), hw=W, flip=int(s < 0))
 def grads(P, c):
     m, n = P.shape[0] // c, P.shape[1]; Q = P.reshape(m, c, n, 3); u = np.empty_like(Q); u[:, 1:-1] = Q[:, 2:] - Q[:, :-2]; u[:, 0] = Q[:, 1] - Q[:, 0]; u[:, -1] = Q[:, -1] - Q[:, -2]; v = np.empty_like(Q); v[:, :, 1:-1] = Q[:, :, 2:] - Q[:, :, :-2]; v[:, :, 0] = Q[:, :, 1] - Q[:, :, 0]; v[:, :, -1] = Q[:, :, -1] - Q[:, :, -2]; return u, v
 def laysheet(g):

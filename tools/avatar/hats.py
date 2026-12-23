@@ -94,7 +94,7 @@ def visor(hd):
     g.add(top[0] + n_ * .0008); g.add(top[1] - t_ * .002 + n_ * .0006)
     for q in np.linspace(.25, .75, 3) * np.pi: g.add(top[1] - t_ * .002 + t_ * (T / 2 + .0005) * np.sin(q) - n_ * (T / 2) * (1 - np.cos(q)))
     g.add(top[1] - t_ * .002 - n_ * T); g.add(top[0] - n_ * T); g.add(B - unit(B - C) * T)
-    p = g.piece(); return [p], dict(fit=[f, b, 17, off - .002, 14], seam=[0, .009, 0], logo=(0, f - 9, .044, .020, off + .003))
+    p = g.piece(); return [p], dict(fit=[f, b, 34, off, 14], seam=[0, .009, 0], logo=(0, f - 9, .044, .020, off + .003))
 def bucket(hd):
     """4 bucket hat: soft crown, a brim that slopes down all round with stitched rings, air holes and a chin cord"""
     f, b, off = 70, 92, .012; B, d0 = hd.band(f, b, off); O, U, e = frame(B); g = Grid()

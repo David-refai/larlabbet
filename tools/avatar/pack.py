@@ -28,14 +28,14 @@ class Pack:
                 a, b = int(hit[0]), int(hit[-1]) + 1; r = float(np.abs(dv).max()); m["mo"][k] = [round(r, 6), s._add(np.round(dv[a:b] / r * 2047).astype(np.int16)), a, b - a]
         s.meshes[name] = m; return order
     def locks(s, name, groups, **info):
-        """hair: only the paths of the locks; the app lays the rounded locks along them (hair.py explains the numbers)"""
+        """hair: only the paths of the locks; the app lays the rounded locks along them (hair.py explains the numbers). in = an inner layer, which goes in under the skin where a hat presses the hair"""
         out = []
         for g in groups:
             if g.get("sheet"):
                 m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); out.append(dict(m=m, n=n, k=0, c=g["c"], flip=g["flip"], tip=list(g["tip"]), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc],
-                    p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), x=s._add(np.round(g["ao"].reshape(-1, 1) * 255).astype(np.uint8)), q=s._add(np.round(np.clip(np.c_[g["tone"], g["seed"], g["hw"] / .06], 0, 1) * 255).astype(np.uint8)))); continue
+                    **({"in": 1} if g.get("inner") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), x=s._add(np.round(g["ao"].reshape(-1, 1) * 255).astype(np.uint8)), q=s._add(np.round(np.clip(np.c_[g["tone"], g["seed"], g["hw"] / .06], 0, 1) * 255).astype(np.uint8)))); continue
             m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); w, h = float(g["W"].max()), float(g["H"].max())
-            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
+            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], **({"in": 1} if g.get("inner") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
                 x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.round(np.c_[g["tone"], g["seed"]] * 255).astype(np.uint8))))
         s.meshes[name] = dict(locks=out, bone="head", **info)
     def save(s, path, **extra):
