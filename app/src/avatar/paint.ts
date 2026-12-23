@@ -2,7 +2,7 @@
    The pictures are made on the device for the chosen look, so a new brow or lip colour costs nothing to download. */
 import * as THREE from "three";
 import type {Look3} from "./look";
-import {cheeks, freckles, lashes, lids, stickOf, type Face} from "./makeup";
+import {cheeks, freckles, lashes, lids, moles, stickOf, type Face} from "./makeup";
 
 /* places on the face picture (0..1, left half of the figure), measured on the start face by tools/avatar */
 /* rings = the points round the eye, 36 in each: the edge against the eyeball, the lid's edge (1, 2), the lid (3), the fold (4, 5) and the skin above it (6); ink = the upper side of the dark line for each kind of eye */
@@ -171,6 +171,7 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     soft(g, 4 * u, rgba(dark, .6), () => crease(g, 0, 11, 2.6)); soft(g, 8 * u, rgba(mix(col.c, "#fff3ec", .55), .45), () => crease(g, 11, 13, 5)); });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
+  if (l.mole) moles(F);
   const T = (q: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(q); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   return {face: T(c, true), surf: T(c2, false)};
 }

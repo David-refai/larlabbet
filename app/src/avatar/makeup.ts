@@ -1,4 +1,4 @@
-/* Freckles, lashes and light makeup, painted on the face picture by facePicture() in paint.ts.
+/* Freckles, beauty marks, lashes and light makeup, painted on the face picture by facePicture() in paint.ts.
    Blush, contour and light go on the cheeks before the freckles, eyeshadow before the lids (so the dark line stays on top), lashes after them.
    Every colour is made deeper on darker skin, so the same choice can be seen on every skin colour and still looks light. */
 import type {Look3} from "./look";
@@ -58,6 +58,24 @@ export function freckles(f: Face, r: () => number) {
   if (l.freckK === 3) for (let i = 0; i < 40; i++) { const s = i % 5 === 0 ? 0 : i % 2 ? 1 : -1, x = s ? (s > 0 ? ex : N - ex) + (gs(q) * 42 - s * 8) * u : mid + gs(q) * 28 * u, y = ey + (s ? 92 + gs(q) * 20 : 62 + gs(q) * 20) * u; dot(x, y, 1.15, .26 + .26 * q(), q); }
   /* only on the cheeks, a little higher and wider */
   if (l.freckK === 4) both(s => { for (let i = 0; i < 80; i++) { const x = (s > 0 ? ex : N - ex) + s * (20 + gs(q) * 54) * u, y = ey + (96 + gs(q) * 26) * u; dot(x, y, 1.1, .2 + .32 * q(), q); } });
+}
+
+/* beauty marks: small round moles, one for each place chosen in MOLES (look.ts), measured from the eye, the nose and the mouth so that they sit right on every face.
+   Dark brown on light skin, nearly black on dark skin, with a thin lighter edge there; a little raised, so that they catch the light.
+   They start on the side that the figure turns towards us on the design page, and moleS moves them to the other */
+export function moles(f: Face) {
+  const {g, h, u, l, c, mid: [mid], eye: [ex, ey], mouth: my} = f, d = depth(c), s = l.moleS ? 1 : -1, half = Math.abs(f.corner(1)[0] - mid), q = dice(90);
+  /* x from the middle of the face, y down the picture, r = radius, thin = narrower in the picture where it is stretched over the side of the face */
+  const at: [number, number, number, number][] = [
+    [half * .74, my - 50 * u, 6.6, 1], [ex - mid + 20 * u, ey + 80 * u, 6.2, 1], [ex - mid + 40 * u, ey + 162 * u, 7, .95], [ex - mid + 98 * u, ey + 46 * u, 6.4, .62],
+    [15 * u, f.nose[1] - 44 * u, 5.6, 1], [half * .52, my + 54 * u, 6, 1], [16 * u, my + 88 * u, 6.4, 1], [ex - mid + 26 * u, my + 26 * u, 7.2, .5]];
+  const ink = mix("#4a2413", "#120705", d), rim = mix(c, d > .5 ? "#ffd9b8" : "#8a4a2c", d > .5 ? .28 : .45);
+  at.forEach(([dx, y, r, thin], i) => {
+    const wide = 1 + .12 * q(), turn = q() * 3; if (!(l.mole >> i & 1)) return;
+    const x = mid + s * dx, R = r * (1.15 + .2 * d) * u, dot = (k: G, z: number) => { k.beginPath(); k.save(); k.translate(x, y); k.scale(thin, 1); k.beginPath(); k.ellipse(0, 0, R * z * wide, R * z, turn, 0, 7); k.restore(); k.fill(); };
+    soft(g, 3 * u, rgba(rim, .8), () => dot(g, 1.35)); soft(g, 1.2 * u, ink, () => dot(g, 1)); spot(g, x - R * .3, y - R * .35, R * .45, R * .4, mix(ink, "#ffffff", .35), .55);
+    soft(h, 3 * u, "rgb(190,40,0)", () => dot(h, .9));
+  });
 }
 
 /* eyeshadow on the lid up to the fold, blended out towards the brow at the outer corner. Laid over the lids with multiply, so the dark line and the fold still show through */

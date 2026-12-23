@@ -1,6 +1,8 @@
 /* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
 export type Look3 = {
   skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; lips?: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
+  /* beauty marks: one bit for each place in MOLES, and moleS puts them on the other side of the face */
+  mole: number; moleS?: boolean;
   freckK: number; lashK: number; rouge: number; contour: number; shadow: number; stick: number;
   hair: string; hairC: number; scarfC: string;
   glass: string; glassC: string; phones: string; phonesC: string; rings: string; ringsC: string;
@@ -45,6 +47,7 @@ export const START: Look3 = {
   bag: "", bagC: "navy",
   kind: "",
   bone: 0, jaw: 0, dimple: false,
+  mole: 0, moleS: false,
   freckK: 0, lashK: 0, rouge: 0, contour: 0, shadow: 0, stick: 0,
 };
 
@@ -146,12 +149,15 @@ export function clean(l: Partial<Look3>): Look3 {
     bag: one(l.bag, BAGS, ""), bagC: colour(l.bagC, s.bagC),
     kind: one(l.kind, KINDS, ""),
     /* makeup: none unless chosen. A look from before the lash kinds keeps its lashes as the natural ones */
+    mole: num(l.mole, 1 << MOLES.length), moleS: !!l.moleS,
     freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),
   };
 }
 /* Freckles, lashes and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.
-   Freckles and lashes are for everybody; blush, contour, eyeshadow and lipstick are shown on the design page from grade 7 (MAKEUP_OLDER). 0 means none in every list but FRECKS */
+   Freckles, beauty marks and lashes are for everybody; blush, contour, eyeshadow and lipstick are shown on the design page from grade 7 (MAKEUP_OLDER). 0 means none in every list but FRECKS */
 export const MAKEUP_OLDER = true;
+/* beauty marks, several at a time: bit i of `mole` = place i. New places go last (at most 30) */
+export const MOLES = ["Över läppen", "Under ögat", "På kinden", "Vid ögonvrån", "På näsan", "Under läppen", "På hakan", "Vid käken"];
 /* freck switches freckles on, freckK says which kind */
 export const FRECKS = ["Strödda", "Över näsan", "Många", "Få", "Kinderna"];
 /* 0 = none, 5 = fine painted lashes without the dark band (lash is false then) */
