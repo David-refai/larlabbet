@@ -11,7 +11,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 - **Without 3D** (claude.ai artifact build, no WebGL) the design page is not offered and the ready figures remain. A device that can't keep up gets a coarser picture first, and then a figure that only moves when something is changed.
 
 ## The meshes (`tools/avatar`)
-`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.4 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
+`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.5 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
 
 | File | What |
 |---|---|
