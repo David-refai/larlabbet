@@ -18,5 +18,12 @@ def top_track():
     hem = c.v[c.rim(HEMSIDE)[0]]; col = collar(c); top = col["V"][:, 2][np.abs(col["V"][:, 0]) < .01].max() - .004
     out = [s, band(hem, [0, 0, 1], .040, out=-.001, tight=.965, prof=CUFF), *[band(c.v[c.rim(side(s_))[0]], FORE * [s_, 1, 1], .036, out=-.001, tight=.90, n=56, prof=CUFF) for s_ in (1, -1)], col]
     whole = glue(*out); z = zipline(whole, top); return dict(glue(whole, z), thin=0)
+# the other sets are pieces that are already there, drawn in the material `track` with another trim (seam.z, see shade.ts): they cost the file nothing
 PIECES = [("top-track", top_track, "track", ["upper", "fore"], dict(seam=[.006, .003])),
-          ("bot-track", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 2]))]
+          ("bot-track", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 2])),
+          ("top-trackhood", None, "track", ["upper", "fore", "yoke"], dict(of="top-hoodie", seam=[.007, .003, 3])),       # hooded set with three stripes
+          ("bot-track3", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 3])),
+          ("top-sweat", None, "track", ["upper", "fore"], dict(of="top-knit", seam=[0, 0, 4])),                         # plain sweat set
+          ("bot-sweat", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 4])),
+          ("top-kit", None, "track", ["upper"], dict(of="top-tee", seam=[.016, .0125, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
+          ("bot-kit", None, "track", [], dict(of="bot-shorts", seam=[.020, 0, 1]))]
