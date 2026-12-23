@@ -1,7 +1,7 @@
-/* What a bag is made of, in the shader (kind "bag", shade.ts). tint: r = light in the folds, g = the second colour, b = dark (zips, cord ends),
+/* What a bag is made of, in the shader (kind "bag", shade.ts). tint: r = light in the folds, g = the second colour (a darker shade of the chosen one), b = dark (zips, cord ends),
    a = the stuff, as BAG_STUFF in tools/avatar/bags.py: 0 nylon (fine ripstop squares), .25 canvas (a coarse weave), .5 leather (grain),
    .75 metal (buckles, pullers, rings), .95 webbing (the ribs of a woven strap). huv = metres along and across the cloth */
-export const BAG_COL = `{ float st = vTint.a, hb = 0.; vec2 q = vUvH; vec3 base = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b);
+export const BAG_COL = `{ float st = vTint.a, hb = 0.; vec2 q = vUvH; vec3 base = mix(mix(diffuseColor.rgb, diffuseColor.rgb * .58 + .015, vTint.g), colC, vTint.b);
   float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.);
   if (st < .12) { vec2 g = abs(fract(q * 190.) - .5); float l = smoothstep(.44, .49, max(g.x, g.y)) * clamp(1.6 - fwidth(q.x * 190.) * 3., 0., 1.); hb = l * .00005 + n2(q * 2400.) * .00003; base *= 1. - .025 * l; }
   else if (st < .37) { float w = sin(q.x * 3770.) * sin(q.y * 3770.); hb = w * .00010 + n2(q * 900.) * .00008; base *= 1. + w * .05 * fd + (n2(q * 300.) - .5) * .06; }

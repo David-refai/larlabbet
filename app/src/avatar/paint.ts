@@ -171,7 +171,6 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     soft(g, 4 * u, rgba(dark, .6), () => crease(g, 0, 11, 2.6)); soft(g, 8 * u, rgba(mix(col.c, "#fff3ec", .55), .45), () => crease(g, 11, 13, 5)); });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
-  if ((globalThis as any).GRID) { g.lineWidth = 1; for (let v = 0; v <= N; v += 8) { g.strokeStyle = v % 64 ? "rgba(0,0,255,.25)" : "rgba(255,0,0,.8)"; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, N); g.moveTo(0, v); g.lineTo(N, v); g.stroke(); } for (const j of [0, 2, 4, 6]) { g.strokeStyle = ["#0f0", "#ff0", "#f0f", "#0ff"][j / 2]; g.lineWidth = 2; curve(g, P(k.rings[j]), true); g.stroke(); } }
   const T = (q: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(q); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   return {face: T(c, true), surf: T(c2, false)};
 }

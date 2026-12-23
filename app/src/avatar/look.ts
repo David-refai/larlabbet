@@ -7,6 +7,8 @@ export type Look3 = {
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
   hat: string; hatC: string; brand: string;
   cover: string; coverC: string;
+  dress: string; dressC: string;
+  bag: string; bagC: string;
   kind: string;
   bone?: number; jaw?: number; dimple?: boolean;
 };
@@ -39,6 +41,8 @@ export const START: Look3 = {
   top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
   hat: "", hatC: "navy", brand: "",
   cover: "", coverC: "sand",
+  dress: "", dressC: "pink",
+  bag: "", bagC: "navy",
   kind: "",
   bone: 0, jaw: 0, dimple: false,
   freckK: 0, lashK: 0, rouge: 0, contour: 0, shadow: 0, stick: 0,
@@ -60,8 +64,18 @@ export const noRings = (l: {cover?: string}) => covered(l) && l.cover !== "turba
 /* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
 export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
 export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
-export const TOPS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["jacket", "Jacka"], ["blouse", "Blus"]]);
-export const BOTTOMS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
+/* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
+   Coats and jackets have a shirt of their own under them, so they are tops like the others */
+export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"]]);
+export const COATS = opts([["jacket", "Jacka"]]);
+export const TRACK_TOPS = opts([]);
+export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"]]);
+export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"]]);
+export const TRACK_BOTTOMS = opts([]);
+/* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
+export const DRESSES = opts([["", "Ingen"]]);
+export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"]]);
+export const TOPS = [...SWEATERS, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
 export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
@@ -126,6 +140,8 @@ export function clean(l: Partial<Look3>): Look3 {
     hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
     /* the hijab used to be a hairstyle: such a look gets the hijab as its cloth, in the colour it had */
     ...(old ? {hair: "long", cover: "hijab", coverC: colour(l.scarfC, s.coverC)} : {cover: one(l.cover, COVERS, ""), coverC: colour(l.coverC, s.coverC)}),
+    dress: one(l.dress, DRESSES, ""), dressC: colour(l.dressC, s.dressC),
+    bag: one(l.bag, BAGS, ""), bagC: colour(l.bagC, s.bagC),
     kind: one(l.kind, KINDS, ""),
     /* makeup: none unless chosen. A look from before the lash kinds keeps its lashes as the natural ones */
     freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),

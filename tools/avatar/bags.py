@@ -104,6 +104,12 @@ def on_slab(p, u, v, fr, lift=0.):
     k = np.where(p["front"] == fr)[0]; n, nv = p["n"]; c = p["V"][k]; q = p["_uv"][k]; i = np.argmin(np.hypot(q[:, 0] - u, q[:, 1] - v)); return c[i] + p["N"][k][i] * lift
 def strap_line(ctrl, n, gap, keep=()):
     C = path(ctrl, n); return tight(C, gap, keep=keep)
+def stiff(f):
+    """a bag follows the trunk, never an arm: its weights are taken from the skin nearer the middle (`at`), so a strap over the shoulder moves with the shoulder
+    and a bag under the arm stays at the side when the arm goes up"""
+    def g():
+        p = f(); V = p["V"]; p["at"] = np.c_[V[:, 0] * .55, V[:, 1] * .9 + .0026, V[:, 2]]; return p
+    g.__name__ = f.__name__; return g
 PROBES = {}
 def probe(name, P, D, every=1, most=.026):
     """points where the lift over the clothes is measured on the device, with the way out and the most it may be lifted (a strap lies on the cloth
@@ -122,7 +128,7 @@ def backpack():
     kf = np.linalg.lstsq(A(F[:, 0], F[:, 2]), F[:, 1], rcond=None)[0]; fy = lambda u, v: A(u, pz + v) @ kf
     pk_ = slab((0, 0, pz), (1, 0, 0), (0, 0, 1), (0, 1, 0), outline_rr(.200, .150, .045, 64), .036, rc=.016, bulge=.008, back=lambda u, v: fy(u, v) - .010)
     pk_["c"][:] = [1, 0, BAG_STUFF["nylon"]]
-    parts = [body, pk_]
+    parts = [body, pk_, piping(body, .30), piping(pk_, .35, .0018)]
     # zips: round the top of the main part and over the top of the pocket
     E = edge_line(body, z0 - .040, .62)
     parts.append(cord(E, .0032, 6, 0, 1, BAG_STUFF["metal"] * 0))
@@ -140,9 +146,13 @@ def backpack():
         C2, D2 = strap_line([C[-3], (s * .140, -.050, 1.020), (s * .158, .030, .975), (s * .140, .100, .940), lo], 40, .004); parts.append(ribbon(C2, D2, .022, .0030, 10, 1, 0, BAG_STUFF["webbing"])); probe("backpack", C2, D2, 3)
         parts.append(ribbon(*strap_line([C[-6], C[-1]], 8, .0135), .030, .006, 10, 0, 1, BAG_STUFF["metal"]))      # the buckle where the padding ends
     return glue(*parts)
-def edge_line(p, above, at):
+def piping(p, at=.5, r=.0022, above=-9.):
+    """the seam round the edge of a bag body: a thin round cord in the second colour, so the edge has a thickness of its own"""
+    E = edge_line(p, above, at, closed=above < -1); return cord(E, r, 6, 1, 0, BAG_STUFF["nylon"])
+def edge_line(p, above, at, closed=False):
     """the line round the edge of a slab above the height `above`, `at` of the way from its back to its front (0.5 = the middle of the edge)"""
     n, nv = p["n"]; V = p["V"].reshape(n, nv, 3); fr = p["front"].reshape(n, nv)[0]; k = np.where(np.diff(fr) > 0)[0][0]; ring = V[:, int(round(k - 4.5 + at * 9))]
+    if closed: return np.r_[ring, ring[:1]]
     idx = np.where(ring[:, 2] > above)[0]; idx = np.roll(idx, -int(np.argmax(np.diff(np.r_[idx[-1] - n, idx]) > 1))); return path(ring[idx], len(idx) * 2)
 def frame(az, z, r0=.0):
     """a place on the body: az = degrees round from the front towards the figure's left (+) or right (-), z = height. Returns (point on the clothes, across, up, out)"""
@@ -163,24 +173,14 @@ def cross():
     body = slab(O, U, Up, out, outline_rr(W, H, .030, 72), D, rc=.016, bulge=.006, back=S, shape=shape); body["c"][:] = [0, 0, BAG_STUFF["leather"]]
     bk = body["front"] < .5; probe("cross", body["V"][bk], np.tile(out, (bk.sum(), 1)), 3, .060)
     # the flap over the upper two thirds of the front, round at its lower edge, with the clasp
-    n, nv = body["n"]; V = body["V"].reshape(n, nv, 3); uv = body["_uv"].reshape(n, nv, 2); fr = body["front"].reshape(n, nv)[0]; k0 = np.where(np.diff(fr) > 0)[0][0] + 1
-    lowv = H / 2 - H * .66; rows = []                                         # the flap: the front of the bag from the top down to `lowv`, lifted 2.5 mm, round at its lower edge
-    for j in range(k0 - 2, nv):
-        r = V[:, j] + body["N"].reshape(n, nv, 3)[:, j] * .0025; rows.append(r)
-    R = np.array(rows).transpose(1, 0, 2); U_ = uv[:, k0 - 2:, :]; lim = lowv + .022 * (1 - (2 * U_[..., 0] / W) ** 2) ** .5 * 0 - .010 * np.cos(np.clip(U_[..., 0] / W * 2, -1, 1) * np.pi / 2)
-    m = U_[..., 1] > lim; Fv, Ft = [], []
-    keep = np.zeros(R.shape[:2], bool) | m
-    idx = -np.ones(R.shape[:2], int); idx[keep] = np.arange(keep.sum()); Fv = R[keep]
-    for a in range(n):
-        for b in range(R.shape[1] - 1):
-            q = [idx[a, b], idx[(a + 1) % n, b], idx[(a + 1) % n, b + 1], idx[a, b + 1]]
-            if min(q) >= 0: Ft += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
-    flap = piece(Fv, np.array(Ft), 1, 0, BAG_STUFF["leather"], uv=(U_[keep] + .5) % 1); f_ = np.cross(Fv[flap["T"][:, 1]] - Fv[flap["T"][:, 0]], Fv[flap["T"][:, 2]] - Fv[flap["T"][:, 0]])
-    if ((f_ * out).sum(1) < 0).mean() > .5: flap["T"] = flap["T"][:, ::-1]; flap["N"] = normals(Fv, flap["T"])
-    fi = np.argmin(np.where(np.abs(Fv @ U - O @ U) < .01, Fv @ Up, 9)); clasp_c = Fv[fi] + Up * .012 + out * .003
+    # the flap over the upper two thirds of the front, round at its lower corners, on a calm curve through the front of the bag
+    fm = body["front"] > .5; Fp = body["V"][fm]; u_, v_ = (Fp - O) @ U, (Fp - O) @ Up; A = lambda u, v: np.c_[np.ones(len(u)), u, u ** 2, v, v ** 2, u * v]
+    kf = np.linalg.lstsq(A(u_, v_), (Fp - O) @ out, rcond=None)[0]; fh = H * .68; fo = outline_rr(W + .004, fh, .026, 72); fo[:, 1] += H / 2 - fh / 2 + .003
+    flap = slab(O, U, Up, out, fo, .0035, rc=.0016, bulge=0., back=lambda u, v: A(u, np.minimum(v, H / 2 - .010)) @ kf + .0028); flap["c"][:] = [1, 0, BAG_STUFF["leather"]]
+    clasp_c = O + Up * (H / 2 - fh + .020) + out * (A(np.array([0.]), np.array([H / 2 - fh + .020])) @ kf + .006)[0]
     a = np.linspace(0, 2 * np.pi, 25); ring_ = clasp_c + (np.cos(a)[:, None] * U * .011 + np.sin(a)[:, None] * Up * .008)
     clasp = cord(ring_, .0022, 8, 0, 0, BAG_STUFF["metal"])
-    parts = [body, flap, clasp]
+    parts = [body, flap, clasp, piping(body, .5, .0018)]
     # the strap: from the inner top corner up across the chest, over the left shoulder, down the back and round the right side to the outer corner
     ci = O + U * (W / 2 - .012) + Up * (H / 2 - .006) + out * (D / 2); co = O - U * (W / 2 - .012) + Up * (H / 2 - .006) + out * (D / 2)
     ctrl = [ci, (-.040, -.100, 1.050), (.040, -.090, 1.200), (.095, -.030, 1.295), (.100, .060, 1.295), (.060, .135, 1.200), (-.040, .140, 1.060), (-.120, .110, .960), (-.160, .030, .930), co]
@@ -192,11 +192,11 @@ def tote():
     both handles: each runs from the front of the bag's top edge up in front of the shoulder, over it, and down behind to the back of the edge"""
     PROBES["tote"] = PROBES.get("tote", []); del PROBES["tote"][:]
     W, H, D = .270, .290, .040; O, U, Up, out = frame(94, .925); S = conform(O, U, Up, out, np.linspace(-W / 2, W / 2, 7), np.linspace(-H / 2, H / 2, 7), gap=.006)
-    def shape(u, v, y, fr): t = (v + H / 2) / H; return u * (.88 + .12 * t), v, y - fr * .010 * t ** 3
-    body = slab(O, U, Up, out, outline_rr(W, H, .012, 80), D, rc=.012, bulge=.008, back=S, shape=shape); body["c"][:] = [0, 0, BAG_STUFF["canvas"]]
+    def shape(u, v, y, fr): t = (v + H / 2) / H; return u * (.88 + .12 * t), v, y - fr * (.010 * t ** 3 - .010 * np.sin(np.pi * t) * (1 - (2 * u / W) ** 2))
+    body = slab(O, U, Up, out, outline_rr(W, H, .012, 96), D, rc=.012, bulge=.010, back=S, shape=shape, flat=10); body["c"][:] = [0, 0, BAG_STUFF["canvas"]]
     top = body["_uv"][:, 1] > H / 2 - .035; body["c"][top, 0] = 1                                       # a hem in the second colour round the top
     bk = body["front"] < .5; probe("tote", body["V"][bk], np.tile(out, (bk.sum(), 1)), 3, .060)
-    parts = [body]
+    parts = [body, piping(body, .5, .0020)]
     for fr, dep in ((0, .007), (1, D - .006)):
         ends = [O + U * (side * .062) + Up * (H / 2 - .018) + out * (S(np.array([side * .062]), np.array([H / 2]))[0] + dep) for side in (-1, 1)]
         w_ = .012 * fr; ctrl = [ends[0], ends[0] + Up * .05, (.150 + w_, -.070, 1.190), (.130 + w_ * .5, -.035, 1.285), (.120, .030, 1.312), (.125 + w_ * .5, .095, 1.270), (.150 + w_, .105, 1.180), ends[1] + Up * .05, ends[1]]
@@ -205,19 +205,19 @@ def tote():
 def gym():
     """the gym bag (gympåse): a soft sack on the back, drawn together at the top by two cords that go over the shoulders and come back to the lower corners"""
     PROBES["gym"] = PROBES.get("gym", []); del PROBES["gym"][:]
-    W, H, D, z0 = .300, .360, .030, 1.020; S = backside(np.linspace(-.15, .15, 9), np.linspace(z0 - H / 2, z0 + H / 2, 9)); yb = S(0, z0)
+    W, H, D, z0 = .300, .345, .030, .995; S = backside(np.linspace(-.15, .15, 9), np.linspace(z0 - H / 2, z0 + H / 2, 9)); yb = S(0, z0)
     def shape(u, v, y, fr):
-        t = np.clip((v + H / 2) / H, 0, 1); g = ss(.45, 1, t); u2 = u * (1 - .62 * g)                     # gathered at the top, in folds that run out downwards
-        wr = .006 * np.sin(u / W * 2 * np.pi * 3.5 + 1.3) * g ** 1.3 * fr; return u2, v, y + wr + fr * .026 * np.sin(np.pi * t) ** .8 * (1 - (2 * u / W) ** 2) ** .7
+        t = np.clip((v + H / 2) / H, 0, 1); g = ss(.40, 1, t); u2 = u * (1 - .66 * g)                     # gathered at the top, in folds that run out downwards
+        wr = (.011 * np.sin(u / W * 2 * np.pi * 4.5 + 1.3) + .004 * np.sin(u / W * 2 * np.pi * 9.5)) * g ** 1.6 * fr; return u2, v, y + wr + fr * .026 * np.sin(np.pi * t) ** .8 * (1 - (2 * u / W) ** 2) ** .7
     body = slab((0, 0, z0), (1, 0, 0), (0, 0, 1), (0, 1, 0), outline_rr(W, H, .020, 84), D, rc=.012, bulge=.006, back=lambda u, v: S(u, z0 + v) - yb, shape=shape)
     body["V"][:, 1] += yb; body["c"][:] = [0, 0, BAG_STUFF["nylon"]]
     bk = body["front"] < .5; probe("gym", body["V"][bk], np.tile([0, 1., 0], (bk.sum(), 1)), 3, .080)
-    parts = [body]
+    parts = [body, piping(body, .5, .0020)]
     tz = z0 + H / 2 - .010; hem = path([(-.060, yb + .014, tz - .004), (0, yb + .020, tz), (.060, yb + .014, tz - .004)], 20); parts.append(cord(hem, .0075, 10, 1, 0, BAG_STUFF["nylon"]))      # the channel the cords run in
     for s in (1, -1):
         ctrl = [(s * .030, yb + .016, tz), (s * .065, .155, 1.245), (s * .088, .095, 1.300), (s * .098, .010, 1.300), (s * .108, -.060, 1.235), (s * .118, -.075, 1.120), (s * .135, -.060, 1.040), (s * .158, .020, .960), (s * .142, .095, .880), (s * (W / 2 - .018), yb + .012, z0 - H / 2 + .022)]
         C, Dn = strap_line(ctrl, 110, .0040); parts.append(cord(C, .0034, 8, 1, 0, BAG_STUFF["webbing"])); probe("gym", C, Dn, 4)
         cn = np.array([s * (W / 2 - .020), yb + D * .3, z0 - H / 2 + .022]); parts.append(cord(path([cn - [0, 0, .012], cn + [0, 0, .012]], 6), .0065, 8, 0, 1, BAG_STUFF["leather"]))      # the dark corner where the cord goes through
     return glue(*parts)
-PIECES = [("bag-backpack", backpack, "bag", [], {"probes": PROBES.setdefault("backpack", [])}), ("bag-cross", cross, "bag", [], {"probes": PROBES.setdefault("cross", [])}),
-          ("bag-tote", tote, "bag", [], {"probes": PROBES.setdefault("tote", []), "arms": [.20, 0]}), ("bag-gym", gym, "bag", [], {"probes": PROBES.setdefault("gym", [])})]
+PIECES = [("bag-backpack", stiff(backpack), "bag", [], {"probes": PROBES.setdefault("backpack", [])}), ("bag-cross", stiff(cross), "bag", [], {"probes": PROBES.setdefault("cross", [])}),
+          ("bag-tote", stiff(tote), "bag", [], {"probes": PROBES.setdefault("tote", []), "arms": [.20, 0]}), ("bag-gym", stiff(gym), "bag", [], {"probes": PROBES.setdefault("gym", [])})]
