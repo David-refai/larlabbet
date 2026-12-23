@@ -14,7 +14,7 @@ import {markPicture} from "./brands";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -242,8 +242,8 @@ const SPOTS = [[.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3, 1 / 3, 1 / 3]], se
 function surface(d: Data, names: string[]): Surface {
   const all = seen.get(d) || {}, key = names.join(); seen.set(d, all); if (all[key]) return all[key]; const head = skullMap(d.h.skull!), raw = new Float32Array(ROUND * DOWN);
   for (const name of names) if (!hangs(name)) {
-    const g = geometry(d, name), rest = g.getAttribute("rest").array, at = keep(d.h.skull!, name + "|0|0", () => angles(rest, d.h.skull!)), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9;
-    const out = (p: number) => what && what[p / 4] & 7 || tail < 9 && at[p + 2] > at[p + 3] + tail, put = (az: number, th: number, l: number) => { const k = Math.min(DOWN - 1, Math.round(th / CELL)) * ROUND + (Math.round(az / CELL) + 2 * ROUND) % ROUND; if (l > raw[k]) raw[k] = l; };
+    const g = geometry(d, name), rest = g.getAttribute("rest").array, at = keep(d.h.skull!, name + "|0|0", () => angles(rest, d.h.skull!)), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9, fringe = d.h.items[name]?.fringe || 0;
+    const out = (p: number) => what && (what[p / 4] & 7 || fringe && !(what[p / 4] & LONG) && Math.abs(at[p]) < fringe) || tail < 9 && at[p + 2] > at[p + 3] + tail, put = (az: number, th: number, l: number) => { const k = Math.min(DOWN - 1, Math.round(th / CELL)) * ROUND + (Math.round(az / CELL) + 2 * ROUND) % ROUND; if (l > raw[k]) raw[k] = l; };
     for (let p = 0; p < at.length; p += 4) if (!out(p)) put(at[p], at[p + 1], at[p + 2]);
     for (let i = 0; i < idx.length; i += 3) {
       const p = idx[i] * 4, q = idx[i + 1] * 4, r = idx[i + 2] * 4, a = at[p], near = (x: number) => x - a > 180 ? x - 360 : x - a < -180 ? x + 360 : x, b = near(at[q]), c = near(at[r]);
@@ -268,8 +268,8 @@ function giveWay(a: Float32Array, fit: (number | null)[] | undefined, sk: Skull 
     } return [at, by]; });
   for (let n = 0; n < at.length; n++) { const i = at[n], k = by[n]; a[i] = c[0] + (a[i] - c[0]) * k; a[i + 1] = c[1] + (a[i + 1] - c[1]) * k; a[i + 2] = c[2] + (a[i + 2] - c[2]) * k; }
 }
-function underHat(a: Float32Array, key: string, fit?: (number | null)[], sk?: Skull, hair?: Surface, what?: Uint8Array, tuck = false, tail = 0) {
-  if (!fit || !sk || !hair) return; const [, , span, room, flare, brow = 0] = fit as number[], shut = span == null, end = letGo(flare), at = keep(sk, key, () => angles(a, sk)), bandOf = bands(fit as number[]);
+function underHat(a: Float32Array, key: string, fit?: (number | null)[], sk?: Skull, hair?: Surface, what?: Uint8Array, tuck = false, tail = 0, fringe = 0) {
+  if (!fit || !sk || !hair) return; const [, , span, room, flare, low = 0] = fit as number[], brow = Math.max(low, fringe), deep = fringe ? 20 : 0, shut = span == null, end = letGo(flare), at = keep(sk, key, () => angles(a, sk)), bandOf = bands(fit as number[]);
   for (let i = 0; i < a.length; i += 3) {
     const kind = what ? what[i / 3] : 0; if (kind & FREE) continue;
     const j = i / 3 * 4, az = at[j], th = at[j + 1], l = at[j + 2], band = bandOf(az), below = Math.max(0, th - band) / end, above = shut ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / DEG)) - th) / 26, r = at[j + 3]; let to = l;
@@ -280,7 +280,8 @@ function underHat(a: Float32Array, key: string, fit?: (number | null)[], sk?: Sk
     if (shut && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
-    if (brow && !(kind & LONG)) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34, band + 22, th); if (to > r - .012) to += (r - .012 - to) * w; }
+    /* so does a long fringe that is parted in the middle (`fringe` = so many degrees to each side): flat against the temples its locks would come out of the skin as a torn edge */
+    if (brow && !(kind & LONG)) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34 + deep, band + 22 + deep, th); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k; }
   }
 }
@@ -315,7 +316,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (over) overHood(a);
   if (B >= BODIES) cut(a, name, B < 2 * BODIES);
   if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
-  if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
+  if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
@@ -332,7 +333,7 @@ const drop = (m: THREE.Mesh) => ([] as THREE.Material[]).concat(m.material).forE
 /* the elbows bend forwards round the arm's own cross axis (the arms are modelled held a little out from the body) */
 const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: new THREE.Vector3(.878, -.479, .042).normalize()};
 /* hairstyles that lie on the shoulders. They press the puffed sleeves of the blouse flat, as a hijab does (the move `laid`) */
-const LAID = ["long", "wavy", "wavyfringe", "sidebraid"];
+const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = "idle" | "walk" | "cheer" | "wave";
 export class Figure3 {
@@ -413,8 +414,8 @@ export class Figure3 {
     for (const h of hide) delete want[h];
     for (const n of Object.keys(this.mesh)) if (!want[n]) { const m = this.mesh[n]; m.removeFromParent(); drop(m); delete this.mesh[n]; }
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
-    /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then) */
-    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid ? 1 : 0, hood: hood ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
+    /* ears lie flat under a head cloth. Under hair that covers them (`ears`) they go in a little further still, or they would show as a bump between the cheek and the hair */
+    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover ? 1 : items["hair-" + hair]?.ears ? 1.35 : 0, hood: hood ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.who = KINDS.findIndex(q => q.id === l.kind) + 1; this.body = (l.body < BODIES ? l.body : 0) + this.who * BODIES; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* under a turban or the beanie only what hangs in the lobe is drawn, and the turban covers the lobes too, so there it is let down until it shows below the edge (`lobes` in tools/avatar/covers.py) */
     const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops) { drops.geometry.setDrawRange(0, low ? low[1] : Infinity); if (low) drops.position.y -= low[0]; }

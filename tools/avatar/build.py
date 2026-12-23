@@ -31,7 +31,7 @@ from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY
 from hats import add_hats; pk.extra["skull"] = add_hats(pk, items, skin, [P0, *[FM[k] for k in FM if k[:4] in ("face", "chin")]], ONLY)       # the ten hats (hats.py)
 body = (cKDTree(S @ P0), S @ P0, N)
 for n_ in cuts.STYLES:                                                                                # the hairstyles (cuts.py)
-    if not ONLY or "hair-" + n_ in ONLY: print(f"hair-{n_:9s} {cuts.add_hair(pk, items, n_, sk, body, skin):6d} t  {time.time() - T1:5.1f}s", flush=True)
+    if not ONLY or "hair-" + n_ in ONLY: print(f"hair-{n_:9s} {cuts.add_hair(pk, items, n_, sk, body, skin, MO['flat']):6d} t  {time.time() - T1:5.1f}s", flush=True)
 from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
