@@ -1,6 +1,6 @@
 /* Brand marks for hats. A mark is a small picture laid on the front of a hat (the piece hatlogo-<hat> in avatar.bin), so a brand can be
-   swapped without touching the 3D file. David decided 2026-12-23 that real brands are shown everywhere; he was told that a public or sold
-   app needs the brands' permission. The real marks are simple drawings here; a better picture can replace one by giving it `src`.
+   swapped without touching the 3D file. David chose 2026-12-23 to have real brands too. Their marks are simple drawings here; a better
+   picture can replace one by giving it `src`.
    Stars: a suggestion only. The shop is not built; nothing here takes stars from anyone. */
 export type Brand = {id: string; name: string; stars: number; src?: string; draw?: (g: CanvasRenderingContext2D) => void};
 /* marks are drawn in a box of 100 x 100: the sign above, the name below */
