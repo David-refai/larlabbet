@@ -62,6 +62,7 @@ class Face:
     def off(s, P, r):
         """moves a path just outside the head (not the ears)"""
         d, i = s.tree.query(P, k=5); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; hp, hn = (s.sk[i] * w[..., None]).sum(1), unit((s.nb[i] * w[..., None]).sum(1)); return P + hn * np.maximum(r - ((P - hp) * hn).sum(1), 0)[:, None]
+EAR_TOP, EAR_BACK, EAR_LOW = (.1405, .036, 1.5265), (.131, .072, 1.506), (.119, .084, 1.476)   # over the root of the right ear and down behind it, on the default face
 def glasses(kind, face, n=92):
     """-> (frame, lenses). The same points in the same order for every face"""
     k = KINDS_[kind]; low = "bridge" in k; at = lambda q: np.c_[q[:, 0] * PX, k["curve"] * (q[:, 0] * PX) ** 2 - .10 * q[:, 1] * PX - (0 if low else .0085) * fall(np.abs(q[:, 0]), 6, 40), EYEZ + q[:, 1] * PX]; I = spline(np.array(k["lens"], float)); c = I.mean(0); wire = k.get("wire"); metal = dict(x=1.)
@@ -81,8 +82,10 @@ def glasses(kind, face, n=92):
     if k.get("pads"):
         a = at(np.array([[31., -6]]))[0] + move + [0, .0085, 0]; b = Ip[np.argmin(np.linalg.norm(I - [36 if wire else 24, 0 if wire else 4], axis=1))]; right += [tube(resampled(np.array([b, b + [-.0025, .005, .001], a + [.0015, .001, .001], a]), 9), .0008, 6, **metal), ball(a, np.array([.0018, .0036, .0060]), b=.35)]
     # the arm: from the outer corner back over the ear and down behind it
-    h = at(np.array([k["hinge"]], float))[0] + move; ear = np.array([.146, .010, 1.514]) + face.d[1]; thin = "arm" not in k; back = h + [.001, .014, .001] if not thin else h + [.0060, .011, .001]
-    pts = [h - [.0035, -.0005, 0]] + ([h + [.0040, .0015, .0005]] if thin else []) + [back, back * .62 + ear * .38 + [.004, 0, .002], ear, ear + [-.002, .030, -.012], ear + [-.006, .046, -.040]]; q = resampled(np.array(pts), 40)
+    h = at(np.array([k["hinge"]], float))[0] + move; thin = "arm" not in k; back = h + [.001, .014, .001] if not thin else h + [.0060, .011, .001]
+    # it rests where the top of the ear grows from the head and bends down behind it, into the gap between the ear and the skull (the ears stand out, face.py)
+    top, b1, b2 = (np.array(q_) + face.d[1] for q_ in (EAR_TOP, EAR_BACK, EAR_LOW))
+    pts = [h - [.0035, -.0005, 0]] + ([h + [.0040, .0015, .0005]] if thin else []) + [back, back * .55 + top * .45 + [.004, 0, 0], top, b1, b2]; q = resampled(np.array(pts), 40)
     for _ in range(2): q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]
     r = .0045
     for _ in range(4): q[5:] += (face.off(q[5:], r) - q[5:]) * np.linspace(.2, 1, 35)[:, None]; q[2:-1] = .25 * q[1:-2] + .5 * q[2:-1] + .25 * q[3:]
@@ -120,7 +123,8 @@ def ring(at, r, wire, turn, tilt=0., gap=0., drop=1.):
     a = np.radians(np.linspace(gap / 2, 360 - gap / 2, 33)); w = np.radians(turn); e = np.array([np.sin(w), -np.cos(w) * 1., 0]); u = np.array([0, 0, 1.]); f = np.radians(tilt); u, e = u * np.cos(f) + e * np.sin(f), e * np.cos(f) - u * np.sin(f); P = at - u * r * drop + (np.outer(np.cos(a), u) + np.outer(np.sin(a), e)) * r; return tube(P, wire, 8, x=1.)
 def hug(at, ang, r, wire):
     """a small ring round the rim of the ear"""
-    a = np.linspace(0, 2 * np.pi, 25); d = np.array([0, np.sin(np.radians(ang)), -np.cos(np.radians(ang))]); return tube(at - d * .0025 + (np.outer(np.cos(a), d) + np.outer(np.sin(a), [1., 0, 0])) * r, wire, 8, x=1.)
+    t = np.radians(SKULL["ear"]); c, s_ = np.cos(t), np.sin(t)                                       # the ear is turned out from the head round a vertical line (face.py), and so is the ring
+    a = np.linspace(0, 2 * np.pi, 25); g = np.sin(np.radians(ang)); d = np.array([g * s_, g * c, -np.cos(np.radians(ang))]); return tube(at - d * .0025 + (np.outer(np.cos(a), d) + np.outer(np.sin(a), [c, -s_, 0])) * r, wire, 8, x=1.)
 LOBE = on_ear(-8)
 def rings(kind, face):
     """earrings on both ears. set = David's picture 10: a thick ring in the lobe, a small one above it and one high on the rim"""
