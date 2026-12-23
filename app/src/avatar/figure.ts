@@ -14,7 +14,7 @@ import {markPicture} from "./brands";
 
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
-type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
+type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number};
 type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
@@ -53,7 +53,8 @@ export function geometry(d: Data, name: string): THREE.BufferGeometry {
 }
 /* hair: flat, tapering locks laid along the stored paths (the same sums as `lay` in tools/avatar/hair.py). huv = metres across the lock and along it, so that a hair is equally thin
    in a wide lock and in a narrow one; along = which way the hairs run, and how near the edge of the lock a point is. c.s = how much of the normal comes from the calm shape of the
-   whole head of hair (1) instead of the lock itself (0): the light then falls over the hair as a whole, and not on each lock as if it were a tube */
+   whole head of hair (1) instead of the lock itself (0): the light then falls over the hair as a whole, and not on each lock as if it were a tube.
+   c.turn = a loc: round all the way and not flat at the back, and the hairs wind round it (metres across for each metre along), so that it looks rolled; the light shows every knot in it */
 const INNER = 1, SINGLE = 2, FREE = 4, LONG = 8; /* what a point of the hair belongs to (`underHat`): an inner layer, a single hair, something that hangs free, a lock that ends below the mouth */
 function hairLocks(raw: Uint8Array, groups: Locks[]) {
   let nv = 0, ni = 0; for (const c of groups) { nv += c.m * c.n * (c.c ? 1 : c.k + 1); ni += (c.c ? c.m / c.c * (c.c - 1) : c.m * c.k) * (c.n - 1) * 6; }
@@ -76,8 +77,9 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
         } }
       continue;
     }
-    const F = c.k - 2, X: number[] = [], Y: number[] = [], E: number[] = [];
-    for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); E.push(j < F ? 1 - 2 * j / (F - 1) : j === F ? -1 : 1); }
+    const F = c.k - 2, X: number[] = [], Y: number[] = [], E: number[] = [], turn = c.turn || 0, wind = Math.hypot(1, turn);
+    if (turn) for (let k = 0; k <= c.k; k++) { const a = (k / c.k - .25) * 2 * Math.PI; X.push(Math.cos(a)); Y.push(Math.sin(a)); E.push(Y[k] < 0 ? -1 : -Math.abs(X[k])); }
+    else for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); E.push(j < F ? 1 - 2 * j / (F - 1) : j === F ? -1 : 1); }
     const q = rows(raw, c.p, c.m * c.n, 3, 2), nm = signed(rows(raw, c.nm, c.m * c.n, 3, 1)), x = rows(raw, c.x, c.m * c.n, 3, 1), a = rows(raw, c.q, c.m, 3, 1), P = new Float32Array(q.length);
     for (let i = 0; i < P.length; i++) P[i] = c.lo[i % 3] + q[i] / 65536 * c.sc[i % 3];
     for (let i = 0; i < c.m; i++) { if (P[(i * c.n + c.n - 1) * 3 + 1] < 1.45) for (let j = 0, u = c.n * (c.k + 1); j < u; j++) what[v + j] |= LONG;
@@ -86,10 +88,16 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
         const p = i * c.n + j, e = Math.max(j - 1, 0) + i * c.n, f = Math.min(j + 1, c.n - 1) + i * c.n, W = x[p * 3] / 255 * c.w, H = x[p * 3 + 1] / 255 * c.h, tip = smooth(j / (c.n - 1));
         if (j) far += Math.hypot(P[p * 3] - P[p * 3 - 3], P[p * 3 + 1] - P[p * 3 - 2], P[p * 3 + 2] - P[p * 3 - 1]);
         T.set(P[f * 3] - P[e * 3], P[f * 3 + 1] - P[e * 3 + 1], P[f * 3 + 2] - P[e * 3 + 2]).normalize(); N.set(nm[p * 3], nm[p * 3 + 1], nm[p * 3 + 2]); B.crossVectors(T, N).normalize(); N.crossVectors(B, T);
+        const swell = turn ? (x[f * 3] - x[e * 3]) / 255 * c.w / Math.max(Math.hypot(P[f * 3] - P[e * 3], P[f * 3 + 1] - P[e * 3 + 1], P[f * 3 + 2] - P[e * 3 + 2]), 1e-5) : 0;
         for (let k = 0; k <= c.k; k++, v++) {
           q3.set(0, 0, 0).addScaledVector(B, X[k] * H).addScaledVector(N, Y[k] * W).normalize(); if (calm && k % c.k < F) q3.lerp(N, calm).normalize();
           for (let r = 0; r < 3; r++) { pos[v * 3 + r] = P[p * 3 + r] + B.getComponent(r) * W * X[k] + N.getComponent(r) * H * Y[k]; nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = T.getComponent(r) * 127; }
-          tan[v * 4 + 3] = E[k] * 127; uv[v * 2] = X[k] * wide; uv[v * 2 + 1] = far; tint[v * 4] = x[p * 3 + 2]; tint[v * 4 + 1] = tip; tint[v * 4 + 2] = a[i * 3]; tint[v * 4 + 3] = a[i * 3 + 1];
+          tan[v * 4 + 3] = E[k] * 127; uv[v * 2] = X[k] * wide; uv[v * 2 + 1] = far;
+          if (turn) {
+            const round = (k / c.k - .25) * 2 * Math.PI * wide; uv[v * 2] = (round - turn * far) / wind; uv[v * 2 + 1] = (far + turn * round) / wind + .3; q3.addScaledVector(T, -swell).normalize();
+            for (let r = 0; r < 3; r++) { nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = (T.getComponent(r) + turn * (N.getComponent(r) * X[k] - B.getComponent(r) * Y[k])) / wind * 127; }
+          }
+          tint[v * 4] = x[p * 3 + 2]; tint[v * 4 + 1] = tip; tint[v * 4 + 2] = a[i * 3]; tint[v * 4 + 3] = a[i * 3 + 1];
           if (j && k) { const y = v - 1, z = v - c.k - 1; idx[o++] = z - 1; idx[o++] = v; idx[o++] = z; idx[o++] = z - 1; idx[o++] = y; idx[o++] = v; }
         }
       } }
@@ -317,7 +325,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
-  if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks || plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
+  if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks ? m.locks.map(c => ({m: c.m, n: c.n, k: c.c ? 0 : c.k})) : plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
   if (B >= BODIES) cut(a, name, B < 2 * BODIES);
   if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
