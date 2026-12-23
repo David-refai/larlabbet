@@ -65,11 +65,11 @@ export function clean(l: Partial<Look3>): Look3 {
 /* ready figures to start from, so nobody begins with an empty page */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
-  {skin: 1, face: 3, hair: "short", hairC: 2, brow: 2, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
+  {skin: 1, hair: "short", hairC: 2, brow: 2, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
   {skin: 3, hair: "hijab", scarfC: "teal", lash: true, gloss: true, brow: 1, eye: 4, eyes: 2, top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoesC: "white"},
   {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 2, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
   {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 1, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
-  {skin: 2, face: 3, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
+  {skin: 2, face: 1, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
   {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 4, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
-  {skin: 0, face: 3, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
+  {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
 ] as Partial<Look3>[]).map(clean);
