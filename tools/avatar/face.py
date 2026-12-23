@@ -30,14 +30,15 @@ _KEEP = 1 - bell(_rx, 0, .085, 4) * ss(-.035, -.095, _ry)                       
 _ROOT = cKDTree(_R[~EAR & (_rz > 1.36)]).query(_R)[0] * EAR                                                  # how far a point of the ear is from the head
 def _skull(R):
     x, y, z = np.abs(R[:, 0]), R[:, 1], R[:, 2]; D = np.zeros_like(R); s = np.sign(R[:, 0])
-    up = bell(z, 1.535, .11) * ss(.035, .115, x)                                                            # wider over the temples and above the ears
+    up = bell(z, 1.57, .12) * ss(.035, .115, x)                                                            # wider over the temples and above the ears
     back = bell(z, 1.445, .05) * ss(.01, .08, y) * ss(.03, .09, x)                                            # the back of the skull rounder at the sides
     occ = bell(z, 1.50, .075) * ss(.03, .14, y)                                                               # and further back
     D[:, 0] += s * (SKULL["temple"] * up + SKULL["back"] * back); D[:, 1] += SKULL["occiput"] * occ
     nape = bell(z, 1.365, .035) * ss(.02, .09, y) * ss(1.290, 1.320, z); D[:, 1] -= SKULL["nape"] * nape        # a hollow at the nape, under the skull
     neck = ss(1.290, 1.315, z) * ss(1.400, 1.350, z) * ss(-.075, -.02, y); D[:, 0] -= R[:, 0] * SKULL["neck"] * neck  # a slimmer neck
-    return D * _KEEP[:, None]
-SKULL = dict(temple=.012, back=.012, occiput=.012, nape=.012, neck=.06, ear=7., earout=.0, shape=1.3)
+    D = D * _KEEP[:, None]; D[:, 2] += SKULL["tall"] * ss(1.53, 1.66, z) * (1 - .35 * ss(.0, .12, y))          # a higher dome and forehead (David: Snapchat's head is taller, so the hair has room)
+    return D
+SKULL = dict(temple=.012, back=.012, occiput=.012, nape=.012, neck=.06, ear=7., earout=.0, shape=1.3, tall=.032)
 def _detail(X, w): return X - lap(X, E0, w, 30)
 _EW = EAR * 1.
 EARD = (_detail(V0, _EW) * .9 - _detail(G, _EW)) * ss(.006, .016, _ROOT)[:, None]                            # the rim and the bowl of the base mesh's own ear, which the models had smoothed away
