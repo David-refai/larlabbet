@@ -80,11 +80,11 @@ export const PHONE_COLOURS: [string, string][] = [["graphite", "Mörkgrå"], ["i
 export const WIRES = ["round", "brow", "aviator"], GLASS_START: Record<string, string> = {round: "gold", square: "ink", bold: "cocoa", cat: "plum", brow: "silver", aviator: "gold", sun: "ink", sport: "graphite"};
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
-export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"];
-export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora"];
-export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna"];
+export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop", "Liten", "Lång", "Framskjuten", "Tillbakadragen"];
+export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora", "Små", "Små runda", "Glada", "Rävögon", "Utstående"];
+export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna", "Lyfta", "Fluffiga", "Hårstrå", "Ett snitt", "Två snitt"];
 /* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
-export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9];
+export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9, 10, 11, 12, 13, 14];
 export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
 export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"];
 export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"];

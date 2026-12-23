@@ -20,7 +20,50 @@ NECK = np.array([0, .030, 1.300]); HS = 1.20                                    
 _front = -V0[:, 1]; _zw = V0[:, 2] + .35 * np.maximum(_front - .05, 0)
 JOIN = ss(1.318, 1.350, _zw - .085 * ss(-.03, .05, V0[:, 1]))                                                # 1 = the face's own shape, 0 = the neck and body of the child
 GROW = ss(1.300, 1.350, _zw)
-def headscale(X): return X + (X - NECK) * (HS - 1) * GROW[:, None]
+def _grown(X): return X + (X - NECK) * (HS - 1) * GROW[:, None]
+# ---------- the shape of the skull (David 2026-12-23, after Snapchat's figure) ----------
+# A rounder, wider skull above and behind the ears, a back of the head that bulges out over a slimmer neck with a soft hollow at the nape,
+# and ears that stand out from the head with room behind them for the arms of glasses. The front of the face does not move, so the eyes,
+# brows, nose and mouth stay where they are, and the skin below the neckline (1.285 m) stays still, so the collars still fit.
+_R = _grown(G); _rx, _ry, _rz = np.abs(_R[:, 0]), _R[:, 1], _R[:, 2]
+_KEEP = 1 - bell(_rx, 0, .085, 4) * ss(-.035, -.095, _ry)                                                    # 0 = the front of the face
+_ROOT = cKDTree(_R[~EAR & (_rz > 1.36)]).query(_R)[0] * EAR                                                  # how far a point of the ear is from the head
+def _down():
+    """how much each point of the head faces down (the underside of the jaw)"""
+    n = np.zeros_like(_R); f = np.cross(_R[Q[:, 2]] - _R[Q[:, 0]], _R[Q[:, 3]] - _R[Q[:, 1]])
+    for k in range(4): np.add.at(n, Q[:, k], f)
+    return -unit(n)[:, 2]
+_SUB = ss(.35, .85, _down()) * bell(_rz, 1.322, .028) * ss(.01, -.04, _ry) * fall(_rx, .045, .085) * ~EAR            # the skin under the chin
+def _skull(R):
+    x, y, z = np.abs(R[:, 0]), R[:, 1], R[:, 2]; D = np.zeros_like(R); s = np.sign(R[:, 0])
+    up = bell(z, 1.57, .12) * ss(.035, .115, x)                                                            # wider over the temples and above the ears
+    back = bell(z, 1.445, .05) * ss(.01, .08, y) * ss(.03, .09, x)                                            # the back of the skull rounder at the sides
+    occ = bell(z, 1.50, .075) * ss(.03, .14, y)                                                               # and further back
+    D[:, 0] += s * (SKULL["temple"] * up + SKULL["back"] * back); D[:, 1] += SKULL["occiput"] * occ
+    nape = bell(z, 1.365, .035) * ss(.02, .09, y) * ss(1.290, 1.320, z); D[:, 1] -= SKULL["nape"] * nape        # a hollow at the nape, under the skull
+    neck = ss(1.290, 1.315, z) * ss(1.400, 1.350, z) * ss(-.075, -.02, y); D[:, 0] -= R[:, 0] * SKULL["neck"] * neck  # a slimmer neck
+    D = D * _KEEP[:, None]; D[:, 2] += SKULL["tall"] * ss(1.53, 1.66, z) * (1 - .35 * ss(.0, .12, y))          # a higher dome and forehead (David: Snapchat's head is taller, so the hair has room)
+    return D
+SKULL = dict(temple=.012, back=.012, occiput=.012, nape=.012, neck=.06, ear=7., earout=.0, shape=1.3, tall=.032, chin=0., lift=0., throat=.022)
+def _detail(X, w): return X - lap(X, E0, w, 30)
+_EW = EAR * 1.
+EARD = (_detail(V0, _EW) * .9 - _detail(G, _EW)) * ss(.006, .016, _ROOT)[:, None]                            # the rim and the bowl of the base mesh's own ear, which the models had smoothed away
+def headscale(X):
+    X = _grown(X + EARD * SKULL["shape"]); D = _skull(X); E = EAR
+    for q in (1, -1):                                                                                        # each ear moves as one piece with the skin round its root
+        i = E & (np.sign(_R[:, 0]) == q); root = i & (_ROOT < .015); D[i] = D[root].mean(0)
+    X = X + D
+    # a longer lower face (David: Snapchat's chin comes further down): below the eyes the face is drawn out downwards, most at the chin and little
+    # towards the angle of the jaw, so the jaw line slopes up to the ear; and the whole head stands a little higher on a longer neck, so the chin keeps clear of the collars
+    z = X[:, 2]; front = ss(.025, -.045, _ry) * ~EAR; X[:, 2] -= SKULL["chin"] * np.maximum(1.465 - z, 0) * front * ss(1.300, 1.335, z + .5 * np.maximum(-_ry - .06, 0))
+    X[:, 2] += SKULL["lift"] * ss(1.288, 1.345, _rz)
+    w = lap(_SUB[:, None] * [0, 1, .6], E0, ss(1.25, 1.30, _rz), 6); X[:, 1] += SKULL["throat"] * w[:, 1]; X[:, 2] += SKULL["throat"] * w[:, 2]     # tighter and higher under the chin, so the jaw meets the neck at an angle
+    a = np.radians(SKULL["ear"]); c, s_ = np.cos(a), np.sin(a)
+    for q in (1, -1):
+        i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i]; h = p[np.argmin(p[:, 1])]; w = ss(.009, .030, _ROOT[i])[:, None]
+        dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
+        t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
+    return X
 def unscale(p): return (np.asarray(p, float) - NECK) / HS + NECK
 def onbody(X): X = K * (1 - JOIN[:, None]) + X * JOIN[:, None]; near = fall(np.abs(_zw - 1.335 - .05 * ss(-.03, .05, V0[:, 1])), .02, .06) * (V0[:, 2] > 1.25) * ~EAR * ~(INMOUTH); return lap(X, E0, near * .6 * (_front < .06), 10)
 

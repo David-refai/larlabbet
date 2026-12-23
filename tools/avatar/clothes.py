@@ -137,13 +137,16 @@ def fold(c, L, depth=.006, thick=.0026):
     L = np.asarray(L); A = adj(len(c.v), edges_of(c.q)); n = normals(c.v, quads2tris(c.v, c.q))[L]; inn = np.ones(len(c.v)); inn[L] = 0; w = np.maximum(np.asarray(A[L] @ inn).ravel(), 1e-9); d = unit(np.asarray(A[L] @ (c.v * inn[:, None])) / w[:, None] - c.v[L]) * (w > .5)[:, None]; p = c.v[L]      # a corner point has only the edge beside it: it goes the way its neighbours go
     for _ in range(4): n = unit(np.roll(n, 1, 0) + n + np.roll(n, -1, 0)); d = unit(np.roll(d, 1, 0) + d + np.roll(d, -1, 0))
     V = np.stack([p, p - d * .0015 - n * thick * .5, p + d * .001 - n * thick, p + d * depth - n * (thick + .001)], 1).reshape(-1, 3); T = grid(len(L), 4, True); m = len(L); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (-d[T[:, 0] // 4] + 0 * n[T[:, 0] // 4])).sum() > 0 else T[:, ::-1]; return piece(V, T, ao=np.tile([-.95, -.9, -.6, -.4], m))
+def beside(v, body=1, inn=.020, z=(1.125, 1.065)):
+    """where the cloth of a top takes its weights from: beside the arms (`body`) a little further in, so that it goes with the body and doesn't lift like a wing with the arm that is close to it"""
+    x = np.abs(v[:, 0]); return v - np.c_[np.sign(v[:, 0]) * inn * body * ss(.10, .14, x) * ss(*z, v[:, 2]) * ss(.86, .94, v[:, 2]), np.zeros((len(v), 2))]
 class Shell:
     def __init__(s, name): s.v, s.q, s.arm = load(name)
     rim = Cloth.rim
     def smooth_(s, it, w=1.): s.v = lap(s.v, edges_of(s.q), w, it); return s
     def p(s):
         """as a piece. uv = how far (6 cm = 1) the open edges below the neck and the armholes are, for the seams"""
-        e = edges_of(s.q); ah = np.unique(e[s.arm[e[:, 0]] != s.arm[e[:, 1]]].ravel()); ah = ah[s.arm[ah]]; rim = [i for l in s.rim(lambda p: (p[:, 2] < 1.0) | (np.abs(p[:, 0]) > .2)) for i in l]; far = lambda L: np.minimum(cKDTree(s.v[L]).query(s.v)[0], .06) / .06 if len(L) else np.ones(len(s.v)); return piece(s.v, quads2tris(s.v, s.q), x=.5 * s.arm, uv=np.c_[far(rim), far(ah)])
+        e = edges_of(s.q); ah = np.unique(e[s.arm[e[:, 0]] != s.arm[e[:, 1]]].ravel()); ah = ah[s.arm[ah]]; rim = [i for l in s.rim(lambda p: (p[:, 2] < 1.0) | (np.abs(p[:, 0]) > .2)) for i in l]; far = lambda L: np.minimum(cKDTree(s.v[L]).query(s.v)[0], .06) / .06 if len(L) else np.ones(len(s.v)); return piece(s.v, quads2tris(s.v, s.q), x=.5 * s.arm, uv=np.c_[far(rim), far(ah)]) | dict(at=beside(s.v, ~s.arm))
     def cut(s, keep): f = keep[s.q].all(1); q = s.q[f]; u = np.unique(q); m = -np.ones(len(s.v), int); m[u] = np.arange(len(u)); s.v, s.arm, s.q = s.v[u], s.arm[u], m[q]; return s
 def side(s): return lambda p: p[:, 0] * s > .25
 HEMSIDE = lambda p: (np.abs(p[:, 0]) < .22) & (p[:, 2] < 1.0); NECKSIDE = lambda p: (np.abs(p[:, 0]) < .13) & (p[:, 2] > 1.17)
@@ -396,7 +399,7 @@ def sewn(La, a, Lb, b):
 def top_blouse():
     """a blouse: straight and loose, buttoned at the front, with full sleeves that are gathered at the shoulders and into the cuffs"""
     c = neckline(calm(loose(Shell("longtee")), .392)); L = c.rim(HEMSIDE)[0]; m = fall(np.abs(c.v[:, 0]), .022, .060) * (c.v[:, 1] < .02) * ss(1.262, 1.225, c.v[:, 2]); m[L] = 0; c.smooth_(40, m); v, t, n, holes = cutsleeves(c); far = lambda P: np.minimum(cKDTree(P).query(v)[0], .06) / .06
-    x = np.abs(v[:, 0]); body = dict(piece(v, t, N=n, uv=np.c_[far(c.v[L]), far(np.concatenate([v[l] for l in holes]))], ao=1. + .5 * (cKDTree(np.concatenate([v[l] for l in holes])).query(v)[0] < .012)), at=v - np.c_[np.sign(v[:, 0]) * .020 * ss(.10, .14, x) * ss(1.150, 1.115, v[:, 2]), np.zeros((len(v), 2))])      # beside the arms the cloth goes with the body, not with the arm that is close to it
+    body = dict(piece(v, t, N=n, uv=np.c_[far(c.v[L]), far(np.concatenate([v[l] for l in holes]))], ao=1. + .5 * (cKDTree(np.concatenate([v[l] for l in holes])).query(v)[0] < .012)), at=beside(v))
     out, seams, laid, k = [body], [], [np.zeros((len(v), 3))], len(v); h = loose(Shell("hoodie")); wide = cKDTree(h.v), h.v, normals(h.v, quads2tris(h.v, h.q))
     for s, l in zip((1, -1), holes):
         S = np.array([s, 1, 1]); P, A, D = sleeve(ringat(v[l] * S), wide, seed=5 if s > 0 else 11); r, m = P.shape[:2]; hid = P[:1] + unit(P[0].mean(0) - P[0]) * .004 - [.007, 0, 0]; P, A = np.r_[hid, P], np.r_[hid, A]; laid += [np.zeros((m, 3)), D.reshape(-1, 3) * S]; V = P.reshape(-1, 3) * S; T = grid(m, r + 1, True); T = T // (r + 1) + T % (r + 1) * m      # the first ring lies hidden inside the shoulder

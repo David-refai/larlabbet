@@ -12,6 +12,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter, minimum_filter1d
 from clothes import *
 from faces import worn
+from face import _grown
 from rig import follow, NAMES, IX
 from hair import C, Skull, direction, slerp, angles, curve_, out_of
 from specs import Face, LOBE, rings
@@ -147,6 +148,10 @@ def fallen(k, A, K, ring=True):
 # Its edge stands in front of the face, so that the face lies deep in the cloth; the cloth bulges over a knot of hair at the back; and under the chin there is a single wide fold, that comes out of
 # the cloth beside one cheek, hangs in a bow under the chin and goes over the other shoulder (crescent).
 RIM = [(0, 0, -.136, 1.655), (12, .029, -.134, 1.648), (25, .055, -.129, 1.631), (40, .081, -.123, 1.604), (55, .1025, -.115, 1.572), (70, .115, -.102, 1.538), (90, .1195, -.085, 1.495), (110, .1165, -.077, 1.450), (125, .1085, -.074, 1.412), (140, .094, -.082, 1.378), (155, .070, -.098, 1.350), (168, .038, -.110, 1.332), (180, 0, -.115, 1.325)]
+def reshaped(rim):
+    """the edge was measured on the first head. Where the skull has been made higher and rounder since (SKULL in face.py), it stands out as much further as the skin does, so the cap under it stays behind it"""
+    q = np.array(rim, float); d = unit(q[:, 1:] - C); out = lambda X: .6 - Rays((X, quads2tris(X, Q))).dist(C + .6 * d, -d); q[:, 1:] += d * ((out(headscale(G)) - out(_grown(G))) * fall(q[:, 0], 100, 140))[:, None]; return q
+RIM = reshaped(RIM)
 BROWBAND = [(0, 1.603), (.04, 1.6005), (.075, 1.589), (.098, 1.572), (.112, 1.548), (.118, 1.520)]                      # the lower edge of the cap under it, as seen from the front: x, z
 AT_ = [0, 40, 75, 110, 140, 180, 220, 250, 285, 320]                    # degrees round the edge, for the lines of the folds
 def valleys(lines, k=(2.3, 1.55, 1.08, 1., .86, .70)): k = [*k, *k[-2:0:-1]]; return PchipInterpolator(np.r_[np.array(AT_) - 360, AT_, np.array(AT_) + 360], np.tile([[x * q for x in lines] for q in k], (3, 1)))
@@ -398,7 +403,7 @@ def evened(a, hidden, T, low, n=12, m=5):
     return a
 def touch(cover, skin):
     """how much light the cloth leaves for the skin round it: dark in the corner where they meet, and out over a few centimetres. The same 128 x 48 numbers round the head as for hair (`shadow` in cuts.py, `dim` in shade.ts)"""
-    P, T = skin; N = normals(P, T); o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 120); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1))
+    P, T = skin; N = normals(P, T); o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 135); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1))
     R = Rays(cover); a = ambient(R, p, unit(n + [0, -.10, .50]), far=.09, off=.002, k=72) * (.20 + .80 * ambient(R, p, n, far=.040, off=.001, k=72)); return np.clip(.04 + 1.0 * gaussian_filter(a.reshape(48, 128), 1.2, mode=("nearest", "wrap")), 0, 1)
 def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
     """called from build.py: every head cloth as cover-<id>, and the beanie as hat-beanie"""
