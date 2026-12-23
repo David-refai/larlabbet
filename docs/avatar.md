@@ -11,7 +11,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 - **Without 3D** (claude.ai artifact build, no WebGL) the design page is not offered and the ready figures remain. A device that can't keep up gets a coarser picture first, and then a figure that only moves when something is changed.
 
 ## The meshes (`tools/avatar`)
-`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.4 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
+`python3 tools/avatar/build.py` writes `app/public/body/avatar.bin` (5.1 MB, about a minute; needs numpy, scipy, embreex). Copy it to `body/` too, or run `build.sh`.
 
 | File | What |
 |---|---|
@@ -48,7 +48,7 @@ The look he asked for is Snapchat's and today's games, not a simple block figure
 ## Hair (`tools/avatar/cuts.py`, David 2026-12-23)
 David's sheet of 22 hairstyles, his number to our id: 1 `crop`, 2 `quiff`, 3 `messy`, 4 `afro`, 5 `short`, 6 `bob`, 7 `long`, 8 `wavy`, 9 `pony`, 10 `curly`, 11 `spiky`, 12 `locs`, 13 `cornrows`, 14 `sidebraid`, 15 `spacebuns`, 16 `sidefringe`, 17 `fade`, 18 `twists`, 19 `updo`, 20 `wavyfringe`, 22 `bald`. No. 21 (a balding adult) is left out. `curtain`, `braids`, `bun` and `shoulder` are our own.
 The first version was one thick shell with grooves, and David said some looked like a wig. What makes it look grown now, and has to stay:
-- **A few hairs laid by hand.** Each style is some guide hairs, from root to tip as (degrees round the head, degrees down from the top, mm from the skin) or metres. `guided()` makes one calm, combed surface through them, `coat()` lays a dark layer, wide locks and narrower locks on it. `clump` lets neighbours end in one pointed tip, `wave` waves them together. In short styles `sides()` lays the short hair round the ears and the neck, so that the edge is not a bowl.
+- **A few hairs laid by hand.** Each style is some guide hairs, from root to tip as (degrees round the head, degrees down from the top, mm from the skin) or metres. `guided()` makes one calm, combed surface through them, `coat()` lays a dark layer, wide locks and narrower locks on it. `clump` lets neighbours end in one pointed tip, `wave` waves them together. In short styles `sides()` lays the short hair round the ears and the neck, so that the edge is not a bowl. The smooth layers under the locks go in under the skin where they end close to it (`under`), the locks end at different lengths, and the short hair drawn on the skin fades out below them.
 - **Roots.** Hair starts in the skin at the hairline (`hairline()`; `arch` = the rounder one for hair that is put up), and the skin itself has short hair drawn on it there (`scalp()` in `shade.ts`, the same numbers in `AT`). A crop gets a real height of a few millimetres.
 - **A soft shadow on the skin** under the hair: 128 x 48 numbers round the head for each style (`dim`), read by the skin shader. It is off under hats and head cloths.
 - **Colour and strands** are in the shader (`kind === "hair"`): one small picture of single hairs, laid in metres so that a hair is equally thin everywhere, and a soft shine along the hair. The normals come partly from the whole head of hair (`soft`), so locks don't look like tubes.

@@ -15,7 +15,8 @@ def even(P, n):
     for i in range(len(P)): t = np.linspace(0, L[i, -1], n); out[i] = np.stack([np.interp(t, L[i], P[i, :, c]) for c in range(3)], 1)
     return out
 class Flow:
-    """path(p, mid) -> (m, k, 3), one of the path functions in hair.py; p0..p1 = the places it covers"""
+    """path(p, mid) -> (m, k, 3), one of the path functions in hair.py; p0..p1 = the places it covers; sk = the skull it lies on, if the layers under it are to go in there (`under`)"""
+    sk = None
     def __init__(s, path, p0, p1, step=3., n=48, calm=2):
         s.p0, s.p1 = float(p0), float(p1); p = np.linspace(p0, p1, max(6, int(round(abs(p1 - p0) / step)) + 1)); G = even(np.concatenate([path(np.array([q]), q) for q in p]), n)
         for _ in range(calm): G[1:-1] = .25 * G[:-2] + .5 * G[1:-1] + .25 * G[2:]
@@ -38,9 +39,12 @@ class Flow:
     def moved(s, d):
         """the same surface d metres further out (a number, or one for each t)"""
         return Flow.of(s.G + s.N * np.broadcast_to(np.asarray(d, float), (s.n,))[None, :, None], s.p0, s.p1)
-def under(f, sink=.004, t=(0., .93), a=None, b=None, cols=None, n=22, tone=.15, tip=(2., 3.), cut=None, inner=True, rag=0.):
-    """the dark layer under the locks: one smooth sheet; cut = it ends at this height. rag = how uneven its lower edge is (part of its length); inner=False: not dark, but the calm surface of sleek hair, seen between the locks"""
-    a, b = f.p0 if a is None else a, f.p1 if b is None else b; c = cols or max(7, int(abs(b - a) / 4.5)); p, q = np.meshgrid(np.linspace(a, b, c), np.linspace(0, 1, n), indexing="ij"); e = np.full(c, float(t[1])); e = np.minimum(e, f.reach(p[:, 0], np.full(c, float(cut)))) if cut else e; e = e * (1 - rag * (.5 + .5 * np.sin(np.arange(c) * 2.4) * np.sin(np.arange(c) * .77 + 1))); q = t[0] + (e[:, None] - t[0]) * q; P = f.at(p, q) - f.out(p, q) * sink; u, v = np.gradient(P, axis=0), np.gradient(P, axis=1); s = np.sign((np.cross(u, v) * f.out(p, q)).sum()) or 1
+def under(f, sink=.004, t=(0., .93), a=None, b=None, cols=None, n=22, tone=.15, tip=(2., 3.), cut=None, inner=True, rag=0., near=(.006, .013)):
+    """the dark layer under the locks: one smooth sheet; cut = it ends at this height. rag = how uneven its lower edge is (part of its length); inner=False: not dark, but the calm surface of sleek hair, seen between the locks.
+    Where it ends close to the head (nearer than `near`, in metres) its edge goes in under the skin, so that short hair has no edge like a cap"""
+    a, b = f.p0 if a is None else a, f.p1 if b is None else b; c = cols or max(7, int(abs(b - a) / 4.5)); p, q = np.meshgrid(np.linspace(a, b, c), np.linspace(0, 1, n), indexing="ij"); e = np.full(c, float(t[1])); e = np.minimum(e, f.reach(p[:, 0], np.full(c, float(cut)))) if cut else e; e = e * (1 - rag * (.5 + .5 * np.sin(np.arange(c) * 2.4) * np.sin(np.arange(c) * .77 + 1))); q = t[0] + (e[:, None] - t[0]) * q; P = f.at(p, q) - f.out(p, q) * sink
+    if f.sk: o = f.sk.off(P); P = P - unit(P - C) * ((o + .007) * fall(o[:, -1:], *near) * ss(.45, 1, np.linspace(0, 1, n)))[..., None]
+    u, v = np.gradient(P, axis=0), np.gradient(P, axis=1); s = np.sign((np.cross(u, v) * f.out(p, q)).sum()) or 1
     return dict(sheet=True, inner=inner, P=P, c=c, tip=tip, tone=np.array([tone]), seed=np.array([.37]), hw=np.array([.02]), flip=int(s < 0))
 def bend_(r, n, s, k):
     """a soft, uneven bend for each of n locks: two slow waves of different length"""
@@ -88,4 +92,4 @@ def guided(sk, lines, n=48, step=5., calm=2, low=1.42, body=None, room=.027):
         G = clear(body, G, room)
         for _ in range(4): G[:, 2:-1] = .25 * G[:, 1:-2] + .5 * G[:, 2:-1] + .25 * G[:, 3:]
     for _ in range(calm): G[1:-1, 2:] = .25 * G[:-2, 2:] + .5 * G[1:-1, 2:] + .25 * G[2:, 2:]
-    f = Flow.of(G, 0, ps[-1]); f.on = lambda k: float(np.interp(k, np.arange(len(ps)), ps)); return f
+    f = Flow.of(G, 0, ps[-1]); f.sk = sk; f.on = lambda k: float(np.interp(k, np.arange(len(ps)), ps)); return f
