@@ -171,9 +171,17 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
    and for a hat pulled over the ears: how many degrees further down the band goes there] */
 const DEG = 180 / Math.PI, CELL = 3, ROUND = 360 / CELL, DOWN = 180 / CELL + 1, letGo = (flare: number) => 14 + 1.2 * flare;
 const bandAt = (fit: number[], az: number) => fit[0] + (fit[1] - fit[0]) * (1 - Math.cos(az / DEG)) / 2 + (fit[6] || 0) * Math.exp(-(((Math.abs(az) - 88) / 26) ** 2));
-/* every point as (degrees from the front, degrees down from the top, metres from the middle of the head) */
-function angles(a: ArrayLike<number>, c: number[]) {
-  const at = new Float32Array(a.length); for (let i = 0; i < a.length; i += 3) { const x = a[i] - c[0], y = a[i + 1] - c[1], z = a[i + 2] - c[2], l = Math.max(1e-6, Math.hypot(x, y, z)); at[i] = Math.atan2(x, z) * DEG; at[i + 1] = Math.acos(Math.max(-1, Math.min(1, y / l))) * DEG; at[i + 2] = l; } return at;
+/* the same for every degree round the head, as it is asked for at every point */
+function bands(fit: number[]) { const t = new Float32Array(362); for (let i = 0; i < 362; i++) t[i] = bandAt(fit, i - 180); return (az: number) => { const x = az + 180, i = Math.floor(x); return t[i] + (t[i + 1] - t[i]) * (x - i); }; }
+/* what is worked out once and used again when the next hat is tried on: the last few of each kind */
+const kept = new WeakMap<Skull, Map<string, unknown>>();
+function keep<T>(sk: Skull, key: string, make: () => T): T {
+  const all = kept.get(sk) || new Map<string, unknown>(); kept.set(sk, all); const v = all.has(key) ? all.get(key) as T : make(); all.delete(key); all.set(key, v); if (all.size > 8) all.delete(all.keys().next().value!); return v;
+}
+/* every point as (degrees from the front, degrees down from the top, metres from the middle of the head, how far out the skull lies there) */
+function angles(a: ArrayLike<number>, sk: Skull) {
+  const c = sk.c, head = skullMap(sk), at = new Float32Array(a.length / 3 * 4);
+  for (let i = 0, k = 0; i < a.length; i += 3, k += 4) { const x = a[i] - c[0], y = a[i + 1] - c[1], z = a[i + 2] - c[2], l = Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); at[k] = Math.atan2(x, z) * DEG; at[k + 1] = Math.acos(Math.max(-1, Math.min(1, y / l))) * DEG; at[k + 2] = l; at[k + 3] = look(head, at[k], at[k + 1]); } return at;
 }
 /* a number for every direction from the middle of the head, in cells of CELL degrees (0 = nothing there) */
 const look = (m: Float32Array, az: number, th: number) => {
@@ -194,16 +202,18 @@ function skullMap(sk: Skull) {
 type Surface = {top: Float32Array; deep: Float32Array};
 /* the puffs and hair bands of the pieces made for a closed hat hang below it */
 const hangs = (name: string) => /^(cap|tie)-.+-hat$/.test(name);
-const SPOTS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3, 1 / 3, 1 / 3]], seen = new WeakMap<Data, Record<string, Surface>>();
+const SPOTS = [[.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3, 1 / 3, 1 / 3]], seen = new WeakMap<Data, Record<string, Surface>>();
 function surface(d: Data, names: string[]): Surface {
   const all = seen.get(d) || {}, key = names.join(); seen.set(d, all); if (all[key]) return all[key]; const head = skullMap(d.h.skull!), raw = new Float32Array(ROUND * DOWN);
   for (const name of names) if (!hangs(name)) {
-    const g = geometry(d, name), at = angles(g.getAttribute("rest").array, d.h.skull!.c), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9;
+    const g = geometry(d, name), rest = g.getAttribute("rest").array, at = keep(d.h.skull!, name + "|0|0", () => angles(rest, d.h.skull!)), idx = g.index!.array, what = g.userData.what as Uint8Array | undefined, tail = d.h.items[name]?.tail || 9;
+    const out = (p: number) => what && what[p / 4] & 7 || tail < 9 && at[p + 2] > at[p + 3] + tail, put = (az: number, th: number, l: number) => { const k = Math.min(DOWN - 1, Math.round(th / CELL)) * ROUND + (Math.round(az / CELL) + 2 * ROUND) % ROUND; if (l > raw[k]) raw[k] = l; };
+    for (let p = 0; p < at.length; p += 4) if (!out(p)) put(at[p], at[p + 1], at[p + 2]);
     for (let i = 0; i < idx.length; i += 3) {
-      const p = idx[i] * 3, q = idx[i + 1] * 3, r = idx[i + 2] * 3; if (what && what[idx[i]] & 7 || tail < 9 && at[p + 2] > look(head, at[p], at[p + 1]) + tail) continue;
-      /* a triangle is measured in seven places, or the long narrow ones would leave holes */
-      const a = at[p], near = (x: number) => x - a > 180 ? x - 360 : x - a < -180 ? x + 360 : x, b = near(at[q]), c = near(at[r]);
-      for (const [u, v, w] of SPOTS) { const k = Math.min(DOWN - 1, Math.round((at[p + 1] * u + at[q + 1] * v + at[r + 1] * w) / CELL)) * ROUND + (Math.round((a * u + b * v + c * w) / CELL) + 2 * ROUND) % ROUND, l = at[p + 2] * u + at[q + 2] * v + at[r + 2] * w; if (l > raw[k]) raw[k] = l; }
+      const p = idx[i] * 4, q = idx[i + 1] * 4, r = idx[i + 2] * 4, a = at[p], near = (x: number) => x - a > 180 ? x - 360 : x - a < -180 ? x + 360 : x, b = near(at[q]), c = near(at[r]);
+      /* a triangle larger than a cell is measured in four more places, or the long narrow ones would leave holes */
+      if (Math.max(a, b, c) - Math.min(a, b, c) < CELL * .7 && Math.max(at[p + 1], at[q + 1], at[r + 1]) - Math.min(at[p + 1], at[q + 1], at[r + 1]) < CELL * .7 || out(p)) continue;
+      for (const [u, v, w] of SPOTS) put(a * u + b * v + c * w, at[p + 1] * u + at[q + 1] * v + at[r + 1] * w, at[p + 2] * u + at[q + 2] * v + at[r + 2] * w);
     }
   }
   /* evened out, so that it doesn't follow every lock */
@@ -213,18 +223,20 @@ function surface(d: Data, names: string[]): Surface {
   return all[key] = {top, deep};
 }
 /* where a hat presses the hair, the head gives way a few millimetres (with the ears, if the hair lies over them), or the skin would come through between the flat locks */
-function giveWay(a: Float32Array, fit: (number | null)[] | undefined, sk: Skull | undefined, hair: Surface) {
-  if (!fit || !sk) return; const at = angles(a, sk.c), head = skullMap(sk), end = letGo(fit[4]!);
-  for (let i = 0; i < a.length; i += 3) {
-    const az = at[i], th = at[i + 1], l = at[i + 2]; if (th < 40 || th > 150) continue; const w = look(hair.deep, az, th); if (!w) continue;
-    const r = look(head, az, th) - .006, k = 1 + (Math.min(l, r) / l - 1) * w * step(end + 6, end - 6, th - bandAt(fit as number[], az)); a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k;
-  }
+function giveWay(a: Float32Array, fit: (number | null)[] | undefined, sk: Skull | undefined, hair: Surface, face: string, key: string) {
+  if (!fit || !sk) return; const c = sk.c, [at, by] = keep(sk, face + key, () => {
+    const all = keep(sk, face, () => angles(a, sk)), end = letGo(fit[4]!), band = bands(fit as number[]), at: number[] = [], by: number[] = [];
+    for (let k = 0; k < all.length; k += 4) {
+      const az = all[k], th = all[k + 1], l = all[k + 2]; if (th < 40 || th > 150) continue; const w = look(hair.deep, az, th); if (!w) continue;
+      const to = (Math.min(l, all[k + 3] - .006) / l - 1) * w * step(end + 6, end - 6, th - band(az)); if (to) { at.push(k / 4 * 3); by.push(1 + to); }
+    } return [at, by]; });
+  for (let n = 0; n < at.length; n++) { const i = at[n], k = by[n]; a[i] = c[0] + (a[i] - c[0]) * k; a[i + 1] = c[1] + (a[i + 1] - c[1]) * k; a[i + 2] = c[2] + (a[i + 2] - c[2]) * k; }
 }
-function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, hair?: Surface, what?: Uint8Array, tuck = false, tail = 0) {
-  if (!fit || !sk || !hair) return; const [, , span, room, flare, brow = 0] = fit as number[], shut = span == null, end = letGo(flare), at = angles(a, sk.c), head = skullMap(sk);
+function underHat(a: Float32Array, key: string, fit?: (number | null)[], sk?: Skull, hair?: Surface, what?: Uint8Array, tuck = false, tail = 0) {
+  if (!fit || !sk || !hair) return; const [, , span, room, flare, brow = 0] = fit as number[], shut = span == null, end = letGo(flare), at = keep(sk, key, () => angles(a, sk)), bandOf = bands(fit as number[]);
   for (let i = 0; i < a.length; i += 3) {
     const kind = what ? what[i / 3] : 0; if (kind & FREE) continue;
-    const az = at[i], th = at[i + 1], l = at[i + 2], band = bandAt(fit as number[], az), below = Math.max(0, th - band) / end, above = shut ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / DEG)) - th) / 26, r = look(head, az, th); let to = l;
+    const j = i / 3 * 4, az = at[j], th = at[j + 1], l = at[j + 2], band = bandOf(az), below = Math.max(0, th - band) / end, above = shut ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / DEG)) - th) / 26, r = at[j + 3]; let to = l;
     /* What lies under the surface keeps its order: pressed to one and the same height, the locks cut through each other and the hair looks torn. The first millimetres keep most of their depth, the rest a third,
        and what there is no room for goes in under the skin. Below the band the hair swells slowly, or it would stand out as a shelf. A ponytail (further out than `tail`) hangs outside the band of a visor */
     if (below < 1 && above < 1 && !(!shut && tail && l > r + tail)) { const top = r + room - (shut ? .003 : .002), far = look(hair.top, az, th) - l; if (far + l > top) { const flat = Math.min(l, top - (far > 0 ? .3 * far + .0016 * (1 - Math.exp(-far / .003)) : .0008 * (Math.exp(far / .003) - 1))); to = flat + (l - flat) * Math.max(step(0, 1, below), step(0, 1, above)); } }
@@ -261,15 +273,17 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
-  if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair));
+  /* the eyelids move where no hair is pressed, so a blink asks for the same points */
+  if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) overHood(a);
   if (B) build(a, BUILD[B]);
-  if (press) underHat(a, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
+  if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
   if (below) underPeak(a, below, tipped);
-  g.userData.key = key; p.needsUpdate = true; if (soft) g.computeVertexNormals();
+  /* under the pressed hair nobody sees the skin, so its light stays the same when only the hat or the hair is new */
+  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit;
 }
 const shade = (hex: string, k: number, to = "#000000") => "#" + new THREE.Color(hex).lerp(new THREE.Color(to), k).getHexString();
 const setCol = (m: THREE.MeshPhysicalMaterial, a: string, b?: string, c?: string) => { m.color.set(a); const u = uni(m); if (b) u.colB.value.set(b); if (c) u.colC.value.set(c); };
@@ -366,7 +380,8 @@ export class Figure3 {
     for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
     if (worn && this.geo[worn]) form(this.d, worn, this.geo[worn], on, this.body, hat);
     if (ph) sit = worn && this.geo[worn] ? seat(this.geo[worn].getAttribute("position").array) : seat(onHead.flatMap(n => [...this.geo[n].getAttribute("rest").array]), true);
-    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), tipped, n === "skin" && items["hair-" + hair]?.tuck ? [] : onHead);
+    this.under = {hat, tipped, hair: items["hair-" + hair]?.tuck ? [] : onHead};      // the head gives way under pressed hair, also while the eyes are shut (blink)
+    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), tipped, n === "skin" ? this.under.hair : onHead);
     if (sit) this.listen(ph, sit);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.stand();
@@ -374,7 +389,7 @@ export class Figure3 {
     this.stride = l.bottom === "maxi" ? .55 : l.bottom === "skirt" ? .85 : 1; /* a skirt makes the steps shorter */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
   }
-  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private body = 0; private iris = ""; private lid = 0; private stride = 1;
+  private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
   place(y: number): [number, number] { const T = this.tall, j = this.rest.head.y; return y > j ? [T.k * j + T.head * (y - j), T.head] : [T.k * y, T.k]; }
   /* one frame of a move; t in seconds (walk: one full stride is 1 s) */
@@ -414,7 +429,7 @@ export class Figure3 {
     const {c, r} = this.d.h.eyes[this.lid], h = this.d.h.bones.find(b => b[0] === "head")![2][2]; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
     for (const n of ["skin", "lash"]) {
       const m = this.mesh[n], open = this.geo[n]; if (!m) continue; let g = open;
-      if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body); g.groups = open.groups; }
+      if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body, this.under.hat, null, null, false, this.under.tipped, this.under.hair); g.groups = open.groups; }
       if (m.geometry !== g) m.geometry = g;
     }
   }
