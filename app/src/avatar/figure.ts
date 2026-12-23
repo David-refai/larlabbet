@@ -301,7 +301,7 @@ export class Figure3 {
       arm("L", .03, -.35 + br); arm("R", -.02, -.33 + br); bend("foreL", .10, .10); bend("foreR", .02, .10); rx("handL", 0, 0, -.05); rx("handR", 0, 0, .05);
       rx("legL", -.045, .12, .012); rx("legR", .015, -.05, -.032); rx("shinL", .07); rx("shinR", .0); rx("footL", -.03, .05, -.034); rx("footR", -.015, -.05, .010);
       if (mv === "wave") { arm("R", -.12, .92); rx("shoulderR", 0, 0, -.10); b.foreR.rotation.set(-.12, 0, -1.62 + S(t * 9) * .22); rx("handR", 0, .9, S(t * 9 - .5) * .14); rx("head", 0, -.04, -.05); }
-      if (mv === "cheer") { const j = Math.abs(S(t * 5)); b.hips.position.y += j * .11; for (const q of ["L", "R"] as const) { const s = q === "L" ? 1 : -1; arm(q, 0, 1.75 + S(t * 10) * .08); rx("shoulder" + q, 0, 0, s * .22); b["fore" + q].rotation.set(0, 0, s * .35); rx("shin" + q, .1 + j * .5); rx("leg" + q, -j * .28); rx("foot" + q, j * .4); } rx("head", -.10); }
+      if (mv === "cheer") { const j = Math.abs(S(t * 5)); b.hips.position.y += j * .11; for (const q of ["L", "R"] as const) { const s = q === "L" ? 1 : -1; arm(q, -.10, 1.02 + S(t * 10) * .10); rx("shoulder" + q, 0, 0, s * .16); b["fore" + q].rotation.set(-.10, 0, s * (1.30 + S(t * 10) * .14)); rx("hand" + q, 0, s * -.5, s * .38); rx("shin" + q, .1 + j * .5); rx("leg" + q, -j * .28); rx("foot" + q, j * .4); } rx("head", -.10); }
     }
     /* taller pupils have longer legs and body, not a bigger head */
     const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.hang(mv === "walk");
