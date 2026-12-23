@@ -3,7 +3,7 @@
    peak = height and place of its seam in the middle, how much it is bent, how much it goes down forwards (Bent in tools/avatar/hats.py) */
 import * as THREE from "three";
 type Pts = ArrayLike<number>;
-const MID = new THREE.Vector3(0, 1.52, -.012), MOST = .115, CLEAR = .0045;
+const MID = new THREE.Vector3(0, 1.538, -.012), MOST = .115, CLEAR = .0045;
 /* how far a point is above the underside of the peak */
 const over = ([h, at, bend, down]: number[], x: number, y: number, z: number) => y - (h + down * (at - z) - bend * x * x) + CLEAR;
 /* how far the hat is tipped back for these glasses, in radians */

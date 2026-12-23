@@ -101,7 +101,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest; vTint = tint; vUvH = huv;");
     if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line;").replace("vUvH = huv;", `vUvH = huv;
-      if (buzz * grow.w > 0. && rest.y > 1.38) { vec3 q = rest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(.12, grow.y, smoothstep(.22, .33, az)), hg); }   // hair cut to a few millimetres has a thickness`);
+      if (buzz * grow.w > 0. && rest.y > 1.38) { vec3 q = rest - vec3(0., 1.538, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(.12, grow.y, smoothstep(.22, .33, az)), hg); }   // hair cut to a few millimetres has a thickness`);
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 along; varying vec4 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = vec4(mat3(modelViewMatrix) * along.xyz, along.w);");
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
@@ -109,7 +109,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
-        bz = 0.; bh = 0.; bl = 0.; if ((buzz > .5 || beard.z > .01 || burn.x > .001) && vRest.y > 1.30) { vec3 q = vRest - vec3(0., 1.520, -.012); float R = length(q), ad = degrees(atan(q.x, q.z)), aa = abs(ad), az = aa / 180., th = degrees(acos(clamp(q.y / R, -1., 1.))), hg = (texture2D(line, vec2(az, .5)).r * 180. - th) / 30.;
+        bz = 0.; bh = 0.; bl = 0.; if ((buzz > .5 || beard.z > .01 || burn.x > .001) && vRest.y > 1.30) { vec3 q = vRest - vec3(0., 1.538, -.012); float R = length(q), ad = degrees(atan(q.x, q.z)), aa = abs(ad), az = aa / 180., th = degrees(acos(clamp(q.y / R, -1., 1.))), hg = (texture2D(line, vec2(az, .5)).r * 180. - th) / 30.;
           float k = n3(vRest * vec3(330., 210., 330.)) * .45 + n3(vRest * vec3(760., 480., 760.)) * .55; if (buzz > .5 && grow.w < .0001 && grow.y < 1.5) { vec2 w = vec2(ad, th) * .0174533; w.x += .22 * w.y * sign(q.x) + .05 * n2(w * 9.); k = mix(k, n2(w * vec2(95., 7.) + 40.) * .4 + n2(w * vec2(230., 13.) + 80.) * .35 + n2(w * vec2(520., 23.)) * .25, .85); }   /* roots of longer hair: combed away from the hairline */
           bz = smoothstep(grow.x, grow.y > 1.5 ? grow.y : mix(min(grow.y, .05), grow.y, smoothstep(.22, .33, az)), hg + (k - .5) * .10) * vTint.b * buzz; if (grow.z > 0.) bz *= smoothstep(grow.z * .5, grow.z * 1.5, abs(q.x) + (k - .5) * .0010); bz = clamp(bz * 1.5 - k * .5 * step(bz, .98), 0., 1.);
           /* with a beard the hair in front of the ear is a narrow sideburn: its front edge curves back from the temple (above it the hairline is left alone), and forwards again into the beard. On a shaved head it runs out in a point instead (bareEdge in beard.ts) */
@@ -124,7 +124,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
             float fine = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, fine * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
-        float ao = vTint.r; if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 120.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
+        float ao = vTint.r; if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.538, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 120.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
       nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
@@ -204,7 +204,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
          with seam.y = 0, seam.z = metres between the rows of stitches along the edge of a peak (tint.g = PEAK in hats.py, uv.y = 1 at the edge). uv.y starts again at 2 at the hem of a crown and at 3 on a flat top */
       head += "uniform vec3 seam; float hb;\n#define LINE(o, d, w, on) { float e_ = fwidth(d) * .8 + .0002; o = max(o, (on) * smoothstep(w + e_, w - e_ * .3, abs(d))); }\n";
       col = `float st = floor(vTint.a * 5. + .5), ink = 0.; hb = 0.; vec2 w = vUvH; diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b);
-        vec3 q = vRest - vec3(0., 1.520, -.012); float az = atan(q.x, q.z), up = q.y / length(q);
+        vec3 q = vRest - vec3(0., 1.538, -.012); float az = atan(q.x, q.z), up = q.y / length(q);
         float peak = step(.036, vTint.g) * step(vTint.g, .08);
         if (st < .5) { vec2 p = vec2(az * .136738, w.y); if (peak > .5 || w.y >= 3.) p = vRest.xz; else if (vTint.g > .1) p = vRest.xz + vRest.y; else if (seam.x > .5) p.x = sin(az - (floor(az / 6.2832 * seam.x) + .5) * 6.2832 / seam.x) * length(q.xz);
           float edge = peak > .5 ? w.y - 1. : seam.z > 2. ? w.y : 1., fine = clamp(1.5 - length(fwidth(vRest)) * 2400., 0., 1.);

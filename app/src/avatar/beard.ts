@@ -55,7 +55,7 @@ export function beardGeometry(rows: Rows, b: BeardInfo, skin: THREE.BufferGeomet
   let far = 0; for (let i = 0; i < n; i++) far = Math.max(far, val[i * 4 + 1]);
   for (let i = 0; i < n; i++) {
     const h = (val[i * 4] - b.zero) * b.hs, g = val[i * 4 + 1] * b.gs, a = A[i * 3];
-    const qx = V[i * 3], qy = V[i * 3 + 1] - 1.52, qz = V[i * 3 + 2] + .012, th = Math.acos(qy / Math.hypot(qx, qy, qz)) * 57.2958;
+    const qx = V[i * 3], qy = V[i * 3 + 1] - 1.538, qz = V[i * 3 + 2] + .012, th = Math.acos(qy / Math.hypot(qx, qy, qz)) * 57.2958;
     if (th < 112) { const less = (h - Math.max(-.002, (Math.abs(Math.atan2(qx, qz)) * 57.2958 - bareEdge(th)) * .0008)) * Math.min(1, (112 - th) / 8); if (less > 0) for (let r = 0; r < 3; r++) cut[i * 3 + r] = N[i * 3 + r] * less; }
     for (let r = 0; r < 3; r++) { pos[i * 3 + r] = V[i * 3 + r] + N[i * 3 + r] * h + D[r] * g; low[i * 3 + r] = D[r] * g; off[i * 3 + r] = N[i * 3 + r] * h; }
     for (let r = 0; r < 4; r++) { ix[i * 4 + r] = si[a * 4 + r]; wt[i * 4 + r] = sw[a * 4 + r]; }
