@@ -266,19 +266,3 @@ def top_jacket():
     sh = c.p(); sh["c"][:, 0] = c.arm; hem = c.v[chains(c, lambda p: (np.abs(p[:, 0]) < .22) & (p[:, 2] < .790))]; nk = c.v[chains(c, lambda p: (p[:, 2] > 1.17) & (np.hypot(p[:, 0], p[:, 1] - NC[1]) < .12) & (np.abs(np.arctan2(p[:, 0], NC[1] - p[:, 1])) > .52))]
     out += [sh, strip(hem, [0, 0, -1.], .044, .003), strip(nk, [0, 0, 1.], .034, .001, lean=.008), *[band(c.v[c.rim(side(s_))[0]], FORE * [s_, 1, 1], .040, out=-.001, tight=.90, n=56, prof=CUFF) for s_ in (1, -1)]]
     t = tee(); v = t["V"]; keep = (np.abs(v[:, 0]) < .105) & (v[:, 1] < .03) & (v[:, 2] > .80); f = keep[t["T"]].all(1); u = np.unique(t["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u)); und = dict({k: t[k][u] for k in ("V", "N", "c", "uv", "ao")}, T=m[t["T"][f]]); und["c"][:] = [0, 1., 0]; und["V"] = und["V"] + [0, .003, 0] + np.outer(ss(.045, .09, np.abs(und["V"][:, 0])), [0, .020, 0]); return glue(*out, und)
-def off_skin(P, r):
-    """moves a wire just outside the head"""
-    s = ~EAR & (P0[:, 2] > 1.25); d, i = cKDTree(P0[s]).query(P, k=5); i = np.where(s)[0][i]; w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; hp, hn = (P0[i] * w[..., None]).sum(1), unit((NB[i] * w[..., None]).sum(1)); return P + hn * np.maximum(r - ((P - hp) * hn).sum(1), 0)[:, None]
-RIMS = dict(round=(.0500, .0485, 2.), square=(.0535, .0420, 4.2), sun=(.0565, .0450, 3.))
-def glasses(kind, faces):
-    """faces = all the face shapes they must fit: they sit just in front of the one that reaches furthest"""
-    rx, rz, p = RIMS[kind]; out = []; e = EYEC; r = .0026 if kind == "round" else .0038; a = np.linspace(0, 2 * np.pi, 57)[:-1]; ca, sa = np.cos(a), np.sin(a); k = (np.abs(ca) ** p + np.abs(sa) ** p) ** (-1 / p); x, z = rx * ca * k, rz * sa * k + (.0035 * ca if kind == "sun" else 0); ring = np.c_[e[0] + .003 + x, .34 * np.maximum(x + .012, 0) ** 1.35, e[2] - .004 + z]
-    ey = min((Rays((F, T0)).hit(np.c_[ring[:, 0], np.full(56, -.5), ring[:, 2]], [0, 1., 0])[0][:, 1] - ring[:, 1]).min() for F in faces) - r - .0016; ring[:, 1] += ey
-    for s in (1, -1):
-        R = ring * [s, 1, 1]; tb = tube(np.r_[R, R[:3]], r, 9); tb["T"] = tb["T"][:-18]; out.append(tb)
-        if kind == "sun": c_ = R.mean(0) + [0, -.003, 0]; V = np.r_[R, (R + c_) / 2 - [0, .0025, 0], [c_ - [0, .0032, 0]]]; m = 56; T = np.array([q for i in range(m) for q in ((i, (i + 1) % m, m + (i + 1) % m), (i, m + (i + 1) % m, m + i), (m + i, m + (i + 1) % m, 2 * m))]); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if g[:, 1].sum() < 0 else T[:, ::-1]; out.append(piece(V, T, b=1.))
-        o = R[np.argmax(R[:, 0] * s - .4 * np.abs(R[:, 2] - e[2] - .012))]; ear = np.array([s * .146, .010, 1.514]); q = resampled(np.array([o, o + [s * .007, .014, .003], ear * .5 + o * .5 + [s * .012, 0, .003], ear, ear + [-s * .002, .030, -.012], ear + [-s * .006, .046, -.040]]), 28)
-        for _ in range(3): q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]
-        for _ in range(3): q[2:] = off_skin(q[2:], .0050); q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]
-        out.append(tube(q, r * .85, 8))
-    i = e[0] + .003 - rx; b = np.linspace(-1, 1, 11); y0 = np.interp(0, [0, 1], [ring[np.argmin(ring[:, 0]), 1]] * 2); out.append(tube(np.c_[b * (i + .001), y0 - .003 * (1 - b * b), e[2] + .006 + .008 * (1 - b * b)], r * .95, 8)); return glue(*out)

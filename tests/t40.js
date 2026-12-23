@@ -62,6 +62,17 @@ const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, 
   await p.click('#avopen');await ready(p);await p.click('.avopt[data-o="ready3"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');await p.click('.avopt[data-o="beard1"]');await p.waitForTimeout(500);await shot(p,'design-ak8');await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
   ok((await look(p)).fig.beard===1,'grade 8: a light beard can be chosen');ok(await p.isVisible('.hzav.fig img[src^="data:image/webp"]'),'grade 8: the figure\'s portrait is the profile picture');await shot(p,'profil-ak8');ok(!p.errs.length,'no page errors (grade 8) '+p.errs.join(';'))};
 
+/* glasses, headphones and earrings: chosen in the wardrobe, each with its colour, and saved */
+const specs=async()=>{const p=await mk(1366,768,5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="wear"]');
+  await p.click('[data-p="glass"]');ok(await p.$$eval('.avopt',e=>e.length)===9,'eight pairs of glasses and none');const s0=await sum(p);await p.click('.avopt[data-o="aviator"]');await p.waitForTimeout(500);ok(s0!==await sum(p),'the glasses are put on');
+  ok(await p.getAttribute('[data-c="gold"]','aria-pressed')==='true'&&!(await p.$('[data-c="tortoise"]')),'a metal frame starts in gold and has metal colours');
+  if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-glasogon');
+  await p.click('.avopt[data-o="cat"]');await p.click('[data-c="red"]');await p.click('[data-p="phones"]');await p.click('.avopt[data-o="over"]');await p.click('[data-c="white"]');await p.click('[data-p="rings"]');await p.click('.avopt[data-o="set"]');await p.click('[data-c="gold"]');
+  await p.click('[data-p="hat"]');await p.click('.avopt[data-o="cowboy"]');await p.waitForTimeout(300);if(process.env.SHOTS)await p.waitForTimeout(5000);await shot(p,'design-horlurar');
+  await p.click('[data-t="hair"]');await p.click('.avopt[data-o="hijab"]');await p.click('[data-t="wear"]');await p.click('[data-p="rings"]');ok(await p.isVisible('.avnote'),'no earrings when the ears are covered');
+  await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});const l=(await look(p)).fig;ok(l.glass==='cat'&&l.glassC==='red'&&l.phones==='over'&&l.phonesC==='white'&&l.rings==='set'&&l.ringsC==='gold','glasses, headphones and earrings are saved');
+  ok(!p.errs.length,'no page errors (glasses) '+p.errs.join(';'))};
+
 const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="hair"]');await p.waitForTimeout(400);
   ok(await p.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return document.documentElement.scrollWidth<=390&&r('#avdone').right<=390&&r('.avstage').height>=200}),'phone: figure and choices fit the width');
   ok(await p.evaluate(()=>[...document.querySelectorAll('.avend button,.avtabs button')].every(b=>b.getBoundingClientRect().height>=44)),'phone: buttons are easy to tap');
@@ -70,6 +81,6 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
   await p.click('#hzkme');ok(!(await p.$('#avopen'))&&await p.$$eval('.kfiglist button',e=>e.length)===22,'without WebGL: no design page, 22 ready figures');ok(!p.errs.length,'no page errors (no WebGL) '+p.errs.join(';'))};
-const all={kid,old,walk,older,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
+const all={kid,old,walk,older,specs,phone,flat},only=(process.env.ONLY||'').split(',').filter(Boolean);
 for(const k of only.length?only:Object.keys(all))await all[k]().catch(e=>ok(false,k+': '+e.message.split('\n')[0]));
 await b.close();srv.close()})();

@@ -13,7 +13,7 @@ float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.3
 float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 vec3 bumped(vec3 n, vec3 view, float h, float k){ vec3 a = dFdx(view), b = dFdy(view), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g * k); }
 `;
-export type Kind = "skin" | "cloth" | "stripe" | "denim" | "knit" | "jacket" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo";
+export type Kind = "skin" | "cloth" | "stripe" | "denim" | "knit" | "jacket" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "frame" | "lens";
 const CLOTHS: Kind[] = ["cloth", "stripe", "denim", "knit", "jacket"];
 /* where on the garment a pixel is: wuv = metres round and along the body or the sleeve, sA = metres down the sleeve from the shoulder */
 const PLACE = `bool arm; float sA; vec2 wuv;
@@ -50,6 +50,8 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
   if (CLOTHS.includes(kind)) { m.roughness = .92; m.sheen = kind === "denim" ? .2 : .55; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.25); m.side = THREE.DoubleSide; }
   if (kind === "shoe") { m.roughness = .5; m.side = THREE.DoubleSide; }
   if (kind === "plain") m.roughness = .38;
+  if (kind === "frame") m.roughness = .26;
+  if (kind === "lens") { m.roughness = .14; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
   if (kind === "lash") { m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
   if (kind === "logo") { m.transparent = true; m.alphaTest = .04; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.roughness = .55; }
@@ -122,6 +124,14 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (floor(vTint.a * 5. + .5) > 4.5 ? .35 : 0.);");
     }
     if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
+    if (kind === "frame") {
+      /* tint on glasses, headphones and earrings: light, second colour, soft and dark (cushions, pads), metal. gloss > 1 = tortoiseshell with spots of colC */
+      col = `if (gloss > 1.5) { float t = n3(vRest * vec3(150., 95., 150.)) * .65 + n3(vRest * vec3(330., 210., 330.)) * .35; diffuseColor.rgb = mix(diffuseColor.rgb, colC, smoothstep(.50, .72, t) * .85); }
+        diffuseColor.rgb = mix(diffuseColor.rgb, colB, vTint.g); diffuseColor.rgb *= mix(1., .55, vTint.b) * mix(.35, 1., smoothstep(.0, .9, vTint.r));`; head += "uniform float gloss;\n";
+      f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(roughness, .24, vTint.a), .75, vTint.b);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vTint.a * .72;");
+    }
+    /* a lens is as clear as it is tinted, but what it mirrors is always seen; sunglasses are a little lighter at the bottom */
+    if (kind === "lens") f = f.replace("#include <opaque_fragment>", "diffuseColor.a *= mix(.90, 1., vUvH.y); { float m_ = max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)); outgoingLight = totalDiffuse * diffuseColor.a + totalSpecular; diffuseColor.a = clamp(diffuseColor.a + m_, 0., 1.); outgoingLight /= max(diffuseColor.a, .001); }\n#include <opaque_fragment>");
     if (kind === "hair") {
       /* strands in three sizes run along the lock: they tilt the light a little and break up the shine, so the lock looks combed and not moulded. uv = across the lock (-1..1) and metres along it */
       head += `uniform float gloss; varying vec3 vAlong; vec3 hT; vec3 hTip; float hS; float hK;

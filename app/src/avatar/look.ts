@@ -2,7 +2,7 @@
 export type Look3 = {
   skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
   hair: string; hairC: number; scarfC: string;
-  glass: string; glassC: string;
+  glass: string; glassC: string; phones: string; phonesC: string; rings: string; ringsC: string;
   top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
   hat: string; hatC: string; brand: string;
 };
@@ -31,7 +31,7 @@ export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.02
 export const START: Look3 = {
   skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0,
   hair: "short", hairC: 1, scarfC: "teal",
-  glass: "", glassC: "black",
+  glass: "", glassC: "black", phones: "", phonesC: "graphite", rings: "", ringsC: "silver",
   top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
   hat: "", hatC: "navy", brand: "",
 };
@@ -53,7 +53,17 @@ export const BRANDABLE = ["cap", "snap", "visor", "bucket"];
 /* the colour a hat starts with when it is picked (straw and felt look best in their own colours) */
 export const HAT_START: Record<string, string> = {cap: "navy", snap: "charcoal", visor: "white", bucket: "khaki", fedora: "tan", straw: "straw", fez: "wine", beret: "olive", flat: "charcoal", cowboy: "brown"};
 export const HAT_COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["charcoal", "Mörkgrå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["red", "Röd"], ["wine", "Vinröd"], ["pink", "Rosa"], ["green", "Grön"], ["olive", "Olivgrön"], ["khaki", "Khaki"], ["straw", "Halm"], ["sand", "Sand"], ["tan", "Ljusbrun"], ["brown", "Brun"]];
-export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
+/* glasses, sunglasses, headphones and earrings in the order of David's sheet of ten (tools/avatar/specs.py) */
+export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["bold", "Kraftiga"], ["cat", "Kattögon"], ["brow", "Halvbågar"], ["aviator", "Pilot"], ["sun", "Solglasögon"], ["sport", "Sport"]]);
+export const PHONES = opts([["", "Inga"], ["over", "Hörlurar"]]);
+export const RINGS = opts([["", "Inga"], ["hoop", "Ringar"], ["stud", "Pärlor"], ["set", "Tre ringar"]]);
+/* colours for frames, headphones and earrings: `metal` ones shine like metal, k = the light spots in tortoiseshell. Any cloth colour works too */
+export const FRAME: Record<string, {c: string; k?: string}> = {gold: {c: "#e0c593"}, silver: {c: "#c9ccd2"}, rose: {c: "#dca08c"}, steel: {c: "#6b7079"}, ink: {c: "#1b1c20"}, tortoise: {c: "#2c1610", k: "#6b3717"}, plum: {c: "#35161f"}, graphite: {c: "#4b4d53"}, cocoa: {c: "#2a1511"}};
+export const WIRE_COLOURS: [string, string][] = [["gold", "Guld"], ["silver", "Silver"], ["rose", "Roséguld"], ["steel", "Stål"], ["black", "Svart"]];
+export const FRAME_COLOURS: [string, string][] = [["ink", "Svart"], ["graphite", "Mörkgrå"], ["cocoa", "Mörkbrun"], ["tortoise", "Sköldpadda"], ["plum", "Plommon"], ["navy", "Marinblå"], ["blue", "Blå"], ["teal", "Turkos"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["white", "Vit"]];
+export const PHONE_COLOURS: [string, string][] = [["graphite", "Mörkgrå"], ["ink", "Svart"], ["white", "Vit"], ["silver", "Silver"], ["navy", "Marinblå"], ["blue", "Blå"], ["teal", "Turkos"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["yellow", "Gul"]];
+/* metal frames have metal colours, and each kind starts in the colour it has on the sheet */
+export const WIRES = ["round", "brow", "aviator"], GLASS_START: Record<string, string> = {round: "gold", square: "ink", bold: "cocoa", cat: "plum", brow: "silver", aviator: "gold", sun: "ink", sport: "graphite"};
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
 export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop"];
@@ -76,6 +86,7 @@ export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkb
 
 const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;
 const one = (v: unknown, o: Opt[], d: string) => o.some(x => x.id === v) ? String(v) : d;
+const frame = (v: unknown, d: string) => typeof v === "string" && (Object.hasOwn(FRAME, v) || Object.hasOwn(CLOTH, v)) ? v : d;
 const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn(CLOTH, v) ? v : d;
 /* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
 export function clean(l: Partial<Look3>): Look3 {
@@ -84,7 +95,7 @@ export function clean(l: Partial<Look3>): Look3 {
     skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
     freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
-    glass: one(l.glass, GLASSES, ""), glassC: colour(l.glassC, s.glassC),
+    glass: one(l.glass, GLASSES, ""), glassC: frame(l.glassC, s.glassC), phones: one(l.phones, PHONES, ""), phonesC: frame(l.phonesC, s.phonesC), rings: one(l.rings, RINGS, ""), ringsC: frame(l.ringsC, s.ringsC),
     top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
     hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
   };
