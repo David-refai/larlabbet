@@ -148,14 +148,6 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   });
   /* a chin with a small dimple */
   const chin = my + 122 * u; if (l.chin === 4) { soft(g, 9 * u, rgba(dark, .75), () => { g.beginPath(); g.ellipse(mid, chin, 2.6 * u, 15 * u, 0, 0, 7); g.fill(); }); soft(h, 12 * u, "rgb(40,0,0)", () => { h.beginPath(); h.ellipse(mid, chin, 3 * u, 14 * u, 0, 0, 7); h.fill(); }); }
-  /* a light moustache and a small tuft on the chin, hair by hair (grades 7-9) */
-  const hairs = (n: number, place: () => [number, number, number, number], a: number, w = 1.5) => { for (let i = 0; i < n; i++) { const [x, y, dir, len] = place(); g.strokeStyle = rgba(mix(br, r() < .35 ? "#ffffff" : "#000000", .14 * r()), a); g.lineWidth = (w + r()) * u; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(dir) * len * .5, y + Math.sin(dir) * len * .5 + 1, x + Math.cos(dir + .12) * len, y + Math.sin(dir + .12) * len); g.stroke(); } };
-  const lipAt = (x: number) => { let b = upper[0]; for (const q of upper) if (Math.abs(q[0] - x) < Math.abs(b[0] - x)) b = q; return b[1]; };
-  if (l.beard === 2 || l.beard === 4) both(s => { soft(g, 9 * u, rgba(br, .30), () => { g.beginPath(); for (let i = 0; i <= 12; i++) { const x = mid + s * (6 + 92 * i / 12) * u; g.lineTo(x, lipAt(x) - 10 * u); } g.lineWidth = 9 * u; g.stroke(); });
-    hairs(420, () => { const t = r() ** .9, x = mid + s * (4 + 96 * t) * u, top = 21 - 12 * t; return [x, lipAt(x) - (6 + r() * top) * u + t * t * 8 * u, Math.PI / 2 - s * (.85 + .45 * t), (10 + 7 * r()) * u]; }, .42, .8); });
-  if (l.beard === 3 || l.beard === 4) {
-    soft(g, 14 * u, rgba(br, .34), () => { g.beginPath(); g.ellipse(mid, chin + 2 * u, 30 * u, 18 * u, 0, 0, 7); g.fill(); });
-    hairs(300, () => { const a = r() * 6.283, q = Math.sqrt(r()), x = mid + Math.cos(a) * q * 40 * u; return [x, chin + (Math.sin(a) * q * 24 - 5) * u, Math.PI / 2 - (x - mid) / (120 * u), (9 + 7 * r()) * u]; }, .52, 1); }
   const T = (q: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(q); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   return {face: T(c, true), surf: T(c2, false)};
 }

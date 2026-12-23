@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {engine, firstLook, meshes, myLook, pics, saveLook} from "./index";
-import {BEARDS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HATS, HAT_START, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, type Look3, type Opt} from "./look";
+import {BEARDS, BEARD_ORDER, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COLOURS, DENIMS, EYEC, EYES, EYE_NAMES, FACES, GLASSES, HAIRC, HAIRS, HATS, HAT_START, HAIR_NAMES, HEIGHTS, MOUTHS, NOSES, READY, SHOES, SKIN, TIED, TOPS, clean, type Look3, type Opt} from "./look";
 import type {Move, View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -130,7 +130,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{flip("Fräknar", "freck")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}{flip("Ögonfransar", "lash")}</>,
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
-    mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => shapes("Skägg", BEARDS, "beard", "beard"),
+    mouth: () => <>{shapes("Mun", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER),
     top: () => <>{colour("Färg", "topC")}{kinds("Överdel", TOPS, "top", "top")}</>,
     bottom: () => <>{colour("Färg", "botC", look.bottom === "jeans" ? DENIMS : COLOURS)}{kinds("Nederdel", BOTTOMS, "bottom", "bottom", id => (id === "jeans") === (look.bottom === "jeans") ? {} : {botC: id === "jeans" ? "denim" : "navy"})}</>,
     shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,

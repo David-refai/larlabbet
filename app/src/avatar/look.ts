@@ -49,7 +49,9 @@ export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "
 export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9];
 export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad"];
 export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Fyllig", "Liten"];
-export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg"];
+export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"];
+/* the piece of each beard in the file (tools/avatar/beards.py; stubble is drawn on the skin), and the order the design page shows them in */
+export const BEARD_IDS = ["", "", "mous", "soul", "short", "full", "long", "circle", "chin", "vandyke", "anchor"], BEARD_ORDER = [0, 1, 4, 5, 6, 7, 8, 2, 9, 10, 3];
 export const HEIGHTS = ["Kort", "Mellan", "Lång"];
 export const BODIES = 8;
 /* the builds (BUILD in figure.ts): the name of each saved number, and the order on the design page from thin to heavy */
