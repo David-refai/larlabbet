@@ -387,7 +387,7 @@ export class Figure3 {
     for (const [n, f] of Object.entries(want)) { if (!this.d.h.meshes[n]) continue; f(this.mesh[n] || this.put(n, (items[n]?.mat || "skin") as Kind)); }
     /* ears lie flat under a head cloth, and where a hat presses long hair on them (hid: the earrings are inside the hair then). The ears stand out from the head (face.py),
        so hair that falls over them lays them back too, or they would come through it */
-    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid || items["hair-" + hair]?.ears ? 1 : 0, hood: hood ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
+    const hood = !!want["top-hoodie"] && !hide.has("hood"), on: Record<string, number> = {flat: cover || hid || items["hair-" + hair]?.ears ? 1 : 0, hood: hood ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1; if (l.bone) on["chinB" + l.bone] = 1; if (l.jaw) on["chinJ" + l.jaw] = 1; if (l.dimple) on.chinD1 = 1; /* cheekbones, jawline, dimples (faces.py) */
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
     const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
