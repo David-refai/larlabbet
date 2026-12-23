@@ -3,17 +3,18 @@
    so it is cheap to store, to sync and later to show for a friend. */
 import * as THREE from "three";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
+import {tip, tipFor, underPeak} from "./peak";
 import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, COVER_PIECE, covered, underChin, type Look3} from "./look";
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
-import {beardGeometry, onSkin, BURNS, type BeardInfo} from "./beard";
+import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
 
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number};
-type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number};
+type Item = {slot: string; mat: string; hides?: string[]; seam?: number[]; shine?: number; line?: number[]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; ears?: number; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull};
@@ -235,6 +236,14 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, hair?: S
     const k = to / l; if (k !== 1) { a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k; }
   }
 }
+/* a brim that hangs down at the neck (`drop`) would cut through a low knot, so the knot goes in under it, and the hair that is combed to it follows.
+   knot = where it is tied, how far it moves and how large it then is; two puffs are each other's mirror image */
+function underBrim(a: Float32Array, [x, y, z, dx, dy, dz, size]: number[], what?: Uint8Array) {
+  for (let i = 0; i < a.length; i += 3) {
+    const s = x && a[i] < 0 ? -1 : 1, X = a[i] - s * x, Y = a[i + 1] - y, Z = a[i + 2] - z, far = Math.hypot(X, Y, Z), w = !what || what[i / 3] & FREE ? step(.30, .11, far) : step(.08, .015, far), k = 1 + (size - 1) * w;
+    if (w) { a[i] = s * (x + dx * w) + X * k; a[i + 1] = y + dy * w + Y * k; a[i + 2] = z + dz * w + Z * k; }
+  }
+}
 /* the hood of a hooded sweater lies on the back, and long hair falls over it: there the hair is moved back by as much as the hood sticks out (its middle and size: `hood` in tools/avatar/clothes.py) */
 function overHood(a: Float32Array) {
   for (let i = 0; i < a.length; i += 3) {
@@ -242,20 +251,24 @@ function overHood(a: Float32Array) {
     a[i + 2] -= .068 * w * step(1.39, 1.26, a[i + 1]) * step(.06, .13, -a[i + 2]);
   }
 }
+/* the band of a hat that is tipped back lies higher at the forehead and lower at the nape */
+const back = (fit: (number | null)[] | undefined, t: number) => fit && t ? [fit[0]! - t * 180 / Math.PI, fit[1]! + t * 180 / Math.PI, ...fit.slice(2)] : fit;
 /* a face is the start face plus a few stored moves of its points, then the body gets its build; the light is worked out again afterwards */
-function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false, hair: string[] = []) {
-  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !hangs(name) ? hat : "", band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? hair : [], key = JSON.stringify(sunk.length ? [own, B, hat, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over ? [own, B, press, band, over] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
+function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string, number>, body: number, hat = "", phones: Seat | null = null, cloth: THREE.BufferGeometry | null = null, hood = false, tipped = 0, hair: string[] = []) {
+  const m = d.h.meshes[name], own = Object.entries(on).filter(([k, w]) => w && m.mo?.[k]), B = m.bone && !m.locks ? 0 : body, loose = /^(hair|cap|tie)-/.test(name) && d.h.items[name]?.mat !== "cloth" || name.startsWith("tie-"), press = hat && loose && !hangs(name) ? hat : "", knot = hat && loose && d.h.items[hat].drop ? d.h.items[name.replace(/^(cap|tie)-/, "hair-")]?.knot : undefined, band = phones && loose ? phones : null, over = hood && loose, sunk = hat && name === "skin" ? hair : [], below = tipped && /^(glass|lens)-/.test(name) ? d.h.items[hat].peak : undefined, key = JSON.stringify(below ? [own, B, hat, tipped] : sunk.length ? [own, B, hat, tipped, sunk] : cloth ? [own, B, cloth.id, cloth.userData.key] : band || press || over || knot ? [own, B, press, band, over, press && tipped, !!knot] : [own, B]), soft = !m.locks && m.nm == null; if ((g.userData.key || "[[],0]") === key) return;
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
   const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && move(q)); if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
-  if (sunk.length) giveWay(a, d.h.items[hat]?.fit, d.h.skull, surface(d, hair));
+  if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair));
   if (over) overHood(a);
   if (B) build(a, BUILD[B]);
-  if (press) underHat(a, d.h.items[press]?.fit, d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
+  if (press) underHat(a, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail);
+  if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
+  if (below) underPeak(a, below, tipped);
   g.userData.key = key; p.needsUpdate = true; if (soft) g.computeVertexNormals();
 }
 const shade = (hex: string, k: number, to = "#000000") => "#" + new THREE.Color(hex).lerp(new THREE.Color(to), k).getHexString();
@@ -316,7 +329,7 @@ export class Figure3 {
   }
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
-    this.blink(0); if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = hc.brow ? [hc.brow, hc.c] : [hc.c, hc.tip], items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
+    this.blink(0); if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
     const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.eye]);
     if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
@@ -325,10 +338,10 @@ export class Figure3 {
     const cover = l.cover && items["cover-" + (COVER_PIECE[l.cover] || l.cover)] ? "cover-" + (COVER_PIECE[l.cover] || l.cover) : "", bare = !!cover && !!items[cover].bare;
     /* hair that is put up high has no room in a closed hat: there it is another piece, put up low at the neck (its name ends in "-hat") */
     const hat = l.hat && !cover && items["hat-" + l.hat] ? "hat-" + l.hat : "", hair = hat && items[hat].fit?.[2] == null && items["hair-" + l.hair + "-hat"] ? l.hair + "-hat" : l.hair, onHead = ["hair-", "cap-"].map(q => q + hair).filter(n => !cover && this.d.h.meshes[n]);
-    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.set(beard[0]).lerp(new THREE.Color(beard[1]), .2); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + hair]; scalp(mt, st?.line, st?.scalp); dimmed(mt, st?.dim != null && !cover && !hat ? rows(this.d.raw, st.dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); };
+    want.skin = m => { const mt = show(m); setCol(mt, skin.c, hc.c); uni(mt).colC.value.copy(beard(.2)); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + hair]; scalp(mt, st?.line, st?.scalp); dimmed(mt, st?.dim != null && !cover && !hat ? rows(this.d.raw, st.dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); uni(mt).stub.value = l.beard === 1 ? stubble() : null; };
     const use = (id: string, colour: string) => { const it = items[id]; if (!it) return; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.slot === "beard") { setCol(mt, beard[0], beard[1]); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
+        if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (it.mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (it.mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (it.mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (it.mat === "lash") setCol(mt, inkOf(skin.c)); else setCol(mt, k.c, it.slot === "shoe" && colour === "white" ? "#ee8878" : it.mat === "jacket" ? colour === "white" ? "#34467a" : "#f1eee8" : k.b || shade(k.c, .28), it.slot === "bot" ? "#2b2d38" : "#f7f6f3"); }; };
     if (l.top) use("top-" + l.top, l.topC); if (l.bottom) use("bot-" + l.bottom, l.botC); if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
@@ -349,9 +362,11 @@ export class Figure3 {
     const on: Record<string, number> = {flat: cover || hid ? 1 : 0}; for (const k of ["eye", "mouth", "face", "chin", "nose"] as const) if (l[k]) on[k + l[k]] = 1;
     this.on = on; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.body = BUILD[l.body] ? l.body : 0; const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* what is on the head comes first: hair and headphones, and the arms of the glasses under a cloth close round the face, fit themselves to it */
+    const peak = items[hat]?.peak, tipped = peak && this.mesh["glass-" + l.glass] ? tipFor(peak, geometry(this.d, "glass-" + l.glass).getAttribute("rest").array) : 0;
+    for (const n of [hat, items[hat]?.logo]) if (n && this.mesh[n]) tip(this.mesh[n], this.rest.head, tipped);      // a cap is worn a little higher with big glasses (peak.ts)
     if (worn && this.geo[worn]) form(this.d, worn, this.geo[worn], on, this.body, hat);
     if (ph) sit = worn && this.geo[worn] ? seat(this.geo[worn].getAttribute("position").array) : seat(onHead.flatMap(n => [...this.geo[n].getAttribute("rest").array]), true);
-    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), n === "skin" && items["hair-" + hair]?.tuck ? [] : onHead);
+    for (const n of Object.keys(this.mesh)) if (n !== ph) form(this.d, n, this.geo[n], on, this.body, hat, sit, bare && n.startsWith("glass-") ? this.geo[cover] : null, !!want["top-hoodie"] && !hide.has("hood"), tipped, n === "skin" && items["hair-" + hair]?.tuck ? [] : onHead);
     if (sit) this.listen(ph, sit);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.stand();
