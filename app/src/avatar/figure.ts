@@ -168,10 +168,10 @@ function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = f
     while (q < inner.length && i >= inner[q][1] * 3) q++;
     const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, l = Math.hypot(x, y, z); if (l < 1e-6) continue;
     const th = Math.acos(Math.max(-1, Math.min(1, y / l))) * D, az = Math.atan2(x, z) * D, band = f + (b - f) * (1 - Math.cos(az / D)) / 2;
-    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 12, r = R(az, th); let to = l;
+    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 26, r = R(az, th); let to = l;
     /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor */
-    if (below < 1 && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * (below * below + above * above) - .004; if (l > lim) to = lim + .004 * (1 - Math.exp((lim - l) / .012));
-      if (q < inner.length && i >= inner[q][0] * 3 && to > r - .008) to += (r - .008 - to) * (1 - step(.6, 1, Math.max(below, above))); }
+    if (below < 1 && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - .004; if (l > lim) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
+      if (q < inner.length && i >= inner[q][0] * 3 && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6, 1, below), step(.05, .5, above))); }
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = cx + x * k; a[i + 1] = cy + y * k; a[i + 2] = cz + z * k; }
