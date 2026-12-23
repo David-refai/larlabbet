@@ -132,7 +132,7 @@ const ARMX = [[1.185, .148], [1, .249], [.84, .339], [.715, .360]], ARMZ = [[1.1
 /* a cloth over the shoulders lies about this far above the clothes (metres). Where the body widens less and less towards the neck, the cloth moves as the clothes under it do (`over`), or a wide collar would come out through it */
 const ABOVE = .014;
 function build(p: Float32Array | number[], B: Build, over = 0) {
-  const soft = B.soft || 0, broad = B.broad || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0, slope = B.slope || 0, hand = B.hand || 0;
+  const soft = B.soft || 0, broad = B.broad || 0, belly = B.belly || 0, upper = B.arm || 0, thigh = B.thigh || 0, calf = B.calf || 0, slope = B.slope || 0, hand = B.hand || 0, less = over && slope > 0 ? .5 : 1;      // on narrow, sloping shoulders a cloth over them sinks a little less than the clothes, or a shoulder would come out through it when the figure leans
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i + 1]; if (y > 1.36 + over) continue;
     const s = p[i] < 0 ? -1 : 1, x = Math.abs(p[i]), z = p[i + 2], arm = y > .66 ? step(-.018, .018, x - (.125 + Math.max(0, 1.185 - y) * .36)) : 0, leg = step(.76, .64, y) * (1 - arm), body = (1 - arm) * (1 - leg), low = 1 - step(1.22, 1.31, y - over);
@@ -143,7 +143,7 @@ function build(p: Float32Array | number[], B: Build, over = 0) {
     if (broad) { const v = body * broad * step(.80, 1.02, y) * (1 - step(1.12, 1.24, y - over)); dx += v * step(0, .11, x); dz -= .6 * v * step(-.026, -.09, z); }
     /* a round tummy: forwards in the middle, a little to the sides. It sits low, well under the chest */
     if (belly && z > -.06) { const t = body * belly * step(-.06, .04, z) * bell(y, .94, y > .94 ? .14 : .13); dz += t * bell(x, 0, .17); dx += t * .4 * step(0, .12, x) * bell(x, .11, .09); }
-    dx += B.shoulder * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
+    dx += B.shoulder * (B.shoulder < 0 ? less : 1) * (arm + (1 - arm) * step(.02, .145, x) * step(.92, 1.10, y)) * low;
     /* an arm gets thicker round its own line, a leg round its own */
     if (arm > 0) { const t = step(1.24, 1.16, y) * step(.82, .90, y), m = t * (B.limb + upper * bell(y, 1.10, .07)), ax = x - line(y, ARMX), az = z - line(y, ARMZ), r = Math.hypot(ax, az) || 1, pad = .022 * soft * step(1.24, 1.14, y) * step(.80, .92, y) * (.55 + .45 * step(.95, 1.12, y)) / r;
       dx += arm * ax * (m + pad); dz += arm * az * (m + pad); }
@@ -157,7 +157,7 @@ function build(p: Float32Array | number[], B: Build, over = 0) {
       dx += body * x / .135 * out + leg * ((out - inn) / 2 + lx / r * (out + inn) / 2) * (lx < 0 ? step(0, .05, x) : 1); dz += body * (z + .026) / .10 * (z < -.026 ? back : fore) + leg * lz / r * (lz < 0 ? back : fore);
     }
     /* sloping shoulders: they go down outwards, and the arms with them. A hand is made smaller or larger from the wrist */
-    if (slope) dy -= slope * low * (arm + (1 - arm) * step(.045, .15, x) * step(.98, 1.14, y));
+    if (slope) dy -= slope * less * low * (arm + (1 - arm) * step(.045, .15, x) * step(.98, 1.14, y));
     if (hand && arm > 0 && y < .90) { const w = arm * hand * step(.90, .83, y); dx += w * (x - ARMX[2][1]); dy += w * (y - ARMX[2][0]); dz += w * (z - ARMZ[2][1]); }
     const n = step(1.17, 1.24, y) * (1 - step(1.29, 1.36, y - over)) * (1 - step(.070, .155, x)); dx += n * x * B.neck; dz += n * (z + .036) * B.neck;
     p[i] = s * (x + dx); p[i + 1] = y + dy; p[i + 2] = z + dz;
