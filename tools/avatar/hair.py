@@ -10,16 +10,20 @@ def direction(az, th):
     a, t = np.radians(az), np.radians(th); return np.stack([np.sin(a) * np.sin(t), -np.cos(a) * np.sin(t), np.cos(t) * np.ones_like(a)], -1)
 def angles(d): return np.degrees(np.arctan2(d[..., 0], -d[..., 1])), np.degrees(np.arccos(np.clip(d[..., 2], -1, 1)))
 class Skull:
-    """a smooth hull of the head without ears and nose: how far out the surface is in every direction. nape = how far down from the top (degrees) the skull goes at the back before the neck begins"""
-    def __init__(s, V, T):
+    """a smooth hull of the head without ears and nose: how far out the surface is in every direction.
+    neck = also the hollow of the neck, and where hair ends: nape = how far down from the top (degrees) the skull goes at the back before the neck begins, ear = the front, the top, the back and the lobe of the ear (degrees round, down, round, down)"""
+    def __init__(s, V, T, neck=False):
         r = Rays((V, T)); az, th = np.meshgrid(np.arange(-180, 180, 4.), np.arange(0, 181, 4.)); d = direction(az, th).reshape(-1, 3); R = (.6 - r.dist(C + d * .6, -d)).reshape(az.shape)
         earish = (np.abs(np.abs(az) - 100) < 30) & (np.abs(th - 98) < 34); nose = (np.abs(az) < 24) & (np.abs(th - 116) < 26); lim = gaussian_filter(np.where(earish | nose, 0, R), 3, mode=("nearest", "wrap")) / np.maximum(gaussian_filter(np.where(earish | nose, 0., 1), 3, mode=("nearest", "wrap")), 1e-3)
         R = np.where(earish, np.minimum(R, lim + .002), np.where(nose, np.minimum(R, lim), R)); s.R = gaussian_filter(R, 1.2, mode=("nearest", "wrap"))
+        if not neck: return
         # low at the back, seen from outside, the shoulders are in the way: there the skin is found from the inside, and evened out less, so that the hollow of the neck is kept
         s.R += ss(118, 128, th) * ss(104, 116, np.abs(az)) * (1 / gaussian_filter(1 / np.minimum(r.dist(np.broadcast_to(C, d.shape), d), .3).reshape(az.shape), .7, mode=("nearest", "wrap")) - s.R)
         # the outline of the back of the neck, level by level, from five sides: the neck begins where it is most hollow
         z = np.arange(1.325, 1.48, .001); a = np.radians(np.arange(140, 221, 20.))[:, None]; w = np.stack(np.broadcast_arrays(np.sin(a), -np.cos(a), 0 * z), -1).reshape(-1, 3); q = gaussian_filter1d((.4 - r.dist(np.c_[C[0], C[1], 0] + np.c_[0 * w[:, :2], np.tile(z, 5)] + w * .4, -w)).reshape(5, -1).mean(0), 7)
         g = np.gradient(q, z); k = np.gradient(g, z) / (1 + g * g) ** 1.5; i = np.argmax(np.where((z > 1.34) & (z < 1.44), k, -1)); s.neck = float(z[i]); s.nape = round(float(np.degrees(np.arctan2(q[i], s.neck - C[2]))), 1)
+        # the ear stands out from the hull. In front of that comes the small bump before the hole of the ear, 4 degrees wide
+        a, t = np.meshgrid(np.arange(82, 119.), np.arange(74, 140.)); d = direction(a, t).reshape(-1, 3); m = (.6 - r.dist(C + d * .6, -d) - s.r(d)).reshape(a.shape) > .003; s.ear = (a[m].min() - 4, t[m].min(), a[m].max(), t[m].max())
     def r(s, d): az, th = angles(d); return map_coordinates(s.R, [np.ravel(th) / 4, (np.ravel(az) + 180) / 4], order=1, mode="grid-wrap").reshape(np.shape(az))
     def at(s, d, off): d = unit(d); return C + d * (s.r(d) + off)[..., None]
     def off(s, p): q = p - C; l = np.linalg.norm(q, axis=-1); return l - s.r(q / l[..., None])
@@ -68,26 +72,53 @@ def lit(groups, solid, far=.07, gain=1.2):
         else: n = g["K"]; q = np.arange(a, b).reshape(-1, n); top = q[:, (n - 2) // 2]; o = ambient(r, V[top], N[top], far=far, k=64, off=.002)
         g["ao"] = np.clip(o * gain, 0, 1).reshape(g["P"].shape[:2])
     return groups
-LINE = dict(front=56, temple=57.5, side=93, nape=128, burn=100); NAPE = 2.      # build.py sets nape from the head itself: the hair goes down to NAPE degrees above the neck (Skull.nape)
-AT = [0, 28, 42, 46, 50, 60, 69, 77, 87, 108, 122, 140, 180]
-def hairline(az, th, front=56, temple=57.5, side=93, nape=128, burn=100, arch=0):
-    """> 0 where hair grows: straight over the forehead, a corner at the temple, down in front of the ears (burn), over the ears, low at the nape. arch = a rounder forehead with a small peak in the middle, for hair that is combed back. The app does the same sums (`scalp` in shade.ts)"""
-    return (np.interp(np.abs(az), AT, [*([front + 2.2, front - .3, temple + 4.5, temple + 10, 76.5] if arch else [front, front + .5, temple, temple + 6, 81]), burn - 12, burn - 4, burn, side, side + 1, nape - 8, nape, nape]) - th) / 30
+LINE = dict(front=56, temple=57.5, side=-1, nape=128, burn=100, ear=(91, 93, 113, 128)); NAPE = 2.      # build.py sets nape and ear from the head itself: the hair goes down to NAPE degrees above the neck (Skull.nape), and all the way to the ear (Skull.ear)
+def outline(front=56, temple=57.5, side=-1, nape=128, burn=100, arch=0, ear=LINE["ear"], skin=False):
+    """the hairline as points, degrees round the head and degrees down from the top: straight over the forehead, a corner at the temple, down in front of the ears (burn), over the ears (side = how far below their top), close behind them, low at the nape.
+    arch = a rounder forehead with a small peak in the middle, for hair that is combed back. skin = for the hair that is drawn on the skin (`scalp` in shade.ts): the sideburn lies against the ear, and the line goes on under the ear, which has no hair of its own (`earless`), so that there is no bare skin between them"""
+    a, t, b, l = ear; v = [front + 2.2, front - .3, temple + 4.5, temple + 10, 76.5] if arch else [front, front + .5, temple, temple + 6, 81]
+    near = [(69, burn - 5), (77, burn), (a, burn + 6), (b - 1, l - 5), (b + 2, l - 2)] if skin else [(69, burn - 4), (77, burn), (a - 2, t + side), (b - 2, t + side + 1), (b + 1, l - 8)]
+    return np.array([(0, v[0]), (28, v[1]), (42, v[2]), (46, v[3]), (50, v[4]), (60, burn - 12), *near, (b + 10, nape - 8), (140, nape), (180, nape)], float).T
+def hairline(az, th, **line):
+    """> 0 where hair grows"""
+    return (np.interp(np.abs(az), *outline(**line)) - th) / 30
+def earless(sk, V, T, ear):
+    """the points of the ear that stand out from the head. The skin round its root, right up to the fold where the ear begins, belongs to the head: hair can be drawn there"""
+    d = unit(V - C); az, th = angles(d); az = np.abs(az); a, t, b, _ = LINE["ear"]; flat = ((normals(V, T) * d).sum(1) > .55) & (sk.off(V) < .0015) & ((az > (a + b) / 2) | (th < t + 3) | (az < a + 4.5) & (th < t + 10) | (az < a + 1.5) & (th < t + 15) | (az < a - 1)); on = ~ear; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.r_[E, E[:, ::-1]]
+    while True:
+        new = np.zeros(len(V), bool); new[E[on[E[:, 0]], 1]] = True; new &= flat & ~on
+        if not new.any(): return ear & ~on
+        on |= new
 def out_of(body, P, lim):
     """keeps the paths outside the clothed body"""
     tr, bp, bn = body; q = P.reshape(-1, 3); d, i = tr.query(q, k=4); w = 1 / (d + 1e-4) ** 2; w /= w.sum(1, keepdims=True); hp, hn = (bp[i] * w[..., None]).sum(1), unit((bn[i] * w[..., None]).sum(1)); s = ((q - hp) * hn).sum(1); L = np.broadcast_to(lim, P.shape[:2]).reshape(-1)
     return (q + hn * np.maximum(L - s, 0)[:, None]).reshape(P.shape)
 
-def overear(az):
-    """hair that is combed away from the ear starts above it, and behind it again further down"""
-    return np.interp(np.abs(az), [74, 86, 113, 123], [101, 91.5, 92.5, 180])
+def rooted(line=None):
+    """where hair that is put up begins: along the hairline, and in front of the ear along the whole sideburn. Gives a function of the degrees round the head"""
+    L = {**LINE, **(line or {})}; near = L["ear"][0]
+    def low(az): h = hairline(az, 0 * az, **L); return (h + (hairline(az, 0 * az, **L, skin=True) - h) * fall(np.abs(az), near - 1.5, near + 2.5)) * 30
+    return low
+def inorder(b, least=.3, soft=5.):
+    """b = which way each of many hairs goes that lie side by side: changed as little as possible, so that every one lies beside the one before it and none crosses it"""
+    n = len(b); k = least * (b[-1] - b[0]) / n * np.arange(n); V = []
+    for x in b - k:
+        V.append((x, 1))
+        while len(V) > 1 and V[-2][0] > V[-1][0]: (x, i), (y, j) = V.pop(), V.pop(); V.append(((x * i + y * j) / (i + j), i + j))
+    v = np.repeat([x for x, _ in V], [i for _, i in V]); m = int(4 * soft); return gaussian_filter1d(np.pad(v, m, mode="reflect", reflect_type="odd"), soft)[m:-m] + k
+def gather(e, A, aim=None, reach=12., end=.985):
+    """hair combed from the points A, which lie side by side round the head, to the place e: a function of the place among them (0..1) and of how far the hair has come, which gives directions.
+    Seen from e each hair has a way of its own, in the same order as the points, also where the line turns back round the ear: it takes that way within `reach` degrees. aim = points that it should pass, if it is not to go straight"""
+    f = unit(A[0] - e * (A[0] @ e)); l = np.cross(e, f); way = lambda d: np.unwrap(np.arctan2(d @ l, d @ f)); b = way(A); s = np.sign(b[-1] - b[0]); g = s * inorder(s * (b if aim is None else way(aim))); r = np.arccos(np.clip(A @ e, -1, 1)); k = np.linspace(0, 1, len(A)); reach = np.broadcast_to(reach, len(A))
+    def comb(p, t): q = lambda v: np.interp(p, k, v)[:, None]; ro = q(r) * (1 - end * t); w = q(b) + (q(g) - q(b)) * ss(0, 1, np.degrees(q(r) - ro) / q(reach)); return e * np.cos(ro)[..., None] + (f * np.cos(w)[..., None] + l * np.sin(w)[..., None]) * np.sin(ro)[..., None]
+    return comb
 def gatherpath(sk, tie=(180, 58), line=None, thick=.012, n=30, lay_=0., rise=.0, start=2., fan=0.):
     """hair pulled back from the whole hairline to one place on the head: p = 0..360, evenly along the line from the forehead round the figure's left; fan = over the forehead it first spreads a little to the sides"""
-    e = direction(*tie); L = {**LINE, **(line or {})}; low = lambda az: np.minimum(hairline(az, 0 * az, **L) * 30, overear(az)) - start
-    q = np.linspace(0, 180, 721); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(direction(q, low(q)), axis=0), axis=1))]; far *= 180 / far[-1]
+    on = rooted(line); q = np.linspace(0, 180, 1441); D = direction(q, on(q) - start); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(D, axis=0), axis=1))]; q = np.interp(np.linspace(0, far[-1], 721), far, q); comb = gather(direction(*tie), direction(q, on(q) - start))
     def path(p, mid):
-        p = np.asarray(p, float) % 360; az = np.where(p > 180, -np.interp(360 - p, far, q), np.interp(p, far, q)); hl = low(az); t = np.linspace(0, 1, n)[None]; a = direction(az, hl)[:, None]; d = slerp(a, np.broadcast_to(e, (len(p), 1, 3)), t[..., None] * .985); u = np.radians(az)[:, None]; d = unit(d + fan * (np.sign(az) * ss(0, 9, np.abs(az)) * fall(np.abs(az), 26, 80))[:, None, None] * np.sin(np.pi * np.clip(t / .8, 0, 1))[..., None] * np.stack([np.cos(u), np.sin(u), 0 * u], -1))
-        return sk.at(d, .0012 + thick * ss(0, .35, t) + .010 * ss(.55, 1, t) + .008 * lay_ + rise * np.sin(np.pi * t) * fall(np.abs(az), 30, 90)[:, None])
+        p = np.asarray(p, float) % 360; side = np.where(p > 180, -1., 1.); p = np.where(p > 180, 360 - p, p) / 180; az = np.interp(p, np.linspace(0, 1, 721), q); t = np.linspace(0, 1, n)[None]; d = comb(p, t); u = np.radians(az)[:, None]
+        d = unit(d + fan * (ss(0, 9, az) * fall(az, 26, 80))[:, None, None] * np.sin(np.pi * np.clip(t / .8, 0, 1))[..., None] * np.stack([np.cos(u), np.sin(u), 0 * u], -1)) * np.stack([side, 0 * side + 1, 0 * side + 1], -1)[:, None]
+        return sk.at(d, .0012 + thick * ss(0, .35, t) + .010 * ss(.55, 1, t) + .008 * lay_ + rise * np.sin(np.pi * t) * fall(az, 30, 90)[:, None])
     return path
 def axisframe(A):
     """a calm frame along a curve: tangent and two directions across"""

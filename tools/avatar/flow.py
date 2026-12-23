@@ -91,12 +91,12 @@ def clear(body, P, room=.027):
     return P + (out_of(body, P, room) - P) * ss(1.40, 1.34, P[..., 2])[..., None]
 def guided(sk, lines, n=48, step=5., calm=2, low=1.42, body=None, room=.027, nape=None):
     """a flow through a few hairs laid by hand. Each line goes from root to tip: (az, th, mm) = a direction from the middle of the head (see `direction`) and how many millimetres from the skin (th None = on the hairline),
-    or (x, y, z, 0) = a place in metres. The flow's p is measured in millimetres from the first line to the last, on average; f.on(k) = p of line k. nape = how low the hairline was at the nape when they were laid: they are stretched to where it is now"""
+    or (x, y, z, 0) = a place in metres. The flow's p is measured in millimetres from the first line to the last, on average; f.on(k) = p of line k. nape = how low the hairline was at the nape when they were laid (and 94 degrees behind the ear): they are stretched to where it is now"""
     from scipy.interpolate import CubicSpline, PchipInterpolator
     line = lambda az, **k: float(hairline((az + 180) % 360 - 180, 0., **{**LINE, **k}) * 30)
     def xyz(q):
         if len(q) == 4: return np.array(q[:3], float)
-        az, th, mm = q; th = line(az) - .8 if th is None else 90 + (th - 90) * (line(az) - 90) / (line(az, nape=nape) - 90) if nape and th > 90 and 100 < az % 360 < 260 else th
+        az, th, mm = q; th = line(az) - .8 if th is None else 90 + (th - 90) * max(1., (line(az) - 90) / (np.interp(180 - abs(az % 360 - 180), [108, 122, 140], [94, nape - 8, nape]) - 90)) if nape and th > 90 and 100 < az % 360 < 260 else th
         return sk.at(direction(np.array([az], float), np.array([th], float)), np.array([mm / 1000.]))[0]
     Q = even(np.array([curve_([xyz(q) for q in l], 90) for l in lines]), n); d = np.linalg.norm(np.diff(Q, axis=0), axis=-1).mean(1) * 1000; ps = np.r_[0, np.cumsum(np.maximum(d, 2.))]; O = sk.off(Q); p = np.linspace(0, ps[-1], max(8, int(ps[-1] / step) + 1))
     G = (CubicSpline(ps, Q, axis=0, bc_type="natural") if len(ps) > 2 else PchipInterpolator(ps, Q, axis=0))(p); o = PchipInterpolator(ps, O, axis=0)(p); w = ss(low - .03, low + .02, G[..., 2]); l = np.linalg.norm(G - C, axis=-1, keepdims=True); G = C + (G - C) / l * (l + (w * (o - sk.off(G)))[..., None])

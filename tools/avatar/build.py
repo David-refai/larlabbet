@@ -4,9 +4,9 @@ import sys, time; from shoes import *; from hair import *; from faces import *; 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar.bin"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items = {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
-W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03); S, T, src = subdivide(N0, Q, fine); P = S @ P0; W = S @ W0; N = normals(P, T); skin = (P, T); sk = Skull(P, T); LINE["nape"] = sk.nape - NAPE
+W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03); S, T, src = subdivide(N0, Q, fine); P = S @ P0; W = S @ W0; N = normals(P, T); skin = (P, T); sk = Skull(P, T, neck=True); LINE.update(nape=sk.nape - NAPE, ear=sk.ear)
 ao = ambient(Rays(skin), P, N, far=.12); q = S @ finish(girl(), 2); k_ = S @ (fall(AROUND, 7, 9) * 1.); ao += (ambient(Rays((q, T)), q, normals(q, T), far=.12) - ao) * k_             # round the eyes the light of the calmest kind, as the folds are painted for each kind
-inm = S @ INMOUTH.astype(float); ear = S @ EAR.astype(float)
+inm = S @ INMOUTH.astype(float); ear = S @ EAR.astype(float); bare = S @ earless(sk, P0, T0, EAR).astype(float)
 x, y, z = P.T; frontw = ss(.01, -.04, y) * ss(1.285, 1.32, z) * (1 - ss(.7, 1, ear)); UV = to_uv(P)
 # only the skin that can be seen is kept: head and neck, arms, hands, legs and feet. What clothes always cover is not in the file.
 f = FS[src]; ct = P[T].mean(1); reg = np.full(len(T), -1); reg[np.isin(f, (6, 27, 28, 29, 37, 44, 45, 46, 47, 48, 49))] = 0; reg[np.isin(f, (259, 260)) & (ct[:, 2] > 1.215) & (np.hypot(ct[:, 0], ct[:, 1] - NC[1]) < .105)] = 6
@@ -17,7 +17,7 @@ fl = P0.copy(); q_ = unit(fl - C); o_ = sk.off(fl); fl = np.where((EAR & (o_ > .
 yk = np.zeros(len(P)); yk[np.unique(T[reg == 6])] = 1; P = P - N * (.014 * yk * ss(1.290, 1.262, z))[:, None]          # the neckline goes in under the clothes
 q = (P * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]); a_ = along(P); ax_ = SHOULDER + a_[:, None] * ARMD; k_ = (S @ ARM.astype(float)) * ss(.150, .118, a_) * .14; q = q + (ax_ - q) * k_[:, None]; P = q * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]      # and the arm goes in under the sleeve
 seen = (P, T[(reg == 0) | (reg == 2) | (reg == 3)])                                                    # the skin that shades the clothes
-pk.add("skin", P, Tk, np.c_[ao, frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "side": 101, "burn": 112}) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, ear), beard(P)), ss(.5, 1, inm)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
+pk.add("skin", P, Tk, np.c_[ao, frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "burn": 112}, skin=True) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, bare), beard(P)), ss(.5, 1, inm)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
 LA = [lashes((S @ q, T), k) for k, q in enumerate(KINDS)]; v, t, uv = LA[0]; pk.add("lash", v, t, np.ones((len(v), 4)), uv=uv, bone="head", morphs={**{f"face{k}": lashes((S @ FM[f"face{k}"], T))[0] - v for k in FACES}, **{f"eye{k}": LA[k][0] - v for k in range(1, len(EYES))}, **{f"shut{k}": lashes((S @ q, T), k, 1.)[0] - LA[k][0] for k, q in enumerate(SHUT)}}); items["lash"] = dict(slot="lash", mat="lash")
 v, t, col = teeth(FM["mouth1"]); pk.add("teeth", v, t, col, bone="head", morphs={f"face{k}": teeth(FM["mouth1"] + FM[f"face{k}"] - P0)[0] - v for k in FACES}); items["teeth"] = dict(slot="teeth", mat="plain")
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):

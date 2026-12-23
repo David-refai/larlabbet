@@ -54,12 +54,11 @@ const SHADOWS = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#if defined\(
       shadow -= dFdx(shadow) * (mod(floor(gl_FragCoord.x), 2.) - .5); shadow -= dFdy(shadow) * (mod(floor(gl_FragCoord.y), 2.) - .5);   // four pixels share their samples, so that the soft edge has no grain
     #elif defined( SHADOWMAP_TYPE_PCF_SOFT )`);
 
-/* where hair grows on the head: per degree from the forehead (0) to the nape (180), how far down from the top (degrees) it reaches; see `hairline` in tools/avatar/hair.py */
-const AT = [0, 28, 42, 46, 50, 60, 69, 77, 87, 108, 122, 140, 180];
-export function scalp(m: THREE.Material, line?: number[], fade?: number[]) {
+/* where hair grows on the head: degrees round from the forehead (0) to the nape (180), and how far down from the top (degrees) it reaches there; see `outline` in tools/avatar/hair.py */
+export function scalp(m: THREE.Material, line?: number[][], fade?: number[]) {
   const u = uni(m); u.buzz.value = line && fade ? 1 : 0; if (!line || !fade) return;
-  const [f, t, s, n, b, arch] = line, v = [...(arch ? [f + 2.2, f - .3, t + 4.5, t + 10, 76.5] : [f, f + .5, t, t + 6, 81]), b - 12, b - 4, b, s, s + 1, n - 8, n, n], d = (u.line.value as THREE.DataTexture).image.data as Uint8Array;
-  for (let i = 0, k = 0; i < 128; i++) { const a = i / 127 * 180; while (k < AT.length - 2 && a > AT[k + 1]) k++; d[i] = Math.round((v[k] + (v[k + 1] - v[k]) * Math.min(1, (a - AT[k]) / (AT[k + 1] - AT[k]))) / 180 * 255); }
+  const [at, v] = line, d = (u.line.value as THREE.DataTexture).image.data as Uint8Array;
+  for (let i = 0, k = 0; i < 128; i++) { const a = i / 127 * 180; while (k < at.length - 2 && a > at[k + 1]) k++; d[i] = Math.round((v[k] + (v[k + 1] - v[k]) * Math.min(1, (a - at[k]) / (at[k + 1] - at[k]))) / 180 * 255); }
   u.line.value.needsUpdate = true; u.grow.value.set(fade[0], fade[1], fade[2] || 0, fade[3] || 0);
 }
 /* the soft shadow of the hair or of a head cloth on the skin: how much light is left, 128 x 48 numbers round the head (`shadow` in tools/avatar/cuts.py, `touch` in covers.py) */
@@ -117,7 +116,7 @@ export function material(kind: Kind, seam?: number[]): THREE.MeshPhysicalMateria
           float hr = n3(vRest * vec3(1500., 700., 1500.)), sn = n3(vRest * vec3(1100., 110., 1100.)), side = aa + (k - .5) * 2.5 - (burn.y > .5 ? 75.5 + max(0., 104. - th) * .5 : mix(60., 75.5, smoothstep(72., 93., th)) - 70. * smoothstep(67., 55., th)) + max(0., th - 100.) * .35;
           float low = th + (sn - .5) * (burn.x < .01 ? 1.8 : 6.), own = smoothstep(-.8, .8, side) * (burn.x < .01 ? smoothstep(101.5, 100., low) : 1.), worn = step(.001, burn.x) * (burn.x < .01 ? step(104., texture2D(line, vec2(76. / 180., .5)).r * 180.) : 1.); bz *= mix(1., max(own, smoothstep(90., 92., aa)), worn);
           /* burn = how dense the hair is where it goes on down into the beard, also where the hairstyle is faded there, and 1 on a shaved head. Below .01 the beard stays apart from the hair, and the sideburn ends halfway down the ear (hair that is drawn back or long has none, and stays as it is) */
-          float jn = own * smoothstep(90.5, 88.8, aa + (k - .5) * 1.5 + max(0., th - 103.) * .45) * (burn.y > .5 ? smoothstep(82., 86., th + (sn - .5) * 14.) : smoothstep(64., 79., th));
+          float jn = own * smoothstep(90.5, 88.8, aa + (k - .5) * 1.5 + max(0., th - 103.) * .45 - 2.8 * smoothstep(110., 102., th)) * mix(1., vTint.b, smoothstep(112., 106., th)) * (burn.y > .5 ? smoothstep(82., 86., th + (sn - .5) * 14.) : smoothstep(64., 79., th));
           jn *= burn.x < .01 ? worn * (1. - burn.y) : beard.z > .01 ? (1. - burn.y) * smoothstep(106., 90., low + (hr - .5) * 14.) : smoothstep(124., 114., th + (k - .5) * 8.) * min(1., mix(1., burn.x * mix(.95, 1.25, hr), smoothstep(94., 114., th))); bz = max(bz, jn); bl = bz;   // bl = hair that is lifted before the tone mapper (LIFT). The single hairs of stubble are not: they would turn grey and faint against the skin
           float bc = smoothstep(84., 106., th) * smoothstep(93., 88., aa) * step(.01, burn.x); diffuseColor.rgb = mix(diffuseColor.rgb, mix(colB * mix(1., .74, step(.5, buzz)), colC, bc) * mix(.50, 1.45, mix(k, sn, .65 * smoothstep(76., 92., th) * smoothstep(93., 88., aa) * worn)), bz * mix(.95, .99, bc));
           if (beard.z > .01 && aa < 93.) { float mm = R * 17.4533, px = length(fwidth(vRest)) * 707., d = inside(vec2(ad, th)); vec3 b = bristles(vec2(ad, th), mm, px), lum = vec3(.3, .6, .1), hue = colC * min(1., .42 * dot(diffuseColor.rgb, lum) / max(.001, dot(colC, lum)));   // always clearly darker than the skin, whatever the hair colour
