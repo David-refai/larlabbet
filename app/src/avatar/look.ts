@@ -21,7 +21,9 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   white: {c: "#ecebe9", b: "#d3d3d8"}, black: {c: "#26272d", b: "#494b55"}, grey: {c: "#9a9ea8", b: "#d6d9df"}, navy: {c: "#27365f", b: "#e9ecf5"}, blue: {c: "#2f6fe0", b: "#dce8ff"},
   sky: {c: "#7db8ee", b: "#ffffff"}, teal: {c: "#17897f", b: "#c9f0ea"}, green: {c: "#56a06a", b: "#dff5df"}, yellow: {c: "#f3b52b", b: "#fff0c4"}, orange: {c: "#ee7433", b: "#ffe2cd"},
   red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
-  denim: {c: "#3f6292", b: "#c98f4a"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
+  denim: {c: "#3f6292", b: "#c98f4a"},
+  /* hat colours from David's sheet (felt, straw, khaki) */
+  brown: {c: "#8a5a3a"}, tan: {c: "#a77b52"}, olive: {c: "#66703f"}, khaki: {c: "#b9ab86"}, wine: {c: "#8f1d22"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
 };
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 export const START: Look3 = {skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, brow: 0, beard: 0, body: 0, hair: "short", hairC: 1, scarfC: "teal", glass: "", glassC: "black", top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1, hat: "", hatC: "navy", brand: ""};
@@ -38,7 +40,8 @@ export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"]]);
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["bucket", "Buckethatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"]]);
 export const BRANDABLE = ["cap", "snap", "visor", "bucket"];
 /* the colour a hat starts with when it is picked (straw and felt look best in their own colours) */
-export const HAT_START: Record<string, string> = {cap: "navy", snap: "grey", visor: "white", bucket: "sand", fedora: "sand", straw: "sand", fez: "red", beret: "green", flat: "grey", cowboy: "orange"};
+export const HAT_START: Record<string, string> = {cap: "navy", snap: "charcoal", visor: "white", bucket: "khaki", fedora: "tan", straw: "straw", fez: "wine", beret: "olive", flat: "charcoal", cowboy: "brown"};
+export const HAT_COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["charcoal", "Mörkgrå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["red", "Röd"], ["wine", "Vinröd"], ["pink", "Rosa"], ["green", "Grön"], ["olive", "Olivgrön"], ["khaki", "Khaki"], ["straw", "Halm"], ["sand", "Sand"], ["tan", "Ljusbrun"], ["brown", "Brun"]];
 export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["sun", "Solglasögon"]]);
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
