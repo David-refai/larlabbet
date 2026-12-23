@@ -4,7 +4,9 @@ from clothes import *
 from collars import collar, stand
 
 def room(c, arm=.005, body=.006, elbow=.010, cuff=.012, sleeve=.388):
-    """clothes are not painted on: the shell stands further off the body. The sleeves get room at the elbow and over the cuff, where the cloth gathers, and the body falls loose below the chest. Shoulders and neck stay, as long hair and head cloths lie on them"""
+    """clothes are not painted on: the shell stands further off the body. The sleeves get room at the elbow and over the cuff, where the cloth gathers, and the body falls loose below the chest. Shoulders and neck stay, as long hair and head cloths lie on them.
+    A shell from tailor.py is loose already and has its own folds, so there it is only half as much, and nothing at the elbow and the cuff"""
+    if c.flat is not None: arm, body, elbow, cuff = arm * .5, body * .5, 0, 0
     n = shellnormals(c); z, a = c.v[:, 2], along(c.v); out = np.where(c.arm, ss(.03, .10, a) * (arm + elbow * np.exp(-((a - .225) / .045) ** 2) + cuff * np.exp(-((a - (sleeve - .045)) / .030) ** 2) * fall(a, sleeve - .012, sleeve)), body * ss(1.13, .98, z))
     c.v = c.v + n * out[:, None]; return c.smooth_(3)
 def shellnormals(c): return unit(normals(c.v, quads2tris(c.v, c.q)))
@@ -28,7 +30,7 @@ def slot(sh, s, **k):
     w = welt(sh, s, **k); w["c"][:] = 0; w["ao"] = np.full(len(w["V"]), -.42); return w
 def top_puffer():
     """a padded winter jacket, zipped up, with a standing collar, elastic cuffs and hem"""
-    c = room(calm(loose(Shell("sweater"), least=.022), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(s))[0]] for s in (1, -1)]
+    c = room(calm(loose(Shell("coat"), least=.022), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(s))[0]] for s in (1, -1)]
     puffed(c); s = c.p(); s["uv"] = np.c_[c.stitch, np.ones(len(c.v))]; s["ao"] = c.lines
     zp, mid, mn = frontline(s, nk[:, 2].min() + .002, hem[:, 2].mean() + .012)
     col = stand(nk, h=.050, lean=.06, thick=.0075)
@@ -47,7 +49,7 @@ def binding(L, s, h=.014):
     P = np.asarray(L); q = P - P.mean(0); d = np.linalg.svd(q)[2][2]; d = d if d[0] * s > 0 else -d; return plainband(P, d, h, out=.005, tight=1., n=72)
 def top_vest():
     """a padded vest, zipped up, over a long-sleeved shirt"""
-    c = room(calm(loose(Shell("sweater"), least=.024), .388), arm=0, elbow=0, cuff=0); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; puffed(c, base=.0085); lines, stitch = c.lines, c.stitch
+    c = room(calm(loose(Shell("coat"), least=.024), .388), arm=0, elbow=0, cuff=0); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; puffed(c, base=.0085); lines, stitch = c.lines, c.stitch
     v, t, n, holes = cutsleeves(c); k = cKDTree(c.v).query(v)[1]; s = piece(v, t, N=n, uv=np.c_[stitch[k], np.ones(len(v))], ao=lines[k]); s["at"] = beside(v)
     zp, mid, mn = frontline(s, nk[:, 2].min() + .002, hem[:, 2].mean() + .012)
     col = stand(nk, h=.044, lean=.06, thick=.0075)
@@ -82,7 +84,7 @@ def tab(sh, wrist, s, tone=0., L=.050, w=.016):
     c = wrist.mean(0); x, z = c[0] + s * .004, c[2] + .040; p = patch(sh, x, z, lambda u, v: np.minimum(w / 2 - np.abs(u), L / 2 - np.abs(v)), w + .004, L + .004, lift=.0030, rough=.08); return glue(p, *buttons(glue(sh, p), [z - L / 2 + .010], (x,), r=.0042, tone=tone))
 def top_parka():
     """a parka to the middle of the thigh: zipped, with a flap over the zip, a drawstring at the waist, a hood lying round the neck and two big pockets"""
-    c = room(calm(loose(Shell("sweater"), least=.024), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]
+    c = room(calm(loose(Shell("coat"), least=.024), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]
     n = shellnormals(c); z, a = c.v[:, 2], along(c.v); c.v = c.v + n * (.0050 * fall(z, 1.17, 1.22) + np.where(c.arm, .003, .009 * fall(z, .84, .90)))[:, None]; c.smooth_(4); s = c.p()
     tail, tv, tt = coattail(); hem = c.v[c.rim(HEMSIDE)[0]]; draw = plainband(hem, [0, 0, 1], .026, out=.004, tight=1., n=110)
     lone = glue(s, tail); zp, mid, mn = frontline(lone, nk[:, 2].min() + .002, .606, w=.011, lift=.0034)
@@ -128,7 +130,7 @@ def overlap(sh, top, low, x0=.052, n=90):
     V = (p + m * up[:, None, None]).reshape(-1, 3); T = grid(len(u), n); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; return piece(V, T, ao=np.repeat([1.9, 1.9, 1.9, 1.85, -.62, -.50], n), uv=np.ones((len(V), 2)))
 def top_coat():
     """a long wool coat to above the knee, double-breasted, with a standing collar, a belt line at the waist and flap pockets"""
-    c = room(calm(loose(Shell("sweater"), least=.024), .388), body=.008); nk = c.v[c.rim(NECKSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]
+    c = room(calm(loose(Shell("coat"), least=.024), .388), body=.008); nk = c.v[c.rim(NECKSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]
     n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0040 * fall(z, 1.17, 1.22) + np.where(c.arm, .002, .009 * fall(z, .84, .90)))[:, None]; c.smooth_(4); s = c.p()
     tail = straighttail(c)
     lone = glue(s, tail); col = stand(nk, h=.036, lean=.12, thick=.0045)
@@ -137,7 +139,7 @@ def top_coat():
     return b
 def top_denim():
     """a denim jacket buttoned up, with a shirt collar, two chest pockets with flaps, a waistband and buttoned cuffs"""
-    c = room(calm(loose(Shell("sweater"), least=.020), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; s = c.p()
+    c = room(calm(loose(Shell("coat"), least=.020), .388)); nk = c.v[c.rim(NECKSIDE)[0]]; hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; s = c.p()
     zp, _, _ = frontline(s, nk[:, 2].min() - .004, hem[:, 2].mean() + .010, w=.012, lift=.0020)
     wb = plainband(hem, [0, 0, 1], .040, out=.002, tight=.98, n=110); cf = [plainband(w, FORE * [q, 1, 1], .040, out=.002, tight=.94, n=56) for w, q in zip(wr, (1, -1))]
     lone = glue(s, zp); cb = [b for w, q in zip(wr, (1, -1)) for b in buttons(glue(s, cf[0 if q > 0 else 1]), [w[:, 2].mean() + .018], (w[:, 0].mean() + q * .012,), r=.0045, tone=1)]

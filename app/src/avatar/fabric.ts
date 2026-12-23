@@ -3,7 +3,7 @@
      wuv = metres round and along the body or the sleeve, vRest = the place in space, both on the garment as it was cut, so the threads follow the folds; px = metres to a pixel;
      hb = height of threads (fades out where they are thinner than the pixels), hc = height of small creases of about 2 cm (seen from further off), F(d) = how well a detail of d metres can be seen.
    rough, sheen, fuzz, nap = how the light falls on it: dull or shiny, and the soft light edge that woollen and brushed cloth has */
-export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord";
+export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet";
 type Cloth = {rough: number; sheen: number; fuzz: number; nap: number; code: string};
 
 /* creases: n = how many to a metre, h = how high. Soft ones are waves, sharp ones have a ridge, as in crisp or thin cloth */
@@ -18,7 +18,7 @@ export const FABRICS: Record<Stuff, Cloth> = {
     diffuseColor.rgb *= mix(.90, 1.06, y) * mix(.955, 1.04, h) * mix(.975, 1.02, mix(.5, m, F(.007))); hb = y * .00020 + h * .00010; hc = soft_(vRest, 30.) * .0009; }`},
   /* hoodies, sweat suits: light and dark fibres spun together (most in grey), brushed and thick, with soft creases */
   fleece: {rough: .96, sheen: .9, fuzz: .34, nap: .5, code: `{ float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), grey = 1. - smoothstep(.05, .35, (hi - lo) / max(hi, .02)), a = n2(wuv * vec2(1050., 330.)), b = n2(wuv.yx * vec2(620., 1500.) + 9.), f = a * .6 + b * .4, m = n3(vec3(wuv * vec2(210., 95.), 4.)) * .6 + n3(vRest * 330.) * .4;
-    diffuseColor.rgb *= 1. + (smoothstep(.30, .72, f) - .5) * mix(.16, .34, grey) * F(.0014) + (m - .5) * mix(.10, .20, grey) * F(.0050); hb = f * .00022; hc = soft_(vRest, 24.) * .0012; }`},
+    diffuseColor.rgb *= 1. + (smoothstep(.30, .72, f) - .5) * mix(.14, .25, grey) * F(.0014) + (m - .5) * mix(.09, .15, grey) * F(.0050); hb = f * .00022; hc = soft_(vRest, 24.) * .0012; }`},
   /* chinos and jackets: slanting lines, a dry and even surface */
   twill: {rough: .9, sheen: .4, fuzz: .2, nap: .6, code: `{ float k = (wuv.x + wuv.y) / .00125, tw = sin(k * 6.2832) * clamp(1.5 - fwidth(k) * 2.5, 0., 1.), t = mix(.5, n3(vRest * 900.) * .5 + n3(vRest * 340.) * .5, F(.0018)), m = n3(vec3(wuv * vec2(190., 60.), 2.));
     diffuseColor.rgb *= mix(.93, 1.06, t) * (1. + .07 * tw) * mix(.97, 1.03, mix(.5, m, F(.006))); hb = t * .00015 + tw * .00008; hc = ridge_(vRest, 34.) * .0008; }`},
@@ -34,6 +34,8 @@ export const FABRICS: Record<Stuff, Cloth> = {
   satin: {rough: .36, sheen: .6, fuzz: .30, nap: .3, code: `{ float t = n2(vec2(wuv.x * 900., wuv.y * 60.)); diffuseColor.rgb *= mix(.98, 1.02, mix(.5, t, F(.0012))); hb = t * .00003; hc = soft_(vRest, 16.) * .0007; }`},
   /* jumpers: the stitches are drawn in shade.ts. Wool that stands out a little round them */
   knit: {rough: .97, sheen: .9, fuzz: .34, nap: .5, code: `{ float h = n3(vRest * 700.) * .5 + n3(vRest * 1500.) * .5; diffuseColor.rgb *= 1. + (h - .5) * .20 * F(.0014); hb += h * .00012; hc = soft_(vRest, 20.) * .0008; }`},
+  /* velvet: a deep pile, darker where it faces you and brighter where it turns away. The white shirt under a jacket (third colour) stays cotton */
+  velvet: {rough: 1., sheen: 1., fuzz: .5, nap: .32, code: `if (vTint.b < .5) { float fr = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), w = n3(vRest * 2400.) * .5 + n3(vRest * 1000.) * .5; diffuseColor.rgb *= mix(.68, 1.22, pow(fr, 1.4)) * mix(.96, 1.04, mix(.5, w, F(.0012))); hb = w * .00006; hc = soft_(vRest, 18.) * .0007; }`},
   cord: {rough: .95, sheen: .8, fuzz: .32, nap: .5, code: `{ float h = n3(vRest * 700.); diffuseColor.rgb *= 1. + (h - .5) * .10 * F(.0014); hc = soft_(vRest, 22.) * .0008; }`},
 };
 /* the light on cloth. The lamps of the stage stand rather far in front, which suits a face, but cloth looked like dough in one flat colour. So it is lit as from one large window at the side (`normal` is
