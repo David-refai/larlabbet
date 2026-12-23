@@ -1,14 +1,14 @@
-"""The hairstyles: each gives (groups of locks, info). info: line = where the hair starts, scalp = how the drawn short hair under it grows, tie = points and triangles of the hair bands."""
+"""The hairstyles: each gives (groups of locks, info). info: line = where the hair starts, scalp = how the drawn short hair under it grows, tuck = the short front hair is tucked in under a hat, tie = points and triangles of the hair bands."""
 from hair import *
 FADED = dict(front=47, temple=54, side=101, nape=126, burn=112)
 def long_(sk, body): return falling(sk, body, width=16, puff=1.45, narrow=(.80, 1., .62), jitter=.05, relief=.0120, loose=(66, 90, 270, 294)), dict(scalp=[0, .12])
 def wavy(sk, body): return falling(sk, body, width=15, seed=6, length=1.09, wave=.034, freq=1.4, puff=1.55, narrow=(.74, 1., .42), jitter=.10, relief=.0130), dict(scalp=[0, .12])
-def fringe(sk, half=54., down=74., thick=.020, seed=1, wave=0., side=0., width=15., narrow=(.66, 1., .62), lay_=0.):
-    """bangs: hair from the crown that falls over the forehead to about the brows; half = how far round to each side, down = how low (degrees from the top), side = sweep to one side"""
-    k = dict(crown=(176, 26), ends=((-90, down + 14), (-half, down + 6), (0, down), (half, down + 6), (90, down + 14)), height=((-90, thick * .7), (0, thick), (90, thick * .7)), stay=((-90, .010), (0, .016), (90, .010)), twist=side, wave=wave, top=.42, lay_=lay_)
-    return [combed(crownpath(sk, **k), -half - side * .3, half - side * .3, width=width, seed=seed, relief=.0100, lift=.003, narrow=narrow, jitter=.04, drift=.3, vary=.3, curl=False, tip=(.4, 1.1), n=28),
-            combed(crownpath(sk, **{**k, "lay_": -.8}), -half * .9 - side * .3, half * .9 - side * .3, width=width * 1.4, seed=seed + 1, relief=.007, narrow=(.8, 1., .8), jitter=.02, tone=(0, .3), curl=False, n=20)]
-def bob(sk, body): return falling(sk, body, width=15, seed=11, length=1.312, wave=.003, spread=.006, flip=-.030, puff=1.45, narrow=(.88, 1., .70), jitter=.03, loose=(60, 74, 284, 300), relief=.0110) + fringe(sk, seed=12), dict(scalp=[0, .12])
+def fringe(sk, half=54., down=80., thick=.020, seed=1, wave=0., side=0., width=12., narrow=(.74, 1., .26), lay_=0.):
+    """bangs: hair from the crown that falls over the forehead to the brows in soft pointed locks; half = how far round to each side, down = how low (degrees from the top), side = sweep to one side. The keys go round the head from 0 to 360, as crownpath reads them"""
+    k = dict(crown=(176, 26), height=((0, thick), (90, thick * .7), (270, thick * .7), (360, thick)), stay=((0, .016), (90, .010), (270, .010), (360, .016)), twist=side, wave=wave, top=.42); low = lambda d: ((0, d), (half, d + 6), (90, d + 14), (270, d + 14), (360 - half, d + 6), (360, d))
+    return [combed(crownpath(sk, ends=low(down + 2), lay_=lay_, **k), -half - side * .3, half - side * .3, width=width, seed=seed, relief=.0100, lift=.004, narrow=narrow, jitter=.06, drift=.4, vary=.4, curl=False, tip=(.4, 1.1), n=28),
+            combed(crownpath(sk, ends=low(down - 1), lay_=-.8, **k), -half * .9 - side * .3, half * .9 - side * .3, width=width * 1.3, seed=seed + 1, relief=.007, narrow=(.84, 1., .42), jitter=.03, tone=(0, .3), curl=False, n=20)]
+def bob(sk, body): return falling(sk, body, width=15, seed=11, length=1.312, wave=.003, spread=.006, flip=-.030, puff=1.45, narrow=(.88, 1., .70), jitter=.03, loose=(60, 74, 284, 300), relief=.0110) + fringe(sk, seed=12, side=10, down=80), dict(scalp=[0, .12])
 def short(sk, body):
     """a side parting with a high, soft front over faded sides"""
     e = (52., 314.); k = dict(part=.42, back=(41, 62), edge=e, ends=((52, 60), (75, 76), (110, 78), (150, 86), (180, 90), (215, 86), (255, 78), (285, 73), (314, 63)), height=((52, .012), (80, .014), (130, .016), (180, .021), (230, .030), (270, .044), (314, .054)), stay=((52, .0015), (150, .002), (230, .004), (314, .007)), push=(0, -.10, .09), round_=26, wave=.003, top=.40)
@@ -18,7 +18,7 @@ def messy(sk, body):
     """a mop with a fringe, ruffled"""
     k = dict(crown=(172, 22), ends=((0, 73), (40, 80), (62, 92), (90, 95), (125, 112), (180, 120), (235, 112), (270, 95), (298, 92), (320, 80), (360, 73)), height=((0, .038), (60, .030), (120, .027), (180, .026), (240, .027), (300, .030), (360, .038)), stay=((0, .010), (90, .008), (180, .006), (270, .008), (360, .010)), twist=56, wave=.010)
     P = crownpath(sk, **k); G = [combed(P, 0, 360, width=16, seed=21, relief=.0135, lift=.011, narrow=(.55, 1., .30), jitter=.16, drift=1.3, vary=.45, flare=(-.002, .010), curl=False, tip=(.35, 1.1), n=26), combed(crownpath(sk, lay_=-.9, **k), 0, 360, width=15, seed=22, relief=.007, narrow=(.62, 1., .20), jitter=.10, tone=(0, .3), curl=False, n=18), loose_locks(sk, P, (14, 62, 140, 215, 300, 346), w=.0160, h=.0105, out=.011, cut=(.25, 1.), seed=7, bend=.024)]
-    return G, dict(scalp=[-.02, .3], line=dict(front=49, temple=56, side=98, nape=127, burn=108))
+    return G, dict(scalp=[-.02, .3], line=dict(front=49, temple=56, side=98, nape=127, burn=108), tuck=True)
 def quiff(sk, body):
     """combed up from the forehead and back, short sides"""
     k = dict(side=62, lean=16, height=((-62, .006), (-46, .026), (-20, .052), (0, .058), (24, .050), (48, .022), (62, .005)), ends=((-62, 70), (0, 66), (62, 70)))
@@ -28,7 +28,7 @@ def curtain(sk, body):
     """a middle parting, hair to the cheekbones and short at the back"""
     e = (48., 312.); k = dict(part=.03, back=(42, 60), edge=e, ends=((48, 86), (62, 98), (80, 100), (110, 106), (180, 116), (250, 106), (280, 100), (298, 98), (312, 86)), height=((48, .026), (90, .028), (180, .022), (270, .028), (312, .026)), stay=((48, .014), (90, .010), (180, .003), (270, .010), (312, .014)), push=(0, -.13, .17), round_=22, wave=.002, top=.45)
     P = shortpath(sk, **k); G = [combed(P, *e, width=12, seed=41, relief=.0080, lift=.006, narrow=(.62, 1., .20), jitter=.10, drift=.5, vary=.45, n=28, flare=(0, .010)), combed(shortpath(sk, lay_=-.9, **k), e[0] + 10, e[1] - 10, width=17, seed=42, relief=.006, narrow=(.75, 1., .5), tone=(0, .3), n=18), loose_locks(sk, P, (52, 66, 294, 308), w=.0095, h=.0065, out=.007, cut=(.10, 1.), seed=5)]
-    return G, dict(scalp=[-.02, .4], line=dict(front=48, temple=55, side=100, nape=127, burn=108))
+    return G, dict(scalp=[-.02, .4], line=dict(front=48, temple=55, side=100, nape=127, burn=108), tuck=True)
 def crop(sk, body): return [], dict(scalp=[-.04, .50], line=dict(front=52, temple=58, side=100, nape=127, burn=110))
 def tail(pts, R, seed, width=46, n=30, wave=.004, relief=.009, narrow=(.62, 1., .10), **k):
     A = curve_(pts, 40); t = np.linspace(0, 1, 40); p, nrm = bundle(A, np.interp(t, *zip(*R)), wave=wave); return combed(p, 0, 360, width=width, seed=seed, relief=relief, lift=.003, narrow=narrow, jitter=.14, drift=.4, curl=False, normal=nrm, end=.5, n=n, **k)
@@ -78,7 +78,7 @@ def fade(sk, body):
 # ---------- styles added from David's sheet of 22 hairstyles (2026-12-23) ----------
 def wavyfringe(sk, body):
     """long soft waves with bangs (sheet no. 20)"""
-    return falling(sk, body, width=15, seed=16, length=1.14, wave=.030, freq=1.3, puff=1.55, narrow=(.74, 1., .42), jitter=.10, relief=.0130, part=.0) + fringe(sk, seed=17, down=73, half=58), dict(scalp=[0, .12])
+    return falling(sk, body, width=15, seed=16, length=1.14, wave=.030, freq=1.3, puff=1.55, narrow=(.74, 1., .42), jitter=.10, relief=.0130, part=.0) + fringe(sk, seed=17, down=80, half=58), dict(scalp=[0, .12])
 def shoulder(sk, body):
     """loose waves that end at the shoulders, side parting (no. 19)"""
     return falling(sk, body, width=14, seed=26, length=1.255, wave=.020, freq=1.1, puff=1.5, part=.30, spread=.012, narrow=(.70, 1., .38), jitter=.12, relief=.0125), dict(scalp=[0, .12])
@@ -87,7 +87,7 @@ def sidefringe(sk, body):
     """short, with a soft fringe swept to one side (no. 16)"""
     k = dict(crown=(172, 22), ends=((0, 71), (40, 78), (62, 90), (90, 95), (125, 110), (180, 118), (235, 110), (270, 95), (298, 90), (320, 78), (360, 71)), height=((0, .034), (60, .028), (120, .024), (180, .022), (240, .024), (300, .028), (360, .034)), stay=((0, .010), (90, .006), (180, .004), (270, .006), (360, .010)), twist=115, wave=.004)
     P = crownpath(sk, **k); G = [combed(P, 0, 360, width=17, seed=121, relief=.0125, lift=.008, narrow=(.58, 1., .34), jitter=.10, drift=.8, vary=.4, flare=(0, .006), curl=False, tip=(.35, 1.1), n=26), combed(crownpath(sk, lay_=-.9, **k), 0, 360, width=18, seed=122, relief=.008, narrow=(.7, 1., .4), jitter=.06, tone=(0, .3), curl=False, n=18)]
-    return G, dict(scalp=[-.02, .4], line=dict(front=49, temple=56, side=98, nape=127, burn=106))
+    return G, dict(scalp=[-.02, .4], line=dict(front=49, temple=56, side=98, nape=127, burn=106), tuck=True)
 def spiky(sk, body):
     """short textured spikes, combed up from the forehead and standing up a little (no. 11)"""
     k = dict(side=64, lean=10, height=((-64, .010), (-46, .036), (-20, .060), (0, .064), (24, .058), (48, .032), (64, .010)), ends=((-64, 76), (0, 74), (64, 76)), back=.9)
