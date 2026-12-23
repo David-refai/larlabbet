@@ -489,7 +489,7 @@ export class Figure3 {
   /* closes the eyes for a moment: 0 open .. 1 shut. Half shut and shut are copies of the head that are made once for each look, so a blink is only a switch */
   private worn = 0; private shutAt: Record<string, number> = {}; private lashless: {face: THREE.Texture; surf: THREE.Texture} | null = null; private noLashes: (() => {face: THREE.Texture; surf: THREE.Texture}) | null = null;
   /* makes the copies for a blink ahead of time, one step per call, so the first blink after a change does not stop the picture; true when all are ready */
-  readyBlink() { if (this.noLashes && !this.lashless) { this.blink(.5); this.blink(0); return false; } for (const q of [.5, 1]) if (["skin", "lash"].some(n => this.mesh[n] && this.shutAt[n + q] !== this.worn)) { this.blink(q); this.blink(0); return false; } return true; }
+  readyBlink() { if (this.noLashes && !this.lashless) { this.lashless = this.noLashes(); return false; } for (const q of [.5, 1]) if (["skin", "lash"].some(n => this.mesh[n] && this.shutAt[n + q] !== this.worn)) { this.blink(q); this.blink(0); return false; } return true; }
   blink(k: number) {
     const q = k > .75 ? 1 : k > .25 ? .5 : 0;
     const {c, r} = this.d.h.eyes[this.lid], h = this.rest.head.z; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */

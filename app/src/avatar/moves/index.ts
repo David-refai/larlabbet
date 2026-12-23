@@ -9,9 +9,11 @@ import {cheer} from "./cheer";
 import {glance, ponder} from "./glance";
 import {nod} from "./nod";
 import {point} from "./point";
+import {offer} from "./offer";
+import {thumb} from "./thumb";
 
 export const BASES = {idle, walk} satisfies Record<string, Move>;
-export const GESTURES = {wave, cheer, glance, ponder, nod, point} satisfies Record<string, Move>;
+export const GESTURES = {wave, cheer, glance, ponder, nod, point, offer, thumb} satisfies Record<string, Move>;
 export type Base = keyof typeof BASES;
 export type Gesture = keyof typeof GESTURES;
 /* a gesture laid over the base move: t seconds since it began, w = how much of it is on */

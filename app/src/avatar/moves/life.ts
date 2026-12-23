@@ -1,5 +1,5 @@
 /* What makes the figure on the design page feel alive: it blinks every few seconds (now and then twice), looks at the pupil or to the side
-   for a moment, and reacts when the pupil changes something: it holds out its hand to them, nods or looks at them.
+   for a moment, and reacts when the pupil changes something: it points at them, gives a thumb up, nods, holds out its hand or looks at them.
    It only chooses what happens and when; the moves themselves are the files beside it. */
 import type {Gesture, Layer} from "./index";
 import {swell} from "./rig";
@@ -8,7 +8,7 @@ type Act = {mv: Gesture; at: number; len: number};
 /* a blink: shut over .08 s, closed .04 s, open again over .13 s */
 const SHUT = .08, HOLD = .04, OPEN = .13, BLINK = SHUT + HOLD + OPEN;
 const lidAt = (u: number) => u < 0 || u > BLINK ? 0 : u < SHUT ? u / SHUT : u < SHUT + HOLD ? 1 : 1 - (u - SHUT - HOLD) / OPEN;
-const LEN: Record<string, [number, number]> = {glance: [1.6, 2.6], ponder: [1.4, 2.2], point: [1.7, 2.1], nod: [1.3, 1.5]};
+const LEN: Record<string, [number, number]> = {glance: [1.6, 2.6], ponder: [1.4, 2.2], point: [1.7, 2.1], offer: [1.7, 2.1], thumb: [1.6, 2.0], nod: [1.3, 1.5]};
 
 export class Life {
   private acts: Act[] = []; private blinks: number[] = []; private nextBlink: number; private nextIdle: number; private lastReact = -99;
@@ -24,7 +24,7 @@ export class Life {
   /* the pupil changed something on the figure */
   react(t: number, you: number) {
     if (t - this.lastReact < 2.2) return; this.lastReact = t;
-    this.start(this.pick<Gesture>(Math.abs(you) < .7 ? [["point", 4], ["nod", 4], ["glance", 2]] : [["glance", 6], ["nod", 3]]), t);
+    this.start(this.pick<Gesture>(Math.abs(you) < .7 ? [["point", 3], ["thumb", 3], ["nod", 3], ["offer", 1], ["glance", 1]] : [["glance", 5], ["nod", 3], ["thumb", 2]]), t);
   }
   /* true while something moves, so the page keeps drawing */
   busy(t: number) { return this.acts.length > 0 || this.blinks.some(b => t >= b - .02); }
@@ -33,7 +33,7 @@ export class Life {
     if (t >= this.nextBlink) { this.blinks.push(t); if (this.rnd() < .18) this.blinks.push(t + BLINK + .08); this.nextBlink = t + 2.2 + this.rnd() * 3.6; }
     this.blinks = this.blinks.filter(b => t < b + BLINK); const lid = this.blinks.reduce((k, b) => Math.max(k, lidAt(t - b)), 0);
     if (still) { this.nextIdle = Math.max(this.nextIdle, t + 3); return {layers: [], lid}; }
-    if (t >= this.nextIdle) this.start(this.pick<Gesture>(Math.abs(you) < .7 ? [["glance", 6], ["ponder", 3], ["point", 1]] : [["glance", 7], ["ponder", 3]]), t);
+    if (t >= this.nextIdle) this.start(this.pick<Gesture>(Math.abs(you) < .7 ? [["glance", 6], ["ponder", 3], ["point", 1], ["offer", 1]] : [["glance", 7], ["ponder", 3]]), t);
     this.acts = this.acts.filter(a => t < a.at + a.len);
     return {layers: this.acts.map(a => ({mv: a.mv, t: t - a.at, w: swell(t - a.at, a.len)})), lid};
   }
