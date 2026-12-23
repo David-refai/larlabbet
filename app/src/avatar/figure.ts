@@ -159,20 +159,22 @@ function slide(a: Float32Array, open: Float32Array, w: number, {c, r}: Eye, [lx,
 /* hair under a hat: every point of the hair that lies where the hat sits is pulled in until it is just inside the hat, and below the band
    the hair gets back its own shape within a few degrees, so it still hangs out under the hat. fit = [band at the forehead, band at the nape
    (degrees down from the top), how far above that the hat reaches at the forehead (half as far at the nape; null = over the whole top), room under the hat in metres, degrees below the band to let go,
-   and for a hat pulled down to the brows: how many degrees to each side of the middle a fringe is tucked in, or its ends would stick out as stumps] */
+   for a hat pulled down to the brows: how many degrees to each side of the middle a fringe is tucked in, or its ends would stick out as stumps,
+   and for a hat pulled over the ears: how many degrees further down the band goes there] */
 type Range = [number, number];
 function underHat(a: Float32Array, fit?: (number | null)[], sk?: Skull, tuck = false, tail = 0, inner: Range[] = []) {
-  if (!fit || !sk) return; const [f, b, span, room, flare, brow = 0] = fit as number[], [cx, cy, cz] = sk.c, D = 180 / Math.PI;
+  if (!fit || !sk) return; const [f, b, span, room, flare, brow = 0, side = 0] = fit as number[], [cx, cy, cz] = sk.c, D = 180 / Math.PI;
   const R = (az: number, th: number) => { const x = (az + 180) / sk.step, y = Math.min(th / sk.step, sk.rows - 1.001), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, c = sk.cols, at = (p: number, q: number) => sk.R[q * c + ((p % c) + c) % c];
     return ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v) / 10000; };
   for (let i = 0, q = 0; i < a.length; i += 3) {
     while (q < inner.length && i >= inner[q][1] * 3) q++;
     const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, l = Math.hypot(x, y, z); if (l < 1e-6) continue;
-    const th = Math.acos(Math.max(-1, Math.min(1, y / l))) * D, az = Math.atan2(x, z) * D, band = f + (b - f) * (1 - Math.cos(az / D)) / 2;
-    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 26, r = R(az, th); let to = l;
-    /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor */
-    if (below < 1 && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - .004; if (l > lim) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
-      if (q < inner.length && i >= inner[q][0] * 3 && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6, 1, below), step(.05, .5, above))); }
+    const th = Math.acos(Math.max(-1, Math.min(1, y / l))) * D, az = Math.atan2(x, z) * D, band = f + (b - f) * (1 - Math.cos(az / D)) / 2 + side * Math.exp(-(((Math.abs(az) - 88) / 26) ** 2));
+    const below = Math.max(0, th - band) / flare, above = span == null ? 0 : Math.max(0, band - span * (.75 + .25 * Math.cos(az / D)) - th) / 26, r = R(az, th), within = q < inner.length && i >= inner[q][0] * 3, late = within && side ? 2 : 1; let to = l;
+    /* the outer hair stays outside the inner, a few millimetres are enough, and the dark inner layers go in under the skin. A ponytail (further out than `tail`) hangs outside the band of a visor.
+       Under a hat with a thick edge the inner layers come out later than the outer hair (late), or they would show through it as dark spots */
+    if (below < late && above < 1 && !(span != null && tail && l > r + tail)) { const lim = r + room + .06 * below * below - .004; if (l > lim && below < 1) { const flat = lim + .004 * (1 - Math.exp((lim - l) / .012)); to = flat + (l - flat) * step(0, 1, above); }
+      if (within && to > r - .008) to += (r - .008 - to) * (1 - Math.max(step(.6 * late, late, below), step(.05, .5, above))); }
     /* well inside a closed hat nobody sees the hair, so it goes in under the skin: a thin or low crown must not let it through */
     if (span == null && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
