@@ -117,16 +117,23 @@ def edgeband(c, L, h=.018, prof=CUFF, n=200):
     d = -unit(d); q = np.sign(P[:, 0]); tip = fall(np.abs(P[:, 0]), h * .5, h * 1.6) * (P[:, 1] < 0) * (P[:, 2] < P[:, 2].min() + .16)
     d = unit(d * (1 - tip)[:, None] + np.c_[-q, 0 * q, 0 * q] * tip[:, None]); k = len(prof); V = np.stack([P + d * (-a * h) + N * o for a, o in prof], 1); m = np.repeat((tip > 0)[:, None], k, 1) & (V[..., 0] * q[:, None] < .0002); V[..., 0] = np.where(m, q[:, None] * .0002, V[..., 0]); V[..., 2] -= .004 * (tip * fall(P[:, 2] - P[:, 2].min(), .001, .006))[:, None]; V = V.reshape(-1, 3)
     ln = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum(); return ribbed(V, n, k, max(8, round(ln / .0082)), (0, 0), lambda v: skin(v)[0])
-def underfront(cut):
-    """the front of the white T-shirt where an open neck shows it"""
-    t = tee(); v = t["V"]; keep = cut(v); f = keep[t["T"]].all(1); u = np.unique(t["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u)); und = dict({k: t[k][u] for k in ("V", "N", "c", "uv", "ao")}, T=m[t["T"][f]]); und["c"][:] = [0, 1., 0]; und["uv"][:] = 1; return und
+BAND = np.array([(-.12, -.0040), (.01, .0014), (.08, .0032), (.18, .0040), (.30, .0044), (.42, .0045), (.58, .0045), (.70, .0044), (.82, .0040), (.92, .0032), (.98, .0016), (1., -.0008), (.97, -.0034), (.60, -.0040)])
+def buttonband(c, L, r, low, w=.0125, ribs=.0082):
+    """the knitted band of a cardigan, all in one piece: up the front from the hem, along one side of the V, round the neck and down the other side, where its end lies under the front. L = the edge that vcut(c, zv, w0=w) gave, r = Rays of the cloth before the cut. Also gives a measure of places: how far inside the band's middle line they lie"""
+    P = around(c.v[L], 420, 3); P = np.roll(P, -np.argmin(P[:, 2] + 9 * (P[:, 1] > 0) + 9 * (np.abs(P[:, 0]) > .004)), 0); P = P if P[40, 0] > 0 else P[::-1]; zv = P[:, 2].min(); P = P[(P[:, 1] > 0) | (P[:, 2] > zv + .004)]
+    N, _ = skin(P); d = np.cross(N, unit(np.gradient(P, axis=0))); d = unit(d if d[0, 0] < 0 else -d); a = np.r_[low + .0002, low + .0006, low + .0020, np.arange(low + .006, zv, .005)]; b = zv - .0045 * np.arange(4); O = [0, -1., 0]
+    Q = np.r_[np.c_[a * 0 + w, a * 0, a], P, np.c_[b * 0 - w, b * 0, b]]; D = np.r_[np.tile([-1., 0, 0], (len(a), 1)), d, np.tile([1., 0, 0], (4, 1))]; M = np.r_[np.tile(O, (len(a), 1)), N, np.tile(O, (4, 1))]; z = Q[:, 2]; m = len(Q); first = np.arange(m) < m / 2
+    g = (Q[:, 1] < .02) * fall(z, 1.16, 1.21); f = (fall(z, zv + .05, zv + .10) * g)[:, None]; D = unit(D * (1 - f) + np.sign(D[:, :1]) * [[1., 0, 0]] * f)      # g: here it lies in the front of the cloth, f: here it goes straight up
+    X = Q[:, None] + D[:, None] * BAND[:, :1] * (2 * w * (.84 + .16 * g))[:, None, None]; p, n = onfront(r, X[..., 0], X[..., 2], 0); g = g[:, None, None]; X = X * (1 - g) + p.reshape(X.shape) * g; n = unit(M[:, None] * (1 - g) + n.reshape(X.shape) * g)
+    for _ in range(6): X[1:-1] = .25 * X[:-2] + .5 * X[1:-1] + .25 * X[2:]; n[1:-1] = unit(.25 * n[:-2] + .5 * n[1:-1] + .25 * n[2:])
+    o = BAND[:, 1] + np.where(first, .0034 * fall(z, zv + .06, zv + .12) * ss(zv - .05, zv - .015, z), -.0010 * fall(z, zv, zv + .05))[:, None]; o[0] = -.002; V = X + n * o[..., None]
+    p = sheet(V, n, ao=1.); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X[:, 6], axis=0), axis=1))]; k = len(BAND); p["uv"] = np.c_[np.repeat(ln / ribs / 256, k), np.tile(np.linspace(0, 1, k), m)]; p["c"][:, 2] = 1; tr = cKDTree(X[:, 6]); return p, lambda v: ((v - X[tr.query(v)[1], 6]) * D[tr.query(v)[1]]).sum(1)
 def top_cardigan():
-    """a knitted cardigan with a deep V at the neck, buttoned down the front, over a white T-shirt"""
-    c = room(calm(loose(Shell("sweater"), least=.018), .388)); zv = 1.02; vcut(c, zv, w1=.052); s = c.p(); hem = c.v[c.rim(HEMSIDE)[0]]; L = c.rim(lambda p: p[:, 2] > zv - .03)[0]
-    out = [s, edgeband(c, L, .020), band(hem, [0, 0, 1], .050, out=-.001, tight=.965, prof=CUFF), *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .045, out=-.001, tight=.90, n=56, prof=CUFF) for q in (1, -1)]]
-    r = Rays((s["V"], s["T"]))
-    for z in np.linspace(zv - .03, hem[:, 2].mean() + .065, 5): p, nn = onfront(r, np.array([0.]), np.array([z]), 0); out.append(button(p[0] + nn[0] * .0046, nn[0], r=.0052))
-    return glue(*out, underfront(lambda v: (np.abs(v[:, 0]) < .056) & (v[:, 1] < .03) & (v[:, 2] > zv - .03)))
+    """a knitted cardigan with a deep V at the neck and a knitted band with buttons down the front, over a white T-shirt"""
+    c = room(calm(loose(Shell("sweater"), least=.018), .388)); zv = .985; whole = (c.v.copy(), quads2tris(c.v, c.q)); L = vcut(c, zv, w0=.0125, w1=.060); P = c.v[L]; k = np.maximum(ss(zv + .10, zv + .17, P[:, 2]), P[:, 1] > .02)[:, None]; fitted(c, L, P + (relaxed(P, 14) - P) * k, .030); s = c.p(); hem = c.v[c.rim(HEMSIDE)[0]]
+    hb = band(hem, [0, 0, 1], .050, out=-.001, tight=.965, prof=CUFF); low = hb["V"][:, 2][(np.abs(hb["V"][:, 0]) < .01) & (hb["V"][:, 1] < 0)].min() + .001; nb, inn = buttonband(c, L, Rays(whole, (hb["V"], hb["T"])), low); on = glue(s, hb, nb)
+    out = [on, *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .045, out=-.001, tight=.90, n=56, prof=CUFF) for q in (1, -1)], *buttons(on, np.linspace(zv - .004, low + .024, 5), r=.0062, tone=1)]
+    return glue(*out, undertee(on, lambda v: np.where((v[:, 1] < .045) & (v[:, 2] > zv + .02), inn(v) - .006 * ss(1.20, 1.25, v[:, 2]), -.01)))
 
 def top_turtle():
     """a knitted jumper with a high, folded neck"""
@@ -137,9 +144,9 @@ def top_sweat():
     c = room(calm(loose(Shell("hoodie"), least=.016), .385), body=.009, cuff=.014); toneck(c, neckseam(1.250, 1.289, 1.297, .011), clear=.011, reach=.11); s = c.p(); hem = c.v[c.rim(HEMSIDE)[0]]
     return glue(s, band(hem, [0, 0, 1], .056, out=.001, tight=.94, prof=CUFF), *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .050, out=-.001, tight=.88, n=56, prof=CUFF) for q in (1, -1)], crewneck(s))
 def top_polo():
-    """a polo shirt: short sleeves, a soft knitted collar folded down round the neck and a short strip with two buttons"""
-    v, t, n = atneck(*twohalves(*RAW("tee"))); L = max(loops(t)[1:4], key=lambda l: v[l, 2].mean()); S = ringof(v[L]); tt = tee(); top = S[:, 2].min(); strip = plait(tt, top - .001, top - .105, w=.0135, lift=.0016, seam=.016); lone = glue(tt, strip)
-    return put(tt, strip, *collar(S, lone, tt, back=.026, front=.018, fall_=.040, point=.054, spread=.62, thick=.0026, stitch=None), *buttons(lone, [top - .026, top - .062], r=.0050, tone=2))
+    """a polo shirt: short sleeves with a knitted band, a soft knitted collar folded down round the neck and a short strip with two buttons"""
+    c = calm(loose(Shell("tee")), .170); S = toneck(c); s = c.p(); s = glue(s, lining(s, c.rim(HEMSIDE)[0], .020, .0026)); top = S[:, 2].min(); strip = plait(s, top - .001, top - .105, w=.0135, lift=.0016, seam=.016); on = glue(s, strip)
+    return put(s, *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .022, out=-.0015, tight=.95, n=56, prof=CREW) for q in (1, -1)], strip, *collar(S, on, s, back=.026, front=.018, fall_=.040, point=.054, spread=.62, thick=.0026, stitch=None), *buttons(on, [top - .026, top - .062], r=.0050, tone=2))
 
 PIECES = [
     ("top-puffer", top_puffer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0])),
@@ -147,7 +154,7 @@ PIECES = [
     ("top-parka", top_parka, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.12, hood=1)),
     ("top-turtle", top_turtle, "knit", ["upper", "fore", "yoke"], {}),
     ("top-sweat", top_sweat, "cloth", ["upper", "fore"], dict(seam=[.007, .003])),
-    ("top-polo", top_polo, "cloth", ["upper", "yoke"], dict(seam=[.016, .0125], stuff="jersey")),
+    ("top-polo", top_polo, "cloth", ["upper", "yoke"], dict(seam=[.016, .003], stuff="jersey")),
     ("top-ziphood", top_ziphood, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003], hood=1)),
     ("top-cardigan", top_cardigan, "knit", ["upper", "fore"], {}),
     ("top-coat", top_coat, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.14, stuff="wool")),

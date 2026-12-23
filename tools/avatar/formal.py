@@ -35,9 +35,6 @@ def undershirt(O):
     """the white shirt in the opening O of a jacket: its front with the button strip, and its collar, which shows a little above the jacket's own. Only what can be seen is kept"""
     s, strip, rest, S = shirt(pocket=False); st, lf, dark = shirtcollar(S, glue(s, strip), s, roll=.0028); show = lambda p: light(trim(p, O.within(p["V"]))); return [show(s), show(shaded(strip, lf)), *[show(p) for p in rest if (np.abs(p["V"][:, 0]) < .03).all() and O.shows(p["V"]).min() > 0], show(st), show(lf) | {k: lf[k] for k in ("thin", "edge", "away")}, show(dark)]
 
-def only(p, keep):
-    """the part of a piece whose places pass a test"""
-    f = keep(p["V"])[p["T"]].all(1); u = np.unique(p["T"][f]); m = -np.ones(len(p["V"]), int); m[u] = np.arange(len(u)); q = {k: p[k][u] for k in p if k in ("V", "N", "c", "uv", "ao", "at", "flat")}; q["T"] = m[p["T"][f]]; return q
 def top_blazer():
     """a smart-casual blazer to the hip: single-breasted with two buttons, a collar with lapels, flap pockets, a chest pocket and buttons at the cuff, over a white shirt"""
     zv = .905; x = .012; c = room(calm(loose(Shell("coat-hip"), least=.020), .388), arm=.002, body=.006, elbow=.004, cuff=.004); S = toneck(c, neckseam(clear=.0170), clear=.0170); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0035 * fall(z, 1.17, 1.22) + .002 * ss(1.05, 1.15, z) * fall(z, 1.20, 1.25) * ~c.arm)[:, None]; c.smooth_(3)

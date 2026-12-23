@@ -374,7 +374,7 @@ def welt(sh, s, x=.100, z=.900, L=.088, w=.0125, tilt=.30):
     r = Rays((sh["V"], sh["T"])); nu, nv = 9, 31; u, v = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv), indexing="ij"); a, b = u * w / 2, v * L / 2; X = s * (x - a * np.cos(tilt) - b * np.sin(tilt)); Z = z - a * np.sin(tilt) + b * np.cos(tilt); p, n = onfront(r, X, Z, 0); E = edges_of(grid(nu, nv)); p = lap(p, E, 1., 6); n = unit(lap(n, E, 1., 12)); e = np.maximum(np.abs(u) ** 8, np.abs(v) ** 40).reshape(-1); V = p + n * (.0038 - .0050 * e)[:, None]; T = grid(nu, nv); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; return piece(V, T, b=1.)
 def top_jacket():
     """a college jacket, open at the front, with light sleeves, striped ribs and a letter on the chest, over the white T-shirt"""
-    from collars import neckseam, ribneck, toneck, trim
+    from collars import neckseam, ribneck, toneck, trim, undertee
     c = calm(loose(Shell("coat"), least=.020), .388); S = toneck(c, neckseam(clear=.009), clear=.009); w = lambda z: .036 + .022 * ss(1.18, .80, z); front = lambda p: p[:, 1] < .02; c.cut(~((np.abs(c.v[:, 0]) < w(c.v[:, 2]) - .004) & (c.v[:, 1] < .02))); out = []; ends = {}; seam_ = cKDTree(np.concatenate([S + (np.roll(S, -1, 0) - S) * k for k in np.linspace(0, 1, 6)[:-1]]))
     for s in (1, -1):
         L = np.array(chains(c, lambda p, s=s: front(p) & (p[:, 0] * s > 0) & (np.abs(p[:, 0]) < w(p[:, 2]) + .022) & (p[:, 2] > .788) & (seam_.query(p)[0] > .0008))); c.v[L, 0] = s * w(c.v[L, 2]); near = fall(np.abs(np.abs(c.v[:, 0]) - w(c.v[:, 2])), .004, .05) * (c.v[:, 1] < .02) * ~c.arm; near[L] = 0; c.smooth_(6, near); c.v[L, 1] -= .004
@@ -385,7 +385,7 @@ def top_jacket():
     def whole(L, j):      # the rib goes all the way to the front edges
         s = np.sign(L[0][0]); L = L[4:-4]; low = np.array([0, 0, .008 if j == 0 else 0]); return np.r_[[ends[s][j] - low], [(ends[s][j] - low) * .5 + (L[0] - low * .6) * .5], L, [(ends[-s][j] - low) * .5 + (L[-1] - low * .6) * .5], [ends[-s][j] - low]]
     lone = glue(*out, sh); out += [sh, strip(whole(hem, 1), [0, 0, -1.], .044, .003), *ribneck(S, sh, back=.036, front=.032, lean=.04, gap=.45), *[band(c.v[c.rim(side(s_))[0]], FORE * [s_, 1, 1], .040, out=-.001, tight=.90, n=56, prof=CUFF) for s_ in (1, -1)], *[welt(lone, s_) for s_ in (1, -1)], patch(lone, .094, 1.092, letter_h, .050, .058, b=1.)]
-    t = tee(); v = t["V"]; keep = (np.abs(v[:, 0]) < .105) & (v[:, 1] < .03) & (v[:, 2] > .80); f = keep[t["T"]].all(1); u = np.unique(t["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u)); und = dict({k: t[k][u] for k in ("V", "N", "c", "uv", "ao")}, T=m[t["T"][f]]); und["c"][:] = [0, 1., 0]; und["uv"][:] = 0; und["V"] = und["V"] + [0, .003, 0] + np.outer(ss(.045, .09, np.abs(und["V"][:, 0])), [0, .020, 0]); X = und["V"]; return glue(*out, trim(und, np.where(X[:, 2] > 1.16, w(X[:, 2]) + .001 - np.abs(X[:, 0]), 1.)))          # up at the neck only what shows between the front edges, or it would come through the jacket
+    b = glue(*out); return glue(b, undertee(b, lambda v: np.where((v[:, 1] < .03) & (v[:, 2] > .80), w(v[:, 2]) + .001 + .060 * fall(v[:, 2], 1.17, 1.24) - np.abs(v[:, 0]), -.01), .07))          # up at the neck only what shows between the front edges
 
 # ---------- the blouse ----------
 def armline(s):

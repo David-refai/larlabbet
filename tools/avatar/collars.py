@@ -118,8 +118,9 @@ def ribneck(S, over, back=.036, front=.030, lean=-.06, thick=.0046, ribs=.0052, 
     """a knitted, ribbed collar that stands close to the neck (bomber, track jacket), or one that is open in front (college jacket, see rising() for gap)"""
     return rising(S, [(0, -.004, thick * .5, .60), (.08, 0, thick * .85, 1.), (.3, 0, thick, 1.7), (.6, 0, thick, 1.8), *over_(thick * .9, -.0010), (.70, 0, -.0010, .82), (.35, 0, -.0010, .60), (0, -.004, -.0010, .42)], back, front, lean, ribs, gap=gap), foot(S, over, thick * .8, gap=gap)
 def crewneck(over, front=1.250, side_=1.289, back=1.297, clear=.011, thick=.0042, ribs=.0052):
-    """the ribbed band of a round neck: it lies on the shoulders and goes in towards the neck. For a shell taken up to neckseam(front, side_, back, clear) with toneck()"""
-    return rising(neckseam(front, side_, back, clear), [(0, -.004, thick * .3, .60), (.06, 0, thick * .80, 1.), (.3, 0, thick, 1.7), (.6, 0, thick, 1.8), *over_(thick * .9, -.0010), (.70, 0, -.0010, .82), (.35, 0, -.0010, .60), (0, -.003, -.0010, .42)], 0, 0, 0, ribs, to=neckseam(front + .018, side_ + .014, back + .016, .0035))
+    """the ribbed band of a round neck: it lies on the shoulders and goes in towards the neck. For a shell taken up to neckseam(front, side_, back, clear) with toneck(), or for one whose cloth goes on further in: the band lies on it"""
+    S = neckseam(front, side_, back, clear); m, g = skin(S); q = .02 - Rays((over["V"], over["T"])).dist(S + m * .02, -m, .02); q = gaussian_filter1d(maximum_filter1d(np.where(q > -.0199, q, -9) + .0008, 9, mode="wrap").clip(0, .005), 4, mode="wrap"); S = S + m * q[:, None]
+    return rising(S, [(0, -.004, thick * .3, .60), (.06, 0, thick * .80, 1.), (.3, 0, thick, 1.7), (.6, 0, thick, 1.8), *over_(thick * .9, -.0010), (.70, 0, -.0010, .82), (.35, 0, -.0010, .60), (0, -.003, -.0010, .42)], 0, 0, 0, ribs, to=neckseam(front + .018, side_ + .014, back + .016, .0035))
 def rollneck(S, over, back=.050, front=.042, lean=-.08, thick=.0046, ribs=.0056, n=160):
     """a high knitted neck, folded down once: its lower edge rests on the garment all the way round"""
     a = np.linspace(-np.pi, np.pi, n + 1); P, o, _ = frame(S, a); u = unit(o * lean + [0, 0, 1.]); G = Ground(over); q = thick * 2.; lo, hi = np.full(n + 1, -.030), np.full(n + 1, .020)
@@ -127,6 +128,13 @@ def rollneck(S, over, back=.050, front=.042, lean=-.08, thick=.0046, ribs=.0056,
     z = gaussian_filter1d(hi[:-1], 4, mode="wrap"); z = z[np.r_[:n, 0]]; at = lambda k, d=0.: (k, z * (1 - k) + d)      # from the edge on the garment (0) to the top (1)
     rows = [(*at(0, .010), thick * .9, .35), (*at(0, .0012), thick * 1.25, .55), (*at(0), thick * 1.6, 1.5), (*at(0, .0010), thick * 1.92, 1.75), (*at(.08), thick * 2.08, 1.85), (*at(.25), thick * 2.10, 1.85), (*at(.55), thick * 2., 1.9), (*at(.8), thick * 1.9, 1.9), *over_(thick * 1.8, -.0010, 6), (.70, 0, -.0010, .82), (.35, 0, -.0010, .60), (0, -.004, -.0010, .42)]
     E = P + o * q + u * z[:, None]; return rising(S, rows, back, front, lean, ribs, n), shadow(E, o, over)
+def only(p, keep):
+    """the part of a piece whose places pass a test"""
+    f = keep(p["V"])[p["T"]].all(1); u = np.unique(p["T"][f]); m = -np.ones(len(p["V"]), int); m[u] = np.arange(len(u)); q = {k: p[k][u] for k in p if k in ("V", "N", "c", "uv", "ao", "at", "flat")}; q["T"] = m[p["T"][f]]; return q
+def undertee(over, shows, edge=.018):
+    """the white T-shirt with a ribbed neck under an open jacket or a cardigan (`over`). shows = a number for every place, above 0 inside the opening: only that part is kept, and `edge` metres of it in under the other cloth"""
+    t = tee(); t["uv"][:] = 1; V = t["V"]; S = neckseam(1.250, 1.289, 1.297); top = on(S, turn(V))[:, 2] + .005; b = crewneck(t, clear=.0070, thick=.0030)
+    p = glue(trim(t, np.where(V[:, 2] > 1.2, top - V[:, 2], 1.)), b); p = beneath(trim(p, shows(p["V"])), over, edge, .0020); p["c"][:, 0], p["c"][:, 1] = 0, 1; return p
 
 # ---------- cloth that folds over and lies down on the garment ----------
 EDGE = np.array([0, .0004, .0012, .0026, .0070])                                                       # the rows of points nearest to an edge, metres from it: they make it round
