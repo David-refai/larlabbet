@@ -7,6 +7,7 @@ export type Look3 = {
   hat: string; hatC: string; brand: string;
   cover: string; coverC: string;
   kind: string;
+  bone?: number; jaw?: number; dimple?: boolean;
 };
 export const SKIN = [
   {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8"}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c"},
@@ -38,6 +39,7 @@ export const START: Look3 = {
   hat: "", hatC: "navy", brand: "",
   cover: "", coverC: "sand",
   kind: "",
+  bone: 0, jaw: 0, dimple: false,
 };
 
 /* ---------- the choices on the design page, in Swedish ---------- */
@@ -79,6 +81,8 @@ export const WIRES = ["round", "brow", "aviator"], GLASS_START: Record<string, s
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
 export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop", "Liten", "Lång", "Framskjuten", "Tillbakadragen"];
+/* cheekbones and jawline (faces.py BONES, JAWS): 0 = as the face shape has them */
+export const BONES = ["Vanliga", "Höga", "Markerade", "Runda"], JAWS = ["Vanlig", "Mjuk", "Markerad", "Smal"];
 export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora", "Små", "Små runda", "Glada", "Rävögon", "Utstående"];
 export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna", "Lyfta", "Fluffiga", "Hårstrå", "Ett snitt", "Två snitt"];
 /* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
@@ -108,6 +112,7 @@ export function clean(l: Partial<Look3>): Look3 {
   return {
     skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), mouth: num(l.mouth, MOUTHS.length), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
     freck: !!l.freck, lash: !!l.lash, gloss: !!l.gloss,
+    bone: num(l.bone, BONES.length), jaw: num(l.jaw, JAWS.length), dimple: !!l.dimple,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
     glass: one(l.glass, GLASSES, ""), glassC: frame(l.glassC, s.glassC), phones: one(l.phones, PHONES, ""), phonesC: frame(l.phonesC, s.phonesC), rings: one(l.rings, RINGS, ""), ringsC: frame(l.ringsC, s.ringsC),
     top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, bottom === "jeans" ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),

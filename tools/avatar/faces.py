@@ -69,6 +69,28 @@ CHINS = {1: dict(point=.55, w=-.18, long=.0090),                    # Spetsig: n
          6: dict(w=-.22, long=.0170, point=.15),                    # Lång: long and narrow
          7: dict(w=-.06, fwd=.0120, long=.0040, ball=.0025),        # Framskjuten: comes forwards
          8: dict(w=-.10, fwd=-.0130, long=-.0030)}                  # Tillbakadragen: lies back under the mouth
+# ---------- cheekbones, jawline and dimples: one more choice each, made as `chin…` moves so everything worn on the head follows them like a chin ----------
+def cheekbone(X, out=0., fwd=0., up=0., hollow=0., apple=0.):
+    """out and fwd = the cheekbone further out and forwards, up = it sits higher, hollow = a soft hollow below it, apple = the round front of the cheek when one smiles"""
+    D = np.zeros_like(X); f = ss(.06, -.01, Y0) * ~EAR; r = X0 / np.interp(ZZ, _ZK, _HW); zb = 1.426 + up; g = np.exp(-((ZZ - zb) / .015) ** 2) * np.exp(-((r - .80) / .22) ** 2) * f
+    h = np.exp(-((ZZ - (zb - .030)) / .013) ** 2) * np.exp(-((r - .74) / .20) ** 2) * f; a = np.exp(-((ZZ - 1.404) / .014) ** 2 - ((X0 - .046) / .016) ** 2) * FRONT
+    D[:, 0] += SIDE * (out * g - hollow * .5 * h); D[:, 1] -= fwd * g - hollow * h - apple * a; D[:, 2] += apple * .4 * a
+    eye = np.exp(-((ZZ - 1.462) / .020) ** 2) * fall(X0, .065, .085) * FRONT; return X + lap(D, E0, ~INMOUTH * (1 - eye) * .9, 16)
+def jawline(X, corner=0., edge=0., slim=0.):
+    """made on the grown head (finish(..., then=)), as the neck join would take most of it away. corner = the angle of the jaw below the ear further out, edge = a clearer edge along the jaw (the skin under it goes in), slim = the jaw narrower towards the chin (a V)"""
+    D = np.zeros_like(X); f = ss(.07, .00, Y0) * ss(1.300, 1.322, ZZ + .4 * np.maximum(-Y0 - .03, 0)) * ~EAR; r = X0 / np.interp(ZZ, _ZK, _HW)
+    c = np.exp(-((ZZ - 1.352) / .013) ** 2) * ss(.42, .68, r) * ss(-.045, .0, Y0) * f; under = np.exp(-((ZZ - 1.333) / .008) ** 2) * ss(.25, .60, r) * f; v = ss(1.385, 1.345, ZZ) * ss(.35, .9, r) * ss(-.03, -.08, Y0) * f
+    D[:, 0] += SIDE * (corner * c - slim * v * X0 * 2) - SIDE * edge * .4 * under; D[:, 2] += edge * under
+    lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; return X + lap(D, E0, ~INMOUTH * (1 - lips) * .85, 8)
+def dimples(X, deep=.0240):
+    """two small dimples in the cheeks, a little out from the corners of the mouth"""
+    D = np.zeros_like(X); g = np.exp(-((X0 - .041) / .0055) ** 2 - ((ZZ - 1.371) / .0060) ** 2) * FRONT * ~INMOUTH; D[:, 1] += deep * g; D[:, 0] -= SIDE * deep * .3 * g; return X + lap(D, E0, .4 * FRONT * ~INMOUTH, 1)
+CHEEKS = {1: dict(out=.0150, fwd=.0100, up=.005),                   # Höga: high cheekbones
+          2: dict(out=.0170, fwd=.0100, hollow=.0100),              # Markerade: clear cheekbones, a soft hollow below
+          3: dict(apple=.0120, fwd=.0020)}                          # Runda: round, soft cheeks
+JAWS = {1: dict(corner=-.0260, edge=-.0080),                        # Mjuk: a soft, rounded jaw
+        2: dict(corner=.0280, edge=.0160),                          # Markerad: a clear jawline
+        3: dict(slim=.30, corner=-.0120)}                           # Smal: a slim jaw, a V towards the chin
 def worn(V, P, MO, near=.012, far=.045):
     """what a piece worn on the head (a hijab, a hat) does with each face shape: it follows the skin under it, and further than `far` from the skin it stays put.
     V = its points, P = the skin's points, MO = the skin's moves by name -> {"face1": moves of V, ...}"""
@@ -76,7 +98,7 @@ def worn(V, P, MO, near=.012, far=.045):
     return {n: (np.einsum("ij,ijk->ik", w, m[i]) * k).astype(np.float32) for n, m in MO.items() if n.startswith("face")}
 def morphs():
     """name -> the whole face with that choice"""
-    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), k) for k in range(1, len(EYES))}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"chin{k}": finish(chin(girl(), **v)) for k, v in CHINS.items()}); return out
+    out = {f"face{k}": f() for k, f in FACES.items()}; out.update({f"eye{k}": finish(girl(), k) for k in range(1, len(EYES))}); out.update({f"nose{k}": finish(nose(girl(), **v)) for k, v in NOSES.items()}); out.update({f"mouth{k}": finish(mouth(girl(), **v)) for k, v in MOUTHS.items()}); out.update({f"chin{k}": finish(chin(girl(), **v)) for k, v in CHINS.items()}); out.update({f"chinB{k}": finish(cheekbone(girl(), **v)) for k, v in CHEEKS.items()}); out.update({f"chinJ{k}": finish(girl(), then=lambda q, v=v: jawline(q, **v)) for k, v in JAWS.items()}); out["chinD1"] = finish(dimples(girl())); return out
 def teeth(P):
     """the upper teeth and the tongue of a finished face with an open smile (seen only there): they follow the edges of its lips. b = 1 for the tongue"""
     def edge(m): i = np.where(m & (V0[:, 0] > -1e-6))[0]; i = i[np.argsort(P[i, 0])]; return lambda x: (np.interp(np.abs(x), P[i, 0], P[i, 1]), np.interp(np.abs(x), P[i, 0], P[i, 2]), P[i, 0].max())
