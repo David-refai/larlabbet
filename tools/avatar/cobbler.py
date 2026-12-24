@@ -6,10 +6,13 @@ The left foot; x = the figure's left (the outer side), -y = forwards, z = up, me
 tint: light; metres from the edge of the part / .012; colour + seam (slot * 4 + seam + .5) / 32; what it is made of (index in STUFF + .5) / 16. uv: metres along the edge and metres in from it. Drawn by app/src/avatar/leather.ts."""
 from clothes import *
 from scipy.interpolate import CubicSpline, RBFInterpolator
-STUFF = {k: i for i, k in enumerate(["polish", "rubber", "lining", "sock", "thread"])}
+STUFF = {k: i for i, k in enumerate(["polish", "rubber", "lining", "sock", "thread", "waxed", "metal", "calf", "mesh"])}
 def dress(p, slot, stuff, seam=0, edge=1.):
     """gives a part its colour, stuff and seam (0 none, 1 a row of stitches along the edge, 2 gathered at the edge, as round the toes of a moccasin)"""
     n = len(p["V"]); p["c"] = np.c_[np.broadcast_to(edge, n), np.full(n, (slot * 4 + seam + .5) / 32), np.full(n, (STUFF[stuff] + .5) / 16)]; return p
+def only(p, k):
+    """some of the triangles of a piece, with the points they need"""
+    T = p["T"][k]; i, j = np.unique(T, return_inverse=True); return dict({q: p[q][i] for q in ("V", "N", "c", "uv", "ao")}, T=j.reshape(-1, 3))
 def table(x, y): return PchipInterpolator(np.asarray(x, float), np.asarray(y, float))
 
 # ---------- surfaces ----------
@@ -132,12 +135,15 @@ def loafer():
     T_ = np.linspace(0, 1, 6); A_, TT = np.meshgrid(aa[np.r_[0:91:2, 91]], T_, indexing="ij"); I, n = w.at(A_, TT), fix(w.normal(A_, TT)); lin = sheet(I - n * .0021, -n, ao=np.tile(np.linspace(.10, .55, 6), len(I))); out.append(dress(lin, 2, "lining"))
     O = w.at(np.linspace(0, 1, 400, endpoint=False), 0.); g = O[::5]; c = np.c_[footline(g[:, 1]), g[:, 1], g[:, 2]]; F = np.stack([g + [0, 0, .004], c + [0, 0, .004]], 1); out.append(dress(sheet(F, [0, 0, 1.], True, ao=.22), 2, "lining"))
     return glue(lugsole(O[:, :2], lambda y: w.top(y), SPRING), *out)
-def anklet(top=.150):
-    """a ribbed sock with a foot in it: under the tongue it goes forwards over the instep, so that the shoe is filled"""
+def anklet(top=.150, skin=None, slot=3):
+    """a ribbed sock with a foot in it: under the tongue it goes forwards over the instep, so that the shoe is filled. skin = the leather it has to stay inside of (points, the directions out, how high each may be), if it is not the loafer's"""
     p = sock(top, .058); v = p["V"]; e = v[:, :2] - ANKLE; r = np.linalg.norm(e, axis=1); c = np.maximum(-e[:, 1] / r, 0) ** 2; z = v[:, 2]; v[:, :2] = ANKLE + e * (1 + (.034 * c * ss(.112, .078, z) - .0065 * (1 - c) * ss(.103, .084, z)) / r)[:, None]; v[:, 0] += (footline(v[:, 1]) - ANKLE[0]) * ss(.106, .082, z)
-    w = Wall(); P, N = w.patch(np.linspace(0, 1, 240, endpoint=False), np.linspace(0, 1, 24)); P, N = P.reshape(-1, 3), N.reshape(-1, 3); N = N * np.sign((N[:, :2] * (P[:, :2] - np.c_[footline(P[:, 1]), np.clip(P[:, 1], -.08, .08)])).sum())
-    for _ in range(3): d, k = cKDTree(P).query(v); h = ((v - P[k]) * N[k]).sum(1) + .0042; near = (d < .02) & (h > 0) & (v[:, 2] < w.lines(np.repeat(np.linspace(0, 1, 240, endpoint=False), 24))[1][k, 2] + .002); v[near] -= N[k][near] * [1, 1, 0] * h[near][:, None]      # it stays inside the leather
-    p["N"] = normals(v, p["T"]); return dress(p, 3, "sock")
+    over = .002
+    if skin is None: w = Wall(); P, N = w.patch(np.linspace(0, 1, 240, endpoint=False), np.linspace(0, 1, 24)); P, N = P.reshape(-1, 3), N.reshape(-1, 3); N = N * np.sign((N[:, :2] * (P[:, :2] - np.c_[footline(P[:, 1]), np.clip(P[:, 1], -.08, .08)])).sum()); skin = P, N, w.lines(np.repeat(np.linspace(0, 1, 240, endpoint=False), 24))[1][:, 2], .0042
+    else: over = .012                                  # these stand closer round the ankle: just above the edge too the sock keeps inside, as far up as the skin of the leg (from .106) lets it
+    P, N, high, room = skin
+    for _ in range(3): d, k = cKDTree(P).query(v); h = ((v - P[k]) * N[k]).sum(1) + room; near = (d < .02) & (h > 0) & (v[:, 2] < high[k] + over); h = h * (1 if over < .003 else ss(over, .001, v[:, 2] - high[k]) * ss(.109, .098, v[:, 2])); v[near] -= N[k][near] * [1, 1, 0] * h[near][:, None]      # it stays inside the leather
+    p["N"] = normals(v, p["T"]); return dress(p, slot, "sock")
 ANKLE = np.array([.110, .068])
 def hemroom(shoe, c=(.113, .030, .030), cols=40, rows=19, lo=-30.):
     """how far the shoe reaches from a point low down in it, for every direction round it and upwards: trouser legs are moved out to that (app/src/avatar/hems.ts). Above the edge of the opening the numbers run out gently, so that the cloth gets no step there"""
@@ -147,7 +153,9 @@ def hemroom(shoe, c=(.113, .030, .030), cols=40, rows=19, lo=-30.):
     R = np.max(fine, 0); st = (90 - lo) / (rows - 1); S = R.copy()
     for k in range(1, rows): S[k] = np.maximum(R[k], S[k - 1] - .0010 * st)
     S = np.maximum.reduce([S, np.roll(S, 1, 1) - .003, np.roll(S, -1, 1) - .003]); return dict(c=[round(float(c[0]), 4), round(float(c[2]), 4), round(float(-c[1]), 4)], cols=cols, rows=rows, lo=lo, r=np.round(np.maximum(S, 0) * 2000).astype(int).ravel().tolist())
-def shoe17():
-    s, b = anklet(), loafer(); low = s["V"][s["T"]][:, :, 2].max(1) < .1045; half = lambda k: dict(s, T=s["T"][k])      # trousers hide the sock, but where they end above the shoe one still sees a foot in it
-    return dict(parted(("shoe", mirrored(b)), ("foot", mirrored(half(low))), ("sock", mirrored(half(~low)))), wide=True, hem=hemroom(glue(b, half(low))))
+def footed(b, s):
+    """a shoe b with its sock s. Trousers hide the sock and its cuff, but where they end above the shoe one still sees a foot in it. Tights hide only the cuff: the rest is their foot (figure.ts)"""
+    z = s["V"][s["T"]][:, :, 2]; low, cuff = z.max(1) < .1045, z.min(1) > .122; f = only(s, low)
+    return dict(parted(("shoe", mirrored(b)), ("foot", mirrored(f)), ("sock", mirrored(only(s, ~low & ~cuff))), ("cuff", mirrored(only(s, cuff)))), wide=True, hem=hemroom(glue(b, f)))
+def shoe17(): return footed(loafer(), anklet())
 PIECES = [("shoe-loafer", shoe17, "leather", ["feet"], dict(pal=["c", "#1f2226", "#0c0c0d", "sock", "c", "c", "c", "c"]))]
