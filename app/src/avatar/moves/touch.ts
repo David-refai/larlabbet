@@ -56,12 +56,14 @@ function close(s: Shell) { for (let k = 0; k < 6; k++) { const r = s.r.slice(); 
 const far = (s: Shell, i0: number, j0: number) => { const j = held(j0, 0, ROWS - 1.001), a = Math.floor(i0), b = Math.floor(j), u = i0 - a, v = j - b, R = (i: number, j: number) => s.r[j * COLS + (i % COLS + COLS) % COLS]; return (R(a, b) * (1 - u) + R(a + 1, b) * u) * (1 - v) + (R(a, b + 1) * (1 - u) + R(a + 1, b + 1) * u) * v; };
 /* how deep a point (in the stance) lies under the surface, in metres; below 0 it is outside */
 function deep(s: Shell, p: Vector3) { const x = p.x - s.c.x, y = p.y - s.c.y, z = p.z - s.c.z, d = s.ball ? Math.hypot(x, y, z) : Math.hypot(x, z); if (!s.ball && (p.y < LOW || p.y > TOP)) return -1; const [i, j] = cell(s, x, s.ball ? y : p.y, z, d); return far(s, i, j) - d; }
+/* what lies outermost there (a number of WHAT) */
+const outer = (s: Shell, p: Vector3) => { const x = p.x - s.c.x, y = p.y - s.c.y, z = p.z - s.c.z, [i, j] = cell(s, x, s.ball ? y : p.y, z, s.ball ? Math.hypot(x, y, z) : 1); return s.what[held(Math.round(j), 0, ROWS - 1) * COLS + (Math.round(i) + COLS) % COLS]; };
 function onto(s: Shell, i: number, j: number, out: Vector3) { const a = i / COLS * Math.PI * 2, r = far(s, i, j); if (!s.ball) return out.set(s.c.x + Math.sin(a) * r, LOW + j / (ROWS - 1) * (TOP - LOW), s.c.z + Math.cos(a) * r); const e = (j / (ROWS - 1) - .5) * Math.PI; return out.set(s.c.x + Math.sin(a) * Math.cos(e) * r, s.c.y + Math.sin(e) * r, s.c.z + Math.cos(a) * Math.cos(e) * r); }
 
 /* what a hand can meet: the face, everything on the head, everything on the body; and the parts of the hand itself */
 type Spot = {bone: string; at: Vector3; out: Vector3};
 type Shells = {key: string; face: Shell; head: Shell; body: Shell; parts: Record<string, Spot>};
-const known = new WeakMap<Rig["rest"], Shells>(), WHAT = ["", "the face", "the hair", "the hat or the head covering", "the clothes", "the bag", "the neck"];
+const known = new WeakMap<Rig["rest"], Shells>(), CLOTH = 3, WHAT = ["", "the face", "the hair", "the hat or the head covering", "the clothes", "the bag", "the neck"];
 const kindOf = (n: string) => n === "skin" ? 1 : /^(hair|tie|beard)-/.test(n) ? 2 : /^(cap|hat|cover)-/.test(n) ? 3 : /^(top|dress|bot|suit)-/.test(n) ? 4 : /^bag-/.test(n) ? 5 : 0;
 /* the joint that has most of each point */
 function owner(g: BufferGeometry, names: string[]) { const si = g.getAttribute("skinIndex")?.array, sw = g.getAttribute("skinWeight")?.array; if (!si || !sw) return () => "head"; return (i: number) => { let b = 0, w = -1; for (let k = i * 4; k < i * 4 + 4; k++) if (sw[k] > w) { w = sw[k]; b = si[k]; } return names[b]; }; }
@@ -70,7 +72,7 @@ function shells(r: Rig): Shells {
   const names = Object.keys(r.b), H = r.rest.head, make = (ball: boolean): Shell => ({ball, c: ball ? new Vector3(0, H.y + .205, H.z + .026) : new Vector3(0, 0, r.rest.chest.z), r: new Float32Array(COLS * ROWS), what: new Uint8Array(COLS * ROWS)}), face = make(true), head = make(true), body = make(false), parts: Record<string, Spot> = {};
   for (const [n, g] of Object.entries(worn)) {
     const what = kindOf(n); if (!what) continue; const own = owner(g, names), up = (i: number) => own(i) === "head", trunk = (i: number) => /^(hips|spine|chest|neck|leg|shoulder)/.test(own(i));
-    if (what === 1) { add(face, g, 1, up); handParts(r, g, own, parts); } if (what < 4) add(head, g, what, up); if (what === 1) add(body, g, 6, trunk); if (what > 3) add(body, g, what, trunk);
+    if (what === 1) { add(face, g, 1, up); handParts(r, g, own, parts); } if (what < 4) add(head, g, what, up); if (what === 1) add(body, g, 6, trunk); if (what > 2) add(body, g, what, trunk);
   }
   for (const s of [face, head, body]) close(s); const all = {key, face, head, body, parts}; known.set(r.rest, all); return all;
 }
@@ -97,6 +99,8 @@ const now = (f: Frame, rest: Vector3, v: Vector3, out: Vector3) => out.copy(v).s
 export function placeOf(r: Rig, side: Side, at: Place): Spot & {gap: number} {
   const S = shells(r), w: Where = PLACES[at], k = side === "L" ? 1 : -1, s = w.on === "body" ? S.body : w.over ? S.head : S.face, i = k * w.az / 360 * COLS, j = w.on === "body" ? (w.y - LOW) / (TOP - LOW) * (ROWS - 1) : (w.el / 180 + .5) * (ROWS - 1), P = onto(s, i, j, new Vector3()), D = w.on === "body" ? 7 : 2.5;
   const out = onto(s, i, j + D, new Vector3()).sub(onto(s, i, j - D, new Vector3())).cross(onto(s, i + D, j, new Vector3()).sub(onto(s, i - D, j, new Vector3()))).normalize(); if (out.dot(q.copy(P).sub(s.c).setY(s.ball ? P.y - s.c.y : 0)) < 0) out.negate();
+  /* hair is pushed aside by a hand, a head covering is not: there the place is on the cloth, which gives way a little */
+  if (s === S.face && outer(S.head, P) === CLOTH) P.lerp(onto(S.head, i, j, new Vector3()), .6);
   return {bone: w.on === "head" ? "head" : w.y > .98 ? "chest" : "hips", at: P, out, gap: w.gap || 0};
 }
 
@@ -136,7 +140,7 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
   /* the fingers never point where the palm looks: what of `point` goes that way is left out */
   if (point && palm) point.addScaledVector(palm, -point.dot(palm)).normalize();
   const skin = BODY.filter(([a]) => r.b[a + side]).map(([a, b, u, thick]) => { const v = new Vector3(); if (a !== "fore" && a !== "hand") v.copy(inHand(r, side, a + side).p); else if (a === "hand" && b) v.copy(r.b[b + side].position).multiplyScalar(u); return {a, u, thick, v}; });
-  const o: Arm = {hand: new Vector3(), q: new Quaternion(), elbow: new Vector3(), shoulder: new Vector3(), fq: new Quaternion()}, v = new Vector3(), e = new Vector3(), away = typeof t.gap === "number" || spot?.gap ? 1 : .35;
+  const o: Arm = {hand: new Vector3(), q: new Quaternion(), elbow: new Vector3(), shoulder: new Vector3(), fq: new Quaternion()}, v = new Vector3(), e = new Vector3(), b_ = new Vector3(), away = typeof t.gap === "number" || spot?.gap ? 1 : .35;
   const cost = (x: number[]): number[] => {
     const p = Object.fromEntries(NAMES.map((n, i) => [n, x[i]])) as ArmPose, c: number[] = [], vec = (a: Vector3, b: Vector3, m: number) => c.push((a.x - b.x) / m, (a.y - b.y) / m, (a.z - b.z) / m); follow(r, side, p, chest, o);
     vec(v.copy(tip).applyQuaternion(o.q).add(o.hand), goal, .0015);
@@ -144,7 +148,7 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
     NAMES.forEach((n, i) => { const [a, b] = n === "lift" ? [0, highest(p.side)] : LIMITS[n], u = (x[i] - EASY[n]) / (n === "side" && x[i] < EASY.side ? ACROSS : FELT[n]), m = Math.abs(x[i] - (a + b) / 2) / ((b - a) / 2); c.push(.30 * u * (n === "side" ? Math.min(1, p.lift / 40) : 1), n === "elbow" || n === "lift" ? 0 : Math.max(0, m - .8) * 1.5); });
     const h = (o.elbow.y - o.shoulder.y) / upper; c.push(t.elbow === undefined ? .9 * Math.max(0, h + .75) : 4 * (h - Math.sin((t.elbow * 170 - 85) * RAD)));
     for (const b of skin) { if (b.a === "fore") v.copy(o.elbow).lerp(o.hand, b.u); else v.copy(b.v).applyQuaternion(o.q).add(o.hand);
-      const d = deep(S.face, back(head, headI, r.rest.head, v, e)) + b.thick, g = deep(S.head, e) + b.thick, f = deep(S.body, back(chest, hi, r.rest.chest, v, e)) + b.thick; c.push(Math.max(0, d) / .003, Math.max(0, g) / .05, Math.max(0, f) / .006); }
+      const d = deep(S.face, back(head, headI, r.rest.head, v, e)) + b.thick, g = deep(S.head, e) + b.thick, f = deep(S.body, back(chest, hi, r.rest.chest, v, b_)) + b.thick; c.push(Math.max(0, d) / .003, Math.max(0, g) / (g > 0 && outer(S.head, e) === CLOTH ? .014 : .05), Math.max(0, f) / (f > 0 && outer(S.body, b_) === CLOTH ? .014 : .006)); }
     return c;
   };
   const sum = (c: number[]) => { let s = 0; for (const v of c) s += v * v; return s; }, fit = (x: number[]) => { x[1] = held(x[1], ...LIMITS.side); NAMES.forEach((n, i) => { x[i] = held(x[i], ...(n === "lift" ? [0, highest(x[1])] as [number, number] : LIMITS[n])); }); return x; };
@@ -162,10 +166,11 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
   const pose = within(Object.fromEntries(NAMES.map((n, i) => [n, best[i]]))), at = follow(r, side, pose, chest, o), miss = v.copy(tip).applyQuaternion(at.q).add(at.hand).distanceTo(goal), says = typeof t.at === "string" ? t.at : t.at.join(" ");
   if (miss > .004) over.push(`${by}: ${(miss * 100).toFixed(1)} cm left to ${says}`);
   for (const [n, a, b] of [["the fingers point", w, t.point && point], ["the palm looks", flat, palm]] as const) if (b) { const d = DEG(v.copy(a).applyQuaternion(at.q).angleTo(b)); if (d > 15) over.push(`${n} ${Math.round(d)} degrees beside what was asked`); }
+  if (t.elbow !== undefined) { const h = (at.elbow.y - at.shoulder.y) / upper, w = Math.sin((t.elbow * 170 - 85) * RAD); if (Math.abs(h - w) > .3) over.push(`the elbow ends ${h > w ? "higher" : "lower"} than asked, or the hand would not get there turned like this`); }
   const got = {pose, miss, over}; kept.set(t, {...kept.get(t), [side]: {key, got}}); setArm(r, side, pose); return got;
 }
 
-/* what the hands (and the forearms) have gone into, as they are held now: in words, with how deep in millimetres. Empty when nothing is wrong. A fingertip may lie 3 mm in the face, for skin gives way, and in the hair 2 cm */
+/* what the hands (and the forearms) have gone into, as they are held now: in words, with how deep in millimetres. Empty when nothing is wrong. A fingertip may lie 3 mm in the face, for skin gives way, in the hair 2 cm, and between the folds of a head covering 3.5 cm */
 export function checkHands(r: Rig, sides: Side[] = ["L", "R"]): string[] {
   const S = shells(r), head = frameOf(r, "head"), chest = frameOf(r, "chest"), hi = head.q.clone().invert(), ci = chest.q.clone().invert(), v = new Vector3(), e = new Vector3(), says: string[] = [], points: Record<Side, [string, Vector3, number][]> = {L: [], R: []};
   for (const s of sides) {
@@ -173,8 +178,8 @@ export function checkHands(r: Rig, sides: Side[] = ["L", "R"]): string[] {
     for (const [a, b, u, thick] of BODY) {
       if (!r.b[a + s]) continue; if (a === "fore") v.copy(fore.p).lerp(hand.p, u); else if (b) v.copy(r.b[b + s].position).multiplyScalar(u).applyQuaternion(hand.q).add(hand.p); else v.copy(frameOf(r, a + s).p);
       const name = a === "fore" ? u ? "forearm" : "elbow" : a === "hand" ? b ? "palm" : "wrist" : a.replace("grip", "ring").replace(/Tip$/, a === "thumbTip" ? " tip" : " joint").replace("End", " tip"); if (a !== "fore") points[s].push([name, v.clone(), thick]);
-      back(head, hi, r.rest.head, v, e); const d = deep(S.face, e) + thick * .8; if (d > .003) note("the face", d * 1000, name); else { const g = deep(S.head, e) + thick; if (g > .02) { const [i, j] = cell(S.head, e.x - S.head.c.x, e.y - S.head.c.y, e.z - S.head.c.z, e.distanceTo(S.head.c)); note(WHAT[S.head.what[Math.round(j) * COLS + (Math.round(i) + COLS) % COLS]] || "the hair", g * 1000, name); } }
-      back(chest, ci, r.rest.chest, v, e); const f = deep(S.body, e) + thick * .8; if (f > .008) note("the clothes", f * 1000, name);
+      back(head, hi, r.rest.head, v, e); const d = deep(S.face, e) + thick * .8; if (d > .003) note("the face", d * 1000, name); else { const g = deep(S.head, e) + thick; if (g > (outer(S.head, e) === CLOTH ? .035 : .02)) { note(WHAT[outer(S.head, e)] || "the hair", g * 1000, name); } }
+      back(chest, ci, r.rest.chest, v, e); const f = deep(S.body, e) + thick * .8; if (f > .008) note(outer(S.body, e) === CLOTH ? WHAT[CLOTH] : "the clothes", f * 1000, name);
     }
     for (const [what, [mm, part]] of Object.entries(most)) says.push(`${s === "L" ? "left" : "right"} ${part} ${Math.round(mm)} mm into ${what}`);
   }
