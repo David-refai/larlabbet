@@ -52,9 +52,14 @@ PIT = np.array([.140, .053, 1.115])
 def underarm(P, near=.050, far=.140):
     """1 round the armpit of a sleeve, going softly to 0 `far` metres from it. The seam of the shoulder and what lies on the chest are not in it"""
     d = np.linalg.norm((np.c_[np.abs(P[:, 0]), P[:, 1:]] - PIT) * [1, .8, 1], axis=1); return fall(d, near, far) * fall(P[:, 2], 1.13, 1.18)
+def lowered(W, k, p=1.8):
+    """under a raised arm the side of the body stays more where it is than the cloth of the sleeve does, or it would stand out as a wing"""
+    W = W.copy()
+    for q in "LR": i = [IX[n + q] for n in ("arm", "fore")]; j = [n for n in range(W.shape[1]) if n not in i]; a = W[:, i].sum(1); b = a ** (1 + (p - 1) * k); W[:, i] *= (b / np.maximum(a, 1e-9))[:, None]; W[:, j] *= ((1 - b) / np.maximum(1 - a, 1e-9))[:, None]
+    return W / W.sum(1, keepdims=True)
 def eased(W, a, P, T, it=140, least=.50):
     """a sleeve that is lifted takes the side of the jacket with it in one long bend: round the armpit the weights change slowly, and the shade there is even and not black, since it comes out into the light. At rest nothing moves"""
-    k = underarm(P); E = edges_of(T); W = lap(W, E, k, it); W = W / W.sum(1, keepdims=True); s = lap(a[:, None], E, k, 40)[:, 0]; s = s + np.maximum(least - s, 0) * k; return W, s * (1 - .62 * underarm(P, .010, .045))      # only the innermost corner stays in shade
+    k = underarm(P); E = edges_of(T); W = lap(W, E, k, it); W = W / W.sum(1, keepdims=True); W = lowered(W, k); s = lap(a[:, None], E, k, 40)[:, 0]; s = s + np.maximum(least - s, 0) * k; return W, s * (1 - .62 * underarm(P, .010, .045))      # only the innermost corner stays in shade
 def skirted(W, V, on, w):
     """a skirt hangs from one leg to the other: its points go evenly over from the right leg to the left one, and the feet don't pull at it"""
     W = W.copy(); k = .5 + .5 * np.sin(np.pi / 2 * np.clip(V[on, 0] / w, -1, 1))
