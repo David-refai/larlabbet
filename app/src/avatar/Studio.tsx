@@ -115,7 +115,7 @@ function forView(l: Look3, v: View): Look3 {
   if (v === "hat") return {...l, ...BARE, cover: "", bottom: "", shoes: "", h: 1};
   if (v === "top" || v === "coat") return {...l, ...PIECE, dress: "", bag: ""};
   if (v === "dress") return {...l, ...PIECE, bag: ""};
-  if (v === "back" || v === "left" || v === "right") return {...l, ...PIECE};
+  if (v === "back" || v === "hand" || v === "right") return {...l, ...PIECE};
   if (v === "bottom") return {...l, dress: "", bag: "", h: 1};
   return v === "body" ? l : {...l, h: 1};
 }
