@@ -155,4 +155,4 @@ body.hzk.isleon{--hz-bar:86px;--hz-glass:rgba(255,255,255,.76);--hz-shadow:var(-
 @keyframes ipop{0%{scale:.7}100%{scale:1}}
 @keyframes ifloat{50%{transform:translateY(-9px)}}
 @keyframes iin{from{opacity:0}}
-@media (max-width:372px){.ph .isign{font-size:.6875rem;line-height:1;padding:1px 8px 1px 3px}.ph .ilb>span{line-height:1.08;padding:1px 2px 2px}}
+@media (max-width:372px){.ph .isign{font-size:.66rem;line-height:1;padding:0 8px 0 3px}.ph .ilb{top:calc(var(--u)*1.1)}.ph .ilb>span{line-height:1.06;padding:1px 2px 2px}}
