@@ -4,6 +4,7 @@
    In the claude.ai artifact build (VITE_WITH3D=0) and where WebGL is missing the design page is hidden. */
 import {S, save} from "../legacy/core.js";
 import {want3D} from "../explorer/webgl";
+import {bytes} from "../packs";
 import {READY, clean, type Look3, type Turn} from "./look";
 import type {Data} from "./figure";
 import {ACROSS, CELLS, COLS, DOWN, shots} from "./trip";
@@ -23,7 +24,7 @@ export function saveLook(l: Partial<Look3>, turn: Turn | null = null) { S.hz = O
 export const firstLook = (): Look3 => ({...READY[0]});
 
 /* every piece of the figure is a file of its own in body/avatar/ (tools/avatar/pack.py), and only what is worn or shown is fetched. The mark changes with what is in the file, so that a device never mixes two versions */
-const file = async (name: string, mark: string | number) => { const r = await fetch(`body/avatar/${name}.bin?${mark}`); if (!r.ok) throw new Error(`${name}.bin ${r.status}`); return r.arrayBuffer(); };
+const file = (name: string, mark: string | number) => bytes(`body/avatar/${name}.bin?${mark}`);
 let data: Promise<Data> | null = null;
 export function meshes(): Promise<Data> {
   if (!data) { data = (async () => { const [e, b] = await Promise.all([engine(), file("index", VER)]); return e.unpack(b, file); })(); data.catch(() => { data = null; }); }
@@ -34,7 +35,7 @@ export function meshes(): Promise<Data> {
 /* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`) */
 export type Pics = {face: string; body: string; moves?: {to: number; src: string}};
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
-const KEY = "horisont-figpics", VER = 35, KEEP = 4;
+const KEY = "horisont-figpics", VER = 36, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();

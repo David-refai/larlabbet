@@ -10,17 +10,28 @@ for s, q in ((1, "L"), (-1, "R")):
     BONES += [("index" + q, (.355 * s, -.049, .770), (.355 * s, -.049, .738), "hand" + q), ("indexTip" + q, (.355 * s, -.049, .738), (.355 * s, -.049, .695), "index" + q),
               ("grip" + q, (.356 * s, .002, .770), (.356 * s, .002, .741), "hand" + q), ("gripTip" + q, (.356 * s, .002, .741), (.356 * s, .002, .700), "grip" + q),
               ("thumb" + q, (.338 * s, -.058, .805), (.328 * s, -.088, .765), "hand" + q)]
-FINGERS = {"index", "indexTip", "grip", "gripTip", "thumb"}
+# the middle and the little finger by themselves (2026-12-24, for the peace sign and other signs), and `grip` is the ring finger's. All three bend
+# round the same line, so where a movement says nothing about the two they follow `grip` (hands.ts) and the hand looks as it did with one joint
+for s, q in ((1, "L"), (-1, "R")):
+    for n, y in (("middle", -.025), ("little", .024)): BONES += [(n + q, (.356 * s, y, .770), (.356 * s, y, .741), "hand" + q), (n + "Tip" + q, (.356 * s, y, .741), (.356 * s, y, .700), n + q)]
+FINGERS = {"index", "indexTip", "grip", "gripTip", "thumb", "middle", "middleTip", "little", "littleTip"}
 NAMES = [b[0] for b in BONES]; IX = {n: i for i, n in enumerate(NAMES)}
+def apart(P):
+    """how much of a point of the hand goes with the middle finger and how much with the little one, the rest with the ring finger. Below the gaps each finger
+    is a piece of its own in the mesh (they lie too close to be told apart by place); above them, where they meet, the shares run softly into each other"""
+    y = P[:, 1]; hand = np.abs(P[:, 0]) > .3; low = np.nonzero(hand & (P[:, 2] < .755) & (y > -.0605))[0]; at = np.full(len(P), -1); at[low] = np.arange(len(low)); e = at[E0]; e = e[(e >= 0).all(1)]
+    piece = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(low),) * 2), directed=False)[1]; mid, lit = 1 - ss(-.0165, -.0085, y), ss(.0095, .0175, y)
+    m = np.bincount(piece, y[low]) / np.bincount(piece); assert len(m) == 8, "four fingers on each hand"; mid[low], lit[low] = m[piece] < -.012, m[piece] > .013
+    soft = hand & (at < 0); return lap(np.c_[mid, lit], E0, soft * 1., 8).T
 def fingers(W, P):
     """the fingers take their part of the hand's weight: the index finger and the other three by how far forward a point lies (the fingers
     are apart), each in two pieces split at the middle joint, the thumb with the ball of the thumb. At rest nothing moves, as the weights add up as before"""
     y, z = P[:, 1], P[:, 2]; W = W.copy()
-    thumb = ss(-.060, -.067, y) * (1 - ss(.815, .832, z)); down = ss(.779, .763, z) * (1 - thumb); front = ss(-.032, -.041, y)
+    thumb = ss(-.060, -.067, y) * (1 - ss(.815, .832, z)); down = ss(.779, .763, z) * (1 - thumb); front = ss(-.032, -.041, y); mid, lit = apart(P); rest = down * (1 - front); base = 1 - ss(.748, .734, z)
     for q in "LR":
         h = IX["hand" + q]; side = (P[:, 0] > 0) if q == "L" else (P[:, 0] < 0); w = W[:, h] * side
         for nm, k in (("index", down * front * (1 - ss(.745, .731, z))), ("indexTip", down * front * ss(.745, .731, z)),
-                      ("grip", down * (1 - front) * (1 - ss(.748, .734, z))), ("gripTip", down * (1 - front) * ss(.748, .734, z)), ("thumb", thumb)):
+                      *((n + e, rest * k * f) for n, k in (("middle", mid), ("grip", 1 - mid - lit), ("little", lit)) for e, f in (("", base), ("Tip", 1 - base))), ("thumb", thumb)):
             W[:, IX[nm + q]] = w * k
         W[:, h] -= w * (thumb + down)
     return W
