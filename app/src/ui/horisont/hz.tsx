@@ -18,6 +18,10 @@ import {
 import {SUBJ, subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, examOpen, examLeft, register, chapterOf} from "../../content/courses";
 import type {Chapter, Exam, Lesson as CLesson} from "../../content/courses";
 import {quests, QPOOL, questDone, streak, levelOf} from "../../legacy/fun";
+import {MINE, myLook} from "../../avatar";
+import {Lead, useMine} from "../../avatar/Lead";
+import {Studio} from "../../avatar/Studio";
+import {Isle, hasIsle, isleGo, isleOn, showList} from "./isle/Isle";
 
 type Lesson = CLesson & {rooms?: unknown[]; recap?: unknown[]; parts?: unknown[]; title: unknown};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -36,7 +40,7 @@ export const hzView = () => view;
 export const setView = (v: View) => { view = v; };
 export function go(v: View, opts: {subject?: string; chapter?: string} = {}) {
   view = v; if (opts.subject) subjNow = opts.subject; if (opts.chapter) chapNow[subjNow] = opts.chapter;
-  query = ""; repOnly = false; map();
+  query = ""; repOnly = false; if (v === "lessons" && opts.subject) isleGo(opts.subject, opts.chapter); map();
 }
 
 /* ---------- data ---------- */
@@ -115,8 +119,8 @@ function applyLook() {
   if (art.dataset.t !== th.id) { art.dataset.t = th.id; art.innerHTML = th.pics.map((n, i) => `<img class="a${i}" src="${pic(n)}" alt="">`).join(""); }
 }
 export function Avatar({s = 38}: {s?: number}) {
-  const a = look().avatar, name = String(S.name || "?");
-  return <span className={"hzav" + (a ? " pic" : "")} style={{width: s, height: s, fontSize: s * .42}}>{a ? <img src={pic(a)} alt="" /> : name.slice(0, 1).toUpperCase()}</span>;
+  const mine = useMine(hasIsle() ? "high" : ""), a0 = look().avatar, a = a0 === MINE && !mine ? "" : a0, name = String(S.name || "?");
+  return <span className={"hzav" + (a ? " pic" : "") + (a === MINE ? " fig" : "")} style={{width: s, height: s, fontSize: s * .42}}>{a ? <img src={a === MINE && mine ? mine.face : pic(a)} alt="" /> : name.slice(0, 1).toUpperCase()}</span>;
 }
 
 /* ---------- the top bar ---------- */
@@ -271,6 +275,7 @@ function Lessons() {
         {ys.map(y => <option key={y} value={y}>Årskurs {y}</option>)}</select><Ic n="chevD" s={14} /></label>}
       <label className="hzsearch"><Ic n="search" s={17} /><input id="hzq" placeholder="Sök lektion eller moment…" defaultValue={query} onChange={e => { query = e.target.value; repOnly = false; re(); }} /></label>
       <span className="hzsp" />
+      {hasIsle() && <button className="hzchip" id="hzisle" onClick={() => { showList(false); map(); }}><Ic n="compass" s={16} />Ön</button>}
       <button className={"hzwarn" + (repOnly ? " on" : "")} id="hzrep" aria-pressed={repOnly} onClick={() => { repOnly = !repOnly; query = ""; const i = document.getElementById("hzq") as HTMLInputElement | null; if (i) i.value = ""; re(); }}><Ic n="repeat" s={16} />Behöver repetition</button>
     </div>
 
@@ -314,8 +319,10 @@ function Profile() {
   const lk = look(), lv = levelOf(S.xp), st = streak();
   const done = Object.keys(S.lessons as Record<string, Prog>).filter(isDone).length, nB = Object.keys(S.badges || {}).length;
   const pick = (p: Partial<Look>) => { setLook(p); re(); };
-  const Pic = ({id, label}: {id: string; label: string}) => <button className={"hzpick" + (lk.avatar === id ? " on" : "")} data-a={id || "init"} aria-pressed={lk.avatar === id} title={label} onClick={() => pick({avatar: id})}>
-    {id ? <img src={pic(id)} alt={label} /> : <b>{String(S.name || "?").slice(0, 1).toUpperCase()}</b>}</button>;
+  const mine = useMine(""), [edit, setEdit] = useState(false);
+  const Pic = ({id, label, src}: {id: string; label: string; src?: string}) => <button className={"hzpick" + (lk.avatar === id ? " on" : "")} data-a={id || "init"} aria-pressed={lk.avatar === id} title={label} onClick={() => pick({avatar: id})}>
+    {id ? <img src={src || pic(id)} alt={label} /> : <b>{String(S.name || "?").slice(0, 1).toUpperCase()}</b>}</button>;
+  if (edit) return <div className="hzpage"><Studio older onDone={() => { setEdit(false); re(); }} /></div>;
   return <div className="hzpage hzprof">
     <section className="hzcard hzme-card">
       <div className="hzme-big"><Avatar s={112} /></div>
@@ -339,7 +346,8 @@ function Profile() {
     <section className="hzcard">
       <h2>Din bild</h2>
       <p className="hzsub">Den syns uppe i hörnet och på din profil.</p>
-      <div className="hzpicks"><Pic id="" label="Din bokstav" />{KIDS.map(k => <Pic key={k} id={k} label={k.slice(3)} />)}</div>
+      <Lead open={() => setEdit(true)} />
+      <div className="hzpicks">{myLook() && <Pic id={MINE} label="Min figur" src={mine ? mine.face : "body/fig-start.webp"} />}<Pic id="" label="Din bokstav" />{KIDS.map(k => <Pic key={k} id={k} label={k.slice(3)} />)}</div>
       <div className="hzpicks">{ANIMALS.map(k => <Pic key={k} id={k} label={k} />)}</div>
     </section>
 
@@ -373,7 +381,7 @@ function openOld(m: string) { oldMode = m; view = "old"; openOldImpl(m); }
 
 export function showHz() {
   sync();
-  if (view === "lessons") showReact(<Lessons />);
+  if (view === "lessons") showReact(isleOn() ? <Isle list={map} english={() => openOld("gram")} /> : <Lessons />);
   else if (view === "profile") showReact(<Profile />);
   else showReact(<Home />);
 }

@@ -13,6 +13,7 @@ import {flushSync} from "react-dom";
 import "./kids.css";
 import {Ic, Logo} from "../icons";
 import {hzSet} from "../hz";
+import {Isle, hasIsle, isleGo, isleOn, showList} from "../isle/Isle";
 import {showReact} from "../../mount";
 import {
   S, L, TERMS, LESSONS, save, saveLocal, toast, map, lesson, drill, badges, parents, explorer, who, welcome, setPicked, shop,
@@ -23,6 +24,10 @@ import type {Chapter, Exam, Lesson as CLesson} from "../../../content/courses";
 import {quests, questDone, streak} from "../../../legacy/fun";
 import {Cloud, Balloon, Sparkle, Star, SubjArt, Lock, Trophy, Target, Bulb, Watch, Pad} from "./art";
 import {IslandPath, OLLE, type Figure, type Stop} from "./path";
+
+import {MINE, myLook, usesMine} from "../../../avatar";
+import {Lead, useMine} from "../../../avatar/Lead";
+import {Studio} from "../../../avatar/Studio";
 
 type Lesson = CLesson & {rooms?: unknown[]; parts?: unknown[]};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -37,6 +42,7 @@ let view: View = "home";
 let subjNow = "math", chapNow: Record<string, string> = {};
 function go(v: View, opts: {subject?: string; chapter?: string} = {}) {
   view = v; if (opts.subject) subjNow = opts.subject; if (opts.chapter) chapNow[subjNow] = opts.chapter;
+  if (v === "lessons" && opts.subject) isleGo(opts.subject, opts.chapter);
   map();
 }
 
@@ -91,6 +97,7 @@ function Bar() {
   const st = streak(), name = String(S.name || "?"), tr = trOn() || "sv";
   const nav: [View | "par", string, string][] = [["home", "Hem", "home"], ["lessons", "Lektioner", "book"], ["practice", "Övningar & Prov", "trophy"]];
   if (!ACC.kid) nav.push(["par", "Föräldrar", "users"]);
+  const mine = useMine(), a = myPic(), face = a === MINE ? mine && mine.face : a && `body/${a}.webp`;
   return <header className="kbar">
     <button className="kbrand" id="hzkhome" onClick={() => go("home")}><Logo s={34} /><b>Horisont</b></button>
     <button className="kgrade" id="hzkgrade" title="Ändra namn eller årskurs" onClick={() => { setPicked(true); welcome(); }}>Åk {S.grade}<Ic n="chevD" s={14} /></button>
@@ -102,8 +109,8 @@ function Bar() {
         <button key={l} data-l={l} aria-pressed={tr === l} onClick={() => setLang(l)}>{l === "sv" ? "SV" : l === "en" ? "EN" : "ع"}</button>)}</div>
       <button className="kpill kicon" id="hzksnd" title="Ljud" aria-pressed={SFX.on} onClick={() => { S.sound = !SFX.on; save(); hud(); if (!S.sound) SFX.level(0); }}><Ic n={SFX.on ? "sound" : "mute"} s={17} /></button>
       <button className="kpill" id="hzkpts" title="Olles butik" onClick={() => shop()}><Star s={19} /><span>{S.xp.toLocaleString("sv-SE")} poäng</span></button>
-      <span className={"kpill" + (st ? " fire" : "")} title="Dagar i rad"><span aria-hidden="true">🔥</span><span>{st} {st === 1 ? "dag" : "dagar"}</span></span>
-      <button className={"kme" + (myPic() ? " pic" : "")} id="hzkme" title="Min figur" aria-label="Min figur" aria-current={view === "me" ? "page" : undefined} onClick={() => go("me")}>{myPic() ? <img src={`body/${myPic()}.webp`} alt="" /> : name.slice(0, 1).toUpperCase()}</button>
+      <span className={"kpill" + (st ? " fire" : "")} title="Dagar i rad"><span aria-hidden="true">🔥</span><span>{st}<i className="kday"> {st === 1 ? "dag" : "dagar"}</i></span></span>
+      <button className={"kme" + (face ? " pic" : "")} id="hzkme" title="Min figur" aria-label="Min figur" aria-current={view === "me" ? "page" : undefined} onClick={() => go("me")}>{face ? <img src={face} alt="" /> : name.slice(0, 1).toUpperCase()}</button>
     </div>
   </header>;
 }
@@ -202,13 +209,15 @@ const FIGS: [string, string][] = [["owl-olle", "Olle"], ["nat-fox", "Räven"], [
   ["nat-woodpecker", "Hackspetten"], ["nat-frog", "Grodan"], ["nat-butterfly", "Fjärilen"], ["nat-perch", "Abborren"],
   ...["Amir", "Sara", "Elsa", "Leo", "Moa", "Noah", "Yasmin", "Ibrahim", "Karin", "Tor", "Idun", "Loke"].map(n => ["av-" + n.toLowerCase(), n] as [string, string])];
 function Me() {
-  const [, upd] = useState(0), now = myPic() || "owl-olle";
+  const [, upd] = useState(0), [edit, setEdit] = useState(false), mine = useMine(), now = myPic() || "owl-olle";
   const pick = (id: string) => { S.hz = Object.assign({}, S.hz, {avatar: id}); save(); upd(x => x + 1); drawBar(true); };
+  if (edit) return <div className="kpage"><Studio onDone={() => { setEdit(false); drawBar(true); }} /></div>;
   return <div className="kpage">
     <section className="kcard kfigs">
       <h1>Välj din figur</h1>
       <p className="ksub">Figuren reser med dig från ö till ö när du klarar lektioner.</p>
-      <div className="kfiglist">{FIGS.map(([id, n]) => <button key={id} data-a={id} aria-pressed={now === id} onClick={() => pick(id)}><img src={`body/${id}.webp`} alt="" /><span>{n}</span></button>)}</div>
+      <Lead open={() => setEdit(true)} />
+      <div className="kfiglist">{myLook() && <button data-a={MINE} aria-pressed={now === MINE} onClick={() => pick(MINE)}><img src={mine ? mine.body : "body/fig-start.webp"} alt="" /><span>Min figur</span></button>}{FIGS.map(([id, n]) => <button key={id} data-a={id} aria-pressed={now === id} onClick={() => pick(id)}><img src={`body/${id.replace(/^av-/, "fig-")}.webp`} alt="" /><span>{n}</span></button>)}</div>
       <div className="kfigend"><button className="kbtn" id="hzkgoisl" onClick={() => go("lessons")}>Till öarna</button><button className="klink" id="hzkwho" onClick={() => who()}>Byt profil</button></div>
     </section>
   </div>;
@@ -217,19 +226,21 @@ function Me() {
 /* ---------- Lektioner: the island path ---------- */
 type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
 /* the figure on the island path: the picture the pupil chose (Min figur here, Min profil in grades 7-9), Olle if none.
-   Story characters are portraits (head and shoulders), so they stand on the island as a round pin; animals are whole figures. */
+   The figure the pupil designed (app/src/avatar) comes first; the story characters and the animals are whole pictures too. */
 const myPic = () => String((S.hz && S.hz.avatar) || "");
-function myFigure(): Figure {
-  const a = myPic();
-  if (!a || a === "owl-olle") return OLLE;
-  return {src: `body/${a}.webp`, kind: a.startsWith("av-") ? "face" : "full"};
+/* climbs: for a climbing island (isle/Isle.tsx), where it is seen from higher up */
+export function useFigure(climbs = false): Figure {
+  const mine = useMine(climbs ? "high" : "moves"), a = myPic();
+  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, own: true, moves: climbs ? mine.high : mine.moves?.src};
+  if (!a || a === "owl-olle" || a === MINE) return OLLE;
+  return a.startsWith("av-") ? {src: `body/fig-${a.slice(3)}.webp`, kind: "full", person: true} : {src: `body/${a}.webp`, kind: "full"};
 }
 /* where the figure stood last time on this path (keyed by the path's first stop), so it can walk on after a lesson */
 const figAt = (stops: Stop[]) => stops.length ? (S.hzkFig || {})[stops[0].key] : undefined;
 function figSet(stops: Stop[], k: string) { if (!stops.length) return; S.hzkFig = Object.assign({}, S.hzkFig, {[stops[0].key]: k}); saveLocal(); }
 
 function Lessons() {
-  const [, upd] = useState(0), re = () => upd(x => x + 1);
+  const fig = useFigure(), [, upd] = useState(0), re = () => upd(x => x + 1);
   const s = subjNow, Y = yearOf(s), ys = yearsFor(s), cs = partsOf(s);
   const cur = cs.find(c => c.id === chapNow[s]) || cs.find(c => c.c.id === chapNow[s]) || partNow(s, cs) || cs[0];
   const ls = cur ? cur.ls : [], mo = cur ? cur.more : [];
@@ -257,6 +268,7 @@ function Lessons() {
     <div className="kcard kcrumb">
       <div className="ksubtabs" role="tablist" aria-label="Ämne">{avail.map(x =>
         <button key={x.id} role="tab" aria-selected={x.id === s} data-s={x.id} onClick={() => { subjNow = x.id; re(); }}>{x.name}</button>)}</div>
+      {hasIsle() && <button className="kchip" id="hzisle" onClick={() => { showList(false); map(); }}><Ic n="compass" s={16} />Ön</button>}
       <span className="ksp" />
       {cs.length > 1 && <button className="kround" aria-label="Förra kapitlet" disabled={k <= 0} onClick={() => pick(cs[k - 1])}><Ic n="back" s={16} /></button>}
       {cs.length > 1 && <label className="ksel"><span className="ksr">Kapitel</span><select id="hzkchap" value={cur ? cur.id : ""} onChange={e => { const c = cs.find(x => x.id === e.target.value); if (c) pick(c); }}>
@@ -270,7 +282,7 @@ function Lessons() {
     <div className="kpathgrid">
       <section className="kpathbox">
         {!cur ? <p className="kempty">{sName(s)} finns inte för din årskurs ännu.</p>
-          : <IslandPath stops={stops} figure={myFigure()} from={figAt(stops)} onArrive={k => figSet(stops, k)} empty={<p className="kempty"><b>Kommer snart.</b> {cur.about}</p>} />}
+          : <IslandPath stops={stops} figure={fig} from={figAt(stops)} onArrive={k => figSet(stops, k)} empty={<p className="kempty"><b>Kommer snart.</b> {cur.about}</p>} />}
       </section>
 
       {cur && ls.length > 0 && <aside className="kside">
@@ -355,7 +367,7 @@ export const kidsOld = () => view === "old" ? oldMode : "";
 export function showKids() {
   sync();
   if (view === "old") { openOldImpl(oldMode); return; }
-  if (view === "lessons") showReact(<Lessons />);
+  if (view === "lessons") showReact(isleOn() ? <Isle list={map} english={() => openOld("gram")} /> : <Lessons />);
   else if (view === "practice") showReact(<Practice />);
   else if (view === "me") showReact(<Me />);
   else showReact(<Home />);

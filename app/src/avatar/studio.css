@@ -1,0 +1,86 @@
+/* The design page for the pupil's figure. It takes its colours from the Horisont tokens on body.hz and body.hzk. */
+.avstudio{--av-on:var(--hz-blue,#3b6cf0);display:grid;grid-template-columns:minmax(300px,5fr) minmax(400px,7fr);height:clamp(500px,calc(100dvh - 150px),900px);border-radius:30px;overflow:hidden;background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.9);box-shadow:0 22px 60px rgba(31,52,94,.16);color:var(--hz-ink,#1b2340);text-align:left}
+.avstage{position:relative;min-height:0;min-width:0;background:radial-gradient(62% 40% at 50% 36%,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 100%),linear-gradient(180deg,#8fb4fb 0,#c6d8ff 56%,#ffe4d8 100%);overflow:hidden}
+.avstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;outline:none}
+.avstage canvas:active{cursor:grabbing}.avstage canvas:focus-visible{box-shadow:inset 0 0 0 4px var(--av-on)}
+.avwait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0;font-weight:700}
+.avwait img{height:min(62%,420px);opacity:.55;animation:avwait 1.8s ease-in-out infinite alternate}
+@keyframes avwait{to{opacity:.85}}
+/* a choice that is still being fetched, shown only if it takes a while */
+.avload{position:absolute;left:14px;right:14px;bottom:14px;width:fit-content;margin:0 auto;padding:10px 18px;border-radius:18px;background:rgba(255,255,255,.94);font-weight:700;text-align:center;box-shadow:0 4px 16px rgba(31,52,94,.13);animation:avload .2s .35s both}
+@keyframes avload{from{opacity:0}}
+.avside{display:flex;flex-direction:column;min-height:0;min-width:0}
+.avstudio svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.avtabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:16px 18px 12px;flex:none}
+.avtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:62px;border:0;background:none;font:inherit;font-size:.92rem;font-weight:700;color:inherit;opacity:.68;padding:8px 4px;border-radius:18px;cursor:pointer;transition:background .15s,opacity .15s}
+.avtabs button[aria-selected=true]{opacity:1;background:#fff;color:var(--av-on);box-shadow:0 4px 16px rgba(31,52,94,.13)}
+.avchips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 12px;overflow-x:auto;scrollbar-width:none;flex:none}
+.avchips button{flex:none;min-height:44px;padding:8px 18px;border-radius:22px;border:0;background:rgba(255,255,255,.75);font:inherit;font-weight:600;color:inherit;cursor:pointer}
+.avchips button[aria-pressed=true]{background:var(--hz-ink,#1b2340);color:#fff}
+.avpanel{flex:1;min-height:0;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:20px;border-top:1px solid rgba(31,52,94,.08)}
+.avset{border:0;margin:0;padding:0;min-width:0}.avset legend{font-weight:700;padding:10px 0 0;margin-bottom:10px}
+.avdots{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
+.avdots button{width:40px;height:40px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(20,30,70,.18),inset 0 -8px 14px rgba(20,20,60,.10),inset 0 6px 10px rgba(255,255,255,.28);transition:transform .12s}
+.avdots button[aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(20,30,70,.18),0 0 0 3px #fff,0 0 0 6px var(--av-on)}
+.avwords{display:flex;flex-wrap:wrap;gap:8px}
+.avwords button{min-height:44px;padding:8px 18px;border-radius:16px;border:2px solid transparent;background:#fff;font:inherit;font-weight:600;color:inherit;cursor:pointer}
+.avwords button[aria-pressed=true]{border-color:var(--av-on);color:var(--av-on)}
+.avopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:12px}.avopts.big{grid-template-columns:repeat(4,1fr)}
+.avopt{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:5px 5px 9px;border:3px solid transparent;border-radius:22px;background:#fff;font:inherit;font-weight:600;font-size:.92rem;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(31,52,94,.07);transition:transform .12s,border-color .12s}
+.avopt.bare{padding:5px}.avname{text-align:center}
+.avpic{display:block;position:relative;width:100%;aspect-ratio:1;border-radius:15px;background:linear-gradient(180deg,#a9c6fc,#d6e3ff 58%,#ffe9df);overflow:hidden}.avpic img{width:100%;height:100%;display:block;object-fit:cover}.avopt.tall .avpic{aspect-ratio:12/17}
+/* a sheet of ready-made pictures (cards.ts), moved so that one of them fills the card */
+.avpic img.sheet{position:absolute;max-width:none;object-fit:fill}
+.avopt[aria-pressed=true]{border-color:var(--av-on)}
+.avflip{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:8px 14px 8px 18px;border:0;border-radius:18px;background:#fff;font:inherit;font-weight:600;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(31,52,94,.07)}
+.avflip i{width:46px;height:28px;border-radius:14px;background:#c9cfde;position:relative;transition:background .15s}.avflip i:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(20,30,70,.3);transition:translate .15s}
+.avflip[aria-checked=true] i{background:var(--av-on)}.avflip[aria-checked=true] i:after{translate:18px 0}
+.avend{flex:none;display:flex;justify-content:flex-end;gap:10px;padding:14px 20px 18px;border-top:1px solid rgba(31,52,94,.1)}
+.avbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 26px;border-radius:18px;border:0;font:inherit;font-weight:700;color:#fff;background:var(--hz-blue2,#2f5fe0);cursor:pointer}
+.avbtn.plain{background:none;color:inherit;padding-inline:16px}.avbtn:disabled{opacity:.6;cursor:default}#avrand{margin-right:auto;background:#fff;box-shadow:0 2px 10px rgba(31,52,94,.07)}
+.avstudio button:focus-visible{outline:3px solid var(--av-on);outline-offset:2px}
+/* the first question in grades 7-9: girl or boy */
+.avask{align-items:center;text-align:center;border-top:0;gap:18px}.avask h2{margin:auto 0 0;font-size:1.5rem;line-height:1.25}.avask p{margin:0 0 auto;opacity:.8}
+.avtwo{display:grid;grid-template-columns:repeat(2,minmax(0,230px));justify-content:center;gap:18px;width:100%}.avtwo .avopt{font-size:1.15rem;font-weight:700;padding-bottom:12px}
+.avstudio.bad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:320px}
+@media (hover:hover){.avopt:hover{transform:translateY(-2px)}.avdots button:hover{transform:scale(1.08)}.avopt:not([aria-pressed=true]):hover,.avwords button:not([aria-pressed=true]):hover{border-color:color-mix(in srgb,var(--av-on) 40%,transparent)}.avtabs button:hover{opacity:1}}
+@media (prefers-reduced-motion:reduce){.avstudio *{transition:none!important;animation:none!important}}
+@media (max-width:1100px) and (min-width:801px){.avopts.big{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:800px),(max-height:480px){
+  .avstudio{grid-template-columns:1fr;grid-template-rows:minmax(220px,40%) minmax(0,1fr);height:calc(100dvh - 186px);min-height:520px;border-radius:24px}
+  .avtabs{padding:8px 8px 6px;gap:2px}.avtabs button{min-height:54px;font-size:.8rem;border-radius:14px;gap:2px}.avtabs svg{width:22px;height:22px}
+  .avchips{flex-wrap:nowrap;padding:0 40px 8px 12px;gap:6px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 44px),#0003)}.avchips button{padding:8px 14px}.avpanel{padding:4px 12px 14px;gap:16px}.avend{padding:8px 12px 10px;gap:4px}
+  .avdots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:6px 12px 8px}.avdots button{flex:none}
+  .avopts{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.avopts.big{grid-template-columns:repeat(4,1fr);gap:6px}.avopt{border-radius:18px;padding:4px 4px 8px;font-size:.84rem}.avopt.bare{padding:3px}.avpic{border-radius:12px}.avbtn{padding-inline:14px}
+  .avask{gap:10px}.avask h2{font-size:1.2rem}.avtwo{grid-template-columns:repeat(2,minmax(0,124px));gap:12px}.avtwo .avopt{font-size:1rem;padding-bottom:6px}
+  .avend .avbtn{padding-inline:12px;font-size:.95rem;white-space:nowrap}
+}
+/* with a mouse a row can't be pushed sideways, and what lay outside it was never found: all sections show */
+@media (max-width:800px) and (hover:hover) and (pointer:fine){.avchips{flex-wrap:wrap;padding-right:12px;-webkit-mask:none;mask:none}}
+/* On a phone the design page fills the screen. Between the app's bar, its menu and the bars of the browser there was room for the colours but not for the clothes: a phone of 844 px leaves the page 664.
+   What leads out is Avbryt and Spara figuren */
+@media (max-width:700px),(max-height:480px){
+  body:has(.avstudio){overflow:hidden}
+  body:has(.avstudio) :is(#hzbar,#hzkbar){display:none}
+  .avstudio,.avstudio.bad{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border:0;border-radius:0;background:#f6f8ff}
+  .avpanel{overscroll-behavior:contain}
+}
+/* a low screen: more of it for the choices */
+@media (max-width:800px) and (max-height:760px),(max-height:480px){
+  .avstudio{grid-template-rows:minmax(170px,35%) minmax(0,1fr)}
+  .avtabs{padding:4px 8px}.avtabs button{min-height:48px;padding:4px 2px;line-height:1.15}
+  .avchips{padding-bottom:6px}.avchips button{min-height:40px;padding:6px 14px}
+  .avpanel{padding-top:0;gap:8px}.avset legend{padding-top:6px;margin-bottom:4px}.avdots{padding-block:6px}.avdots button{width:36px;height:36px}
+  .avend{padding:6px 12px 8px}.avend .avbtn{min-height:44px}
+  .avtwo{grid-template-columns:repeat(2,minmax(0,108px))}
+}
+/* a phone on its side: the figure beside the choices */
+@media (max-height:480px) and (min-width:560px){.avstudio{grid-template:minmax(0,1fr)/minmax(200px,2fr) minmax(0,3fr)}}
+@media (max-width:340px){.avtabs button{font-size:.7rem}.avend{padding-inline:8px;gap:0}.avend .avbtn{padding-inline:9px;font-size:.88rem}}
+/* the card that leads here */
+.avlead{display:flex;align-items:center;gap:22px;padding:14px 24px 0 18px;margin:18px 0;border-radius:24px;background:linear-gradient(120deg,#a9c6fc,#dfe0ff 55%,#ffe3d6);color:#1b2340;overflow:hidden;min-height:180px}
+.avlead img{height:190px;margin-top:-6px;align-self:flex-end;filter:drop-shadow(0 6px 8px rgba(40,60,140,.18))}.avlead div{padding-bottom:14px}.avlead h2{margin:0 0 4px}.avlead p{margin:0 0 12px;max-width:44ch}
+/* before the first figure: a picture of what can be made, cut off at the knees */
+.avlead.first{gap:34px;padding:18px 28px 0 26px}.avlead.first img{height:auto;width:min(330px,42%);aspect-ratio:680/440;object-fit:cover;object-position:top;margin:0}
+@media (max-width:620px){.avlead{gap:12px;padding-inline:12px}.avlead img{height:150px}.avlead.first{flex-direction:column;align-items:stretch;padding:18px 18px 0;gap:0}.avlead.first img{order:2;align-self:center;width:min(100%,340px)}}
+.avnote{margin:14px 0;opacity:.8}

@@ -3,6 +3,7 @@
    stored as transparent pictures in body/hz-*.webp. Titles, progress and buttons stay live HTML on top.
    The scene fits the space it is given (one chapter on one screen); on a phone it becomes a zigzag down the page.
    It knows nothing about lessons: any page (grades 2-6 today, maybe 7-9 later) passes the stops to show. */
+import {COLS, ROWS, place, trip} from "../../../avatar/trip";
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode} from "react";
 
 export type Stop = {
@@ -12,8 +13,10 @@ export type Stop = {
   onOpen: () => void;
 };
 /* who stands on the current island. "full" is a whole figure standing on the stone, "face" a round portrait on a pin.
-   Olle is the default; the pupil's own picture takes his place, and later the avatar they design. */
-export type Figure = {src: string; kind: "full" | "face"; cap?: boolean};
+   Olle is the default; the picture the pupil chose, or the avatar they designed, takes his place.
+   person: a standing human, drawn taller than the animals. moves: a sheet with pictures of the figure that runs and jumps (avatar/trip.ts); without it the figure hops along as it is.
+   own: the figure that the pupil designed, which walks live in 3D on a climbing island (avatar/walker.ts). */
+export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; moves?: string; own?: boolean};
 export const OLLE: Figure = {src: "body/owl-olle-point.webp", kind: "full", cap: true};
 const IMG = (n: string) => `body/hz-${n}.webp`;
 /* where the middle of the island's top sits in its picture (fractions of the picture) */
@@ -88,7 +91,7 @@ function IslandStop({s, p, iw, fig, here, flip, party}: {s: Stop; p: Pt; iw: num
   };
   return <div className={"kisle " + s.kind + (s.locked ? " locked" : "") + (here ? " here" : "") + (flip ? " flip" : "") + (party ? " lit" : "") + (pop ? " pop" : "")} style={{left: p.x, top: p.y, ["--kw" as string]: iw + "px", ["--cw" as string]: cw + "px"}} data-k={s.key}>
     <img className="kisimg" src={IMG("isle-" + s.kind)} alt="" draggable={false} width={iw} height={ih} style={{left: -iw * ISLE_AX, top: -ih * ISLE_AY}} />
-    {here && <span className="kolle"><span className={"kfig " + fig.kind}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" /></span><img className="kperch" src={IMG("perch")} alt="" /></span>}
+    {here && <span className="kolle"><span className={"kfig " + fig.kind + (fig.person ? " person" : "") + (fig.moves ? " hops" : "")}>{fig.cap && <img className="kcapimg" src={IMG("cap")} alt="" />}<img className="kfigimg" src={fig.src} alt="" />{fig.moves && <i className="kmoves" style={{backgroundImage: `url("${fig.moves}")`, backgroundSize: `${COLS * 100}% ${ROWS * 100}%`}} aria-hidden="true" />}</span><img className="kperch" src={IMG("perch")} alt="" /></span>}
     {party && <span className="kparty" aria-hidden="true">{Array.from({length: 14}, (_, i) => <i key={i} style={{["--a" as string]: (i * 360 / 14 + (i % 2) * 12) + "deg", ["--r" as string]: (0.55 + (i % 3) * 0.17).toFixed(2)}} className={i % 3 ? "dot" : "st"} />)}</span>}
     <button className="kgc" aria-label={s.head + (s.title ? " " + s.title : "")} onClick={open}>
       {s.stars != null && <span className="kgtop kstars">{[0, 1, 2].map(i => <img key={i} src={IMG(i < (s.stars || 0) ? "star" : "star-off")} alt="" />)}</span>}
@@ -146,10 +149,17 @@ export function IslandPath({stops, empty, figure = OLLE, from, onArrive}: {stops
       /* the stone and the cap have fixed proportions in the CSS, so this is right even before their pictures have loaded */
       const sr = box.current!.getBoundingClientRect(), fr = el.getBoundingClientRect();
       const fx = fr.left + fr.width / 2 - sr.left, fy = fr.bottom - sr.top;
-      const path = walk(segs, a, cur).slice(0, -3); /* the last hop goes from the road straight to the stone, not over the card */
-      const frames = path.map((q, i) => ({transform: `translate(${q.x - fx}px, ${q.y - fy - (i % 3 === 1 ? 14 : 0)}px)`}));
-      frames.push({transform: "translate(0, 0)"});
-      const go = el.animate(frames, {duration: Math.min(3200, 900 + path.length * 60), easing: "ease-in-out"});
+      const sheet = el.querySelector<HTMLElement>(".kmoves"), home = {x: fx, y: fy};
+      const road = [...walk(segs, sheet ? Math.max(a, cur - 3) : a, cur).slice(0, -3), home]; /* the last bit goes from the road straight to the stone, not over the card. A run is never longer than three islands */
+      let go: Animation;
+      if (sheet) {
+        /* the designed figure really runs. A metre of it is as high as in its standing picture (2.06 m) */
+        const steps = trip(road, el.offsetHeight / 2.06), duration = steps[steps.length - 1].at;
+        el.classList.add("walking");
+        sheet.animate(steps.map(p => ({offset: p.at / duration, backgroundPosition: place(p.cell), easing: "step-end"})), duration);
+        go = el.animate(steps.map(p => ({offset: p.at / duration, transform: `translate(${p.x - fx}px, ${p.y - fy}px)`})), duration);
+        const stop = () => el.classList.remove("walking"); go.finished.then(stop, stop);
+      } else go = el.animate(road.map((q, i) => ({transform: `translate(${q.x - fx}px, ${q.y - fy - (i % 3 === 1 && q !== home ? 14 : 0)}px)`})), {duration: Math.min(3200, 840 + road.length * 60), easing: "ease-in-out"});
       /* on arrival the new island lights up and a burst of stars celebrates the finished lesson */
       go.finished.then(() => { setParty(curKey); setTimeout(() => setParty(""), 1800); }).catch(() => {});
     }
