@@ -26,6 +26,14 @@ void place(){ arm = vTint.a > .25 && vTint.a < .8; vec3 q = vec3(abs(vRest.x), v
   if (arm) { vec3 r = o - D * sA, e1 = normalize(vec3(.8648, .4787, 0.)); wuv = vec2(atan(dot(r, e1), r.z) * .048, sA); } else wuv = vec2(vRest.y < .72 ? atan(q.x - .098, vRest.z + .045) * .058 : atan(vRest.x, vRest.z + .025) * .135, vRest.y); }
 `;
 /* the same on a skirt: metres round the whole of it, where it is as wide as it is cut */
+/* what hangs over a piece shades it: a jumper the skirt under it, a skirt the legs. `edge` = how high the hem of the upper one is, in 24 directions round the body (build.py), edgeK = how dark it gets under it and over how many metres that fades. Without it a skirt looks put on from outside */
+const UNDER = `uniform float edge[24]; uniform vec2 edgeK; varying vec3 vPlace;
+float under(){ if (edgeK.x <= 0.) return 1.; float a = fract(atan(vPlace.x, vPlace.z + .026) / 6.28318 + 1.) * 24.; int i = int(a) % 24; float d = mix(edge[i], edge[(i + 1) % 24], fract(a)) - vPlace.y; if (d < -.12) return 1.; d = max(d, 0.); return 1. - edgeK.x * (.62 * exp(-d / (edgeK.y * .42)) + .38 * exp(-d / (edgeK.y * 1.5))); }
+`;
+/* a skirt is sewn: small gathers under the waist and under each tier (seam.y = -1 or the print 6), and a hem that puckers a little along its stitches */
+const SEWN = `{ float V = vRest.y, hm = vUvH.x * .06, fu = fwidth(wuv.x), clear_ = clamp(1.5 - fu * 210., 0., 1.), gt = smoothstep(.18, .82, n2(vec2(wuv.x * 120. + n2(vec2(wuv.x * 22., V * 12.)) * 1.2, V * 7.))), tiers = step(seam.y, -.5) + step(5.5, seam.y), g = GATHER * exp(-max(.785 - V, 0.) / .055); if (tiers > .5) for (int i = 0; i < 2; i++) { float d = (i == 0 ? .575 : .345) - V; g = max(g, d > 0. ? exp(-d / .030) * smoothstep(0., .004, d) : .30 * exp(d / .008)); diffuseColor.rgb *= 1. - .24 * smoothstep(.0014 + fwidth(V) * 2.2, 0., abs(d)); hc -= .0006 * smoothstep(.0040, .0, abs(d)); }
+  g *= clear_; hc += gt * .0019 * g; diffuseColor.rgb *= 1. + (gt - .5) * .20 * g;
+  float pk = n2(vec2(wuv.x * 130., 2.)) * .6 + n2(vec2(wuv.x * 260., 7.)) * .4, hn = exp(-pow((hm - .010) / .0085, 2.)); hc += (pk - .5) * .0016 * hn; diffuseColor.rgb *= 1. + ((pk - .5) * .16 + .05 * smoothstep(.0022, .0004, hm)) * hn * F(.0045); }`;
 const PLACE_SKIRT = PLACE.replace("} else wuv =", "} else if (vTint.b < .5 || vRest.y > .70) wuv = vec2(atan(vRest.x, vRest.z + .026) * length(vRest.xz + vec2(0., .026)), vRest.y); else wuv =");
 /* jeans with something more on them (trousers.py), from seam.z 3 on. Each is drawn from the place on the leg: L = metres round the leg from the middle of its front (outwards) and the height; sx = which leg. Nothing above the thigh */
 const JEANS_MORE: Record<number, string> = {
@@ -123,7 +131,7 @@ function strandPicture() {
 }
 export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
-  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}};
+  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}};
   if (kind === "skin") { u.line.value = new THREE.DataTexture(new Uint8Array(128), 128, 1, THREE.RedFormat); u.dim.value = new THREE.DataTexture(new Uint8Array(128 * 48), 128, 48, THREE.RedFormat); u.dim.value.wrapS = THREE.RepeatWrapping; for (const t of [u.line.value, u.dim.value]) { t.magFilter = t.minFilter = THREE.LinearFilter; m.addEventListener("dispose", () => t.dispose()); } m.roughness = .52; m.sheen = .35; m.sheenRoughness = .5; m.sheenColor.set("#ff9d7a"); }
   if (kind === "hair") { m.roughness = .85; m.specularIntensity = .5; m.side = THREE.DoubleSide; u.strand = {value: strandPicture()}; }
   const cloth = CLOTHS.includes(kind), stuff = stuffOf(kind, made), fab = FABRICS[stuff], sz = seam?.[2] || 0, skirt = sz === (kind === "cloth" ? 4 : 2) && ["cloth", "denim", "print"].includes(kind), more = kind === "denim" ? JEANS_MORE[sz] || "" : "";
@@ -140,14 +148,14 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
   mats.set(m, u);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest; vTint = tint; vUvH = huv;");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH; varying vec3 vPlace;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position; vRest = rest; vTint = tint; vUvH = huv;");
     if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line;").replace("vUvH = huv;", `vUvH = huv;
       if (buzz * grow.w > 0. && rest.y > 1.34) { vec3 q = rest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(mix(.12, grow.y, smoothstep(.22, .33, az)), min(grow.y, .62), smoothstep(.55, .74, az)), hg); }   // hair cut to a few millimetres has a thickness`);
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 along; varying vec4 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = vec4(mat3(modelViewMatrix) * along.xyz, along.w);");
     if (cloth) s.vertexShader = s.vertexShader.replace("attribute vec3 rest;", "attribute vec3 cut;").replace("vRest = rest;", "vRest = cut;")
       .replace("#include <shadowmap_vertex>", THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g, "shadowNormalBias * .35"));      // so that a fold throws its shadow on the cloth beside it
-    let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
+    let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
       head += "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl;\n" + BRISTLES;
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
@@ -169,7 +177,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
-        float ao = vTint.r; if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
+        float ao = vTint.r * under(); if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
       nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
@@ -224,7 +232,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             else if (my > 9.5 && my < 12.5) on_ = step(abs(mod(ix, 6.) - 2.) + abs(my - 11.), 1.5);
             else if (my > 13.5) on_ = step(.5, mod(ix + iy, 2.));
             vec2 f = fract(vec2(cx, cy)) - .5; float st = smoothstep(.5, .36, max(abs(f.x), abs(f.y) * .8)); on_ = mix(on_ * .8, on_ * st, fade); diffuseColor.rgb = mix(diffuseColor.rgb, cream, on_ * .92); hb = st * .0003 * fade; }
-          else if (pt == 6.) { float d = .790 - V; vec3 a = d < .215 ? vec3(.92, .20, .20) : d < .445 ? vec3(.95, .72, .10) : vec3(.08, .45, .80), b = d < .215 ? vec3(.95, .42, .10) : d < .445 ? vec3(.22, .62, .26) : vec3(.36, .20, .66); float k = d < .215 ? d / .215 : d < .445 ? (d - .215) / .23 : (d - .445) / .21; diffuseColor.rgb = mix(a, b, smoothstep(.05, .95, k)); }      /* a rainbow: one tier goes over from red to orange, the next from yellow to green, the last from blue to violet */
+          else if (pt == 6.) { float d = clamp((.790 - V) / .655, 0., 1.); vec3 c = diffuseColor.rgb; diffuseColor.rgb = mix(mix(c, vec3(1.), .62), mix(c, c * c * .55, smoothstep(.45, 1., d)), smoothstep(0., .62, d)); }      /* one colour, from light at the waist to dark at the hem */
           if (sk < .5) { float ink_ = 0.; LINE(ink_, V - .712, .0008, 1.); LINE(ink_, V - .712 - .0045, .0005, .6); diffuseColor.rgb *= 1. - .25 * ink_; hb -= ink_ * .0004; }      /* trousers: where the legs meet the seat a sewn yoke, so the print may start again there */
           diffuseColor.rgb *= 1. - .06 * n3(vec3(U * 400., V * 400., 2.)); if (vTint.b > .5 || vTint.g > .5) { diffuseColor.rgb = vTint.g > .5 ? vec3(.62, .60, .56) : vec3(.10, .055, .035); } }`;      /* straps of leather and metal buckles on a kilt */
       if (kind === "knit") col += `if (vTint.b < .5 && hard < .5) { float gx = wuv.x / .0125, cx = fract(gx) - .5, rw = wuv.y / .0095 + abs(cx) * 1.25, yy = fract(rw) - .5, y = smoothstep(.5, .12, abs(yy)) * smoothstep(.5, .30, abs(cx)) * smoothstep(.0, .10, abs(cx)); float fade = clamp(1.5 - fwidth(gx) * 3.2, 0., 1.); y = mix(.75, y, fade); y = mix(y, 1., rib); diffuseColor.rgb *= mix(.66, 1.08, y) * mix(.95, 1.05, h31(floor(vec3(gx, rw, 2.)))); hb = y * .0011; }`;
@@ -250,7 +258,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           vec2 g = (arm ? wuv : vec2(atan(vRest.x, vRest.z + .025) * .14, vRest.y)) / .034, id = floor(g), f = fract(g) - .5; float r0 = h21(id), r1 = h21(id + 7.3); f += (vec2(r0, r1) - .5) * .4; float an = atan(f.y, f.x) + r0 * 6.28, d = length(f), pet = .17 + .06 * abs(cos(an * 2.5)), e = min(fwidth(d), .04) + .002;
           float fl = smoothstep(pet + e, pet - e, d) * step(vTint.b, .5) * (1. - rib), mid = smoothstep(.055 + e, .045 - e, d); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(colB, vec3(1.), .7), vec3(.98, .80, .30), mid), fl); }`;
       if (kind !== "knit" && kind !== "cord") col += "bare = diffuseColor.rgb;";      /* what is printed goes on over the seam */
-      col += `if (hard > .5) hb = 0.; else if (vTint.b > .5 && rib < .5) ${COTTON} else { ${fab.code} }`;
+      col += `if (hard > .5) hb = 0.; else if (vTint.b > .5 && rib < .5) ${COTTON} else { ${fab.code} ${skirt && kind !== "denim" ? SEWN.replace("GATHER", ["gauze", "taffeta", "linen"].includes(stuff) ? "1." : ".25") : ""} }`;
       col += `{ float join = smoothstep(.04, .22, vTint.a) * smoothstep(.46, .28, vTint.a) * (1. - hard); diffuseColor.rgb = mix(diffuseColor.rgb, bare, join); hb *= 1. - join; }`;      /* the threads of body and sleeve run different ways: where they are sewn together they fade out, or the seam gets a dotted line */
       if (kind === "cloth") col += `if (seam.z > .5 && abs(seam.z - 4.) > .5 && !(vTint.a > .8)) { float X = abs(vRest.x), H = vRest.y, F = vRest.z, side = F + .026 + .056 * smoothstep(.78, .05, H), rnd = atan(X, F + .025) * .135, dq = dot(vec2(rnd - .158, H - .775), vec2(.82, .572));   /* trousers and shorts: side seams and slanted pockets */
           LINE(ink, side, .0007, max(step(.098, X), step(H, .700))); LINE(ink, dq, .0008, step(rnd, .212) * step(.715, H)); LINE(ink, dq + .0050, .0004, step(rnd, .212) * step(.715, H)); hb -= step(rnd, .212) * step(.715, H) * smoothstep(-.0009, .0009, dq) * .0006; LINE(ink, vRest.x, .0007, step(.703, H) * (seam.z < 1.5 || seam.z > 4.5 ? 1. : 0.));
@@ -262,7 +270,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
         if (rib > .5) { float r = cos(vUvH.x * 1608.495), fade = clamp(1.5 - fwidth(vUvH.x) * 256. * 3.2, 0., 1.); r = mix(.3, r, fade); diffuseColor.rgb *= mix(.78, 1.04, smoothstep(-1., .5, r)); hb = r * .0009; }
         /* the inside of a sleeve, a leg or a hood lies in the shade, but not where the cloth only just turns away: there a fold would get a dotted outline */
         float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
-        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * (1. - .60 * inside)));`;
+        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * under() * (1. - .60 * inside)));`;
       nrm = `{ float fd = clamp(1.25 - px * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd + hc * (1. - rib) * (1. - hard) * F(.012), 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .42, hard);");      /* buttons shine a little */
     }
@@ -302,7 +310,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           if (high < .5) { diffuseColor.rgb = mix(diffuseColor.rgb, acc, STRIPE((H - .52) * .031, .0012)); diffuseColor.rgb *= 1. - low * (.05 - .05 * rb); hb += low * rb * .0004; LINE(ink, g1, .0007, 1.); LINE(ink, top, .0008, 1.); LINE(st, top, .0005, dash); diffuseColor.rgb *= 1. - .22 * ink; diffuseColor.rgb = mix(diffuseColor.rgb, colC * 1.02, st * .8); }
           else { diffuseColor.rgb = mix(diffuseColor.rgb, main, max(STRIPE((H - .80) * .035, .0010), STRIPE((H - .68) * .035, .0006))); diffuseColor.rgb *= 1. - low * (.05 - .05 * rb); hb += low * rb * .0004; LINE(ink, g1, .0007, 1.); diffuseColor.rgb *= 1. - .20 * ink; } hb -= ink * .0005; }
         if (sock > .5) diffuseColor.rgb *= .92 + .08 * cos(atan(abs(vRest.x) - .110, vRest.z + .06) * 60.);
-        diffuseColor.rgb *= mix(vec3(.40), vec3(1.), smoothstep(.0, .92, vTint.r));`;
+        diffuseColor.rgb *= mix(vec3(.40), vec3(1.), smoothstep(.0, .92, vTint.r * under()));`;
       nrm = `{ float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .82, max(step(.1, vTint.a) * step(vTint.a, .8), step(vTint.a, .1) * step(.5, vTint.b)));");
     }

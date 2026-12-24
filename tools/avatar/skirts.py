@@ -143,15 +143,15 @@ def bot_kilt():
 
 LEGS, FREE = ["legs"], []
 PIECES = [      # seam: z 4 on cloth and z 2 on denim and prints = a skirt, whose threads run round the whole of it
-    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, .0012, 4], stride=.55, stuff="crepe")),
-    ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, stuff="twill")),
-    ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75)),
-    ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45)),
-    ("bot-kilt", bot_kilt, "print", FREE, dict(hang=.10, seam=[0, 2, 2], stride=.75, stuff="wool")),
-    ("bot-balloon", bot_balloon, "cloth", FREE, dict(hang=.10, seam=[0, 0, 4], stride=.65, stuff="satin")),
-    ("bot-zigzag", bot_zigzag, "cloth", ["legs", "sock"], dict(hang=.10, seam=[.0035, 0, 4], stride=.75, stuff="crepe")),
-    ("bot-tartan", bot_pleat, "print", FREE, dict(of="bot-pleat", seam=[0, 2, 2], stride=.75, stuff="wool")),
-    ("bot-rainbow", bot_tiered, "print", LEGS, dict(of="bot-tiered", seam=[.010, 6, 2], stride=.55, stuff="crepe")),
+    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.5)),
+    ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, stuff="flannel", worn=1.5)),
+    ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75, worn=1.3)),
+    ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45, worn=1.3)),
+    ("bot-kilt", bot_kilt, "print", FREE, dict(hang=.10, seam=[0, 2, 2], stride=.75, stuff="flannel", worn=1.5)),
+    ("bot-balloon", bot_balloon, "cloth", FREE, dict(hang=.10, seam=[0, 0, 4], stride=.65, stuff="taffeta", worn=1.)),
+    ("bot-zigzag", bot_zigzag, "cloth", ["legs", "sock"], dict(hang=.10, seam=[.0035, 0, 4], stride=.75, stuff="gauze", worn=1.5)),
+    ("bot-tartan", bot_pleat, "print", FREE, dict(of="bot-pleat", seam=[0, 2, 2], stride=.75, stuff="flannel")),
+    ("bot-ombre", bot_tiered, "print", LEGS, dict(of="bot-tiered", seam=[.010, 6, 2], stride=.55, stuff="gauze")),
 ]
 
 ALL = dict(short=short, maxi=maxi, aline=aline, longdenim=long_denim, pleat=pleat, kilt=kilt, tiered=tiered, zigzag=zigzag, balloon=balloon)
