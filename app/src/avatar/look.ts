@@ -32,7 +32,7 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
   red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
   denim: {c: "#3f6292", b: "#c98f4a"},
   /* hat colours from David's sheet (felt, straw, khaki) */
-  brown: {c: "#77503a"}, tan: {c: "#a08569"}, olive: {c: "#5a6340"}, khaki: {c: "#a99d80"}, wine: {c: "#7d1f28"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#817a7a"}, beige: {c: "#c1b29c"}, sage: {c: "#84906e"}, slate: {c: "#4a5770"}, graphite: {c: "#3b3e43"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
+  brown: {c: "#77503a"}, tan: {c: "#a08569"}, olive: {c: "#5a6340"}, khaki: {c: "#a99d80"}, wine: {c: "#7d1f28"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#817a7a"}, beige: {c: "#c1b29c"}, sage: {c: "#84906e"}, slate: {c: "#4a5770"}, graphite: {c: "#3b3e43"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"}, denimM: {c: "#6c94be", b: "#d0a468"}, biscuit: {c: "#b99c74", b: "#efe4d0"},
 };
 /* calm colours for the collections: tonal, wool and festive shades (b = buttons and stitches) */
 export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}};
@@ -78,8 +78,10 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
 /* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
 export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"]]);
-export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
-export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"]]);
+export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"], ["jeansopen", "Öppen jeansjacka"], ["jeanshood", "Jeansjacka med huva"], ["suede", "Mockajacka"], ["bomberopen", "Öppen bomberjacka"], ["pilot", "Pilotjacka"], ["harrington", "Harringtonjacka"], ["coach", "Coachjacka"], ["field", "Fältjacka"], ["puffshort", "Kort dunjacka"], ["vestopen", "Öppen dunväst"], ["pufflong", "Lång dunjacka"], ["pea", "Sjömansjacka"], ["trench", "Trenchcoat"], ["wrap", "Kappa med skärp"]]);
+/* the colour a jacket has when it is put on: each of these is made for one */
+export const TOP_START: Record<string, string> = {jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite", retro: "navy"};
+export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"], ["retro", "Retrojacka"]]);
 export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["wide", "Vida jeans"], ["baggy", "Baggy jeans"], ["flare", "Utsvängda jeans"], ["ripped", "Slitna jeans"], ["ripbaggy", "Slitna baggy jeans"], ["jshorts", "Jeansshorts"], ["chino", "Chinos"], ["cargo", "Cargobyxor"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["check", "Rutiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
 /* the bottoms made of denim: their colours are the washes in DENIMS */
 export const JEANS = ["jeans", "wide", "baggy", "flare", "ripped", "ripbaggy", "jshorts", "aline"];
@@ -134,6 +136,8 @@ export const BODIES = 8;
 export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
+/* coats and jackets come in the quieter colours of outdoor clothes too */
+export const COAT_COLOURS: [string, string][] = [...COLOURS, ["ecru", "Naturvit"], ["beige", "Beige"], ["camel", "Kamel"], ["brown", "Ljusbrun"], ["cocoa", "Mörkbrun"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["burgundy", "Vinröd"], ["denimL", "Ljus jeansblå"], ["midnight", "Mörkblå"], ["charcoal", "Mörkgrå"], ["graphite", "Grafit"], ["denimM", "Jeansblå"], ["biscuit", "Sandbeige"]];
 export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];
 
 const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;

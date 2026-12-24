@@ -183,6 +183,14 @@ David's sheet of ten, in his order: `round` Runda, `square` Fyrkantiga, `bold` K
 - Design page: part "Smink" under Ansikte. Freckles and lashes for everybody (called "Fräknar och fransar" in grades 2-6); blush, contour, eyeshadow and lipstick only in grades 7-9 while `MAKEUP_OLDER` in `look.ts` is true.
 - On heavy lids (Tunga lock, Sömniga) the painted lashes stay short (`HEAVY`). Test: `tests/t47.js`.
 
+## Jackets from David's sheet (`tools/avatar/jackets.py`, `hoods.py`, `app/src/avatar/sewn.ts`, 2026-12-24)
+Fifteen of the twenty kinds on his sheet, in our own designs, approved by him 2026-12-24. The five suit jackets are not here. The older jackets in `coats.py` stay beside them.
+- **Worn open:** `Open(name)` is a shell cut open down the front that has fallen once more over what is worn under it. It is kept in `cache/open-<name>.npz`; after a change in `CUTS`, or of the body, run `python3 jackets.py <name>`. `dressed()` adds the shirt, jumper or hoodie under it, and leaves out what can't be seen.
+- **Pressed** (David: a tailored jacket looks ironed, no puffiness, a bend only where it must be, in front of the elbow): `ironed(c, keep, bend, slim, body)`. `keep` = how much of the fallen folds is left: 0 for the trench coat, the pea coat and the wrap coat, .25 to .35 for the soft ones.
+- **Kind `sewn`:** seams, stitches, quilting, curly fleece and zips are drawn per pixel from `uv` = the distance to the nearest seam (`near`), so they stay sharp close up. `seam` = [how it is sewn, which thread, which metal]; `dye` in the row = the second and the third colour. The numbers are explained in `sewn.ts`.
+- **Padding** (`puffed`, `flatter`) is thinner over the shoulders and the upper back, so that long hair and head cloths lie on it.
+- **Colours:** each jacket is made for one colour and is put on in it (`TOP_START` in `look.ts`); the coat section offers the quieter `COAT_COLOURS` too.
+
 ## Bags (`tools/avatar/bags.py`, `sewn.py`, `app/src/avatar/bags.ts`, `bagshade.ts`, 2026-12-23)
 Nine of our own, after the kinds in David's reference photos. He found the first four primitive ("just a cube, or 2D"): since then a bag is sewn and filled like a real one. Saved as `bag` and `bagC`.
 
