@@ -63,7 +63,7 @@ export const START: Look3 = {
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
 /* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
-export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet", "bot-baggy", "bot-ripbaggy", "bot-leopard"]; /* the last three: the first baggy cut, whose cloth has gone through itself at the calf; it comes back in its new cut */
+export const WAITING = ["dress-fest", "dress-velvet", "bot-baggy", "bot-ripbaggy", "bot-leopard"]; /* the last three: the first baggy cut, whose cloth has gone through itself at the calf; it comes back in its new cut */
 const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"], ["mullet", "Hockeyfrilla"], ["curltop", "Lockig lugg"], ["tails", "Tofsar"], ["boxbraids", "Box braids"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
@@ -105,7 +105,7 @@ export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "L
 /* The colour a piece has when it is put on. It is also the one on its card (tools/avatar/cards.mjs): the colour David saw when he said yes to the piece. A new piece needs its line here, and dresses have theirs in DRESS_START */
 export const TOP_START: Record<string, string> = {
   hoodie: "grey", tee: "red", stripe: "navy", knit: "oat", blouse: "white", ziphood: "charcoal", turtle: "cream", sweat: "sage", polo: "blue", cardigan: "mocha",
-  shirt: "sky", knitvest: "forest", blazer: "ink", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
+  shirt: "sky", knitvest: "forest", blazer: "ink", velvetblazer: "plum", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
   jacket: "burgundy", puffer: "navy", vest: "orange", bomber: "black", parka: "olive", coat: "camel", denim: "denim", jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite",
   track: "navy", trackhood: "black", tracksweat: "grey", kit: "red", retro: "navy",
 };
@@ -223,7 +223,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: off(SKIRTS, "jeans"), dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
@@ -235,15 +235,15 @@ export const HERS: Swap = {
 const swaps = (f: keyof Look3, v: unknown, kind: string) => Object.hasOwn((kind === "boy" ? HIS : HERS)[f] || {}, String(v));
 /* does this piece suit a girl, or a boy? Without an answer ("") everything does */
 export const suits = (f: keyof Look3, v: unknown, kind: string) => !kind || !swaps(f, v, kind) || swaps(f, v, kind === "boy" ? "girl" : "boy");
-/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough */
-const SIGNS = ["hair", "cover", "glass", "top", "bottom", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
-export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) ? "boy" : "girl";
+/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough. No trousers say it, only a skirt: a figure with short hair in leggings is still a boy */
+const SIGNS = ["hair", "cover", "glass", "top", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
+export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) && !SKIRTS.some(o => o.id === l.bottom) ? "boy" : "girl";
 /* the same pupil as a girl or as a boy. A figure that looks like one already only gets the body. Otherwise skin, face, eyes, colours, height, build and all clothes that suit both stay */
 export function asKind(l: Look3, kind: string): Look3 {
   if (!kind || seems(l) === kind) return {...l, kind};
   const n: Record<string, unknown> = {...l, kind}; for (const [f, t] of Object.entries(kind === "boy" ? HIS : HERS)) if (Object.hasOwn(t, String(n[f]))) n[f] = t[String(n[f])];
   if (kind === "girl") { n.lashK = l.lashK || 1; n.gloss = true; if (l.hair === "bald" || l.cover === "turban") n.rings = l.rings || "hoop"; } // no hair to tell her by
-  if (n.bottom !== l.bottom && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
+  if (JEANS.includes(String(n.bottom)) && !JEANS.includes(l.bottom) && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
   return clean(n);
 }
 /* A change between girl and boy that can be taken back, so that nothing the pupil has designed is lost: the look before it and the look it gave.
