@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
-import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
+import {CONTOURS, FRECKS, LASHES, LASH_ORDER, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
 import {BAGS, BAG_START, BOT_START, SHOE_START, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, noRings, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
 import type {View} from "./figure";
 import {framed, readyMade, type Ready} from "./cards";
@@ -190,8 +190,8 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const own: Partial<Record<string, string>> = {topC: TOP_START[look.top], botC: BOT_START[look.bottom], dressC: DRESS_START[look.dress], bagC: BAG_START[look.bag], shoesC: SHOE_START[look.shoes]};
   const colour = (label: string, f: "topC" | "botC" | "dressC" | "bagC" | "shoesC" | "glassC" | "phonesC" | "ringsC" | "scarfC" | "hatC" | "coverC", list = COLOURS) => { const c = own[f]; return <Dots label={label} list={cloth(c && !list.some(x => x[0] === c) ? [[c, "Originalfärg"], ...list] : list)} now={look[f]} pick={(c: string) => set({[f]: c})} />; };
   /* freckles, beauty marks and lashes for everybody; blush, contour, eyeshadow and lipstick from grade 7 (MAKEUP_OLDER in look.ts) */
-  const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View) =>
-    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{names.map((n, i) => <Thumb key={n} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={n} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
+  const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View, order = names.map((_, i) => i)) =>
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => <Thumb key={i} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={names[i]} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
   const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
   const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older).map(([p, n]): [Part, string] => p === "makeup" && !paints ? [p, "Fräknar och fransar"] : [p, n]), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
   /* everything is put on in the colour its card shows (TOP_START and the others in look.ts), and a top or a bottom takes off the dress */
@@ -204,7 +204,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
       <fieldset className="avset"><legend>Skönhetsfläckar</legend><div className="avopts">{["Inga", ...MOLES].map((n, i) => <Thumb key={n} id={"mole" + i} kit={kit} view={[0, 2, 3, 4].includes(i) ? "nose" : "mouth"} look={{...look, mole: i && 1 << i - 1, moleS: false}} name={n} on={i ? !!(look.mole >> i - 1 & 1) : !look.mole} pick={() => setLook(l => ({...l, mole: i && l.mole ^ 1 << i - 1}))} />)}</div></fieldset>
       {!!look.mole && <><Words label="Fläckarnas storlek" list={MOLE_SIZES} now={look.moleZ} pick={moleZ => set({moleZ})} />
         <Dots label="Fläckarnas färg" list={MOLE_COLOURS.map((x, i) => ({id: i, ...x}))} now={look.moleC} pick={(moleC: number) => set({moleC})} />{flip("Fläckar på andra sidan", "moleS")}</>}
-      {few("Ögonfransar", LASHES, look.lashK, i => ({lashK: i, lash: lashBand(i)}), "eye")}
+      {few("Ögonfransar", LASHES, look.lashK, i => ({lashK: i, lash: lashBand(i)}), "eye", LASH_ORDER)}
       {paints && <>{few("Rouge", ROUGES.map(x => x.name), look.rouge, rouge => ({rouge}), "nose")}{few("Kontur och lyster", CONTOURS, look.contour, contour => ({contour}), "nose")}
         {few("Ögonskugga", SHADOWS.map(x => x.name), look.shadow, shadow => ({shadow}), "eye")}{few("Läppstift", STICKS.map(x => x.name), look.stick, stick => ({stick}), "mouth")}</>}</>,
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
