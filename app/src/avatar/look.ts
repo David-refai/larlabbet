@@ -39,7 +39,9 @@ export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4
 /* the calm colours of David's sheets of trousers and skirts (2026-12-24) that were missing */
 Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#664737"}, moss: {c: "#4b5139", b: "#d8cfa8"}, rose: {c: "#a88884", b: "#ecd3d3"}, terracotta: {c: "#8f5847", b: "#efd2c4"}, mint: {c: "#a2b09b", b: "#e6eee2"}, dune: {c: "#b8a387", b: "#f0e4d0"}, cognac: {c: "#76432b"}, caramel: {c: "#987049"}, lilac: {c: "#a996c9"},
   /* the dresses on David's sheet: matt and toned down */
-  reed: {c: "#7e9188", b: "#e6ece2"}, lichen: {c: "#74765a", b: "#d9d8c2"}, oldrose: {c: "#a97f86", b: "#f3e2e2"}, wisteria: {c: "#a99fcb", b: "#efe9f6"}, bottle: {c: "#1f5746", b: "#cfe3d8"}, flax: {c: "#bbb1a8", b: "#efe6db"}, nightblue: {c: "#282e41", b: "#e4e7f0"}, raven: {c: "#292b30", b: "#5a5c63"}, skyblue: {c: "#94b3d4", b: "#eef3f9"}, hazel: {c: "#7b5236", b: "#d8b98f"}, merlot: {c: "#4b1b25", b: "#e8c9a0"}, spruce: {c: "#294a3c", b: "#d8cfa8"}, basalt: {c: "#33353a", b: "#6b6d74"}, horn: {c: "#5c4d42", b: "#a08c78"}});
+  reed: {c: "#7e9188", b: "#e6ece2"}, lichen: {c: "#74765a", b: "#d9d8c2"}, oldrose: {c: "#a97f86", b: "#f3e2e2"}, wisteria: {c: "#a99fcb", b: "#efe9f6"}, bottle: {c: "#1f5746", b: "#cfe3d8"}, flax: {c: "#bbb1a8", b: "#efe6db"}, nightblue: {c: "#282e41", b: "#e4e7f0"}, raven: {c: "#292b30", b: "#5a5c63"}, skyblue: {c: "#94b3d4", b: "#eef3f9"}, hazel: {c: "#7b5236", b: "#d8b98f"}, merlot: {c: "#4b1b25", b: "#e8c9a0"}, spruce: {c: "#294a3c", b: "#d8cfa8"}, basalt: {c: "#33353a", b: "#6b6d74"}, horn: {c: "#5c4d42", b: "#a08c78"},
+  /* the pieces cut for a girl */
+  petal: {c: "#d0a0a6", b: "#faeff0"}});
 /* leather takes a deeper dye than cloth: the colours of the sewn shoes (cobbler.py) that are not those of the clothes */
 export const HIDE: Record<string, string> = {black: "#101011", green: "#2a5a49", burgundy: "#6a2033", cream: "#d3d0c4", cognac: "#76432b", caramel: "#987049", white: "#e8ecf0", red: "#ab3036", lilac: "#aba2b0", navy: "#2a3852", olive: "#5f6545", mocha: "#3f2f26", grey: "#3d3f43"};
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
@@ -80,10 +82,14 @@ export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", 
 export const TIED = ["pony", "braids", "bun", "tails", "puffs", "french", "halfup", "bunsfringe", "bunfringe", "sidepony", "highpuff"]; // styles with a hair band, coloured by scarfC
 /* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
-export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
+export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"],
+  /* cut for a girl (tools/avatar/girltops.py) */
+  ["cropknit", "Kort stickad tröja"], ["softcardi", "Kort kofta"], ["collarknit", "Tröja med spetskrage"], ["peplum", "Blus med volang"], ["bowblouse", "Blus med rosett"], ["shorthood", "Kort huvtröja"]]);
 /* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
 export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"], ["dbblazer", "Dubbelknäppt kavaj"], ["openblazer", "Öppen kavaj"], ["checkblazer", "Rutig kavaj"], ["schoolblazer", "Skolkavaj"], ["tux", "Smoking"]]);
-export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"], ["jeansopen", "Öppen jeansjacka"], ["jeanshood", "Jeansjacka med huva"], ["suede", "Mockajacka"], ["bomberopen", "Öppen bomberjacka"], ["pilot", "Pilotjacka"], ["harrington", "Harringtonjacka"], ["coach", "Coachjacka"], ["field", "Fältjacka"], ["puffshort", "Kort dunjacka"], ["vestopen", "Öppen dunväst"], ["pufflong", "Lång dunjacka"], ["pea", "Sjömansjacka"], ["trench", "Trenchcoat"], ["wrap", "Kappa med skärp"]]);
+export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"], ["jeansopen", "Öppen jeansjacka"], ["jeanshood", "Jeansjacka med huva"], ["suede", "Mockajacka"], ["bomberopen", "Öppen bomberjacka"], ["pilot", "Pilotjacka"], ["harrington", "Harringtonjacka"], ["coach", "Coachjacka"], ["field", "Fältjacka"], ["puffshort", "Kort dunjacka"], ["vestopen", "Öppen dunväst"], ["pufflong", "Lång dunjacka"], ["pea", "Sjömansjacka"], ["trench", "Trenchcoat"], ["wrap", "Kappa med skärp"],
+  /* cut for a girl (tools/avatar/girltops.py) */
+  ["cropdenim", "Kort öppen jeansjacka"], ["princess", "Kappa med vid kjol"], ["tweed", "Kort tweedjacka"], ["teddy", "Kort teddyjacka"], ["puffbelt", "Dunjacka med midja"], ["biker", "Kort skinnjacka"]]);
 export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"], ["retro", "Retrojacka"]]);
 /* the first twenty in the order of David's sheet (2026-12-24); the turned-up jeans, the shorts and our own ideas come after them */
 export const TROUSERS = ready("bot", [["straight", "Raka jeans"], ["carpenter", "Snickarjeans"], ["ripped", "Slitna jeans"], ["wide", "Vida jeans"], ["flare", "Utsvängda jeans"], ["para", "Fallskärmsbyxor"], ["corduroy", "Manchesterbyxor"], ["cargo", "Cargobyxor"], ["check", "Rutiga byxor"], ["leather", "Skinnbyxor"], ["suit", "Kostymbyxor"], ["flannel", "Flanellbyxor"], ["chino", "Chinos"], ["palazzo", "Vida kostymbyxor"], ["cropped", "Ankelbyxor"], ["trackwide", "Raka träningsbyxor"], ["jog", "Mjukisbyxor"], ["leggings", "Leggings"], ["widejog", "Vida mjukisbyxor"], ["linen", "Linnebyxor"], ["jeans", "Jeans med uppvik"], ["shorts", "Shorts"], ["jshorts", "Jeansshorts"], ["baggy", "Baggy jeans"], ["ripbaggy", "Slitna baggy jeans"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
@@ -108,6 +114,8 @@ export const TOP_START: Record<string, string> = {
   shirt: "sky", knitvest: "forest", blazer: "ink", velvetblazer: "plum", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
   jacket: "burgundy", puffer: "navy", vest: "orange", bomber: "black", parka: "olive", coat: "camel", denim: "denim", jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite",
   track: "navy", trackhood: "black", tracksweat: "grey", kit: "red", retro: "navy",
+  cropknit: "wisteria", softcardi: "blush", collarknit: "merlot", peplum: "reed", bowblouse: "skyblue", shorthood: "flax",
+  cropdenim: "denimL", princess: "oldrose", tweed: "petal", teddy: "ecru", puffbelt: "mint", biker: "rose",
 };
 export const BOT_START: Record<string, string> = {
   straight: "black", carpenter: "denimD", ripped: "denimL", wide: "ecru", flare: "denimD", para: "mint", corduroy: "chestnut", cargo: "khaki", check: "charcoal", leather: "black", suit: "midnight", flannel: "charcoal", chino: "moss", palazzo: "fawn", cropped: "black", trackwide: "midnight", jog: "burgundy", leggings: "black", widejog: "forest", linen: "stone", baggy: "petrol", ripbaggy: "ashblack", leopard: "stone",
@@ -226,7 +234,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), shoes: {ballet: "sneak"}, bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt", cropknit: "knit", softcardi: "cardigan", collarknit: "knit", peplum: "shirt", bowblouse: "shirt", shorthood: "hoodie", cropdenim: "jeansopen", princess: "coat", tweed: "openblazer", teddy: "pilot", puffbelt: "puffshort", biker: "suede"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), shoes: {ballet: "sneak"}, bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
@@ -261,7 +269,7 @@ export function turn(l: Look3, kind: string, last: Turn | null): [Look3, Turn | 
 /* What a girl meets first in the lists of clothes, in this order; the rest follows as it lies in the lists above. A boy gets what only suits a girl (HIS) last. Everything is still there for everybody.
    David 2026-12-24, after he had chosen the girl: "I see no girls' clothes, only the boys'". They were all there, but the lists began with the same hoodies for both */
 const HER_FIRST: Partial<Record<keyof Look3, string[]>> = {
-  top: ["blouse", "cardigan", "knit", "turtle", "stripe", "shirt", "checkblazer", "openblazer", "schoolblazer", "wrap", "coat", "trench", "jeansopen", "puffshort", "suede", "pea", "denim", "pufflong"],
+  top: ["cropknit", "softcardi", "collarknit", "peplum", "bowblouse", "shorthood", "cropdenim", "tweed", "teddy", "puffbelt", "biker", "princess", "blouse", "cardigan", "knit", "turtle", "stripe", "shirt", "checkblazer", "openblazer", "schoolblazer", "wrap", "coat", "trench", "jeansopen", "puffshort", "suede", "pea", "denim", "pufflong"],
   bottom: ["pleat", "satin", "tiered", "tartan", "aline", "plisse", "leggings", "flare", "palazzo", "wide", "flarepant", "leopard"],
   dress: ["tiered", "flower", "wrap", "satin", "flutter", "cordbib", "bow", "shirt", "ruffle", "wine"],
   shoes: ["ballet", "sandal", "loafer", "white", "canvas", "high", "chelsea", "laceboot"], bag: ["heart", "cross", "bucket", "cloud", "tote", "owl"],

@@ -252,6 +252,18 @@ Fifteen of the twenty kinds on his sheet, in our own designs, approved by him 20
 - **Padding** (`puffed`, `flatter`) is thinner over the shoulders and the upper back, so that long hair and head cloths lie on it.
 - **Colours:** each jacket is made for one colour and is put on in it (`TOP_START` in `look.ts`); the coat section offers the quieter `COAT_COLOURS` too.
 
+## Tops and jackets cut for a girl (`tools/avatar/girltops.py`, 2026-12-24)
+
+David: "the jackets, the jumpers and the trousers are nearly all for men". Of 45 tops only the blouse had a cut of its own; the others share one straight, wide and long body. Twelve new ones: `cropknit`, `softcardi`, `collarknit`, `peplum`, `bowblouse`, `shorthood` (jumpers and blouses), `cropdenim`, `princess`, `tweed`, `teddy`, `puffbelt`, `biker` (coats).
+
+- **Only the cut differs.** A short body that ends at the waistband, or a seam at the waist with a skirt sewn to it, full sleeves gathered into a cuff, round collars, frills and bows. The figure under it is the same, and nothing of a grown-up is drawn.
+- **Shells:** `SHELLS` and `OPENED`, kept in `cache/girl-*.npz` and `cache/open-girl-*.npz`: `python3 girltops.py [name ...]`. A short top's cloth ends at `SHORT` (.893 m) and its band at .845 to .85 m, so what is worn under it must reach at least .88 m.
+- **Full sleeves go with the arm** (`onarms`): such a sleeve hangs nearer the hip than the arm inside it, and took its weights from the hip: with the arm lifted it stayed behind like a wing. Its weights are now taken at the arm's own line.
+- **`pit` in a piece's row** evens out the weights round the armpit (`eased` in `rig.py`). Not for a piece whose sleeves are cut loose from the body for the sake of `flat` (`aloft`): there it opens the seam.
+- **A yoke seam** (`yoked`): the gathered cloth goes on 6 mm up under the yoke, or the seam opens in the side when both arms are lifted.
+- **New cloths:** `melton` (coat wool that knows the folds) and `boucle` (flecked tweed) in `fabric.ts`; `seam: [6, ..]` in `sewn.ts` = the whole garment is curly fleece.
+- A boy gets another piece in their place (`HIS` in `look.ts`), and a girl meets them first in the lists (`HER_FIRST`). By hand everybody can choose everything.
+
 ## Bags (`tools/avatar/bags.py`, `sewn.py`, `app/src/avatar/bags.ts`, `straps.ts`, `moves/carry.ts`, `bagshade.ts`, 2026-12-23)
 Nine of our own, after the kinds in David's reference photos. He found the first four primitive ("just a cube, or 2D"): since then a bag is sewn and filled like a real one. Saved as `bag` and `bagC`.
 
