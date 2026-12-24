@@ -74,7 +74,8 @@ export class Lashes {
   /* The two edges of the thick line, column by column from the tip of the wing in, and the line itself, a little rounded, after the hairs in the arrays */
   private lowEdge = Array.from({length: COLS}, () => new THREE.Vector3()); private topEdge = Array.from({length: COLS}, () => new THREE.Vector3()); private over = Array.from({length: COLS}, () => new THREE.Vector3());
   private paintOn(e: number, band: Pts, skin: Pts, normal: Pts, eye: V3, open: number) {
-    const K = KINDS[this.kind], {lowEdge: L, topEdge: H} = this, g = this.geometry, rows = this.rows[e], thick = K.line * this.full * (.52 + .48 * open), lid = (i: number, to: V3) => to.fromArray(band as number[], rows[WING + i][0] * 3);
+    const K = KINDS[this.kind], {lowEdge: L, topEdge: H} = this, g = this.geometry, rows = this.rows[e], thick = K.line * this.full * (.52 + .48 * open), rim = this.brim, lid = (i: number, to: V3) => to.copy(rim[i]);
+    rim.forEach((p, i) => p.fromArray(band as number[], rows[WING + i][0] * 3)); this.heal();
     /* which way is up over the lid. The first points at the outer corner lie close together, so the direction there is that of the points a little further in, and turned upwards, so that the line runs out into the wing without a bend */
     for (let i = 0; i < LID; i++) { const m = Math.max(4, Math.min(LID - 4, i)), t = i / (LID - 1), u = this.over[WING + i]; lid(i, L[WING + i]); T.copy(lid(m + 3, n3)).sub(lid(m - 4, back)).normalize(); F.copy(lid(m, back)).sub(eye).normalize(); u.crossVectors(F, T).normalize(); if (!e) u.negate(); u.lerp(UP, .55 * open * (1 - ss(0, .40, t))).normalize(); }
     for (let i = 0; i < LID; i++) { const t = i / (LID - 1); H[WING + i].copy(L[WING + i]).addScaledVector(this.over[WING + i], .0007 + (thick - .0007) * (1 - ss(.10, .86, t)) ** 1.15); }
@@ -92,6 +93,12 @@ export class Lashes {
     sheet(COLS, WIDE, (i, f, to) => { to.copy(L[i]).lerp(H[i], f); return .0002 + .2 * L[i].distanceTo(H[i]); });
     /* under the eye: thickest near the outer corner, gone before the inner one, and inside the head when the lids meet */
     sheet(LOWS, LOWW, (i, f, to) => { const t = i / (LOWS - 1) * .86; low.at(t, to); low.way(t, T); F.copy(to).sub(eye).normalize(); U.crossVectors(F, T).normalize(); if (U.y > 0) U.negate(); const w = thick * .40 * open * (1 - ss(.05, 1, t)) ** 1.2 * ss(-.04, .10, t); to.addScaledVector(U, w * f - .0014 * open); if (open < .1) to.copy(eye); return open < .1 ? 0 : .1 * w; });
+  }
+  /* the edge of the upper lid. When it is shut a few points of the band lie deep inside the head (up to 5 cm): they are laid between the good ones beside them */
+  private brim = Array.from({length: LID}, () => new THREE.Vector3());
+  private heal() {
+    const p = this.brim, z = p.map(q => q.z), top = (a: number, b: number) => Math.max(...z.slice(Math.max(0, a), b)), sunk = z.map((v, i) => i > 0 && i < LID - 1 && v < Math.min(top(i - 3, i), top(i + 1, i + 4)) - .004);
+    for (let i = 1; i < LID - 1; i++) if (sunk[i]) { let b = i; while (sunk[b]) b++; for (let k = i; k < b; k++) p[k].copy(p[i - 1]).lerp(p[b], (k - i + 1) / (b - i + 1)); i = b; }
   }
   private floor(y: number) { return Math.max(0, Math.min(FLOORS - 1, Math.floor((y - this.ball.c[1] + .046) / .004))); }
   /* how high the middle of the upper lid's edge is */

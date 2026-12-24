@@ -24,26 +24,43 @@ export const soft = (g: G, blur: number, colour: string, draw: () => void) => { 
 export const curve = (g: G, p: Pt[], close = false) => { g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); if (close) g.closePath(); };
 export const at = (p: Pt[], t: number): Pt => { const x = Math.max(0, Math.min(.99999, t)) * (p.length - 1), i = Math.floor(x), f = x - i; return [p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]; };
 /* the eye: white with a soft shadow from the lids, a coloured iris with fibres and a dark ring, and a glint. side = 1 for the figure's left eye, -1 for its right */
-export function eyePicture(hex: string, eye: Eye, side: number) {
-  const N = 640, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d")!, m = N / 2, K = N / 2.02, r = dice(3), at = eye.open.map(([x, y]): Pt => [m + side * x * K, m - y * K]);
-  g.fillStyle = "#fbf9f7"; g.fillRect(0, 0, N, N);
+export type EyePictures = {under: THREE.Texture; iris: THREE.Texture; over: THREE.Texture};
+/* how wide the picture of the iris is (in radii of the eyeball): a little wider than the iris itself */
+const EYE_N = 640, EYE_K = EYE_N / 2.02; export const irisRoom = (eye: Eye) => Math.ceil(eye.iris * EYE_K * 1.12) * 2 / EYE_K;
+export function eyePicture(hex: string, eye: Eye, side: number): EyePictures {
+  const N = EYE_N, sheet = (n: number) => { const c = document.createElement("canvas"); c.width = c.height = n; return c.getContext("2d")!; }, m = N / 2, K = EYE_K, r = dice(3), at = eye.open.map(([x, y]): Pt => [m + side * x * K, m - y * K]);
+  /* the white of the eye with the shade along the lids and the pink corner */
+  let g = sheet(N); g.fillStyle = "#fbf9f7"; g.fillRect(0, 0, N, N);
   const inn = at[16], top = [34, 35, ...Array(17).keys()].map(i => at[i]), low = Array.from({length: 19}, (_, i) => at[16 + i]), loop = [...top, ...low.slice(1, -1)];
   soft(g, .11 * K, "rgba(92,64,60,.42)", () => { g.lineWidth = .10 * K; g.lineJoin = "round"; g.beginPath(); loop.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.stroke(); });
   soft(g, .05 * K, "rgba(222,128,116,.85)", () => { g.beginPath(); g.ellipse(inn[0] + side * .015 * K, inn[1], .060 * K, .040 * K, side * .5, 0, 7); g.fill(); });
-  const R = eye.iris * K, dark = mix(hex, "#0a0606", .78), i = g.createRadialGradient(m, m + R * .55, R * .05, m, m, R);
-  soft(g, .02 * K, rgba(dark, .8), () => { g.beginPath(); g.arc(m, m, R, 0, 7); g.fill(); });
-  i.addColorStop(0, mix(hex, "#ffd9a0", .34)); i.addColorStop(.5, hex); i.addColorStop(.82, mix(hex, "#0a0606", .36)); i.addColorStop(1, dark); g.fillStyle = i; g.beginPath(); g.arc(m, m, R, 0, 7); g.fill();
-  g.save(); g.beginPath(); g.arc(m, m, R * .95, 0, 7); g.clip();
-  for (let k = 0; k < 170; k++) { const a = r() * 6.283, l = .62 + .34 * r(); g.strokeStyle = r() < .55 ? rgba(mix(hex, "#fff2d0", .7), .08 + .14 * r()) : rgba(dark, .12 + .16 * r()); g.lineWidth = (.0032 + .0064 * r()) * K; g.beginPath(); g.moveTo(m + Math.cos(a) * R * .46, m + Math.sin(a) * R * .46); g.lineTo(m + Math.cos(a + .06 * (r() - .5)) * R * l, m + Math.sin(a) * R * l); g.stroke(); }
+  /* the iris with its pupil, on a sheet of its own that the eye turns */
+  const under = g.canvas, R = eye.iris * K, I = Math.round(irisRoom(eye) * K), o = I / 2, dark = mix(hex, "#0a0606", .78); g = sheet(I); const i = g.createRadialGradient(o, o + R * .55, R * .05, o, o, R);
+  soft(g, .02 * K, rgba(dark, .8), () => { g.beginPath(); g.arc(o, o, R, 0, 7); g.fill(); });
+  i.addColorStop(0, mix(hex, "#ffd9a0", .34)); i.addColorStop(.5, hex); i.addColorStop(.82, mix(hex, "#0a0606", .36)); i.addColorStop(1, dark); g.fillStyle = i; g.beginPath(); g.arc(o, o, R, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(o, o, R * .95, 0, 7); g.clip();
+  for (let k = 0; k < 170; k++) { const a = r() * 6.283, l = .62 + .34 * r(); g.strokeStyle = r() < .55 ? rgba(mix(hex, "#fff2d0", .7), .08 + .14 * r()) : rgba(dark, .12 + .16 * r()); g.lineWidth = (.0032 + .0064 * r()) * K; g.beginPath(); g.moveTo(o + Math.cos(a) * R * .46, o + Math.sin(a) * R * .46); g.lineTo(o + Math.cos(a + .06 * (r() - .5)) * R * l, o + Math.sin(a) * R * l); g.stroke(); }
   g.restore();
-  soft(g, .012 * K, "#0b0708", () => { g.beginPath(); g.arc(m, m, R * .50, 0, 7); g.fill(); });
-  /* the upper lid's own shadow, over the white and the iris alike */
+  soft(g, .012 * K, "#0b0708", () => { g.beginPath(); g.arc(o, o, R * .50, 0, 7); g.fill(); });
+  /* what lies over the white and the iris alike and goes with the lid, not with the eye: the upper lid's own shadow */
+  const iris = g.canvas; g = sheet(N);
   soft(g, .13 * K, "rgba(40,18,16,.62)", () => { g.lineWidth = .11 * K; g.lineCap = "round"; g.beginPath(); top.forEach((q, i) => i ? g.lineTo(q[0], q[1] - .02 * K) : g.moveTo(q[0], q[1] - .02 * K)); g.stroke(); });
-  /* the glint sits just below the lid when the eye is narrow */
-  const gx = m - R * .35, lid = Math.max(...top.map((q, i) => { const p = top[i + 1]; return p && (q[0] - gx) * (p[0] - gx) <= 0 ? q[1] + (p[1] - q[1]) * (gx - q[0]) / (p[0] - q[0] || 1) : 0; })), gy = Math.max(m - R * .36, lid + R * .31), big = gy > m - R * .1 ? .78 : 1;
-  g.fillStyle = "rgba(255,255,255,.94)"; g.beginPath(); g.ellipse(gx, gy, R * .21 * big, R * .24 * big, -.5, 0, 7); g.fill();
-  soft(g, .02 * K, "rgba(255,255,255,.40)", () => { g.beginPath(); g.arc(m + R * .38, m + R * .44, R * .10, 0, 7); g.fill(); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  /* they are laid on each other as on a canvas, so the colours stay as they are drawn (sRGB) until all three are together (`lookOf`) */
+  const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.anisotropy = 4; return t; }; return {under: pic(under), iris: pic(iris), over: pic(g.canvas)};
+}
+/* the material of an eyeball: `uv` = the place between the lids, which goes with them, `look` = the place on the iris, which goes with where the eye is turned. The glints lie over it all and stay
+   where the light is: `glint` = the middle of the large one and its two radii, `spark` = the middle of the small one below it and its radius, `ball` = the radius of the eyeball (metres) */
+export type EyeUniforms = {iris: {value: THREE.Texture | null}; over: {value: THREE.Texture | null}; glint: {value: THREE.Vector4}; spark: {value: THREE.Vector3}; ball: {value: number}};
+export function eyeMaterial() {
+  const m = new THREE.MeshPhysicalMaterial({roughness: .30, specularIntensity: .45, clearcoat: .30, clearcoatRoughness: .10, envMapIntensity: .5}), u: EyeUniforms = {iris: {value: null}, over: {value: null}, glint: {value: new THREE.Vector4()}, spark: {value: new THREE.Vector3()}, ball: {value: 1}}; m.userData.u = u;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 look; varying vec4 vLook; uniform float ball;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLook = vec4(look, position.xy / ball);");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D iris; uniform sampler2D over; uniform vec4 glint; uniform vec3 spark; varying vec4 vLook;").replace("#include <map_fragment>", `vec3 eye = texture2D(map, vMapUv).rgb; vec4 on = texture2D(iris, vLook.xy); on *= step(abs(vLook.x - .5), .5) * step(abs(vLook.y - .5), .5); eye = eye * (1. - on.a) + on.rgb;
+      on = texture2D(over, vMapUv); eye = eye * (1. - on.a) + on.rgb;
+      vec2 g = vLook.zw - glint.xy; g = vec2(.8776 * g.x + .4794 * g.y, .8776 * g.y - .4794 * g.x) / glint.zw; float far = length(g), w = max(fwidth(far), .01) * .75; eye = mix(eye, vec3(1.), .94 * (1. - smoothstep(1. - w, 1. + w, far)));
+      far = length(vLook.zw - spark.xy); w = fwidth(far) * .75 + .011; eye = mix(eye, vec3(1.), .40 * (1. - smoothstep(spark.z - w, spark.z + w, far))); diffuseColor.rgb *= sRGBTransferEOTF(vec4(eye, 1.)).rgb;`);
+  };
+  m.customProgramCacheKey = () => "eye"; return m;
 }
 
 /* a line that swells and thins */

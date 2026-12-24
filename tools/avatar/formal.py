@@ -3,7 +3,7 @@ build.py reads PIECES at the end: (name, function, material, what it hides, more
 - top-shirt: a shirt with a collar, a button strip, a chest pocket and buttoned cuffs, worn loose over the trousers.
 - top-blazer: a single-breasted jacket with lapels, two buttons, flap pockets and a chest pocket, over a white shirt whose collar and front show in the V.
 - top-knitvest: a V-necked knitted vest over the white shirt (Akademi).
-- top-velvetblazer and dress-velvet: the blazer and the party dress in velvet (the cloth `velvet` in fabric.ts).
+- dress-velvet: the party dress in velvet (the cloth `velvet` in fabric.ts). The velvet jacket is in blazers.py.
 - dress-fest: a long, cheerful party dress: the blouse over the long skirt, with a waist band, a bow and two ruffles round the skirt.
 The figure is a pupil of 8 to 15 (rule 5 in samordning.md): long sleeves, nothing tight, flat chest."""
 from coats import *
@@ -80,6 +80,5 @@ PIECES = [
     ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10, over=[.660, .017])),
     ("top-knitvest", top_knitvest, "knit", ["upper", "fore", "yoke"], {}),
     ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(stuff="satin", seam=[0, 0], **{"with": WITH["dress-fest"]})),
-    ("top-velvetblazer", None, "cloth", ["upper", "fore", "yoke"], dict(of="top-blazer", stuff="velvet", seam=[.006, .003], hang=.10)),
     ("dress-velvet", None, "cloth", ["upper", "fore", "legs"], dict(of="dress-fest", stuff="velvet", seam=[0, 0], **{"with": WITH["dress-velvet"]})),
 ]
