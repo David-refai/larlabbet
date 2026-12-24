@@ -50,21 +50,23 @@ def dress_tee():
     """a T-shirt dress (no. 3 on David's sheet): one piece from the shoulders to the knee, turned hems, a narrow ribbed band round the neck"""
     c, p = onepiece("teedress"); return aloft(glue(p, *[lining(p, c.rim(k)[0], .020, .0028) for k in (HEMLOW, side(1), side(-1))], neckband(c, .015, FLAT_, out=.0005)))
 def fallentiers(name):
-    """the tiers from dressfall.py as pieces: gathers at the top edge in the shade of the seam, a turned hem on the last"""
+    """the tiers from dressfall.py as pieces, a turned hem on the last. How the shader (`gauze`) knows them: the first tint is .1 to 1 for how far back in a fold a place lies, and uv.y (6 cm = 1) how far under the seam it is, where the small pleats are"""
     z = np.load(os.path.join(CACHE, name + ".npz")); K = sum(k[0] == "s" for k in z.files); out = []
     for k in range(K):
-        V = z[f"v{k}"].astype(float); m, n = z[f"s{k}"]; e = V[:n].copy(); e[:, :2] -= unit(e[:, :2] - AXIS) * .004; e[:, 2] += .008; V = np.r_[e, V]; m += 1          # the seam allowance: it goes up under the edge above, so nobody sees in through the seam
+        V = z[f"v{k}"].astype(float); m, n = z[f"s{k}"]; e = V[:n].copy(); e[:, :2] -= unit(e[:, :2] - AXIS) * .007; e[:, 2] += .008; V = np.r_[e, V]; m += 1          # the seam allowance: it goes up under the edge above, so nobody sees in through the seam
         i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing="ij"); i, j = i.ravel(), j.ravel(); f = lambda i, j: i * n + j % n
         T = np.r_[np.c_[f(i, j), f(i + 1, j), f(i + 1, j + 1)], np.c_[f(i, j), f(i + 1, j + 1), f(i, j + 1)]]; c = V[T].mean(1); nn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (nn[:, :2] * (c[:, :2] - AXIS)).sum() > 0 else T[:, ::-1]
-        p = piece(V, T); top = np.r_[np.zeros(n), edgedist(V[n:], T[(T >= n).all(1)] - n, np.arange(n))]; low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if k == K - 1 else np.ones(len(V)), np.minimum(top, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
-        a = np.arctan2(V[:n, 0] - AXIS[0], AXIS[1] - V[:n, 1]); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * np.hypot(*(V[:, :2] - AXIS).T).mean()], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]; out.append(p)
+        p = piece(V, T, b=.1 + .9 * np.r_[np.zeros(n), z[f"b{k}"]]); down = np.maximum(V[n:2 * n, 2][None] - V.reshape(m, n, 3)[:, :, 2], 0).ravel(); low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if k == K - 1 else np.ones(len(V)), np.minimum(down, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
+        a = np.linspace(-np.pi, np.pi, n, endpoint=False); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * .16], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]; out.append(p)
         if k == K - 1:
             from trousers import gridhem
             out.append(gridhem(p, m, n, 2))
     return out
 def dress_tiered():
-    """a dress in tiers (no. 2 on David's sheet): a plain top with short, wide sleeves, sewn above the waist to three gathered tiers that fall in the simulation"""
-    c = Shell("fluttertop"); c.cut(c.arm | (c.v[:, 2] > .903)); k = .012 * ss(.930, .919, c.v[:, 2]) * ~c.arm; d = c.v[:, :2] - AXIS; c.v[:, :2] -= unit(d) * k[:, None]; p = c.p(); p["uv"][p["V"][:, 2] < 1.05, 0] = 1          # its lower edge is hidden in the seam, so it has no hem
+    """a dress in tiers (no. 2 on David's sheet): a plain top with short, wide sleeves, sewn above the waist to three gathered tiers"""
+    c = Shell("fluttertop"); c.cut(c.arm | (c.v[:, 2] > .903)); k = .012 * ss(.930, .919, c.v[:, 2]) * ~c.arm; d = c.v[:, :2] - AXIS; c.v[:, :2] -= unit(d) * k[:, None]; p = c.p(); z = p["V"][:, 2]; arm = c.arm
+    # over the waist seam the bodice has the same small pleats, upwards (its lower edge is hidden in the seam, so it has no hem), and so has the sleeve where it is sewn on
+    b = ~arm & (z < 1.0); p["uv"][b, 0] = 1; p["uv"][b, 1] = np.clip((z[b] - .925) / .06, 0, 1); p["c"][b | arm, 0] = .1
     nb = neckband(c, .009, FLAT_, out=.0003); nb["c"][:, 2] = 0; nb["uv"][:] = 1; return aloft(glue(p, *[lining(p, c.rim(side(q))[0], .018, .0024) for q in (1, -1)], nb, *fallentiers("tiered")))
 def dress_check():
     """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
@@ -98,7 +100,7 @@ def dress_flower():
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
 WITH = {"dress-check": [["top-bodice"], ["bot-skirt"], ["top-dresscollar", "cloth", "white", "poplin"]], "dress-pinafore": [["top-bodice", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
-PIECES = [("dress-tiered", dress_tiered, "cloth", ["upper", "legs", "sock"], dict(gown=1, hang=.12, stride=.85, seam=[.010, .004], stuff="gauze", worn=.35, **{"with": [["bot-tights"]]})),
+PIECES = [("dress-tiered", dress_tiered, "cloth", ["upper", "legs", "sock"], dict(gown=1, arms=[.13, .13], hang=.12, stride=.85, seam=[.010, 0], stuff="gauze", worn=.15, **{"with": [["bot-tights"]]})),
           ("bot-tights", bot_tights, "cloth", ["legs", "sock"], dict(stride=.85)), ("dress-tee", dress_tee, "cloth", ["upper", "legs", "sock"], dict(gown=1, hang=.12, stride=.85, seam=[.016, .003], stuff="melange", worn=.8, **{"with": [["bot-tights"]]})),
           ("top-dresscollar", dress_collar, "cloth", [], dict(seam=[0, 0], stuff="poplin")),
           ("top-bodice", top_bodice, "cloth", ["upper"], dict(seam=[.016, .003], stuff="poplin")),      # no choice of its own: the dresses are sewn from it
