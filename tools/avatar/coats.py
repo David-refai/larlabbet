@@ -62,10 +62,15 @@ def top_bomber():
     hb = band(hem, [0, 0, 1], .060, out=-.001, tight=.94, prof=CUFF); cf = [band(w, FORE * [q, 1, 1], .045, out=-.001, tight=.90, n=56, prof=CUFF) for w, q in zip(wr, (1, -1))]
     return glue(s, dark, zp, col, hb, *cf, *[welt(s, q, x=.098, z=.905) for q in (1, -1)], sleevezip(s, 1), pull(mid[-1], mn[-1]))
 
+def tab(sh, x0, z1, w, H, point=0., lift=.0050):
+    """the flap itself, from its upper edge z1: a net whose rows follow the lower edge, so that the edge is clean however it slants. It is as thick as cloth: at the edges it goes straight down to what it lies on (`foot`)"""
+    r = Rays((sh["V"], sh["T"])); e = np.r_[0, 0, .0009, .0026]; us = np.r_[e, np.linspace(.0050, w - .0050, 31), w - e[::-1]] - w / 2; L = H + point * (1 - np.abs(us) / (w / 2)); vs = np.stack([np.r_[e, np.linspace(.0045, l - .0045, 12), l - e[::-1]] for l in L]); nu, nv = vs.shape
+    p, n = onfront(r, x0 + np.repeat(us, nv), z1 - vs.ravel(), 0); T = grid(nu, nv); E = edges_of(T); p[:, 1:2] = lap(p[:, 1:2], E, 1., 12); n = unit(lap(n, E, 1., 12)); i, j = (q.ravel() for q in np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij")); k = np.minimum.reduce([i, nu - 1 - i, j, nv - 1 - j])
+    V = p + n * np.array([-.0012, lift - .0013, lift - .0003, lift])[np.minimum(k, 3)][:, None]; f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; return piece(V, T, ao=-np.where(k < 2, .80, 1.))
 def flap(sh, s, x=.095, z=.700, w=.090, h=.085, point=0., knob=None):
     """a pocket with a flap over it; point = how far the flap's lower edge comes down in its middle, knob = the tone of a button on the flap"""
     box = lambda u, v, W, H: np.minimum(W / 2 - np.abs(u), H / 2 - np.abs(v)); out = [patch(sh, s * x, z, lambda u, v: box(u, v, w, h), w + .004, h + .004, lift=.0030, rough=.10)]
-    H = .030; fl = patch(glue(sh, out[0]), s * x, z + h / 2 - .010, lambda u, v: np.minimum(box(u, v + point / 2, w + .006, H + point), v + H / 2 + point * (1 - np.abs(u) / ((w + .006) / 2))), w + .010, H + point + .004, lift=.0050, rough=.06); out.append(fl)
+    H = .030; fl = tab(glue(sh, out[0]), s * x, z + h / 2 - .010 + H / 2, w + .006, H, point); out.append(fl)
     if knob is not None: out += buttons(glue(sh, fl), [z + h / 2 - .010 - H / 2 - point * .55], (s * x,), r=.0042, tone=knob)
     return glue(*out)
 def parkashell():
@@ -75,7 +80,7 @@ def top_parka():
     """a parka to the middle of the thigh: zipped, with a flap over the zip, a drawstring at the waist, two big pockets, and a lined hood that hangs down the back as cloth does (hoods.py)"""
     c, S, wr = parkashell(); s = longat(c, c.p()); tail = lone = s; draw = plainband(loopat(s, .845), [0, 0, 1], .020, out=.0022, tight=1., n=110)
     col, dark = parkacollar(S, s); zp, mid, mn = frontline(glue(lone, col), S[:, 2].min() + .032, .606, w=.011, lift=.0034)
-    d = hoods.saved("parka"); h = hoods.sewn(d); h = glue(hoods.seenpart(h, (s["V"], s["T"]), (col["V"], col["T"]), (P0, T0)), *hoods.cords(d, glue(s, h))); s = hoods.shaded_(s, h); cf = [plainband(w, FORE * [q, 1, 1], .030, out=.003, tight=.92, n=56) for w, q in zip(wr, (1, -1))]
+    d = hoods.saved("parka"); h = hoods.sewn(d, lined=(0., .13)); h = glue(hoods.seenpart(h, (s["V"], s["T"]), (col["V"], col["T"]), (P0, T0)), *hoods.cords(d, glue(s, h))); s = hoods.shaded_(s, h); cf = [plainband(w, FORE * [q, 1, 1], .030, out=.003, tight=.92, n=56) for w, q in zip(wr, (1, -1))]
     b = glue(s, lining(s, c.rim(HEMSIDE)[0], .030, .0036), draw, dark, col, zp, *cf, *[flap(tail, q) for q in (1, -1)], *[welt(s, q, x=.105, z=.960) for q in (1, -1)]); return dict(glue(b, h), parts=[["parka", 0, len(b["T"]) * 3], ["hood", len(b["T"]) * 3, -1]])
 
 def zipshell(): c = room(loose(Shell("hoodie")), sleeve=.385); c.smooth_(14, fall(np.abs(c.v[:, 0]), .012, .05) * ss(.95, 1.02, c.v[:, 2]) * ~c.arm); return c, toneck(c)
