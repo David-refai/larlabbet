@@ -75,7 +75,7 @@ def lapfront(c, crotch, top=(.815, .845)):
 def smoothed(c, E, k, turns=14): c.v = lap(c.v, E, k * .7, turns); return c
 def fitted(c, crotch, top=(.735, .772), full=.137, leg=.110):
     """behind, after David's words on the first ones (2026-12-24: they hung down like a farmer's trousers): the cloth lies plainly over the seat, as school trousers do, and goes in to the leg where that begins. One calm surface from side to side: only the cut of the cloth, no shape of what is under it. The folds of the leg stay. full = how far back it reaches at the fullest, leg = where the leg begins"""
-    E = edges_of(c.q); x, y, z = c.v.T.copy(); n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 30)); b = ss(.05, .55, n[:, 1]); zs = np.arange(.44, .80, .01); at = np.array([np.median(y[(np.abs(z - q) < .009) & (np.abs(x) > .045) & (np.abs(x) < .095) & (y > .04)]) for q in zs]); g = np.exp(-((zs[:, None] - zs) / .012) ** 2 / 2); at = g @ at / g.sum(1)
+    E = edges_of(c.q); x, y, z = c.v.T.copy(); n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 30)); b = ss(.05, .55, n[:, 1]); zs = np.arange(max(.44, z.min() + .012), .80, .01); at = np.array([np.median(y[(np.abs(z - q) < .009) & (np.abs(x) > .045) & (np.abs(x) < .095) & (y > .04)]) for q in zs]); g = np.exp(-((zs[:, None] - zs) / .012) ** 2 / 2); at = g @ at / g.sum(1)
     want = np.interp(zs, [crotch - .16, crotch - .035, crotch + .010, crotch + .045, .755, .80], [at[np.argmin(np.abs(zs - crotch + .16))], leg, leg + .008, full - .008, full, full]); want = g @ want / g.sum(1); on = ss(crotch - .16, crotch - .06, z) * (1 - ss(*top, z)); y = y + b * np.interp(z, zs, want - at) * on
     w = np.interp(z, zs, [np.abs(x[np.abs(z - q) < .010]).max() for q in zs]) + .002; Y = np.interp(z, zs, want); plain = .03 + (Y + .004 - .03) * (1 - np.clip(np.abs(x) / w, 0, 1) ** 2.7) ** (1 / 2.7); k = b * ss(crotch + .002, crotch + .045, z) * (1 - ss(*top, z)); c.v[:, 1] = y + (plain - y) * k * .92; return smoothed(c, E, k * .5, 6)
 def undented(c, turns=26):
@@ -91,14 +91,14 @@ def creased(c, half, gap, folds):
         for turn in (-.095 * 2 * np.pi, 0, .095 * 2 * np.pi):
             v = np.c_[arc + turn, z] - p; t = v @ g / l; d = v @ m + .10 * l * (.25 - (np.clip(t, -.2, 1.2) - .5) ** 2); env = ss(-.12, .30, t) * (1 - ss(.62, 1.12, t)); up = np.exp(-(np.maximum(d, 0) / (1.7 * w)) ** 2 - (np.minimum(d, 0) / (.75 * w)) ** 2); out += (s == leg) * env * high_ * (up - .45 * np.exp(-((d + 1.7 * w) / w) ** 2))
     c.v += n * out[:, None]; c.v[:, 2] -= .35 * np.maximum(out, 0); return c
-CROTCH = dict(straight=.628, carpenter=.626, wide=.618, flare=.626, chino=.63, linen=.614, pleated=.622, suit=.63, palazzo=.608, track=.624, widejog=.606, jog=.632, cargo=.632, para=.622, crop=.640, shorts=.640)      # where the legs part (the body parts at .69)
+CROTCH = dict(straight=.662, carpenter=.660, wide=.660, flare=.664, chino=.664, linen=.656, pleated=.660, suit=.664, palazzo=.658, track=.660, widejog=.654, jog=.656, cargo=.660, para=.654, crop=.664, shorts=.660)      # where the legs part (the body parts at .69). Not lower: David 2026-12-24, on the backs: no farmer's trousers
 def worn(n, half, gap, folds=(), **kw):
     """trousers that reach the floor, as David wants all of them (2026-12-24): cut a little too long, so that the hem hangs down beside the shoe and goes up over it in an arch (slouch), straight from the waist to the thigh, and creased where a leg bends. n = its name in CROTCH, half and gap as in slouch, the gap from the hem up to where the legs meet"""
-    crotch = CROTCH[n]; gap = (*gap, (crotch, .0)); c = undented(lapfront(slouch(half, gap, crotch, **{**LOOSE, "front": .014, "flush": .050, **kw}), crotch, (.735, .772))); c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return creased(c, half, gap, folds)
+    crotch = CROTCH[n]; gap = (*gap, (crotch, .0)); c = fitted(undented(lapfront(slouch(half, gap, crotch, **{**LOOSE, "front": .014, **kw}), crotch, (.735, .772))), crotch); x, y, z = c.v.T; c = smoothed(c, edges_of(c.q), fall(np.abs(x), .045, .085) * ss(crotch - .150, crotch - .085, z) * (1 - ss(crotch - .012, crotch + .010, z)) * (y > .035), 24); c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return creased(c, half, gap, folds)
 def roomier(crotch, c, folds, top=(.735, .772)):
     """the same for trousers that end above the shoe or in a cuff: the legs part lower, the front and the seat hang straight, and the leg is creased where it bends"""
     crotch = CROTCH.get(crotch, crotch); x, z = c.flat[:, 0].copy(), c.v[:, 2].copy(); zc = z[np.abs(x) < .003].min(); drop = zc - crotch; inner = 1 - ss(0, .085, np.abs(x)); by = drop * inner * np.where(z > zc, 1 - ss(0, 1, (z - zc) / (top[0] + .065 - zc)), 1 - ss(0, 1, (zc - z) / .24)); c.v[:, 2] -= by; c.flat[:, 2] -= by
-    c = lapfront(c, crotch, top); s = np.where(x >= 0, 1., -1.); X = c.v[:, 0] * s; hs = [q for q in np.arange(.10, .77, .06) if (np.abs(c.v[:, 2] - q) < .012).any()]; at = lambda f: [(q, f(X[np.abs(c.v[:, 2] - q) < .012])) for q in hs]
+    c = fitted(lapfront(c, crotch, top), crotch, top); s = np.where(x >= 0, 1., -1.); X = c.v[:, 0] * s; hs = [q for q in np.arange(.10, .77, .06) if (np.abs(c.v[:, 2] - q) < .012).any()]; at = lambda f: [(q, f(X[np.abs(c.v[:, 2] - q) < .012])) for q in hs]
     c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return creased(c, at(np.max), at(np.min), folds)
 def other(folds, n):
     """the same kind of creases in other places: no two pairs bend alike"""
@@ -115,26 +115,26 @@ ROUND = [(1, (.120, .612), (-.005, .535), .0056, .015), (1, (-.085, .478), (.055
          (1, (.155, .490), (.390, .436), .0060, .015), (1, (.230, .372), (.400, .392), .0040, .014), (-1, (.165, .426), (.400, .468), .0062, .015)]
 LOW_ONLY = lambda folds: [q for q in folds if min(q[1][1], q[2][1]) < .44 or abs(q[1][0]) < .09]      # beside a cargo pocket the cloth is held flat
 CUTS = {
-    "wide": lambda: worn("wide", ((.03, .224), (.15, .218), (.30, .208), (.45, .198), (.58, .186), (.69, .166), (.76, .149)), ((.03, .018), (.15, .015), (.30, .011), (.45, .006), (.58, .001)), other(WORN, 5), brk=.28, slack=.000, seams=.005),      # 4: straight from the hip to the shoe, with a soft break on it
+    "wide": lambda: worn("wide", ((.03, .224), (.15, .218), (.30, .208), (.45, .198), (.58, .180), (.69, .160), (.76, .149)), ((.03, .018), (.15, .015), (.30, .011), (.45, .006), (.60, .005)), other(WORN, 5), brk=.28, slack=.000, seams=.005),      # 4: straight from the hip to the shoe, with a soft break on it
     # David's three photos, each measured on its own (2026-12-24): from the waistband to the floor they are cut quite differently
     "baggy": lambda: slouch(((.03, .268), (.15, .256), (.30, .238), (.45, .219), (.58, .199), (.69, .168), (.76, .146)), ((.03, .020), (.15, .018), (.30, .014), (.45, .006), (.53, .001), (.575, .0)), .575, brk=.28, slack=-.018, **LOOSE),      # 1: a straight line from a narrow waist out to the widest hem, the legs part high
     "ripbaggy": lambda: slouch(((.03, .226), (.12, .242), (.20, .264), (.34, .257), (.45, .245), (.58, .222), (.69, .186), (.76, .150)), ((.03, .028), (.12, .022), (.20, .014), (.34, .024), (.45, .018), (.51, .003), (.55, .0)), .550, brk=.30, slack=-.016, stack=(.175,), **LOOSE),      # 2: round legs that stand apart, a little too long, so that they pile up in one large fold above a narrow hem
     "leopard": lambda: slouch(((.03, .226), (.16, .242), (.33, .248), (.50, .232), (.62, .202), (.69, .172), (.76, .146)), ((.03, .017), (.20, .012), (.35, .007), (.46, .001), (.505, .0)), .505, brk=.20, slack=-.024, boot=.047, **{**LOOSE, "bend": (40., 90.)}),      # 3: the longest seat, round and smooth, drawn in a little at the hem
-    "flare": lambda: worn("flare", ((.03, .238), (.12, .225), (.22, .199), (.34, .173), (.45, .165), (.58, .166), (.69, .160), (.76, .148)), ((.03, .012), (.15, .018), (.30, .027), (.45, .021), (.58, .003)), other(KNEES, 7), brk=.28, slack=.002, seams=.005, bend=(30., 66.)),      # 5: close over the thigh and the knee, wide from the knee down
-    "chino": lambda: worn("chino", ((.03, .179), (.12, .182), (.22, .181), (.34, .177), (.45, .173), (.58, .170), (.69, .161), (.76, .149)), ((.03, .045), (.15, .039), (.30, .028), (.45, .015), (.58, .004)), other(LONG, 11), low=.032, arch=.078, brk=.36, slack=.002, seams=.005, bend=(30., 68.)),      # 13: calm and slim, a few folds above the shoe
+    "flare": lambda: worn("flare", ((.03, .238), (.12, .225), (.22, .199), (.34, .173), (.45, .165), (.58, .166), (.69, .159), (.76, .148)), ((.03, .012), (.15, .018), (.30, .027), (.45, .021), (.60, .005)), other(KNEES, 7), brk=.28, slack=.002, seams=.005, bend=(30., 66.)),      # 5: close over the thigh and the knee, wide from the knee down
+    "chino": lambda: worn("chino", ((.03, .179), (.12, .182), (.22, .181), (.34, .177), (.45, .173), (.58, .170), (.69, .159), (.76, .149)), ((.03, .045), (.15, .039), (.30, .028), (.45, .015), (.60, .005)), other(LONG, 11), low=.032, arch=.078, brk=.36, slack=.002, seams=.005, bend=(30., 68.)),      # 13: calm and slim, a few folds above the shoe
     "cargo": lambda: roomier("cargo", tailor.trousers(width=(.090, .088, .080), start=.128, cuff=.047, gather=1., long=.058, crook=(.050, .030), thigh=.70, full=.08, seams=.03, patch=(.468, .602, .050), **{**WASHED, "bend": (30., 68.)}), LOW_ONLY(other(WORN, 21))),             # roomy, cut long, so that it falls in folds over the knee and the ankle, where a cord draws it in
-    "linen": lambda: worn("linen", ((.03, .222), (.15, .218), (.30, .212), (.45, .204), (.58, .194), (.69, .169), (.76, .149)), ((.03, .017), (.15, .014), (.30, .010), (.45, .005), (.58, .001)), other(ROUND, 13), brk=.28, slack=.004, seams=.004, bend=(36., 84.), thick=.0034),      # 20: light and airy
+    "linen": lambda: worn("linen", ((.03, .222), (.15, .218), (.30, .212), (.45, .204), (.58, .184), (.69, .161), (.76, .149)), ((.03, .017), (.15, .014), (.30, .010), (.45, .005), (.60, .005)), other(ROUND, 13), brk=.28, slack=.004, seams=.004, bend=(36., 84.), thick=.0034),      # 20: light and airy
     "para": lambda: roomier("para", tailor.trousers(width=(.094, .098, .088), start=.128, cuff=.046, gather=1., long=.072, crook=(.060, .040), thigh=.70, full=.12, seams=.03, patch=(.468, .602, .050), **CHUTE), LOW_ONLY(other(KNEES, 22))),                                   # parachute trousers: a lot of thin cloth, drawn in at the ankle
     # added for David's sheet of twenty trousers (2026-12-24); his numbers. They end on the shoe with hardly a break, as on the sheet
-    "straight": lambda: worn("straight", ((.03, .184), (.12, .187), (.22, .186), (.34, .181), (.45, .177), (.58, .173), (.69, .163), (.76, .149)), ((.03, .042), (.15, .036), (.30, .026), (.45, .013), (.58, .003)), WORN, low=.032, arch=.078, brk=.34, slack=.002, seams=.005),      # 1, 3, 10: a plain straight leg down to the shoe
-    "carpenter": lambda: worn("carpenter", ((.03, .192), (.12, .194), (.22, .193), (.34, .190), (.45, .187), (.58, .183), (.69, .167), (.76, .149)), ((.03, .036), (.15, .030), (.30, .019), (.45, .009), (.58, .002)), other(ROUND, 3), low=.032, arch=.078, brk=.34, slack=.002, seams=.005, bend=(34., 80.)),      # 2: work jeans, stiffer, with a double knee
-    "pleated": lambda: worn("pleated", ((.03, .186), (.12, .190), (.22, .191), (.34, .190), (.45, .190), (.58, .190), (.69, .171), (.76, .149)), ((.03, .040), (.15, .032), (.30, .021), (.45, .010), (.58, .002)), other(ROUND, 2), low=.032, arch=.078, brk=.34, slack=.002, seams=.005, bend=(36., 84.)),      # 7, 9: full over the thigh and narrower towards the shoe
-    "suit": lambda: worn("suit", ((.03, .180), (.12, .181), (.22, .180), (.34, .176), (.45, .173), (.58, .171), (.69, .161), (.76, .149)), ((.03, .044), (.15, .040), (.30, .030), (.45, .017), (.58, .005)), other(LONG, 4), low=.032, arch=.078, brk=.30, slack=-.010, seams=.004, bend=(18., 40.)),      # 11, 12: calm and pressed
-    "palazzo": lambda: worn("palazzo", ((.03, .244), (.15, .238), (.30, .228), (.45, .216), (.58, .199), (.69, .171), (.76, .149)), ((.03, .015), (.15, .013), (.30, .010), (.45, .005), (.58, .001)), other(LONG, 9), brk=.24, slack=-.010, seams=.003, bend=(34., 80.)),      # 14: very wide from the hip, soft folds from the pleats down
+    "straight": lambda: worn("straight", ((.03, .184), (.12, .187), (.22, .186), (.34, .181), (.45, .177), (.58, .172), (.69, .160), (.76, .149)), ((.03, .042), (.15, .036), (.30, .026), (.45, .013), (.60, .005)), WORN, low=.032, arch=.078, brk=.34, slack=.002, seams=.005),      # 1, 3, 10: a plain straight leg down to the shoe
+    "carpenter": lambda: worn("carpenter", ((.03, .192), (.12, .194), (.22, .193), (.34, .190), (.45, .187), (.58, .178), (.69, .161), (.76, .149)), ((.03, .036), (.15, .030), (.30, .019), (.45, .009), (.60, .005)), other(ROUND, 3), low=.032, arch=.078, brk=.34, slack=.002, seams=.005, bend=(34., 80.)),      # 2: work jeans, stiffer, with a double knee
+    "pleated": lambda: worn("pleated", ((.03, .186), (.12, .190), (.22, .191), (.34, .190), (.45, .190), (.58, .182), (.69, .162), (.76, .149)), ((.03, .040), (.15, .032), (.30, .021), (.45, .010), (.60, .005)), other(ROUND, 2), low=.032, arch=.078, brk=.34, slack=.002, seams=.005, bend=(36., 84.)),      # 7, 9: full over the thigh and narrower towards the shoe
+    "suit": lambda: worn("suit", ((.03, .180), (.12, .181), (.22, .180), (.34, .176), (.45, .173), (.58, .171), (.69, .159), (.76, .149)), ((.03, .044), (.15, .040), (.30, .030), (.45, .017), (.60, .005)), other(LONG, 4), low=.032, arch=.078, brk=.30, slack=-.010, seams=.004, bend=(18., 40.)),      # 11, 12: calm and pressed
+    "palazzo": lambda: worn("palazzo", ((.03, .244), (.15, .238), (.30, .228), (.45, .216), (.58, .187), (.69, .162), (.76, .149)), ((.03, .015), (.15, .013), (.30, .010), (.45, .005), (.60, .005)), other(LONG, 9), brk=.24, slack=-.010, seams=.003, bend=(34., 80.)),      # 14: very wide from the hip, soft folds from the pleats down
     "crop": lambda: roomier("crop", tailor.trousers(width=(.082, .074, .070), long=-.002, crook=(.018, .004), lift=.0, hem=.184, start=.184, thigh=.70, seams=.005, **CRISP), other(LONG, 15)),              # 15: slim, ends above the ankle
-    "track": lambda: worn("track", ((.03, .190), (.12, .193), (.22, .192), (.34, .188), (.45, .184), (.58, .178), (.69, .164), (.76, .149)), ((.03, .038), (.15, .031), (.30, .021), (.45, .011), (.58, .003)), other(WORN, 8), low=.032, arch=.078, brk=.36, slack=.006, seams=.004, bend=(40., 92.)),      # 16: smooth and light, straight to the shoe
+    "track": lambda: worn("track", ((.03, .190), (.12, .193), (.22, .192), (.34, .188), (.45, .184), (.58, .175), (.69, .160), (.76, .149)), ((.03, .038), (.15, .031), (.30, .021), (.45, .011), (.60, .005)), other(WORN, 8), low=.032, arch=.078, brk=.36, slack=.006, seams=.004, bend=(40., 92.)),      # 16: smooth and light, straight to the shoe
     "leggings": lambda: tailor.trousers(width=(.030, .030, .030), lift=.0, ease=.010, hem=.140, start=.140, close=True),                                   # 18: close to the leg, plain at the top
-    "widejog": lambda: worn("widejog", ((.03, .214), (.15, .213), (.30, .211), (.45, .209), (.58, .202), (.69, .172), (.76, .149)), ((.03, .022), (.15, .018), (.30, .012), (.45, .006), (.58, .001)), other(ROUND, 6), brk=.32, slack=.004, seams=.005, bend=(22., 50.)),      # 19: thick and soft, wide to the floor
+    "widejog": lambda: worn("widejog", ((.03, .214), (.15, .213), (.30, .211), (.45, .209), (.58, .189), (.69, .162), (.76, .149)), ((.03, .022), (.15, .018), (.30, .012), (.45, .006), (.60, .005)), other(ROUND, 6), brk=.32, slack=.004, seams=.005, bend=(22., 50.)),      # 19: thick and soft, wide to the floor
     "jog": lambda: roomier("jog", tailor.trousers(width=(.084, .076, .066), start=.128, cuff=.045, long=.060, crook=(.040, .020), thigh=.70, seams=.012, **{**FLEECE, "bend": (18., 40.)}), other(ROUND, 17)),        # 17
     "shorts": lambda: roomier("shorts", tailor.trousers(width=(.082, .096, .100), long=.0, crook=(.0, .0), lift=.0, hem=.478, start=.478, thigh=.74, kneel=.3, seams=.004, **CRISP), [(1, (.130, .655), (.015, .570), .0030, .016), (-1, (.125, .610), (.005, .550), .0034, .016), (1, (.180, .555), (.340, .600), .0028, .017), (-1, (.170, .600), (.350, .548), .0030, .017)]),      # to the knee
 }
@@ -208,11 +208,12 @@ def back_pocket(sh, s, lift=.0026, over=False):
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() > 0 else T[:, ::-1]; u = np.unique(T); m = -np.ones(len(V), int); m[u] = np.arange(len(u))
     return piece(V[u], m[T], uv=np.c_[np.minimum(np.maximum(e[u], 0), .06) / .06, np.zeros(len(u))])
 def pockets(sh, over=False): return [back_pocket(sh, s, over=over) for s in (1, -1)]
+def behind(p, both=True): return [seat_pocket(p, s) for s in ((1, -1) if both else (-1,))]
 def denimlegs(n, up=0, part=(.56, .66)):
     """jeans from a shell: the waist goes on up under the top, and the legs end in a hem (or are turned up)"""
     c = shell(n); p = own(c.p(), part); w = c.rim(lambda q: q[:, 2] > .78)[0]; legs_ = [c.rim(LEGSIDE(s))[0] for s in (1, -1)]
     D = np.stack([edgedist(c.v, quads2tris(c.v, c.q), l) for l in legs_], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.zeros(len(c.v))]
-    out = [p, waistup(p, w), *pockets(p)]; t = quads2tris(c.v, c.q)
+    out = [p, waistup(p, w), *behind(p)]; t = quads2tris(c.v, c.q)
     for l in legs_: out += [turnup(c.v, t, l, h=up)] if up else [hemin(p, l)]
     return glue(*out)
 # where the mouth of a front pocket runs on the baggy ones: metres from it, more than 0 on the front of the trousers. u = metres round from the middle (atan(x, .025 - y) * .135, as in shade.ts), z = height. Low enough to be seen under a top
@@ -236,13 +237,14 @@ def onfoot(p):
     a = p["at"].copy(); x = p["flat"][:, 0]; s = np.where(np.where(np.isnan(x), p["V"][:, 0], x) >= 0, 1., -1.); low = a[:, 2] < .30; a[low, 0] = np.maximum(a[low, 0] * s[low], .045) * s[low]; a[low, 2] = .20 + (a[low, 2] - .009) * .10 / .291; return p | dict(at=a)
 def evenly(p, crotch):
     """the seat and the lap are plain: the shade that gathers over the place where the legs part is kept light there"""
-    x, y, z = p["V"].T; w = fall(np.abs(x), .040, .085) * ss(crotch - .012, crotch + .020, z) * (1 - ss(crotch + .10, crotch + .15, z)) * ss(.30, .70, np.abs(p["N"][:, 1])); ao = np.where((w > .01) & (p["ao"] == 1), 1 + np.where(y > .03, .90, .80) * w, p["ao"]); k = w * .75 * ((y > .03) & (p["N"][:, 1] > 0)); return p | dict(ao=ao, N=unit(p["N"] * (1 - k)[:, None] + np.outer(k, [0, 1, .05])))
+    x, y, z = p["V"].T; w = fall(np.abs(x), .040, .085) * ss(crotch - .012, crotch + .020, z) * (1 - ss(crotch + .10, crotch + .15, z)) * ss(.30, .70, np.abs(p["N"][:, 1])) * ss(-.62, -.25, p["N"][:, 2]); ao = np.where((w > .01) & (p["ao"] == 1), 1 + np.where(y > .03, .90, .80) * w, p["ao"]); k = w * .75 * ((y > .03) & (p["N"][:, 1] > 0))
+    return p | dict(ao=ao, N=unit(p["N"] * (1 - k)[:, None] + np.outer(k, [0, 1, .05])))
 def baggy(n, crotch, mouth, printed=False, foot=.622):
     """jeans that hang down over the shoe (slouch), with the raised edges of their side pockets and the fly"""
     q = denimlegs(n, part=(crotch - .03, crotch + .05)); q = evenly(q, crotch) if n in CROTCH else q; top = .7975 if n in CROTCH else .775; p = onfoot(glue(q, *[front_pocket(q, s, mouth, top=top) for s in (1, -1)], *([] if printed else [fly(q, foot=foot, top=top)]))); return spread(p, len(shell(n).v), crotch) if printed else p
-def hanging(n, foot=.690, back=True, floor=True, deep=.022):
-    """the same in another cloth: slanting side pockets, and a fly that ends at `foot` (0 = none)"""
-    crotch = CROTCH[n]; c = shell(n); w = c.rim(lambda q: q[:, 2] > .8)[0]; out = hemmed(c, deep, part=(crotch - .03, crotch + .05)); p = out[0] = evenly(out[0], crotch); return (onfoot if floor else dict)(glue(*out, waistup(p, w), *(pockets(p, True) if back else []), *[front_pocket(p, s, STEEP) for s in (1, -1)], *([fly(p, foot=foot)] if foot else [])))
+def hanging(n, foot=.690, back="welt", floor=True, deep=.022):
+    """the same in another cloth: slanting side pockets, and a fly that ends at `foot` (0 = none). back = the pockets behind: "welt" = cut in, "patch" = sewn on, "one" = sewn on, only on the right, as on soft trousers, "" = none. PATCH and WELT in shade.ts draw them (`backOf` says which)"""
+    crotch = CROTCH[n]; c = shell(n); w = c.rim(lambda q: q[:, 2] > .8)[0]; out = hemmed(c, deep, part=(crotch - .03, crotch + .05)); p = out[0] = evenly(out[0], crotch); return (onfoot if floor else dict)(glue(*out, waistup(p, w), *([welt(p, s, LOWSEAT) for s in (1, -1)] if back == "welt" else behind(p, back == "patch") if back else []), *[front_pocket(p, s, STEEP) for s in (1, -1)], *([fly(p, foot=foot)] if foot else [])))
 def laid_flat(V, T, uv, turns=40):
     """a piece of cloth spread out on a table so that every triangle keeps its shape as nearly as it can (as rigid as possible: turn each triangle, then solve for the points, again and again). uv = where to begin"""
     from scipy.sparse import coo_matrix; from scipy.sparse.linalg import splu
@@ -270,7 +272,7 @@ def spread(p, n, crotch):
 def plain(n):
     """trousers of another cloth than denim, with back pockets"""
     c = shell(n); w = c.rim(lambda q: q[:, 2] > .8)[0]; out = hemmed(c); return glue(*out, waistup(out[0], w), *pockets(out[0]))
-def bot_linen(): return hanging("linen", foot=0)
+def bot_linen(): return hanging("linen", foot=0, back="patch")
 def onside(r, s, y, z, R=.092, flat=False):
     """the cloth on the outside of a leg: y = how far round it to go, as a length on a leg of the radius R. Met by rays towards the middle of the leg, so that something wide lies round it (flat = straight from the side, for a skirt): places and the way out from there"""
     if flat: P, N, _ = r.hit(np.c_[np.full(y.size, .5 * s), y.ravel(), z.ravel()], np.tile([-s, 0, 0.], (y.size, 1))); return P, N
@@ -301,12 +303,12 @@ def toggle(P, s):
 def drawn(n, room=.0):
     """trousers that are drawn in with a cord at the ankle, with a cargo pocket on each thigh and pockets behind"""
     c = shell(n); crotch = CROTCH[n]; p = evenly(own(c.p(), (crotch - .03, crotch + .05)), crotch); w = c.rim(lambda q: q[:, 2] > .8)[0]; rims = [c.v[c.rim(LEGSIDE(s))[0]] for s in (1, -1)]
-    return glue(p, waistup(p, w), *[side_pocket(p, s) for s in (1, -1)], *pockets(p), *[front_pocket(p, s, STEEP) for s in (1, -1)], *[band(r, [0, 0, 1], .026, out=.0005 + room, tight=.97, n=84, ribs=56, prof=CUFF) for r in rims], *[toggle(around(r, 72, 8), s) for r, s in zip(rims, (1, -1))])
+    return glue(p, waistup(p, w), *[side_pocket(p, s) for s in (1, -1)], *behind(p), *[front_pocket(p, s, STEEP) for s in (1, -1)], *[band(r, [0, 0, 1], .026, out=.0005 + room, tight=.97, n=84, ribs=56, prof=CUFF) for r in rims], *[toggle(around(r, 72, 8), s) for r, s in zip(rims, (1, -1))])
 def joggers():
-    """soft trousers with a cuff at the ankle, slanting side pockets and one pocket behind"""
+    """soft trousers with a cuff at the ankle, slanting side pockets and two behind"""
     c = shell("jog"); crotch = CROTCH["jog"]; p = evenly(own(c.p(), (crotch - .03, crotch + .05)), crotch); w = c.rim(lambda q: q[:, 2] > .8)[0]
-    return glue(p, waistup(p, w), *[front_pocket(p, s, STEEP) for s in (1, -1)], *[band(c.v[c.rim(LEGSIDE(s))[0]], [0, 0, 1], .034, out=-.001, tight=.93, n=60, prof=CUFF) for s in (1, -1)])
-def shorts(): return hanging("shorts", floor=False)
+    return glue(p, waistup(p, w), *behind(p), *[front_pocket(p, s, STEEP) for s in (1, -1)], *[band(c.v[c.rim(LEGSIDE(s))[0]], [0, 0, 1], .034, out=-.001, tight=.93, n=60, prof=CUFF) for s in (1, -1)])
+def shorts(): return hanging("shorts", floor=False, back="patch")
 def bot_para(): return drawn("para")
 def bot_cargo(): return drawn("cargo")
 def loop(sh, s, y=-.004, z0=.520, z1=.622, w=.0125, t=.0030):
@@ -328,17 +330,17 @@ PIECES = [
     # added for David's sheet of twenty (2026-12-24), with his numbers. The rest of them: 4 bot-wide, 5 bot-flare, 13 bot-chino, 17 bot-jog (build.py), 20 bot-linen
     ("bot-straight", lambda: baggy("straight", CROTCH["straight"], LOWSCOOP, foot=.688), "denim", OVER, dict(seam=[1, 0, 13], web=CROTCH["straight"])),                                          # 1
     ("bot-carpenter", bot_carpenter, "denim", OVER, dict(seam=[1, 0, 15], web=CROTCH["carpenter"])),                                                        # 2
-    ("bot-corduroy", lambda: hanging("pleated"), "cord", OVER, dict(web=CROTCH["pleated"], seam=[.020, 0, 1])),                                                   # 7
+    ("bot-corduroy", lambda: hanging("pleated", back="patch"), "cord", OVER, dict(web=CROTCH["pleated"], seam=[.020, 0, 1])),                                                   # 7
     ("bot-leather", None, "cloth", OVER, dict(of="bot-straight", seam=[.014, 0, 7], stuff="leather", web=CROTCH["straight"])),                            # 10
     ("bot-suit", lambda: hanging("suit"), "cloth", OVER, dict(web=CROTCH["suit"], seam=[0, 0, 8], stuff="suiting")),                                           # 11
     ("bot-flannel", None, "cloth", OVER, dict(web=CROTCH["suit"], of="bot-suit", seam=[0, 0, 5], stuff="flannel")),                                   # 12
     ("bot-palazzo", lambda: hanging("palazzo"), "cloth", OVER, dict(web=CROTCH["palazzo"], seam=[0, 0, 8], stuff="suiting")),                                     # 14
     ("bot-cropped", lambda: hanging("crop", floor=False), "cloth", ANKLE, dict(web=CROTCH["crop"], seam=[.016, 0, 1], stuff="suiting")),                                       # 15
-    ("bot-trackwide", lambda: hanging("track", foot=0, back=False), "track", OVER, dict(web=CROTCH["track"], seam=[0, 0, 6], stuff="tricot")),                                       # 16
+    ("bot-trackwide", lambda: hanging("track", foot=0, back="patch"), "track", OVER, dict(web=CROTCH["track"], seam=[0, 0, 6], stuff="tricot")),                                       # 16
     ("bot-leggings", lambda: glue(*hemmed(shell("leggings"), .012)), "cloth", ANKLE, dict(seam=[.008, 0, 9], stuff="stretch")),    # 18
-    ("bot-widejog", lambda: hanging("widejog", foot=0), "cloth", OVER, dict(web=CROTCH["widejog"], seam=[.022, 0, 2], stuff="sweat")),                                   # 19
+    ("bot-widejog", lambda: hanging("widejog", foot=0, back="one"), "cloth", OVER, dict(web=CROTCH["widejog"], seam=[.022, 0, 2], stuff="sweat")),                                   # 19
     # the same shapes, only drawn differently: of = whose mesh it borrows.
-    # seam for denim: x 1 = stitches along the hem (not where it is turned up); z 1 = worn at the knees, 2 = a skirt, 3 = curved panels, 4 = patchwork, 5 = embroidered planets and stars, 6 = splashes of paint, 7 = work jeans; for print: y = which print, z 2 = a skirt
+    # seam for cloth: y -1 = the pockets behind are sewn on, not cut in. seam for denim: x 1 = stitches along the hem (not where it is turned up); z 1 = worn at the knees, 2 = a skirt, 3 = curved panels, 4 = patchwork, 5 = embroidered planets and stars, 6 = splashes of paint, 7 = work jeans; for print: y = which print, z 2 = a skirt
     ("bot-ripped", None, "denim", OVER, dict(of="bot-straight", seam=[1, 0, 14], web=CROTCH["straight"])),                                             # 3
     ("bot-flarepant", None, "cloth", OVER, dict(web=CROTCH["flare"], of="bot-flare", seam=[.018, 0, 5], stuff="drill")),
     ("bot-stripes", bot_linen, "print", OVER, dict(web=CROTCH["linen"], of="bot-linen", seam=[0, 1, 0], stuff="linen")),
