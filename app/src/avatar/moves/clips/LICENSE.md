@@ -1,8 +1,8 @@
 # Where the recorded movements come from
 
-The clips in this folder are made by `tools/avatar/motion.py`: the turns of the joints in a few seconds of a recording, moved over to our own skeleton, shortened and changed. The recordings themselves are not in this repository.
+The clips in this folder are made by `tools/avatar/motion.py`: the turns of the joints and the movements of the face in a few seconds of a recording, moved over to our own skeleton and our own face, shortened and changed. The recordings themselves are not in this repository.
 
-## Microsoft Rocketbox motions: `wave`, `wave2`, `point`, `thumb`, `offer`, `nod`, `ponder`, `idea`, `look`, `look2`, `idle`, and the arms of `cheer`
+## Microsoft Rocketbox motions: `wave`, `wave2`, `point`, `thumb`, `offer`, `nod`, `ponder`, `idea`, `look`, `look2`, `laugh`, `giggle`, `sad`, `wow`, `idle`, and the arms of `cheer`
 
 From the Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox, under the MIT License:
 
