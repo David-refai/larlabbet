@@ -39,7 +39,7 @@ export function selfieShot(f: Figure3, st: ReturnType<typeof studio>, look: Look
   f.wear(look); hold(s); f.pose("selfie", 0); hold(null); f.root.rotation.y = (s.yaw || 0) * Math.PI / 180; f.root.updateMatrixWorld(true);
   const {rest} = f as unknown as Inside, top = topOf(f), added: THREE.Object3D[] = [], hands = !!(s.L || s.R || s.clip);
   props(s.props || [], (o, on, at = [0, 0, 0]) => {
-    if (on === "world") { const a = f.bones.handL.getWorldPosition(new THREE.Vector3()), b = f.bones.handR.getWorldPosition(new THREE.Vector3()); o.position.copy(a).add(b).multiplyScalar(.5).add(new THREE.Vector3(0, .055, .05)); st.s.add(o); }
+    if (on === "world") { const a = f.bones.handL.getWorldPosition(new THREE.Vector3()), b = f.bones.handR.getWorldPosition(new THREE.Vector3()); o.position.copy(a).add(b).multiplyScalar(.5).add(new THREE.Vector3(...(at || [0, .055, .05]) as [number, number, number])); st.s.add(o); }
     else if (on === "head") { o.position.set(at[0], at[1], at[2]).sub(rest.head); f.bones.head.add(o); } else f.bones[on].add(o);
     added.push(o);
   }, top, !!look.glass);
