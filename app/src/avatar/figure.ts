@@ -411,7 +411,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (B >= BODIES) cut(a, shapeOf(d.h, name), B < 2 * BODIES);
   if (into) intoBoot(a, into);
   if (B) { const grid = d.h.items[name]?.hang, was = grid ? a.slice(0, grid[0] * grid[1] * 3) : d.h.items[name]?.gown && a.slice(), sleeve = /^(top|dress)-/.test(name) ? armed(g, [...d.h.bones, ...MORE].map(b => b[0])) : undefined; build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0, sleeve); if (was) grid ? hanging(a, was, grid) : gown(a, was, sleeve!); for (const [at, n] of d.h.items[name]?.knobs || []) stiff(a, rest, at, n); }
-  if (hem) overShoe(a, hem);
+  if (hem) overShoe(a, hem, d.h.items[name]?.web ? 8 : undefined);
   if (hall) overBoot(a, hall);
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
