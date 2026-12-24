@@ -4,9 +4,9 @@ const path=require('path');const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);i
 (async()=>{const {build}=await import('vite');
 const r=await build({root:process.cwd(),configFile:false,logLevel:'error',build:{write:false,minify:false,target:'es2022',lib:{entry:path.resolve('app/src/avatar/look.ts'),formats:['iife'],name:'P'}}});
 const L=new Function((Array.isArray(r)?r[0]:r).output[0].code+';return P')(),{HIS,HERS,suits,seems,asKind,turn,clean,START,READY}=L,other={girl:'boy',boy:'girl'};
-/* every value a part can have */
+/* every value a part can have, also the trousers that are held back for now: a figure saved in them keeps them on */
 const ids=l=>l.map(o=>o.id),nums=l=>l.map((_,i)=>i),VALUES={hair:ids(L.HAIRS).filter(h=>h!=='hijab'),cover:ids(L.COVERS),brow:nums(L.BROWS),beard:nums(L.BEARDS),glass:ids(L.GLASSES),glassC:[...L.FRAME_COLOURS,...L.WIRE_COLOURS].map(c=>c[0]),rings:ids(L.RINGS),
-  top:ids(L.TOPS),bottom:ids(L.BOTTOMS),dress:ids(L.DRESSES),bag:ids(L.BAGS),lashK:nums(L.LASHES),gloss:[false,true],rouge:nums(L.ROUGES),contour:nums(L.CONTOURS),shadow:nums(L.SHADOWS),stick:nums(L.STICKS),shoes:ids(L.SHOES)};
+  top:ids(L.TOPS),bottom:[...ids(L.BOTTOMS),...L.WAITING.filter(w=>w.startsWith('bot-')).map(w=>w.slice(4))],dress:ids(L.DRESSES),bag:ids(L.BAGS),lashK:nums(L.LASHES),gloss:[false,true],rouge:nums(L.ROUGES),contour:nums(L.CONTOURS),shadow:nums(L.SHADOWS),stick:nums(L.STICKS),shoes:ids(L.SHOES)};
 const bad=[];for(const [kind,t] of [['boy',HIS],['girl',HERS]])for(const [f,m] of Object.entries(t))for(const [a,b] of Object.entries(m)){if(!(VALUES[f]||[]).some(v=>String(v)===a))bad.push(`${f} ${a} is not a choice`);if(!VALUES[f].includes(b)&&b!=='')bad.push(`${f} ${b} is not a choice`);if(!suits(f,b,kind))bad.push(`${f} ${b} does not suit a ${kind}`)}
 ok(!bad.length,'every piece in the tables exists, and what takes its place suits '+bad.slice(0,4).join('; '));
 /* the same figure with one thing changed, for a girl's and a boy's figure and every choice there is */
