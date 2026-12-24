@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import {hold, type Hand, type Pose} from "./moves/selfie";
 import {mood, type Part} from "./moves/face";
-import {studio, Figure3, type Data} from "./figure";
+import {studio, stage, pause, Figure3, type Data} from "./figure";
+import {SELFIE} from "./selfies";
 import type {Look3} from "./look";
 import {stickers, type Sticker} from "./stickers";
 import {props, type Prop} from "./props";
@@ -74,3 +75,14 @@ function places(f: Figure3, cam: THREE.Camera, size: number): Spots {
   return {eyeL, eyeR, top, mouth: at(0, 1.395, .095), chin: at(0, 1.355, .08), head: at(0, 1.50, .0), scale: Math.hypot(b[0] - a[0], b[1] - a[1]) / .1, roll: Math.atan2(eyeL[1] - eyeR[1], eyeL[0] - eyeR[0])};
 }
 export type {Data};
+
+/* ---------- for the app ---------- */
+/* the picked selfie as the profile picture: the look's own figure in the booth of figure.ts, so nothing more is fetched or compiled. Null when the look has none */
+export async function selfieFace(d: Data, l: Look3, size = 256): Promise<string | null> {
+  const s = SELFIE[l.selfie]; if (!s) return null; const {st, f} = await stage(d, l); return selfieShot(f, st, l, s, size).toDataURL("image/webp", .9);
+}
+/* every selfie of a look as a small picture, one at a time with a breath between, so the page stays alive: `each` gets them as they are ready. `stop()` true ends it */
+export async function selfieThumbs(d: Data, l: Look3, list: Selfie[], size: number, each: (id: string, src: string) => void, stop: () => boolean) {
+  for (const s of list) { if (stop()) return; const {st, f} = await stage(d, l); if (stop()) return; each(s.id, selfieShot(f, st, l, s, size).toDataURL("image/webp", .86)); await pause(); }
+}
+export {SELFIES} from "./selfies";
