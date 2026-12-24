@@ -45,15 +45,16 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "wide" in g: pt["wide"] = True
+    if "twin" in g: pt["twin"] = True
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
     if "carry" in kw: W_ = None; pt["bone"] = "handL"                                      # a bag in the hand hangs from it (app/src/avatar/moves/carry.ts)
     kw = {**kw, **hemline(name, g["V"], W_, kw)}; knobs = kw.pop("knobs", 0); order = pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw, **(dict(knobs=hardparts(g, order)) if knobs else {})); log(name, g["V"], g["T"])
-    for f_ in ("hem", "hall"):
+    for f_ in ("hem", "bed", "hall"):
         if f_ in g: items[name][f_] = g[f_]
     if name[:4] in ("top-", "dres"): k = np.zeros(len(g["V"]), bool); k[np.unique(np.concatenate([g["T"][a // 3:(a + n) // 3].ravel() for q, a, n in pt.get("parts", [["", 0, len(g["T"]) * 3]]) if q != "hood"]))] = 1; WORN[name] = np.where(k[:, None], g["V"], 0), W_      # what a head cloth lies on
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003], hood=1, stuff="fleece"); wearit("top-tee", top_tee, "cloth", ["upper"], seam=[.016, .003], stuff="jersey"); wearit("top-fit", tee, "cloth", ["upper"], seam=[.016, .0125], stuff="jersey"); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003], stuff="jersey"); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003], stuff="wool"); wearit("top-blouse", top_blouse, "cloth", ["upper", "fore"], seam=[.012, .006], stuff="poplin"); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2], stuff="sweat"); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0], stride=.85); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12, seam=[.012, 0, 4], stride=.55, stuff="linen", worn=1.); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 # top-fit: a T-shirt that sits close, no choice of its own: dresses are sewn from it, and it is what a pinafore is worn over
-for m in ("coats", "jackets", "trousers", "firstcuts", "skirts", "sets", "dresses", "bags", "formal", "blazers", "gowns", "cobbler", "boots", "trainers"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
+for m in ("coats", "jackets", "trousers", "firstcuts", "skirts", "sets", "dresses", "bags", "formal", "blazers", "gowns", "cobbler", "boots", "trainers", "lowshoes", "runners", "highshoes", "sandals"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
     if os.path.exists(os.path.join(HERE, m + ".py")):
         for n_, g_, mat_, hides_, more in __import__(m).PIECES: wearit(n_, g_, mat_, hides_, **more)
 from skirts import hips; pk.extra["hips"] = hips()                                                 # how far out a skirt lies at the least: a long coat presses a wide one in to that (figure.ts)

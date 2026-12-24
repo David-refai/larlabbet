@@ -2,7 +2,7 @@
 save("x.bin")   one file with everything, to look at with view.mjs: 4-byte header length, JSON header, then the arrays
 save("folder")  what the app loads: index.bin (header length and header) and one file for each piece with its arrays, so that a page only fetches what is worn or shown. A place in the header counts from the start
                 of all arrays laid one after the other (`size` long); `files` says for each file its mark (changes when its content does) and where its arrays belong: place, length, place, length ..."""
-import json, gzip, hashlib, os, struct, numpy as np
+import json, gzip, hashlib, os, struct, zlib, numpy as np
 class At(int): pass                                                    # a place among the arrays, as it stands in the header
 def places(q): return [q] if isinstance(q, At) else [p for r in (q.values() if isinstance(q, dict) else q) for p in places(r)] if isinstance(q, (dict, list, tuple)) else []
 TOGETHER = {"cap": "hair", "tie": "hair", "lens": "glass", "hatlogo": "hat"}                   # these lie in the file of the piece they are worn with, as does what every figure has (lash, teeth) in the skin's
@@ -11,17 +11,49 @@ def zipped(path, *parts):
     with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f:
         for p in parts: f.write(p)
 def ax(a): return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
+def walked(t):
+    """the same triangles in the order of a walk from neighbour to neighbour: what lies side by side on the piece then does so in the file as well, which often makes it smaller"""
+    n = int(t.max()) + 1; at = (np.argsort(t.reshape(-1), kind="stable") // 3).tolist(); todo = np.bincount(t.reshape(-1), minlength=n); first = np.r_[0, np.cumsum(todo)].tolist(); todo = todo.tolist(); T = t.tolist()
+    used, seen, clock, out, path, i = [False] * len(T), [-99] * n, 0, [], [], 0
+    while len(out) < len(T):
+        while path and not todo[path[-1]]: path.pop()                                       # back along the path to a point with triangles left, or on to a loose piece
+        if not path:
+            while used[i]: i += 1
+            path.append(T[i][0])
+        c = path[-1]
+        while c is not None:
+            near = []
+            for q in at[first[c]:first[c + 1]]:
+                if used[q]: continue
+                used[q] = True; out.append(q); near += T[q]
+                for p in T[q]:
+                    todo[p] -= 1
+                    if clock - seen[p] > 16: seen[p] = clock; clock += 1
+            path += near; age = {p: clock - seen[p] for p in near if todo[p]}               # next, the oldest neighbour that is still among the last 16 points when its own triangles are done
+            c = max(age, key=lambda p: age[p] if age[p] + 2 * todo[p] <= 16 else 0, default=None)
+    return t[out]
+def weight(v, t):
+    """about how many bytes these triangles take in the file"""
+    ids, first = np.unique(t.reshape(-1), return_index=True); order = ids[np.argsort(first)]; new = np.zeros(len(v), int); new[order] = np.arange(len(order))
+    return sum(len(zlib.compress(np.diff(q, axis=0).astype(np.int16).T.tobytes(), 6)) for q in (new[t].reshape(-1, 1), np.round(v[order] * 5e4)))
+def left(v, t, parts):
+    """the triangles of the left shoe of a pair, part by part, once it is certain that the right one is its mirror image"""
+    L, R = [], []
+    for _, a, k in parts or [("", 0, len(t) * 3)]: q = t[a // 3:(a + k) // 3]; assert len(q) % 2 == 0; L.append(q[:len(q) // 2]); R.append(q[len(q) // 2:][:, ::-1])
+    assert np.allclose(v[np.concatenate(L)] * [-1, 1, 1], v[np.concatenate(R)], atol=1e-6), "this pair is not mirrored"; return np.concatenate([min(q, walked(q), key=lambda q: weight(v, q)) for q in L])
 class Pack:
     def __init__(s): s.meshes, s.buf, s.n, s.extra, s.side, s.order = {}, [], 0, {}, {}, {}     # extra: more fields for the header (the skull for hats). side: which half of the figure each point of a piece is on. order: the points of a piece in the order they are stored
     def _add(s, a):
         a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
         b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return At(o)
-    def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, flat=None, **info):
-        """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded). flat: where each point of a cloth lay before it fell into folds."""
+    def add(s, name, v, t, col, W=None, uv=None, nm=None, al=None, morphs=None, bits=14, keep=False, wide=False, flat=None, twin=False, **info):
+        """col: (N,4) 0..1. W: weights per bone (left out = the mesh follows info['bone'] stiffly). nm: own normals (else they are worked out when loaded). flat: where each point of a cloth lay before it fell into folds.
+        twin: a pair of shoes whose right one is the left one mirrored, in every part first the left and then the right (`mirrored` in clothes.py). Only the left one is stored, which halves the file; the app makes the other (app/src/avatar/twin.ts)"""
+        if twin: t = left(v, t, info.get("parts"))
         assert len(v) < 65536, name
         ids, first = np.unique(t.reshape(-1), return_index=True); order = ids if keep else ids[np.argsort(first)]; new = np.zeros(len(v), np.int64); new[order] = np.arange(len(order)); t = new[t]   # points in drawing order
         v = ax(v[order]); s.side[name] = np.sign(v[:, 0]); lo, hi = v.min(0), v.max(0); sc = np.maximum(hi - lo, 1e-6); q = (np.round((v - lo) / sc * (2 ** bits - 1)) * 2 ** (16 - bits)).astype(np.uint16)
-        m = dict(n=len(v), t=len(t) * 3, lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * (65536 / 65535 if bits == 16 else (2 ** 16) / (2 ** 16 - 2 ** (16 - bits))), 6) for x in sc], p=s._add(q), c=s._add(np.round(np.clip(col[order], 0, 1) * 255).astype(np.uint8)), i=s._add(t.reshape(-1, 1).astype(np.uint16)), **info)
+        m = dict(n=len(v), t=len(t) * 3, lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * (65536 / 65535 if bits == 16 else (2 ** 16) / (2 ** 16 - 2 ** (16 - bits))), 6) for x in sc], p=s._add(q), c=s._add(np.round(np.clip(col[order], 0, 1) * 255).astype(np.uint8)), i=s._add(t.reshape(-1, 1).astype(np.uint16)), **info, **({"twin": 1} if twin else {}))
         if W is not None:
             W = W[order]; i4 = np.argsort(-W, 1)[:, :5]; w4 = np.take_along_axis(W, i4, 1); w4 = w4[:, :4] - w4[:, 4:]; i4 = i4[:, :4]; w4 = w4 / w4.sum(1, keepdims=True)      # at most four bones move a point. The fifth one's weight is taken off the others too, so that a bone fades out where another one takes its place, and the cloth has no step there
             wq = np.round(w4 * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); i4 = np.where(wq > 0, i4, 0)

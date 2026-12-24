@@ -37,11 +37,11 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
 /* calm colours for the collections: tonal, wool and festive shades (b = buttons and stitches) */
 export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}, emerald: {c: "#264539", b: "#94815a"}, silver: {c: "#9c9b9b", b: "#54402f"}, tweed: {c: "#5f5045", b: "#3f2c20"}, maroon: {c: "#431b22", b: "#94815a"}, soot: {c: "#2c2d31"}, chalk: {c: "#d2d3d6"}};
 /* the calm colours of David's sheets of trousers and skirts (2026-12-24) that were missing */
-Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#664737"}, moss: {c: "#4b5139", b: "#d8cfa8"}, rose: {c: "#a88884", b: "#ecd3d3"}, terracotta: {c: "#8f5847", b: "#efd2c4"}, mint: {c: "#a2b09b", b: "#e6eee2"}, dune: {c: "#b8a387", b: "#f0e4d0"},
+Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#664737"}, moss: {c: "#4b5139", b: "#d8cfa8"}, rose: {c: "#a88884", b: "#ecd3d3"}, terracotta: {c: "#8f5847", b: "#efd2c4"}, mint: {c: "#a2b09b", b: "#e6eee2"}, dune: {c: "#b8a387", b: "#f0e4d0"}, cognac: {c: "#76432b"}, caramel: {c: "#987049"}, lilac: {c: "#a996c9"},
   /* the dresses on David's sheet: matt and toned down */
   reed: {c: "#7e9188", b: "#e6ece2"}, lichen: {c: "#74765a", b: "#d9d8c2"}, oldrose: {c: "#a97f86", b: "#f3e2e2"}, wisteria: {c: "#a99fcb", b: "#efe9f6"}, bottle: {c: "#1f5746", b: "#cfe3d8"}, flax: {c: "#bbb1a8", b: "#efe6db"}, nightblue: {c: "#282e41", b: "#e4e7f0"}, raven: {c: "#292b30", b: "#5a5c63"}, skyblue: {c: "#94b3d4", b: "#eef3f9"}, hazel: {c: "#7b5236", b: "#d8b98f"}, merlot: {c: "#4b1b25", b: "#e8c9a0"}, spruce: {c: "#294a3c", b: "#d8cfa8"}, basalt: {c: "#33353a", b: "#6b6d74"}, horn: {c: "#5c4d42", b: "#a08c78"}});
 /* leather takes a deeper dye than cloth: the colours of the sewn shoes (cobbler.py) that are not those of the clothes */
-export const HIDE: Record<string, string> = {black: "#101011", green: "#2a5a49"};
+export const HIDE: Record<string, string> = {black: "#101011", green: "#2a5a49", burgundy: "#6a2033", cream: "#d3d0c4", cognac: "#76432b", caramel: "#987049", white: "#e8ecf0", red: "#ab3036", lilac: "#aba2b0", navy: "#2a3852", olive: "#5f6545", mocha: "#3f2f26", grey: "#3d3f43"};
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
 export const START: Look3 = {
@@ -115,10 +115,13 @@ export const BOT_START: Record<string, string> = {
   longdenim: "denim", aline: "black", cargoskirt: "moss", chinoskirt: "khaki", tiers: "cream", pleat: "midnight", tartan: "burgundy", midpleat: "charcoal", tweed: "chestnut", wrap: "fawn", plisse: "rose", satin: "mint", flared: "black", maxi: "stone", tiered: "terracotta", ribskirt: "cream", cordskirt: "chestnut", sweatskirt: "charcoal", leatherskirt: "black", pencil: "midnight", skirt: "navy",
   track: "navy", track3: "black", tracksweat: "grey", kit: "white",
 };
-export const SHOE_START: Record<string, string> = {sneak: "white", high: "black", loafer: "black", court: "green", laceboot: "black"};
 export const BAG_START: Record<string, string> = {backpack: "navy", cross: "brown", tote: "cream", gym: "orange", heart: "red", barrel: "blue", cloud: "sky", owl: "brown", bucket: "camel"};
 export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
-export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"], ["court", "Sneakers"], ["laceboot", "Snörkängor"]]);
+export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"],
+  ["court", "Sneakers"], ["laceboot", "Snörkängor"], ["hoop", "Basketskor"], ["run", "Löparskor"], ["chunky", "Tjocka sneakers"], ["white", "Tygskor"], ["slipon", "Slip-on"], ["canvas", "Canvasskor"], ["boat", "Seglarskor"], ["retro", "Retroskor"], ["trail", "Vandringsskor"], ["desert", "Ökenkängor"], ["welly", "Gummistövlar"], ["snowboot", "Vinterkängor"], ["chelsea", "Chelseaboots"], ["derby", "Finskor"], ["ballet", "Ballerinor"], ["slide", "Badtofflor"], ["sandal", "Sandaler"]]);
+/* the colour each shoe has when it is put on, as on David's sheet of twenty, and the colours that shoes are offered in */
+export const SHOE_START: Record<string, string> = {sneak: "white", high: "black", loafer: "black", court: "green", hoop: "red", run: "black", chunky: "lilac", white: "white", slipon: "black", canvas: "burgundy", boat: "caramel", retro: "navy", trail: "olive", laceboot: "black", desert: "mocha", welly: "navy", snowboot: "grey", chelsea: "black", derby: "cognac", ballet: "cream", slide: "grey", sandal: "grey"};
+export const SHOE_COLOURS: [string, string][] = [["white", "Vit"], ["cream", "Gräddvit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["olive", "Olivgrön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["burgundy", "Vinröd"], ["pink", "Rosa"], ["purple", "Lila"], ["lilac", "Ljuslila"], ["sand", "Sand"], ["caramel", "Kamel"], ["cognac", "Brun"], ["mocha", "Mörkbrun"]];
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
 export const BRANDABLE = ["cap", "snap", "visor", "plain", "bucket"];
@@ -223,7 +226,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), shoes: {ballet: "sneak"}, bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
