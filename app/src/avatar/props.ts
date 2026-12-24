@@ -64,8 +64,8 @@ export function props(list: Prop[], put: Put, top: number, glasses: boolean) {
       const h = mesh(g, gloss("#e3262c", {roughness: .28})); h.rotation.z = -s * .45; h.rotation.x = .15; put(h, "head", [s * .068, top - .028, .02]); } break;
     case "puppy": {
       for (const s of [1, -1]) { const g = new THREE.Group(), outer = mesh(new THREE.SphereGeometry(1, 32, 20), gloss("#8a5a3a", {roughness: .7, clearcoat: .2, sheen: 1, sheenColor: new THREE.Color("#c99a74")})), inner = mesh(new THREE.SphereGeometry(1, 24, 16), gloss("#f0a3a0", {roughness: .6, clearcoat: .1}));
-        outer.scale.set(.044, .092, .016); inner.scale.set(.028, .066, .007); inner.position.set(0, -.006, .012); g.add(outer, inner); g.position.y = -.085; const e = new THREE.Group(); e.add(g); e.rotation.z = s * .2; e.rotation.x = -.25; put(e, "head", [s * (top > 1.69 ? .1 : .082), 1.685, top > 1.69 ? .085 : .04]); }
-      const n = mesh(new THREE.SphereGeometry(1, 28, 20), gloss("#2a1a14", {roughness: .2})); n.scale.set(.02, .014, .014); put(n, "head", [0, 1.452, .128]); break; }
+        outer.scale.set(.044, .092, .016); inner.scale.set(.028, .066, .007); inner.position.set(0, -.006, -.012); g.add(outer, inner); g.position.y = -.085; const e = new THREE.Group(); e.add(g); e.rotation.z = s * .22; e.rotation.x = -.3; e.rotation.y = -s * .25; put(e, "head", [s * (top > 1.69 ? .1 : .082), 1.685, top > 1.69 ? .085 : .04]); }
+      const n = mesh(new THREE.SphereGeometry(1, 28, 20), gloss("#2a1a14", {roughness: .2})); n.scale.set(.026, .019, .016); put(n, "head", [0, 1.447, .178]); break; }
     case "cucumber": for (const x of eyes) put(slice(), "head", [x * 1.02, eyeY - .004, front + .01]); break;
     case "heartEyes": for (const x of eyes) { const h = heart(.026, "#e8203a"); h.rotation.z = Math.sign(x) * .12; put(h, "head", [x, eyeY - .002, front + .004]); } break;
     case "starEyes": for (const x of eyes) put(star(.03), "head", [x, eyeY, front + .004]); break;
