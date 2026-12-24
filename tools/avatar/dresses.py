@@ -45,7 +45,7 @@ def tierpiece(V, m, n, back, last=True, deep=2):
     p = piece(V, T, b=.1 + .9 * np.r_[np.zeros(n), np.ravel(back)]); down = np.maximum(V[n:2 * n, 2][None] - V.reshape(m, n, 3)[:, :, 2], 0).ravel(); low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if last else np.ones(len(V)), np.minimum(down, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
     a = np.linspace(-np.pi, np.pi, n, endpoint=False); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * .16], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]
     if not last: return [p]
-    from trousers import gridhem
+    from firstcuts import gridhem
     return [p, gridhem(p, m, n, deep)]
 def fallentiers(name):
     """the tiers from dressfall.py as pieces, a turned hem on the last"""
