@@ -34,7 +34,9 @@ ok((await p.textContent('#hzgo')).includes('Fortsätt'),'back on Hem: Fortsätt 
 await p.click('#hzgo');await p.waitForTimeout(700);
 ok(await p.evaluate(()=>[...document.querySelectorAll('#prog i')].findIndex(i=>i.classList.contains('now'))===1),'Fortsätt goes on from the saved step');
 await p.click('.hzcrumbs button');await p.waitForTimeout(400);
-ok(!!(await p.$('.hzlessons')),'the subject in the breadcrumb opens Lektioner');
+ok(!!(await p.$('.isl.in')),'the subject in the breadcrumb opens Lektioner: in grade 7 its island (t51.js)');
+await p.click('#islist2');await p.waitForTimeout(400);
+ok(!!(await p.$('.hzlessons')),'Lista: the lessons as a list');
 
 /* Lektioner */
 ok((await p.$$('.hzlist .hzrow[data-l]')).length===5&&!!(await p.$('.hzrow.exam.locked')),'chapter 1: five lessons and a locked chapter test');
