@@ -22,9 +22,10 @@ for k,s in SETS.items():
         if own: d['own']=1
         P[n]=d
     data['sets'][k]=dict(s,pieces=P)
-if os.path.exists(f'{SRC}/sprites.png'):
-    im=Image.open(f'{SRC}/sprites.png').convert('RGBA')
-    for n,j in json.load(open(f'{SRC}/sprites.json')).items():
+for sheet in ('sprites','stations'):      # stations lie in a sheet of their own, without shadows: the page puts a light under them instead
+    if not os.path.exists(f'{SRC}/{sheet}.png'): continue
+    im=Image.open(f'{SRC}/{sheet}.png').convert('RGBA')
+    for n,j in json.load(open(f'{SRC}/{sheet}.json')).items():
         c=im.crop(j['box']); a=np.array(c.getchannel('A')).astype(float); h,w=a.shape; e=np.minimum(np.minimum(np.arange(w),np.arange(w)[::-1])[None,:],np.minimum(np.arange(h),np.arange(h)[::-1])[:,None]); a=np.clip((a-5)*255/250,0,255)*np.clip(e/14,0,1); c.putalpha(Image.fromarray(a.astype('uint8'))); bb=c.getchannel('A').point(lambda v:255 if v>3 else 0).getbbox()
         if not bb: print('empty:',n); continue
         c=c.crop(bb); ox,oy=j['at'][0]-j['box'][0]-bb[0],j['at'][1]-j['box'][1]-bb[1]; save(c,n,n in OWN); data['sprites'][n]=[r(ox/PPU),r(oy/PPU),r(c.width/PPU),r(c.height/PPU)]+([1] if n in OWN else [])

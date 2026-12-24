@@ -24,16 +24,16 @@ export type Plan = {top: number; low: number; half: number; edge: number; ground
 const ROAD = .142, GRASS = .079;
 const wave = (k: Kit, x: number) => { const P = k.X[1] - k.X[0], w = Math.max(0, Math.min(1, (Math.abs(k.X[0]) + .62 - Math.abs(x)) / .55)); return .17 * .6157 * Math.cos(Math.PI * (x - k.X[1]) / P) * w * w * (3 - 2 * w); };
 /* n stops in as few rows as possible, the rows as even as possible. The longer ones come first, but not beside the pond of a terrace's first row */
-const rowsOf = (n: number, per: number, pond: boolean) => { const r = Math.ceil(n / per), skip = pond && r > 1 ? 1 : 0; return Array.from({length: r}, (_, i) => Math.floor(n / r) + ((i - skip + r) % r < n % r ? 1 : 0)); };
+const rowsOf = (n: number, per: number, pond: boolean): number[] => { if (pond && per === 3 && n > 2) return [2, ...rowsOf(n - 2, per, false)]; /* a phone has room for two beside the pond */ const r = Math.ceil(n / per), skip = pond && r > 1 ? 1 : 0; return Array.from({length: r}, (_, i) => Math.floor(n / r) + ((i - skip + r) % r < n % r ? 1 : 0)); };
 /* always the same "random" numbers, so that a flower never moves */
 const dice = (seed: number) => () => { seed = (seed * 16807 + 11) % 2147483647; return (seed & 0xffff) / 0xffff; };
-/* the road with round corners (1.5 m on the ground, so flatter on the screen) */
+/* the road with round corners (1.5 m on the ground, so flatter on the screen). Two corners that are close share the way between them, so that the road never runs back on itself */
 function round(P: Pt[], r = 1.5) {
-  const out: Pt[] = [P[0]];
+  const len = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, (p.u - q.u) / .6157) || 1, L = P.slice(1).map((q, i) => len(P[i], q));
+  const D = P.map((b, i) => { const a = P[i - 1], c = P[i + 1]; if (!a || !c) return 0; const bend = ((b.x - a.x) * (c.x - b.x) + (b.u - a.u) * (c.u - b.u) / .379) / L[i - 1] / L[i]; return bend > .85 ? .35 : r; }); // .85: only a slight bend, as where a ramp begins
+  const d = D.map((v, i) => i && i < P.length - 1 ? v * Math.min(1, L[i - 1] * .98 / (D[i - 1] + v), L[i] * .98 / (v + D[i + 1])) : 0), out: Pt[] = [P[0]];
   for (let i = 1; i < P.length - 1; i++) {
-    const a = P[i - 1], b = P[i], c = P[i + 1], len = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, (p.u - q.u) / .6157), la = len(a, b) || 1, lc = len(b, c) || 1;
-    const bend = ((b.x - a.x) * (c.x - b.x) + (b.u - a.u) * (c.u - b.u) / .379) / la / lc, d = Math.min(bend > .85 ? .35 : r, la * .98, lc * .98); // .85: only a slight bend, as where a ramp begins
-    const s = {x: b.x + (a.x - b.x) * d / la, u: b.u + (a.u - b.u) * d / la}, e = {x: b.x + (c.x - b.x) * d / lc, u: b.u + (c.u - b.u) * d / lc};
+    const a = P[i - 1], b = P[i], c = P[i + 1], s = {x: b.x + (a.x - b.x) * d[i] / L[i - 1], u: b.u + (a.u - b.u) * d[i] / L[i - 1]}, e = {x: b.x + (c.x - b.x) * d[i] / L[i], u: b.u + (c.u - b.u) * d[i] / L[i]};
     for (let t = 0; t <= 1.001; t += .2) out.push({x: (1 - t) ** 2 * s.x + 2 * t * (1 - t) * b.x + t * t * e.x, u: (1 - t) ** 2 * s.u + 2 * t * (1 - t) * b.u + t * t * e.u});
   }
   out.push(P[P.length - 1]); return out;
@@ -49,9 +49,9 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, folde
   const g = put("gate", 0); g.road!.forEach(([x, v]) => line.push({x, u: v})); thing("gate", 0, g.gate![1], phone ? .92 : 1); thing("booth", g.english![0] - .3, .95, phone ? .85 : 1);
   thing("tree-1", -k.HW + 1.75, .95, phone ? .7 : .85); u = g.out!;
   /* one row: its stations in the direction of the road, and the points of the road */
-  const row = (c: number, dir: number, keys: string[]) => {
+  const row = (c: number, dir: number, keys: string[], aside = 0) => {
     line.push({x: -dir * k.TX, u: c});
-    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P; at.push({key, i: line.length}); line.push({x, u: c + wave(k, x)}); });
+    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P + aside; at.push({key, i: line.length}); line.push({x, u: c + wave(k, x)}); });
     line.push({x: dir * k.TX, u: c});
   };
   const seam = (n: string, u0: number) => { const s = put(n, u0); s.ramp!.slice(1, 5).forEach(([x, v]) => line.push({x, u: u0 + v})); falls.push({x: s.fall![0], w: s.fall![1], top: u0 + s.fall![2], low: u0 + s.fall![3]}); thing("ducks", s.pond![0] + .1, u0 + s.pond![1] - .1, .8); return s; };
@@ -65,15 +65,15 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, folde
     t.chaps.forEach(ch => rowsOf(ch.stops.length, per, first).forEach((n, ri, all) => {
       const keys = ch.stops.slice(all.slice(0, ri).reduce((a, b) => a + b, 0)).slice(0, n);
       if (!first) { c += k.DY; dir = -dir; put(`row-${t.ground}-${side(dir)}`, c); }
-      row(c, dir, keys);
+      row(c, dir, keys, first && phone ? s * .5 : 0);
       const enter = -dir, sign = ri === 0 && !!ch.title;
       /* the sign of a chapter hangs under its first row: on the first terrace row where the road comes in, else on the other side, because the test of the chapter before stands there */
-      const hang = first ? enter : -enter; if (sign) signs.push({chap: ch.id, x: hang * (k.TX - (first ? 1 : 1.35)), u: c - (phone ? 2.2 : 1.72), side: hang});
+      const hang = first ? enter : -enter; if (sign) signs.push({chap: ch.id, x: hang * (k.TX - (first ? 1 : 1.35)), u: c - (!phone ? 1.72 : first ? 2.2 : keys.length < per ? 1.96 : 2.1), side: hang});
       if (!first) {
         /* the gap below this row: the road turns on the side it comes in from, the other side is free for something big */
         const free = -enter, low = c - k.DY, mk = ch.marks[ri];
-        if (mk) thing(mk, free * (k.TX + (phone ? -.1 : keys.length < per ? -.55 : .12)) + (free < 0 ? .3 : 0), low + (phone ? 1.05 : 1.15), phone ? .74 : keys.length < per ? .92 : .82);
-        else { thing(`tree-${Math.floor(rnd() * 4)}`, free < 0 ? .7 - k.TX : k.TX + .35, low + 1.35, .82); thing(`bush-${Math.floor(rnd() * 6)}`, free < 0 ? 2 - k.TX : k.TX - .6, low + .95, .8); }
+        if (mk) thing(mk, free * (k.TX + (phone ? keys.length < per ? -.1 : .3 : keys.length < per ? -.55 : .12)) + (free < 0 ? .3 : 0), low + (phone ? 1.05 : 1.15), phone ? keys.length < per ? .74 : .58 : keys.length < per ? .92 : .82);
+        else { thing(`tree-${Math.floor(rnd() * 4)}`, phone ? free * (k.TX + .25) : free < 0 ? .7 - k.TX : k.TX + .35, low + (phone ? 1.1 : 1.35), phone ? .66 : .82); thing(`bush-${Math.floor(rnd() * 6)}`, free < 0 ? 2 - k.TX : k.TX - .6, low + .95, .8); }
         const spots = (phone ? [-1.45, 1.45] : [-2.7, 0, 2.7]).filter(x => !sign || x * enter > (phone ? 1 : 2));
         spots.forEach((x, i) => { const sm = i ? "" : ch.small[ri], q = rnd();
           if (sm) thing(sm, x, low + .62, .46); else thing(q < .45 ? `bush-${Math.floor(rnd() * 6)}` : q < .8 ? `fl-${Math.floor(rnd() * 3)}` : `rock-${Math.floor(rnd() * 2)}`, x + (rnd() - .5) * .5, low + .85 + rnd() * .3, .75 + rnd() * .25); });
@@ -84,7 +84,7 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, folde
     u = c + k.DY / 2; exit = dir;
   });
 
-  const s = -exit, T = seam(`top-${s > 0 ? "r" : "l"}`, u); put("back-" + before, u); from.top = line.length; row(u + T.row!, -s, goals); line.pop();
+  const s = -exit, T = seam(`top-${s > 0 ? "r" : "l"}`, u); put("back-" + before, u); from.top = line.length; row(u + T.row!, -s, goals, phone ? s * .5 : 0); line.pop();
   line.forEach(q => { q.u += ROAD; }); const road = round(line), far = [0]; for (let i = 1; i < road.length; i++) far.push(far[i - 1] + Math.hypot(road[i].x - road[i - 1].x, (road[i].u - road[i - 1].u) / .6157));
   const spots = at.map(a => { const p = line[a.i]; let b = 0, d = 1e9; road.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.u - p.u); if (e < d) { d = e; b = i; } }); return {key: a.key, ...p, way: far[b]}; });
   return {top: u + T.hi, low: g.lo, half: k.CW, edge: k.HW, ground, spots, things, falls, road, far, signs, plates, from};
@@ -95,4 +95,16 @@ export function between(p: Plan, a: string, b: string, most = 18): Pt[] {
   const back = e.way < s.way, near = Math.abs(e.way - s.way) > most ? e.way + (back ? most : -most) : s.way, lo = Math.min(near, e.way), hi = Math.max(near, e.way);
   const on = (d: number): Pt => { let i = p.far.findIndex(f => f >= d); if (i < 1) i = 1; const t = (d - p.far[i - 1]) / (p.far[i] - p.far[i - 1] || 1), v = p.road[i - 1], w = p.road[i]; return {x: v.x + (w.x - v.x) * t, u: v.u + (w.u - v.u) * t}; };
   const pts = [on(lo), ...p.road.filter((_, i) => p.far[i] > lo + .05 && p.far[i] < hi - .05), on(hi)]; return back ? pts.reverse() : pts;
+}
+/* trip() (avatar/trip.ts) tells the way the figure faces from the road's x. Where the road goes straight up it leans a hair: first on the way it came, then on the way it goes, so that the figure turns in the middle of the bend */
+export function leaning(road: {x: number; y: number}[]) {
+  const dx = (i: number) => road[i] && road[i - 1] ? road[i].x - road[i - 1].x : 0, way = (i: number, d: number) => { while (i > 0 && i < road.length && Math.abs(dx(i)) < .01) i += d; return Math.sign(dx(i)); }, out = road.map(q => ({...q}));
+  for (let i = 1; i < road.length; i++) {
+    if (Math.abs(dx(i)) >= .01) continue;
+    let e = i; while (e + 1 < road.length && Math.abs(dx(e + 1)) < .01) e++;
+    const next = way(e + 1, 1), came = way(i - 1, -1) || -next, turns = came !== next && next, n = e - i + 1;
+    for (let j = 1; j <= n; j++) out[i + j - 1].x += .01 * came * (turns ? Math.min(j, n + 1 - j) : j);
+    i = e;
+  }
+  return out;
 }

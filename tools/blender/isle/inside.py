@@ -45,12 +45,38 @@ def soft(P,k=5):
     """no kinks where a wave of the road meets a bend or a ramp"""
     for _ in range(k): P=[P[0]]+[tuple((a+2*b+c)/4 for a,b,c in zip(*q)) for q in zip(P,P[1:],P[2:])]+[P[-1]]
     return P
-def lay(P): ribbon('pathe',P,1.46,.09,.05); ribbon('path',P,1.16,.12,.06)
+def lay(P): ribbon('pathe',P,1.44,.05,.09); ribbon('path',P,1.24,.12,.06)
+CURB=((.58,-.02),(.58,.27),(.625,.335),(.70,.36),(.775,.335),(.83,.26),(.845,-.02))      # the shape of a stone, from the road outwards
+def curbs(P,a=2,b=2,skip=()):
+    """a raised edge of rounded stones on both sides of the road. The stones are laid out from seam to seam (a and b: how far the road goes on beyond them), so that they meet the next piece"""
+    P=[Vector(p) for p in P]; far=[0]
+    for p,q in zip(P,P[1:]): far.append(far[-1]+(q-p).length)
+    def at(d):
+        d=max(0,min(far[-1],d)); i=max(1,next((i for i,f in enumerate(far) if f>=d-1e-9),len(far)-1)); t=(d-far[i-1])/((far[i]-far[i-1]) or 1); return P[i-1].lerp(P[i],t)
+    L=far[-1]-a-b; n=round(L/.64); w=L/n; g=.022
+    for k in range(-math.ceil(a/w),n+math.ceil(b/w)):
+        d0,d1=a+k*w+g,a+(k+1)*w-g
+        if d1<.15 or d0>far[-1]-.15: continue
+        for sg in (-1,1):
+            V=[]; m=5
+            for j in range(m+1):
+                d=d0+(d1-d0)*j/m; p=at(d); t=(at(d+.12)-at(d-.12)); t.z=0; t.normalize(); nx,ny=-t.y*sg,t.x*sg
+                V+=[(p.x+nx*r,p.y+ny*r,p.z+z) for r,z in CURB]
+            c=V[len(V)//2]
+            if any(math.hypot(c[0]-x,c[1]-y)<r for x,y,r in skip): continue
+            q=len(CURB); F=[]
+            for j in range(m):
+                for i in range(q-1): f=(j*q+i,(j+1)*q+i,(j+1)*q+i+1,j*q+i+1); F.append(f if sg>0 else f[::-1])
+            e0=tuple(range(q)); e1=tuple(m*q+i for i in range(q)); F+=[e0 if sg>0 else e0[::-1],e1[::-1] if sg>0 else e1]; add('curb',V,F)
+def endcurb(x,y,s,n=4):
+    """the stones round the end of a road that goes to side s"""
+    for k in range(n):
+        a0,a1=-PI/2+PI*(k+.03)/n,-PI/2+PI*(k+.97)/n; m=6; V=[(x+s*r*math.cos(a),y+r*math.sin(a),DZ+z) for a in [a0+(a1-a0)*j/m for j in range(m+1)] for r,z in CURB]; q=len(CURB); F=[(j*q+i,j*q+i+1,(j+1)*q+i+1,(j+1)*q+i) for j in range(m) for i in range(q-1)]+[tuple(range(q))[::-1],tuple(m*q+i for i in range(q))]; add('curb',V,F if s>0 else [f[::-1] for f in F])
 def rowroad(s,y,z,a,b):
     """in from below on one side (a below the row), along the row to side s, and out upwards (b above it)"""
     P=dense(fillet([(-s*TX,y-a),(-s*TX,y),(s*TX,y),(s*TX,y+b)])); return soft([(x,q+wave(x)*max(0,1-abs(q-y)*3),z) for x,q in P])
 ALL=[]   # points of the road, so that nothing grows on it
-def road(P,low=0): lay([(x,y,z-low) for x,y,z in P]); ALL.extend(P)
+def road(P,a=2,b=2,skip=()): lay(P); curbs(P,a,b,skip); ALL.extend(P)
 def sow(x0,x1,y0,y1,z,n,seed,ok=lambda x,y:True,stations=()):
     """tufts of grass and small flowers in the ground itself"""
     rnd=random.Random(seed); c=0; t=0
@@ -82,13 +108,13 @@ def front(s,yb):
     """the upper terrace from its front: a round bay where the ramp lands, and a round corner with the pond on the other side"""
     a=[(-HW+.02,F+3.9),(-HW+.75,F+1.7),(-HW+2.3,F+.75),(-HW+4.2,F+.2),(LX-1.4,F-.05),(LX-.1,F-.1),(LX+.0,YR-.6),(LX+.55,YR-1.25),(HW-1.7,YR-1.3),(HW-.35,YR-.75),(HW+.0,F),(HW-.05,F+1.7)]
     a=[(s*x,y) for x,y in a]; body=[(s*x,y) for x,y in sides(F+3.4,yb,Y1)]; rest=[(s*x,y) for x,y in sides(yb,F+5.0,Y1,-1)]; return a+body+rest
-def ramp(s,on):
+def ramp(s,on,skip=()):
     """the road in one piece: in at the seam, up the ramp, round the landing and on through the first row (on = its last points)"""
     x0,x1=LX-RUN,LX; zz=lambda x: DZ*max(0,min(1,(x-x0)/RUN)); n=int(RUN/.62); z=0; P=[]
     for x,y in dense(fillet([(-s*TX,-2),(-s*TX,YR),(s*TX,YR),(s*TX,Y1)]+on)):
         if abs(y-YR)<.02: z=zz(s*x)
         P.append((x,y+(wave(x)*max(0,1-abs(y-Y1)*3) if z>DZ*.99 else 0),z))
-    road(soft(P))
+    road(soft(P),2,2 if on[-1][1]>Y1 else 0,skip)
     for i in range(n):          # a wall of blocks that carries it
         a=x0+RUN*(i+.0)/n; b=x0+RUN*(i+1)/n; h=zz(a)-.02
         if h<.12: continue
@@ -113,7 +139,8 @@ def water(s):
     return dict(fall=[round(cx,3),round(w,3),round((ye-.5)*SN+(DZ+.05)*CS,3),round((ye-.6)*SN,3)],pond=[round(px,3),round((F+1.9)*SN+DZ*CS,3)],pool=[round(cx,3),round((ye-.8)*SN,3)])
 def p_step(c,s,top=False):
     toon.start(); catcher(.12); global LX; LX=RUN-(TX-R)+.0     # where the ramp has reached the upper level
-    LX=min(LX,TX-R); ramp(s,[(-s*TX,Y1),(-s*TX,OUT+2)] if not top else [(-s*X[-1],Y1)]); yb=OUT+3 if not top else Y1+9.2; O=front(s,yb)
+    END=X[-1] if TX>5 else 2.1      # where the road on top ends: on a phone before the pond
+    LX=min(LX,TX-R); ramp(s,[(-s*TX,Y1),(-s*TX,OUT+2)] if not top else [(-s*END,Y1)],[(HOUSE[0]+HOUSE[1]*1.02,Y1+.7,.8)] if top else ()); yb=OUT+3 if not top else Y1+9.2; O=front(s,yb)
     if top: O=[p for p in O if p[1]<Y1+3.4]; i=max(range(len(O)),key=lambda k:s*O[k][0]*1e-3+O[k][1]); 
     if top:
         O=[(s*x,y) for x,y in [(-HW,F+5.2),(-HW+.05,F+3.6),(-HW+.75,F+1.7),(-HW+2.3,F+.75),(-HW+4.2,F+.2),(LX-1.4,F-.05),(LX-.1,F-.1),(LX+.0,YR-.6),(LX+.55,YR-1.25),(HW-1.7,YR-1.3),(HW-.35,YR-.75),(HW+.05,F),(HW,F+2.2),(HW+.15,Y1+2.5),(HW-.4,Y1+6),(HW-2.4,Y1+8.3),(0,Y1+9),(-HW+2.4,Y1+8.3),(-HW+.4,Y1+6),(-HW-.15,Y1+2.5)]]
@@ -121,8 +148,9 @@ def p_step(c,s,top=False):
     pts=water(s); wx,wy=-s*(HW-1.85),F+1.9; st=[(x,Y1+wave(x)) for x in X]
     if not top: far=lambda x,y: math.hypot(x-wx,y-wy)>1.6 and (y>F+1.2 or s*x>LX+.6); sow(-HW+.6,HW-.6,YR-.6,OUT+.6,DZ,40,21,far,st)
     else:
-        hx,hs=HOUSE; hy=Y1+4.55; cyl('pathe',(-s*X[-1],Y1+wave(-s*X[-1]),DZ-.1),.73,.225,30); cyl('path',(-s*X[-1],Y1+wave(-s*X[-1]),DZ-.1),.58,.262,30)
-        dx=hx+hs*1.02; dy=hy-hs*1.75; road([(dx,Y1+(dy-Y1)*i/9,DZ) for i in range(10)],.045); push(hx,hy,DZ+.05,-.30,hs); g7.house(); pop()
+        hx,hs=HOUSE; hy=Y1+4.55; ex=-s*END; ey=Y1+wave(ex); cyl('path',(ex,ey,DZ),.62,.1785,32)      # the road ends in a half circle
+        endcurb(ex,ey,-s)
+        dx=hx+hs*1.02; dy=hy-hs*1.75; lay([(dx,Y1+(dy-Y1)*i/9,DZ-.004) for i in range(10)]); y0=Y1+wave(dx)+.86; curbs([(dx,y0+(dy-y0)*i/9,DZ) for i in range(10)],0,0); ALL.extend([(dx,Y1+(dy-Y1)*i/9,DZ) for i in range(10)]); push(hx,hy,DZ+.05,-.30,hs); g7.house(); pop()
         for x,y,sz,k in ((-HW+1.5,Y1+3.2,1.0,0),(-HW+2.6,Y1+5.6,.9,1),(HW-1.3,Y1+3.0,.95,2),(HW-1.6,Y1+5.4,1.05,1),(-HW+1.2,Y1+5.2,.8,3),(HW-2.6,Y1+6.9,.8,0)): treeat(x,y,DZ+.1,sz,k,x*2)
         for i,(x,y,r) in enumerate(((-HW+1.0,Y1+1.6,.8),(HW-.95,Y1+1.4,.9),(-HW+2.6,Y1+2.6,.75),(HW-2.4,Y1+2.0,.7),(-HW+3.4,Y1+4.4,.8))): bushat(x,y,DZ+.1,r,i,i*1.3)
         if CW>7: push(-HW+3.9,Y1+2.0,DZ+.1); g7.books(0,0,0,2,5,1.3); pop(); push(HW-3.3,Y1+1.9,DZ+.1); flaskg(0,0,0,.42,'liquid2',.9,8); pop()
@@ -133,7 +161,7 @@ def p_gate():
     """the bottom: the landing where the bridge from the grade below comes in, the gate, and the rock the whole island hangs on"""
     toon.start(); g=HW-1.0; y1=5.6; O=[(-g+1.2,-.2),(-g*.45,-1.0),(0,-1.25),(g*.45,-1.0),(g-1.2,-.2),(g-.1,1.4),(g+.3,2.9),*sides(y1-1.2,y1+4,y1-DY/2),*sides(y1+4,y1-1.2,y1-DY/2,-1),(-g-.3,2.9),(-g+.1,1.4)]; cap(O,.1,3); cliff([p for p in O if p[1]<y1+1]+[(HW-1,y1+2),(-HW+1,y1+2)],0,6.2 if CW>7 else 5.0,3)
     rslab('stone',-1.6,-2.3,1.6,.1,-.4,.17,.3); [rslab('deck',-1.35,-2.2+.32*i,1.35,-1.92+.32*i,.1,.22,.05) for i in range(6)]; [lantern(x,-2.0,1.0,.1) for x in (-1.45,1.45)]
-    P=dense(fillet([(0,-.4),(0,y1-1.35),(-TX,y1-1.35),(-TX,y1+2)])); road([(x,y,0) for x,y in P]); ALL.extend([(-1.9,1.9),(1.9,1.9),(g-1.2,2.7)])
+    P=dense(fillet([(0,-.4),(0,y1-1.35),(-TX,y1-1.35),(-TX,y1+2)])); road([(x,y,0) for x,y in P],0,2); ALL.extend([(-1.9,1.9),(1.9,1.9),(g-1.2,2.7)])
     for i,(x,y,r) in enumerate(((-g+1.0,.6,.95),(-g+2.0,-.1,.7),(g-1.4,.4,.85),(g-2.5,-.25,.7),(-2.7,.2,.6))): bushat(x,y,.1,r,i,i)
     sow(-g+.6,g-.6,-.6,y1,0,34,6,lambda x,y: abs(x)>1.2 and not (abs(abs(x)-1.9)<.8 and abs(y-1.9)<.8) and math.hypot(x-g+1.2,y-2.7)>1.2); toon.finish(0)
     return (-2.3*SN-7.4*CS if CW>7 else -2.3*SN-6.2*CS),(y1+FADE)*SN,dict(out=y1,road=[[0,-.4,0],[0,y1-1.35,0],[-TX,y1-1.35,0],[-TX,y1,0]],english=[round(g-1.2,3),2.7],gate=[0,1.9])
@@ -144,15 +172,18 @@ def make(out,st,name):
     r=p_row(p[1],s) if p[0]=='row' else p_back(p[1]) if p[0]=='back' else p_step(p[1],s) if p[0]=='step' else p_step('grass',s,True) if p[0]=='top' else p_gate()
     shoot(f'{out}/{st}-{name}.png',*r); print('DONE',st,name,round(time.time()-t,1),flush=True)
 # ---------- everything that stands on the ground, on one sheet ----------
-# a station is a low step (.10 m), so that the figure can walk over it: a foot, a fat round rim and a domed button in it
-def disc(c,r,rim='rim'):
-    cyl('foot',(0,0,-.03),r+.035,.055,48); lathe(rim,(0,0,0),[(r-.23,.02),(r,.02),(r+.015,.055),(r-.02,.09),(r-.08,.105),(r-.14,.09),(r-.17,.05),(r-.23,.03)],56); cyl('foot',(0,0,0),r-.1,.035,48)
-    lathe('b'+c,(0,0,0),[(0,.02),(r-.215,.02),(r-.21,.07),(r-.25,.10),(r-.36,.118),(0,.125)],56)
+# a station is a raised button (.28 m): a dark foot, a fat light rim and a domed, shining button, all in the colour of the chapter. No grey shadow: the page lays a glow in the same colour under it
+UP=.28
+def disc(c,r):
+    lathe('d'+c,(0,0,0),[(0,-.02),(r+.09,-.02),(r+.09,.05),(r+.055,.10),(r+.03,.16),(0,.16)],64)
+    lathe('l'+c,(0,0,0),[(r-.24,.12),(r+.01,.13),(r+.045,.17),(r+.03,.215),(r-.03,.245),(r-.10,.245),(r-.155,.215),(r-.17,.16),(r-.24,.14)],64); cyl('d'+c,(0,0,.10),r-.12,.07,64)
+    lathe('b'+c,(0,0,0),[(0,.15),(r-.205,.15),(r-.20,.20),(r-.235,.245),(r-.32,.275),(r-.5,UP+.012),(0,UP+.02)],64); q=r-.33
+    tube('s'+c,[(q*math.cos(t),q*math.sin(t),.272) for t in [math.radians(100+75*i/16) for i in range(17)]],[.012+.034*math.sin(PI*i/16) for i in range(17)],10); ball('s'+c,(q*math.cos(math.radians(192)),q*math.sin(math.radians(192)),.272),.04,12)
 def st(c): disc(c,.79)
-def ring(): disc('gold',.79); tube('lamp',[(.95*math.cos(TAU*i/48),.95*math.sin(TAU*i/48),.05) for i in range(48)],.05,8,True)
+def ring(): disc('gold',.79); tube('lamp',[(1.0*math.cos(TAU*i/64),1.0*math.sin(TAU*i/64),.05) for i in range(64)],.05,8,True)
 def cup():
-    lathe('gold',(0,0,.09),[(0,0),(.40,0),(.40,.10),(.26,.16),(.10,.30),(.09,.52),(.20,.62),(.50,.86),(.60,1.20),(.62,1.52),(.54,1.52),(.50,1.2),(.36,.92),(0,.86)],36)
-    for sg in (-1,1): tube('gold',[(sg*.58,0,1.50),(sg*.86,0,1.46),(sg*.92,0,1.22),(sg*.74,0,.98),(sg*.46,0,.92)],.065,10)
+    lathe('gold',(0,0,UP),[(0,0),(.40,0),(.40,.10),(.26,.16),(.10,.30),(.09,.52),(.20,.62),(.50,.86),(.60,1.20),(.62,1.52),(.54,1.52),(.50,1.2),(.36,.92),(0,.86)],36)
+    for sg in (-1,1): tube('gold',[(sg*x,0,UP+z) for x,z in ((.58,1.41),(.86,1.37),(.92,1.13),(.74,.89),(.46,.83))],.065,10)
 def goldst(): disc('gold',.93)
 def ducks(): g7.duck(0,0,.0,.25,-.6); g7.duck(-.75,.35,.0,.17,.4)
 def garden(cols,n,seed):
@@ -166,7 +197,7 @@ def bushf(k,c): tbush(0,0,.5,['leaf2','leaf'][k%2],k+60,0,c)
 def stones2(k): rocks([(0,0,.32),(.5,-.12,.2)],k)
 # name: (left, right, up, down in units on the screen, turned, how it is made)
 SHEET={**{'st-'+c:(1.5,1.0,.95,.75,0,lambda c=c: st(c)) for c in ('blue','lilac','orange','mint','red','pink','yellow')},
- 'ring':(1.6,1.15,.95,.85,0,ring),'star':(.9,.7,.6,.5,0,lambda: star3(0,0,.10,.42,'gold',.13)),'goldst':(1.7,1.15,1.0,.85,0,goldst),'cup':(1.9,1.2,2.2,.6,0,cup),
+ 'ring':(1.6,1.15,.95,.85,0,ring),'star':(.9,.7,.6,.5,0,lambda: star3(0,0,UP,.42,'gold',.14)),'goldst':(1.7,1.15,1.0,.85,0,goldst),'cup':(1.9,1.2,2.2,.6,0,cup),
  'abacus':(3.0,1.7,3.1,.6,-.2,lm_abacus),'scale':(2.8,1.8,2.7,.9,-.2,lm_scale),'shapes':(2.9,1.9,2.8,.9,-.25,lm_shapes),'percent':(2.6,1.4,2.5,.6,-.25,lm_percent),'stats':(2.6,1.5,2.3,.7,-.25,lm_stats),'dice':(1.7,1.4,1.5,.7,0,dice),
  'book':(2.4,2.0,1.8,1.1,-.25,lm_book),'goal':(2.5,1.6,1.9,1.0,-.15,lm_goal),'tent':(2.6,2.4,2.5,1.4,.25,lm_tent),'stage':(3.6,2.1,2.9,1.0,-.12,lm_stage),'bun':(2.9,1.5,2.7,.8,-.2,lm_bun),
  'atom':(2.6,1.5,2.8,.7,0,lm_atom),'thermo':(3.0,1.2,3.0,.7,0,lm_thermo),'pend':(3.1,1.7,2.8,.9,-.3,lm_pend),'lever':(2.6,2.2,2.0,1.0,-.2,lm_lever),'balloon':(4.4,1.8,4.6,.9,0,lm_balloon),'tank':(3.0,1.9,3.0,1.1,-.25,lm_tank),
@@ -174,7 +205,9 @@ SHEET={**{'st-'+c:(1.5,1.0,.95,.75,0,lambda c=c: st(c)) for c in ('blue','lilac'
  **{f'tree-{k}':(3.0,1.5,3.3,.7,0,lambda k=k: treeat(0,0,0,1,k,k*2)) for k in range(4)},**{f'bush-{k}':(1.4,.9,.95,.6,0,lambda k=k: bushat(0,0,0,1,k,k)) for k in range(4)},
  'bush-4':(1.4,.9,1.05,.6,0,lambda: bushf(4,'pink')),'bush-5':(1.4,.9,1.05,.6,0,lambda: bushf(5,'yellow')),'rock-0':(.9,.9,.6,.5,0,lambda: stones2(3)),'rock-1':(.9,.9,.6,.5,0,lambda: stones2(8)),
  'fl-0':(1.1,1.0,.7,.6,0,lambda: garden(['pink','line'],9,1)),'fl-1':(1.1,1.0,.7,.6,0,lambda: garden(['yellow','red'],9,2)),'fl-2':(1.1,1.0,.7,.6,0,lambda: garden(['lilac','line'],9,3)),'ducks':(1.3,.6,.7,.4,0,ducks)}
-def sheet(out,only=None):
+ALONE=['st-blue','st-lilac','st-orange','st-mint','st-red','st-pink','st-yellow','ring','goldst','star','cup']      # drawn without a shadow
+def sheet(out,name):
+    only=os.environ.get('ONLY','').split() or [n for n in SHEET if (n in ALONE)==(name=='stations')]
     toon.start(); TREES.clear(); BUSH.clear(); BW=27.0;
     bpy.data.objects['sun'].rotation_euler=Vector((-.40,.36,-.85)).to_track_quat('-Z','Y').to_euler()      # shorter shadows, so that they stay on the island
     x=0; top=0; h=0; pos={}
@@ -184,9 +217,10 @@ def sheet(out,only=None):
         pos[n]=(x+l-BW/2,-(top+u),l,r,u,d); x+=l+r; h=max(h,u+d)
     H=top+h
     for n,(px,su,l,r,u,d) in pos.items(): push(px,su/SN,0,SHEET[n][4]); SHEET[n][5](); pop()
-    me=bpy.data.meshes.new('c'); me.from_pydata([(-60,-90,0),(60,-90,0),(60,20,0),(-60,20,0)],[],[(0,1,2,3)]); o=bpy.data.objects.new('catch',me); bpy.context.scene.collection.objects.link(o); o.is_shadow_catcher=True; me.materials.append(kit.mat('grass')); toon.finish(0)
-    W=round(BW*PPU); Hp=round(H*PPU); kit.camera(max(BW,H),(W,Hp),0,0,38); cam=bpy.context.scene.camera; cam.data.clip_end=600; cam.location=Vector((0,-200*CS,200*SN))+Vector((0,SN,CS))*(-H/2); kit.render(f'{out}/sprites.png')
-    json.dump({n:dict(box=[round((px-l+BW/2)*PPU),round((-su-u)*PPU),round((px+r+BW/2)*PPU),round((-su+d)*PPU)],at=[round((px+BW/2)*PPU,1),round(-su*PPU,1)]) for n,(px,su,l,r,u,d) in pos.items()},open(f'{out}/sprites.json','w')); print('DONE sprites',W,Hp,flush=True)
+    
+    if name!='stations': me=bpy.data.meshes.new('c'); me.from_pydata([(-60,-90,0),(60,-90,0),(60,20,0),(-60,20,0)],[],[(0,1,2,3)]); o=bpy.data.objects.new('catch',me); bpy.context.scene.collection.objects.link(o); o.is_shadow_catcher=True; me.materials.append(kit.mat('grass'))
+    toon.finish(0); W=round(BW*PPU); Hp=round(H*PPU); kit.camera(max(BW,H),(W,Hp),0,0,38); cam=bpy.context.scene.camera; cam.data.clip_end=600; cam.location=Vector((0,-200*CS,200*SN))+Vector((0,SN,CS))*(-H/2); kit.render(f'{out}/{name}.png')
+    json.dump({n:dict(box=[round((px-l+BW/2)*PPU),round((-su-u)*PPU),round((px+r+BW/2)*PPU),round((-su+d)*PPU)],at=[round((px+BW/2)*PPU,1),round(-su*PPU,1)]) for n,(px,su,l,r,u,d) in pos.items()},open(f'{out}/{name}.json','w')); print('DONE',name,W,Hp,flush=True)
 if __name__=='__main__':
     a=sys.argv[sys.argv.index('--')+1:]; os.makedirs(a[0],exist_ok=True)
-    for n in a[2:]: sheet(a[0],os.environ.get('ONLY','').split() or None) if n=='sprites' else make(a[0],a[1],n)
+    for n in a[2:]: sheet(a[0],n) if n in ('sprites','stations') else make(a[0],a[1],n)

@@ -54,13 +54,20 @@ Lektioner in a grade that has an island (`ISLES` in `app/src/ui/horisont/isle/co
 
 **The look** is `toon.py`: clean, saturated colours with a lighter top and a cool shadow, thick rounded shapes, soft edges, one warm sun from the upper left. All shapes are made here in code; nothing is taken from a game or another model.
 
-**The camera** has no perspective and looks from 38 degrees above inside (30 outside). One metre is 96 px in the pictures, about 57 px on a computer and 35 px on a phone. A station is a step of 0.10 m that the figure can walk over.
+**The camera** has no perspective and looks from 38 degrees above inside (30 outside). One metre is 96 px in the pictures, about 57 px on a computer and 35 px on a phone. A station is a raised button, 0.28 m high in these metres (`UP` in `inside.py`; `UP` in `Isle.tsx` is the same height as it is seen from above). The road has kerb stones on both sides.
+
+**Light instead of shadow at the stations** (David 2026-12-24). The stations, the cup and the star lie in a sheet of their own (`stations`), drawn without a shadow. The page puts a light in the chapter's colour under each one (`.iglow`), a golden one under the next station.
+
+**The clouds** (`clouds.py`, needs numpy and scipy) are mist that the light goes through: two are full and white with thin edges, one is torn, two are only a pale veil. `Sky()` mixes them.
+
+**The way in and out** is a flight of the camera (`Isle()` in `Isle.tsx`): it zooms in on the gate, the page changes in the middle of the clouds (`Mist()`), and the inside comes closer until the pupil's station stands in the middle. Out is the same way back. 1.65 seconds; whoever has asked the device for less motion gets the page at once.
 
 ```sh
 cd tools/blender/isle
 # baloo.ttf (the letters of the gate): see font.py
 BLENDER=/path/to/blender-4.2/blender sh run.sh /tmp/isle7                       # everything, about 35 minutes on 4 cores
 SAMPLES=16 $BLENDER -b --python inside.py -- /tmp/isle7 w row-grass-l           # one piece: 20 to 130 seconds
+python3 clouds.py ../../../app/public/body                                      # the clouds, about a minute
 python3 cut.py /tmp/isle7 ../../../app/public/body ../../../app/src/ui/horisont/isle/pieces.json   # then the pictures of the page
 ```
 

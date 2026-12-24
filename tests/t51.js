@@ -22,6 +22,9 @@ const whole=async(p,w,what)=>{
   let end=0;const gap=s.G.sort((a,b)=>a.t-b.t).some((g,i)=>{const o=i&&g.t>end+1;end=Math.max(end,g.b);return o});ok(!gap,`${what}: the pieces of ground have no gap between them (${s.G.length})`);
   ok(!(await clash(p,'.isl .ist')).length,`${what}: no station lies on another`);
   const c=await clash(p,'.isl .ilb,.isl .isign,.isl .isubp,.isl .iplate');ok(!c.length,`${what}: no name lies on another ${c.slice(0,4).join('; ')}`);
+  const over=await p.evaluate(()=>{const B=e=>e.getBoundingClientRect(),hit=(a,b)=>a.left<b.right-3&&b.left<a.right-3&&a.top<b.bottom-3&&b.top<a.bottom-3,out=[];
+    document.querySelectorAll('.isign').forEach(s=>document.querySelectorAll('.ist').forEach(t=>{const i=t.querySelector('.ino,.istar');if(i&&hit(B(s),B(i)))out.push(s.textContent+' / '+t.dataset.l)}));return out});
+  ok(!over.length,`${what}: no sign of a chapter covers the number of a station ${over.slice(0,4).join('; ')}`);
 };
 const p=await mk(1366,768);await join(p,7);
 
@@ -85,12 +88,25 @@ f=await feet(m);ok(f.k==='int7'&&f.d<20,`phone: the figure stands at the first l
 await m.click('#islist');await m.waitForTimeout(300);ok(!!(await m.$('.hzlessons')),'phone: Lista');
 
 /* with motion: the figure walks to the next station and stops there */
-const w=await mk(1366,768,true);await join(w,7);await menu(w,'lessons');await w.click('#isenter');await w.waitForTimeout(1100);
-ok(!!(await w.$('.isl.in')),'with motion: the camera goes in');
+const w=await mk(1366,768,true);await join(w,7);await menu(w,'lessons');await w.click('#isenter');await w.waitForTimeout(150);
+ok(await w.evaluate(()=>!!document.querySelector('.isl.out.going')&&document.querySelectorAll('.imist img').length>3),'with motion: the camera flies towards the island through clouds');
+await w.waitForTimeout(1560);
+ok(await w.evaluate(()=>{const r=document.querySelector('.ist.now .ipl').getBoundingClientRect(),y=(r.top+r.bottom)/2/innerHeight,s=getComputedStyle(document.querySelector('.iscene'));return !!document.querySelector('.isl.in:not(.coming)')&&!document.querySelector('.imist')&&y>.4&&y<.7&&s.transform==='none'&&getComputedStyle(document.querySelector('.isl.in')).opacity==='1'}),'with motion: it comes down at the station of the pupil');
 await w.evaluate(()=>{S.lessons.int7={stars:3};S.hzLast='int7';save();map()});await w.waitForTimeout(250);
 const on=await w.evaluate(()=>document.querySelector('.isl.in .ifig').getAnimations().length);await w.waitForTimeout(3800);f=await feet(w);
 ok(on>0&&f.k==='pow7'&&f.d<26&&await w.evaluate(()=>S.hzLesView.at==='pow7'),`with motion: it goes to the next station and stays (${f.k})`);
+await w.click('#isout2');await w.waitForTimeout(150);const back=await w.evaluate(()=>!!document.querySelector('.isl.in.going')&&!!document.querySelector('.imist'));await w.waitForTimeout(2000);
+ok(back&&await w.evaluate(()=>!!document.querySelector('.isl.out:not(.coming)')&&!document.querySelector('.imist')&&scrollY<2&&document.documentElement.scrollWidth<=innerWidth),'with motion: out again the same way');
 ok(m.errs.length===0&&w.errs.length===0,'no errors on the other pages');
+
+/* the figure faces the way it goes: on every way from one station to the next, both ways, no picture that goes clearly to one side looks to the other (David 2026-12-24) */
+const {build}=await import('vite'),fs=require('fs'),path=require('path'),H=n=>JSON.stringify(path.resolve('app/src/'+n));
+fs.writeFileSync('build/t51.ts',`export {plan,between,leaning} from ${H('ui/horisont/isle/plan.ts')};export {trip,shots,ACROSS,DOWN} from ${H('avatar/trip.ts')};`);
+const r=await build({root:process.cwd(),configFile:false,logLevel:'error',build:{write:false,minify:false,target:'es2022',lib:{entry:path.resolve('build/t51.ts'),formats:['iife'],name:'P'}}}),P=new Function((Array.isArray(r)?r[0]:r).output[0].code+';return P')();
+const T=['grass','grass2','grass3'].map((ground,i)=>({id:'t'+i,ground,chaps:[5,4,3,6].map((n,j)=>({id:`c${i}${j}`,title:'x',marks:[],small:[],stops:Array.from({length:n},(_,k)=>`s${i}${j}${k}`)}))}));
+for(const phone of [false,true]){const u=phone?34.5:57,q=P.plan(T,['g1','g2'],phone),S=P.shots(phone?P.DOWN:P.ACROSS);let wrong=0,all=0;
+  const go=(a,b)=>{const t=P.trip(P.leaning(P.between(q,a,b).map(v=>({x:v.x*u,y:(q.top-v.u)*u}))),1.95*u/2.06);for(let k=1;k<t.length-1;k++){const dx=t[k+1].x-t[k].x,l=Math.hypot(dx,t[k+1].y-t[k].y),yaw=S[t[k].cell].yaw;if(l<.3)continue;all++;if(Math.abs(dx)>.5*l&&dx*yaw<0&&Math.abs(yaw)>20)wrong++}};
+  q.spots.slice(1).forEach((s,i)=>{go(q.spots[i].key,s.key);go(s.key,q.spots[i].key)});ok(all>1000&&wrong/all<.03,`${phone?'phone':'computer'}: the figure looks where it runs (${wrong} of ${all} pictures are in the middle of a turn)`)}
 
 /* the other grades keep what they have */
 const e=await mk(1366,768);await join(e,8);await menu(e,'lessons');ok(!!(await e.$('.hzlessons'))&&!(await e.$('#hzisle')),'grade 8 keeps the list until its island is made');
