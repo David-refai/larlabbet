@@ -38,8 +38,8 @@ export function settle(p: Plan, grade: number, seen: Seen): Settled {
     const s = Math.sign(t.x), all = [1, .92, .84, .76, .68].flatMap(k => steps(-.6, .75, .15).flatMap(dx => steps(-.3, .6, .1).map(du => ({...t, x: t.x + s * dx, u: t.u + du, size: t.size * k})))).filter(c => { const b = boxOf(grade, c); return b.r < p.edge + .35 && b.l > -p.edge - .35; });
     const {won} = best(all.length ? all : [t], c => boxOf(grade, c), c => Math.abs(c.x - t.x) * .3 + Math.abs(c.u - t.u) * .4 + (1 - c.size / t.size) * 3, [...fixed, ...first, ...marks]); things.push(won); marks.push(boxOf(grade, won)); });
   p.things.filter(t => t.mark === "small").forEach(t => {
-    const all = [1, .88, .76].flatMap(k => steps(-p.edge + 1.6, p.edge - 1.6, .15).flatMap(x => steps(-.12, .5, .1).map(du => ({...t, x, u: t.u + du, size: t.size * k}))));
-    const {won, hit} = best(all, c => boxOf(grade, c), c => Math.abs(c.x - t.x) * .08 + (1 - c.size / t.size) * 1.2, [...fixed, ...figures, ...first, ...marks]); if (hit < .02) { things.push(won); marks.push(boxOf(grade, won)); } });
+    const all = [1, .88, .76].flatMap(k => steps(-p.edge + 1.6, p.edge - 1.6, .15).flatMap(x => steps(-.1, .7, .1).map(du => ({...t, x, u: t.u + du, size: t.size * k})))).filter(c => { const b = boxOf(grade, c); return b.b > t.u - .14 && b.l > -p.edge + 2.35 && b.r < p.edge - 2.35; }); // on the grass, not on the road
+    if (!all.length) return; const {won, hit} = best(all, c => boxOf(grade, c), c => Math.abs(c.x - t.x) * .08 + (1 - c.size / t.size) * 1.2, [...fixed, ...figures, ...first, ...marks]); if (hit < .02) { things.push(won); marks.push(boxOf(grade, won)); } });
   /* what grows there gives way to a landmark */
   p.things.filter(t => !t.mark).forEach(t => { if (/^(bush|fl-|rock)/.test(t.name) && marks.some(m => over(m, boxOf(grade, t)) > .12)) return; things.push(t); });
   /* last the signs, which also keep off the figure where it stands now */
