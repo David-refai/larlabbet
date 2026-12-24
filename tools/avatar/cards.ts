@@ -1,7 +1,7 @@
 /* Draws the ready-made pictures of the cards (app/src/avatar/cards.ts says what they are for). Run with cards.mjs. */
 import {booth, files, unpack, type Data, type View} from "../../app/src/avatar/figure";
 import {GAP, framed} from "../../app/src/avatar/cards";
-import {BAGS, BAG_START, BOT_START, COATS, DRESSES, DRESS_START, KINDS, READY, SETS, SHOES, SHOE_START, SKIN, SKIRTS, SMART, START, SWEATERS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, asKind, type Look3, type Opt} from "../../app/src/avatar/look";
+import {BAGS, BAG_START, BOT_START, COATS, DRESSES, DRESS_START, KINDS, READY, SETS, SHOES, SHOE_START, SKIN, SKIRTS, SMART, START, SWEATERS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, asKind, firstFor, type Look3, type Opt} from "../../app/src/avatar/look";
 
 /* id, colour, what is worn, what is seen */
 type Row = [string, string, Partial<Look3>, View];
@@ -11,8 +11,8 @@ const PLAIN: Look3 = {...START, hair: "crop", top: "tee", topC: "white", bottom:
 const SQUARE = {w: 224, h: 224}, TALL = {w: 204, h: 289};
 const tops = (l: Opt[]): List => ({...SQUARE, rows: l.map(o => [o.id, TOP_START[o.id], {top: o.id, topC: TOP_START[o.id]}, framed("top", o.id)])});
 const bottoms = (l: Opt[]): List => ({...SQUARE, rows: l.map(o => [o.id, BOT_START[o.id], {bottom: o.id, botC: BOT_START[o.id]}, framed("bottom", o.id)])});
-/* the start figures as a girl, as a boy and as they are: a card shows exactly what the pupil gets */
-const figures = (kind: string): List => ({w: 336, h: 476, big: true, rows: READY.map((l, i) => [String(i), "", asKind(l, kind), "body"])});
+/* the start figures that are offered to a girl, to a boy and to everybody (firstFor in look.ts): a card shows exactly what the pupil gets. By number, because that is how the keys of cards.json come back, whatever order they were written in */
+const figures = (kind: string): List => ({w: 336, h: 476, big: true, rows: [...firstFor(kind)].sort((a, b) => a - b).map(i => [String(i), "", asKind(READY[i], kind), "body"])});
 export const LISTS: Record<string, List> = {
   coats: tops(COATS), sweaters: tops(SWEATERS), smart: tops(SMART), tracktops: tops(TRACK_TOPS),
   trousers: bottoms(TROUSERS), skirts: bottoms(SKIRTS), trackbottoms: bottoms(TRACK_BOTTOMS),
@@ -21,7 +21,7 @@ export const LISTS: Record<string, List> = {
   bags: {...SQUARE, rows: BAGS.map(o => [o.id || "none", BAG_START[o.id] || "", {top: "hoodie", botC: "denimD", bag: o.id, bagC: BAG_START[o.id]}, framed("bag", o.id)])},
   shoes: {...SQUARE, rows: SHOES.map(o => [o.id, SHOE_START[o.id], {bottom: "shorts", shoes: o.id, shoesC: SHOE_START[o.id]}, framed("shoes", o.id)])},
   ready: figures(""), "ready-girl": figures("girl"), "ready-boy": figures("boy"),
-  kind: {w: 336, h: 476, big: true, rows: KINDS.map((k, i) => [k.id, "", {...asKind(READY[i], k.id), h: 1}, "kind"])},
+  kind: {w: 336, h: 476, big: true, rows: KINDS.map(k => [k.id, "", {...asKind(READY[firstFor(k.id)[0]], k.id), h: 1}, "kind"])},
 };
 let d: Data;
 export async function open(bin: string) { d = await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer); }
