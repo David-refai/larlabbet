@@ -15,6 +15,6 @@ export function readyMade(sheet: string, id: string, skin = 0): Ready | null {
   return {src: `body/avatar/cards/${sheet}${s.skins > 1 ? "-" + skin : ""}.webp?${s.mark}`, style: {width: at(s.cols * x), height: at(Math.ceil(ids.length / s.cols) * y), left: at(-(i % s.cols) * x), top: at(-Math.floor(i / s.cols) * y)}};
 }
 /* what a card shows of the figure: a long coat down to its hem, a dress or a sport set from the neck to the shoes, a bag from the side where it hangs (VIEW in figure.ts) */
-const LONG = ["coat", "parka", "pufflong", "trench", "wrap", "princess"], ON_BACK = ["backpack", "gym", "owl"], IN_HAND = ["tote"];
+const LONG = ["coat", "parka", "pufflong", "trench", "wrap", "princess"], ON_BACK = ["backpack", "gym", "owl", "citypack"], IN_HAND = ["tote", "handbag"];
 export const framed = (f: "top" | "bottom" | "dress" | "bag" | "shoes", id: string): View =>
   f === "top" ? LONG.includes(id) ? "coat" : "top" : f === "bag" ? ON_BACK.includes(id) ? "back" : IN_HAND.includes(id) ? "hand" : "right" : f;
