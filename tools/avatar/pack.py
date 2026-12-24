@@ -42,14 +42,14 @@ class Pack:
         """one more move for a piece that is in the file already: both its halves go d metres in towards the middle of the figure"""
         q = np.zeros((len(s.side[name]), 3), np.int16); q[:, 0] = -2047 * s.side[name]; s.meshes[name].setdefault("mo", {})[key] = [round(d, 6), s._add(q), 0, len(q)]
     def locks(s, name, groups, **info):
-        """hair: only the paths of the locks; the app lays the rounded locks along them (hair.py explains the numbers). in = an inner layer, f = hangs free, so that no hat presses it, turn = a round loc whose hairs wind round it"""
+        """hair: only the paths of the locks; the app lays the rounded locks along them (hair.py explains the numbers). in = an inner layer, f = hangs free, so that no hat presses it, turn = a round loc whose hairs wind round it, braid = a thin plait: the three strands are drawn on it by the shader"""
         out = []
         for g in groups:
             if g.get("sheet"):
                 m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); out.append(dict(m=m, n=n, k=0, c=g["c"], flip=g["flip"], tip=list(g["tip"]), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc],
                     **({"in": 1} if g.get("inner") else {}), **({"f": 1} if g.get("free") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), x=s._add(np.round(g["ao"].reshape(-1, 1) * 255).astype(np.uint8)), q=s._add(np.round(np.clip(np.c_[g["tone"], g["seed"], g["hw"] / .06], 0, 1) * 255).astype(np.uint8)))); continue
             m, n = g["P"].shape[:2]; P = ax(g["P"].reshape(-1, 3)); lo, sc = P.min(0), np.maximum(np.ptp(P, 0), 1e-6); w, h = float(g["W"].max()), float(g["H"].max())
-            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], **({"in": 1} if g.get("inner") else {}), **({"f": 1} if g.get("free") else {}), **({"s": g["soft"]} if g.get("soft") else {}), **({"turn": g["turn"]} if g.get("turn") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
+            out.append(dict(m=m, n=n, k=g["K"], tip=list(g["tip"]), w=round(w, 6), h=round(h, 6), lo=[round(float(x), 6) for x in lo], sc=[round(float(x) * 65536 / 65528, 6) for x in sc], **({"in": 1} if g.get("inner") else {}), **({"f": 1} if g.get("free") else {}), **({"s": g["soft"]} if g.get("soft") else {}), **({"turn": g["turn"]} if g.get("turn") else {}), **({"braid": 1} if g.get("braid") else {}), p=s._add((np.round((P - lo) / sc * 8191) * 8).astype(np.uint16)), nm=s._add(np.round(ax(g["N"].reshape(-1, 3)) * 127).astype(np.int8)),
                 x=s._add(np.round(np.c_[g["W"].reshape(-1) / w, g["H"].reshape(-1) / h, g["ao"].reshape(-1)] * 255).astype(np.uint8)), q=s._add(np.c_[np.round(np.c_[g["tone"], g["seed"]] * 255), np.clip(np.round(g["far"] * 1000), 0, 255)].astype(np.uint8))))
         s.meshes[name] = dict(locks=out, bone="head", **info)
     def balls(s, name, sets, **info):
