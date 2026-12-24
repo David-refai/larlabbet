@@ -15,11 +15,17 @@ export type Rig = {
   rx(n: string, x: number, y?: number, z?: number): void;
   arm(side: Side, x: number, out: number, y?: number): void;
   bend(n: "foreL" | "foreR", x: number, inn?: number): void;
+  /* how far a wider build or a bag holds this arm out (radians) */
+  out(side: Side): number;
+  /* for moves that lift the feet: how far each ankle is from where it stood, and how the foot is turned. Else the feet stay (legs.ts) */
+  foot: Record<Side, {way: THREE.Vector3; turn: THREE.Quaternion}>;
 };
 /* a move: t in seconds since it began */
 export type Move = (r: Rig, t: number) => void;
 
-/* 0 .. 1 with a soft start and end */
-export const ease = (x: number) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+/* 0 below a, 1 above b, and a soft way between them */
+export const soft = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/* 0 .. 1 with a soft start and end (also soft in speed, so a move never starts or stops with a jerk) */
+export const ease = (x: number) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10);
 /* how much of a move that lasts `len` seconds is on at t: in over `a`, out over `z` */
 export const swell = (t: number, len: number, a = .35, z = .45) => Math.min(ease(t / a), ease((len - t) / z));
