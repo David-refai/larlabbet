@@ -154,11 +154,11 @@ def top_polo():
 PIECES = [
     ("top-puffer", top_puffer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0], stuff="nylon")),
     ("top-bomber", top_bomber, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003])),
-    ("top-parka", top_parka, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.12, hood=1)),
+    ("top-parka", top_parka, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.12, hood=2)),
     ("top-turtle", top_turtle, "knit", ["upper", "fore", "yoke"], {}),
     ("top-sweat", top_sweat, "cloth", ["upper", "fore"], dict(seam=[.007, .003], stuff="fleece")),
     ("top-polo", top_polo, "cloth", ["upper", "yoke"], dict(seam=[.016, .003], stuff="jersey")),
-    ("top-ziphood", top_ziphood, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003], hood=1, stuff="fleece")),
+    ("top-ziphood", top_ziphood, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003], hood=2, stuff="fleece")),
     ("top-cardigan", top_cardigan, "knit", ["upper", "fore"], {}),
     ("top-coat", top_coat, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.14, stuff="wool")),
     ("top-denim", top_denim, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], stuff="denim")),
