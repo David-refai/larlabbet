@@ -362,8 +362,8 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit;
 }
 const shade = (hex: string, k: number, to = "#000000") => "#" + new THREE.Color(hex).lerp(new THREE.Color(to), k).getHexString();
-/* a colour of a shoe's palette (tools/avatar/footwear.py): "c" = the chosen colour, "c*.6" = darker, "c+.3" = lighter, or a fixed one */
-const dyed = (q: string, c: string) => q[0] !== "c" ? q : q[1] === "*" ? shade(c, 1 - +q.slice(2)) : q[1] === "+" ? shade(c, +q.slice(2), "#ffffff") : c;
+/* a colour of a shoe's palette (tools/avatar/footwear.py): "c" = the chosen colour, "c*.6" = darker, "c+.3" = lighter, "c^.5" = darker the more colour it has (white stays white), or a fixed one */
+const dyed = (q: string, c: string) => q[0] !== "c" ? q : q[1] === "*" ? shade(c, 1 - +q.slice(2)) : q[1] === "^" ? shade(c, (1 - +q.slice(2)) * Math.min(1, new THREE.Color(c).getHSL({h: 0, s: 0, l: 0}).s * 2.5)) : q[1] === "+" ? shade(c, +q.slice(2), "#ffffff") : c;
 const setCol = (m: THREE.MeshPhysicalMaterial, a: string, b?: string, c?: string) => { m.color.set(a); const u = uni(m); if (b) u.colB.value.set(b); if (c) u.colC.value.set(c); };
 
 /* the second and third colour a material draws with (stripes, ribs, seams, lining) when they are not simply a darker shade of the chosen one: one line for each material */
