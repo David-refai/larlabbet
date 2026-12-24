@@ -5,7 +5,7 @@ import sys
 from clothes import *
 import tailor
 from tailor import DENIM
-from trousers import LOOSE, SHOE, WIDER, WASHED, CRISP, OVER, ANKLE, own, hemin, back_pocket, slouch, spread
+from trousers import LOOSE, WASHED, CRISP, OVER, ANKLE, own, hemin, back_pocket, slouch, spread, middle, lapfront, undented, creased, WORN, KNEES, LONG, ROUND
 from skirts import round_, buckle, belt, rope, facing, copper
 TOP, LOW = .900, .862            # the waistband: its upper and its lower edge
 _BLOCK = None
@@ -37,35 +37,6 @@ def loose(half, gap, crotch, ease=.012, crease=0., folds=(), **kw):
     c = lapfront(c, crotch); c = undented(c); c = creased(c, half, gap, folds)
     if crease: hs, C = tailor.legline(); s = np.sign(c.flat[:, 0]); x, z = c.v[:, 0] * s, c.v[:, 2]; mid = middle(half, gap, z); m = ss(.16, .24, z) * (1 - ss(.60, .70, z)); c.v[:, 1] += np.where(normals(c.v, quads2tris(c.v, c.q))[:, 1] < 0, -1., 1.) * crease * np.exp(-np.abs(x - mid) / .010) * m
     c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return c
-def middle(half, gap, z): q = np.linspace(.03, .76, 60); return np.interp(z, q, (np.interp(q, *np.array(half).T) + np.interp(q, *np.array(gap).T)) / 2)
-def lapfront(c, crotch):
-    """in front and behind the cloth hangs straight from its fullest place down to the thigh: hollows are filled, so nothing shows of what is under it. Only outwards, and first the plain front as one calm piece"""
-    E = edges_of(c.q); T = quads2tris(c.v, c.q); n = normals(c.v, T); f = lap(ss(.25, .70, np.abs(n[:, 1]))[:, None], E, 1., 6)[:, 0]; z = c.v[:, 2]; n = unit(lap(n, E, 1., 60) * [1, 1, .3]); m = f * ss(crotch - .010, crotch + .055, z) * (1 - ss(.815, .845, z))
-    for i in range(260): c.v += n * (m * np.maximum(((lap(c.v, E, 1., 3) - c.v) * n).sum(1), 0) * 1.6)[:, None]
-    c.v += n * ((lap(c.v, E, m * .9, 60) - c.v) * n).sum(1, keepdims=True); return c
-def undented(c, turns=26):
-    """above the shoe the cloth may be pinched into a small, pointed dent, that looks like a hole: it is filled from its bottom, the folds round it stay"""
-    E = edges_of(c.q); z = c.v[:, 2]; n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 12)); m = ss(.100, .125, z) * (1 - ss(.186, .206, z)); far = ((lap(c.v, E, 1., 10) - c.v) * n).sum(1); k = lap(ss(.0022, .0050, far)[:, None], E, 1., 3)[:, 0]; k = np.clip(k * 3, 0, 1)
-    for i in range(turns): c.v += n * (m * k * np.maximum(((lap(c.v, E, 1., 2) - c.v) * n).sum(1), 0) * 1.5)[:, None]
-    return c
-def creased(c, half, gap, folds):
-    """soft folds where trousers that are worn bend: across the knee, down from the hip, behind the knee. Each is (leg, from, to, how far out, how broad): leg 1 = the left one, -1 = the right one, a place = metres round the leg from the middle of its front (outwards) and the height. The upper side of a fold is long, the lower one short with a hollow under it, as when cloth hangs over itself"""
-    hs, C = tailor.legline(); s = np.where(c.flat[:, 0] >= 0, 1., -1.); z = c.v[:, 2]; E = edges_of(c.q); L = lap(c.v, E, 1., 20); n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 20) * [1, 1, 0]); dx, dy = L[:, 0] * s - middle(half, gap, z), L[:, 1] - np.interp(z, hs, C[:, 1]); arc = np.arctan2(dx, -dy) * .095; out = 0 * z
-    for leg, p, q, high_, w in folds:
-        p, q = np.array(p, float), np.array(q, float); g = q - p; l = np.linalg.norm(g); g = g / l; m = np.array([-g[1], g[0]]); m = m * np.sign(m[1] + 1e-9)
-        for turn in (-.095 * 2 * np.pi, 0, .095 * 2 * np.pi):
-            v = np.c_[arc + turn, z] - p; t = v @ g / l; d = v @ m + .10 * l * (.25 - (np.clip(t, -.2, 1.2) - .5) ** 2); env = ss(-.12, .30, t) * (1 - ss(.62, 1.12, t)); up = np.exp(-(np.maximum(d, 0) / (1.7 * w)) ** 2 - (np.minimum(d, 0) / (.75 * w)) ** 2); out += (s == leg) * env * high_ * (up - .45 * np.exp(-((d + 1.7 * w) / w) ** 2))
-    c.v += n * out[:, None]; c.v[:, 2] -= .35 * np.maximum(out, 0); return c
-WORN = [(1, (.115, .640), (.010, .560), .0050, .012), (1, (.120, .520), (.035, .470), .0045, .012), (1, (-.085, .455), (.045, .425), .0060, .012), (1, (.110, .385), (.000, .400), .0050, .011), (1, (-.080, .335), (.020, .300), .0045, .011),
-        (-1, (.110, .610), (.020, .520), .0050, .012), (-1, (.115, .470), (-.010, .435), .0062, .012), (-1, (-.085, .500), (.000, .455), .0045, .011), (-1, (-.080, .390), (.030, .370), .0050, .011), (-1, (.110, .345), (.020, .305), .0045, .011),
-        (1, (.215, .500), (.330, .470), .0055, .012), (1, (.225, .435), (.345, .450), .0060, .012), (-1, (.215, .480), (.330, .460), .0060, .012), (-1, (.225, .415), (.345, .435), .0055, .012)]
-# no two pairs crease alike: the flared ones are close at the knee and break there, pressed cloth lies in few, long folds, and thick corduroy in round ones
-KNEES = [(1, (.125, .655), (.040, .612), .0042, .012), (1, (-.085, .502), (.020, .456), .0052, .011), (1, (.120, .496), (.034, .450), .0050, .011), (1, (-.085, .428), (.012, .420), .0050, .011), (1, (.115, .398), (.020, .422), .0045, .011),
-         (-1, (.120, .640), (.030, .585), .0045, .012), (-1, (.115, .522), (.010, .468), .0056, .012), (-1, (-.085, .472), (.030, .440), .0056, .011), (-1, (.110, .432), (.000, .404), .0046, .011),
-         (1, (.220, .472), (.345, .455), .0055, .012), (1, (.215, .422), (.330, .440), .0050, .011), (-1, (.225, .456), (.345, .434), .0058, .012), (-1, (.215, .404), (.335, .422), .0045, .011)]
-LONG = [(1, (.125, .575), (-.035, .480), .0056, .016), (1, (-.085, .405), (.065, .350), .0060, .015), (-1, (.125, .505), (-.045, .420), .0062, .016), (-1, (-.085, .560), (.030, .505), .0042, .015), (-1, (.115, .372), (-.005, .328), .0050, .014), (1, (.205, .490), (.350, .438), .0060, .015), (-1, (.210, .446), (.350, .476), .0060, .015)]
-ROUND = [(1, (.120, .612), (-.005, .535), .0056, .015), (1, (-.085, .478), (.055, .430), .0064, .015), (1, (.115, .398), (.005, .372), .0056, .014), (-1, (.120, .572), (.020, .505), .0056, .015), (-1, (-.085, .424), (.065, .458), .0064, .015), (-1, (.110, .386), (-.012, .345), .0056, .014),
-         (1, (.215, .468), (.345, .440), .0060, .015), (1, (.220, .640), (.300, .600), .0040, .014), (-1, (.215, .436), (.345, .462), .0062, .015)]
 CUTS = {
     "wide": lambda: loose(((.03, .236), (.15, .230), (.30, .218), (.45, .204), (.58, .186), (.69, .163), (.76, .148)), ((.03, .018), (.15, .015), (.30, .012), (.45, .006), (.57, .001), (.615, .0)), .615, folds=WORN, brk=.26, slack=-.004, seams=.005),
     "straight": lambda: high(width=(.084, .072, .064), hem=.118, start=.118, lift=0., long=-.002, crook=(.020, .006), thigh=.70, seams=.004, **{**DENIM, "bend": (24., 54.)}),   # roomy at the top, straight, ends above the ankle and is turned up
