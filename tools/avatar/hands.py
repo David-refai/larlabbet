@@ -15,9 +15,9 @@ HAND = np.isin(FS, [f for v in FINGER.values() for f in v] + [PALM, BALL])
 FINE = HAND.copy()                                     # the hand gets the extra points
 # for each finger: its width at the root and at the tip (m), depth as part of the width, how far the knuckles stand out on the back,
 # the pads on the palm side, and half the angle the nail takes up (degrees)
-SHAPE = {"index": (.0232, .0205, .82, .0010, .0008, 54.), "middle": (.0240, .0212, .82, .0010, .0008, 54.), "grip": (.0228, .0201, .82, .0009, .0008, 54.),
-         "little": (.0198, .0176, .83, .0008, .0007, 52.), "thumb": (.0240, .0212, .80, .0011, .0010, 56.)}
-LOW, BESIDE, DEEP = .60, .35, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
+SHAPE = {"index": (.0226, .0221, .82, .0003, .0002, 54.), "middle": (.0234, .0229, .82, .0003, .0002, 54.), "grip": (.0222, .0217, .82, .0003, .0002, 54.),
+         "little": (.0192, .0187, .83, .0003, .0002, 52.), "thumb": (.0234, .0227, .80, .0004, .0003, 56.)}   # David 16:17: one width from root to end, no bulges
+LOW, BESIDE, DEEP = .60, .22, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
@@ -59,6 +59,9 @@ def shape(P, S, T):
             lev, top, joints = _finger(name, sg); l0 = np.zeros(len(P0)); own = np.zeros(len(P0)); l0[list(lev)] = list(lev.values()); own[list(lev)] = 1
             core = (S @ own > .999); s = (S @ l0)[core]; ix = np.flatnonzero(core)
             cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)])
+            # each part of the finger is one straight piece between its joints (David 16:17: no waviness from the root to the first joint)
+            K = [0., *joints, float(top)]; kv = np.array([[np.interp(x, np.arange(top + 1), cen[:, i]) for i in range(3)] for x in K])
+            cen = np.stack([np.interp(np.arange(top + 1), K, kv[:, i]) for i in range(3)], 1)
             A = np.r_[0, np.cumsum(np.linalg.norm(np.diff(cen, axis=0), axis=1))]                         # length along the finger at each ring
             # the old middle line ends in the tip point; the round tip begins TIP rings before it
             st = top - TIP; At = np.interp(st, np.arange(top + 1), A); R = A[-1] - At
@@ -142,8 +145,8 @@ def weights(W, P, IX):
             cut = [ss(j - .7, j + .7, l) for j in js]
             if name == "thumb":
                 tip = np.zeros(len(P)); tip[ix] = cut[0]; W[:, IX["thumb" + q]] = w * thumb * (1 - tip); W[:, IX["thumbTip" + q]] = w * thumb * tip; take += thumb; continue
-            f = np.zeros(len(P)); f[ix] = ss(-.3, 1.6, l) * .5 + .5
-            root = ix[l == 0]; others = np.setdiff1d(np.flatnonzero(w > 0), ix); d = cKDTree(P[root]).query(P[others])[0]; f[others] = np.maximum(f[others], .5 * (1 - ss(0, .008, d))) * (1 - thumb[others])
+            f = np.zeros(len(P)); f[ix] = ss(-.3, .9, l) * .5 + .5
+            root = ix[l == 0]; others = np.setdiff1d(np.flatnonzero(w > 0), ix); d = cKDTree(P[root]).query(P[others])[0]; f[others] = np.maximum(f[others], .5 * (1 - ss(0, .005, d))) * (1 - thumb[others])
             parts = [f * 0, f * 0, f * 0]; parts[0][ix] = 1 - cut[0]; parts[1][ix] = cut[0] * (1 - cut[1]); parts[2][ix] = cut[1]; parts[0][others] = 1
             for nm, k in zip((name, name + "Tip", name + "End"), parts): W[:, IX[nm + q]] = w * f * k
             take += f
