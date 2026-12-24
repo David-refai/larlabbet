@@ -7,7 +7,7 @@ const mk=async(w,h,motion)=>{const p=await b.newPage({viewport:{width:w,height:h
   await p.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());
   await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(600);return p};
 const join=async(p,g)=>{await p.fill('#nm','Lukas');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400)};
-const menu=async(p,v)=>{await p.click(`.hznav button[data-v="${v}"]`);await p.waitForTimeout(300)};
+const menu=async(p,v)=>{await p.click(`:is(.hznav,.knav) [data-v="${v}"]`);await p.waitForTimeout(300)};
 /* where the figure's feet are, and the station it belongs to */
 const feet=p=>p.evaluate(()=>{const f=document.querySelector('.isl.in .ifig').getBoundingClientRect(),x=f.left+f.width/2,y=f.bottom;let k='',d=1e9;document.querySelectorAll('.ist').forEach(s=>{const r=s.querySelector('.ipl').getBoundingClientRect(),e=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y);if(e<d){d=e;k=s.dataset.l}});return{k,d}});
 /* two boxes that lie on each other */
