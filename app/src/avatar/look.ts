@@ -194,7 +194,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: off(SKIRTS, "jeans"), dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
@@ -206,15 +206,15 @@ export const HERS: Swap = {
 const swaps = (f: keyof Look3, v: unknown, kind: string) => Object.hasOwn((kind === "boy" ? HIS : HERS)[f] || {}, String(v));
 /* does this piece suit a girl, or a boy? Without an answer ("") everything does */
 export const suits = (f: keyof Look3, v: unknown, kind: string) => !kind || !swaps(f, v, kind) || swaps(f, v, kind === "boy" ? "girl" : "boy");
-/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough */
-const SIGNS = ["hair", "cover", "glass", "top", "bottom", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
-export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) ? "boy" : "girl";
+/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough. No trousers say it, only a skirt: a figure with short hair in leggings is still a boy */
+const SIGNS = ["hair", "cover", "glass", "top", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
+export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) && !SKIRTS.some(o => o.id === l.bottom) ? "boy" : "girl";
 /* the same pupil as a girl or as a boy. A figure that looks like one already only gets the body. Otherwise skin, face, eyes, colours, height, build and all clothes that suit both stay */
 export function asKind(l: Look3, kind: string): Look3 {
   if (!kind || seems(l) === kind) return {...l, kind};
   const n: Record<string, unknown> = {...l, kind}; for (const [f, t] of Object.entries(kind === "boy" ? HIS : HERS)) if (Object.hasOwn(t, String(n[f]))) n[f] = t[String(n[f])];
   if (kind === "girl") { n.lashK = l.lashK || 1; n.gloss = true; if (l.hair === "bald" || l.cover === "turban") n.rings = l.rings || "hoop"; } // no hair to tell her by
-  if (n.bottom !== l.bottom && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
+  if (JEANS.includes(String(n.bottom)) && !JEANS.includes(l.bottom) && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
   return clean(n);
 }
 /* A change between girl and boy that can be taken back, so that nothing the pupil has designed is lost: the look before it and the look it gave.
