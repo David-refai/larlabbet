@@ -23,6 +23,8 @@ export type Selfie = Pose & {
   props?: Prop[];
   /* how much is seen from top to bottom (m, else .62 for the face alone and .74 with hands), more air above the head (m), the body turned (degrees), the eyes look away */
   see?: number; room?: number; yaw?: number; away?: boolean;
+  /* the middle of the picture beside the head (m, + = towards the figure's left), for a hand that is held out */
+  cx?: number;
 };
 
 type Inside = {mesh: Record<string, THREE.Mesh>; rest: Record<string, THREE.Vector3>};
@@ -43,7 +45,7 @@ export function selfieShot(f: Figure3, st: ReturnType<typeof studio>, look: Look
   }, top, !!look.glass);
   const H = f.bones.head.getWorldPosition(new THREE.Vector3()), k = f.bones.head.getWorldScale(new THREE.Vector3()).y, see = (s.see || (hands ? .76 : .68)) * k, dist = see / 2 / Math.tan(10 * Math.PI / 180);
   const crown = f.bones.head.localToWorld(new THREE.Vector3(0, top - rest.head.y + (s.room || 0), 0)), y = crown.y + .075 * k - see * .5;
-  st.r.setSize(size * 2, size * 2, false); st.cam.aspect = 1; st.cam.updateProjectionMatrix(); st.cam.position.set(H.x, y + .02 * dist, dist); st.cam.lookAt(H.x, y, 0); st.cam.updateMatrixWorld();
+  st.r.setSize(size * 2, size * 2, false); st.cam.aspect = 1; st.cam.updateProjectionMatrix(); const X = H.x + (s.cx || 0) * k; st.cam.position.set(X, y + .02 * dist, dist); st.cam.lookAt(X, y, 0); st.cam.updateMatrixWorld();
   /* the eyes on the one who looks, unless the selfie says where they look */
   const face = {...s.face}; if (face.side == null && face.rise == null && !s.away) { const v = f.bones.head.worldToLocal(st.cam.position.clone()).sub(new THREE.Vector3(0, 1.4965, .07).sub(rest.head)); face.side = Math.max(-.4, Math.min(.4, Math.atan2(v.x, v.z))); face.rise = Math.max(-.26, Math.min(.26, Math.atan2(v.y, Math.hypot(v.x, v.z)))); }
   f.face(mood(face), undefined, s.plain ?? 0);

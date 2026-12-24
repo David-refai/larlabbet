@@ -8,8 +8,9 @@ import {play} from "./clip";
 import {CLIPS} from "./gestures";
 
 type Side = "L" | "R";
-/* the body of a selfie: a moment of a recorded gesture under everything, the head (down +, turn to the figure's left +, tilt to its left shoulder +, radians), the hands */
-export type Pose = {clip?: [keyof typeof CLIPS, number]; head?: [number, number, number]; L?: Hand; R?: Hand};
+/* the body of a selfie: a moment of a recorded gesture under everything (`only` = just that arm of it), the head (down +, turn to the figure's left +, tilt to its left shoulder +, radians), the hands */
+export type Pose = {clip?: [keyof typeof CLIPS, number]; only?: Side; head?: [number, number, number]; L?: Hand; R?: Hand};
+const ARMS = ["shoulder", "arm", "fore", "hand", "index", "indexTip", "grip", "gripTip", "thumb"], kept = ARMS.map(() => new THREE.Quaternion());
 /* a hand held at a place: `at` from the head's joint, in the head's own directions (x = the figure's left, y up, z to the front), in metres;
    `point` = where the fingers go, `palm` = where the palm faces (both in the head's directions), `grip` = the fingers (hands.ts), `pole` = where the elbow goes */
 export type Hand = {at: [number, number, number]; point: [number, number, number]; palm: [number, number, number]; grip?: Grip; pole?: [number, number, number]};
@@ -47,11 +48,14 @@ export const hold = (p: Pose | null) => { now = p; };
 /* the selfie as a move, laid over standing like any gesture, so the feet stay and the arms are spread along by twist() afterwards */
 function selfieMove(r: Rig, _t: number) {
   const s = now; if (!s) return;
+  /* a recorded moment: the whole body of that person, or with `only` one arm of it while the other hangs as it did */
+  const other = s.only === "R" ? "L" : "R"; if (s.clip && s.only) ARMS.forEach((n, i) => r.b[n + other] && kept[i].copy(r.b[n + other].quaternion));
   if (s.clip) play(r, CLIPS[s.clip[0]], s.clip[1]);
+  if (s.clip && s.only) ARMS.forEach((n, i) => r.b[n + other] && r.b[n + other].quaternion.copy(kept[i]));
   if (s.head) { const [x, y, z] = s.head; for (const [j, k] of [["neck", .45], ["head", .55]] as const) r.b[j].quaternion.multiply(q.setFromEuler(new THREE.Euler(x * k, y * k, z * k))); }
   for (const side of ["L", "R"] as Side[]) {
     const h = s[side]; if (!h) continue; const k = side === "L" ? 1 : -1;
-    const to = fromHead(r, h.at, new THREE.Vector3()), pole = fromHead(r, h.pole || [k * .8, -.5, -.3], new THREE.Vector3(), true).normalize();
+    const to = fromHead(r, h.at, new THREE.Vector3()), pole = fromHead(r, h.pole || [k * .45, -1, .0], new THREE.Vector3(), true).normalize();
     reachTo(r, side, to, pole, fromHead(r, h.point, new THREE.Vector3(), true), fromHead(r, h.palm, new THREE.Vector3(), true));
     fingers(r, side, h.grip || {});
   }
