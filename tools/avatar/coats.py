@@ -152,15 +152,15 @@ def top_polo():
     return put(s, *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .022, out=-.0015, tight=.95, n=56, prof=CREW) for q in (1, -1)], strip, *collar(S, on, s, back=.026, front=.018, fall_=.040, point=.054, spread=.62, thick=.0026, stitch=None), *buttons(on, [top - .026, top - .062], r=.0050, tone=2))
 
 PIECES = [
-    ("top-puffer", top_puffer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0])),
+    ("top-puffer", top_puffer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0], stuff="nylon")),
     ("top-bomber", top_bomber, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003])),
     ("top-parka", top_parka, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.12, hood=1)),
     ("top-turtle", top_turtle, "knit", ["upper", "fore", "yoke"], {}),
-    ("top-sweat", top_sweat, "cloth", ["upper", "fore"], dict(seam=[.007, .003])),
+    ("top-sweat", top_sweat, "cloth", ["upper", "fore"], dict(seam=[.007, .003], stuff="fleece")),
     ("top-polo", top_polo, "cloth", ["upper", "yoke"], dict(seam=[.016, .003], stuff="jersey")),
-    ("top-ziphood", top_ziphood, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003], hood=1)),
+    ("top-ziphood", top_ziphood, "cloth", ["upper", "fore", "yoke"], dict(seam=[.007, .003], hood=1, stuff="fleece")),
     ("top-cardigan", top_cardigan, "knit", ["upper", "fore"], {}),
     ("top-coat", top_coat, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], hang=.14, stuff="wool")),
     ("top-denim", top_denim, "cloth", ["upper", "fore", "yoke"], dict(seam=[.006, .003], stuff="denim")),
-    ("top-vest", top_vest, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0])),
+    ("top-vest", top_vest, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0], stuff="nylon")),
 ]

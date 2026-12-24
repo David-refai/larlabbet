@@ -106,9 +106,9 @@ def rising(S, rows, back, front, lean=0., ribs=0., n=160, gap=0., low=.62, to=No
 def foot(S, over, out, n=160, gap=0.):
     """the soft shadow on the cloth round the foot of a collar that stands `out` metres outside the seam"""
     a = np.linspace(gap, 2 * np.pi - gap, n + 1); P, o, _ = frame(S, a); return shadow(P + o * out, o, over)
-def stand(S, back=.030, front=.022, lean=.10, thick=.0032):
+def stand(S, back=.030, front=.022, lean=.10, thick=.0032, gap=0.):
     """a thin band that rises round the neck: the part of a shirt collar that its leaf folds down over"""
-    r = thick / 2; return rising(S, [(0, -.004, r, .55), (.25, 0, r, .85), (.6, 0, r, 1.6), *over_(r, -r), (.75, 0, -r, .85), (.3, 0, -r, .60), (0, -.004, -r, .45)], back, front, lean)
+    r = thick / 2; return rising(S, [(0, -.004, r, .55), (.25, 0, r, .85), (.6, 0, r, 1.6), *over_(r, -r), (.75, 0, -r, .85), (.3, 0, -r, .60), (0, -.004, -r, .45)], back, front, lean, gap=gap)
 def upright(S, over, back=.050, front=.042, lean=.02, thick=.0080, rolls=2, seam=.030):
     """a padded collar that stands (puffer jacket, vest): sewn into `rolls` rolls, as the jacket is. seam = the number at which the jacket's quilting lines are drawn (seam[0] of its row)"""
     t = np.unique(np.r_[np.linspace(0, 1, 7 * rolls + 1), *[k / rolls + np.array([-.02, .02]) for k in range(1, rolls)]])[:-1]; b = np.abs(np.sin(np.pi * t * rolls)) ** .45; b = np.where(t > 1 - .5 / rolls, 1, b)      # how far the padding swells; the uppermost roll goes on into the edge
@@ -176,10 +176,10 @@ def leaf(F, u, o, l, w, aside, over, cloth=None, thick=.0032, roll=.0036, tuck=.
 def columns(gap, n=110, r=.066):
     """the angles of a leaf's columns, from its front edge on the figure's left (gap radians from the middle) round the back to the one on the right"""
     e = EDGE * 1.2 / r; a = np.r_[gap + e[:-1], np.linspace(gap + e[-1], 2 * np.pi - gap - e[-1], n), 2 * np.pi - gap - e[-2::-1]]; return (a + np.pi) % (2 * np.pi) - np.pi, a
-def collar(S, over, cloth=None, back=.030, front=.022, fall_=.042, point=.066, gap=.06, spread=.55, lean=.06, thick=.0032, reach=1.35, n=110, **more):
-    """a shirt collar. back, front = the height of the stand; fall_, point = how far the leaf comes down behind and at its two points; gap = half the opening between its front edges at the fold (radians); spread = how much the front edges turn away from each other (radians)"""
+def collar(S, over, cloth=None, back=.030, front=.022, fall_=.042, point=.066, gap=.06, spread=.55, lean=.06, thick=.0032, reach=1.35, n=110, open_=0., **more):
+    """a shirt collar. back, front = the height of the stand; fall_, point = how far the leaf comes down behind and at its two points; gap = half the opening between its front edges at the fold (radians); spread = how much the front edges turn away from each other (radians), open_ = the same as gap for the stand, on a jacket that is worn open (0 = it is closed all the way round)"""
     a, _ = columns(gap, n); P, o, l = frame(S, a); u = unit(o * lean + [0, 0, 1.]); h = height(a, back, front)[:, None]; k = np.clip((np.abs(a) - gap) / (reach - gap), 0, 1); w = fall_ + (point - fall_) * (1 - k) ** 1.6; F = P + u * (h - thick / 2)
-    return stand(S, back, front, lean, thick), *leaf(F, u, o, l, w, np.sign(a) * spread * (1 - ss(0, 1, k)), over, cloth, thick, at=P, **more)
+    return stand(S, back, front, lean, thick, open_), *leaf(F, u, o, l, w, np.sign(a) * spread * (1 - ss(0, 1, k)), over, cloth, thick, at=P, **more)
 
 # ---------- lapels ----------
 def trim(p, h):
