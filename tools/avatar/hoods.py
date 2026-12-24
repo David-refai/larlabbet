@@ -45,16 +45,14 @@ def minnear(a, E, it):
     for _ in range(it): b = a.copy(); np.minimum.at(b, E[:, 0], a[E[:, 1]]); np.minimum.at(b, E[:, 1], a[E[:, 0]]); a = b
     return a
 HEM = .016
-def sewn(d, cell=.0072, thick=.0034, lined=(0., 1.), pads=0.):
-    """the fallen hood as a piece with an outside and an inside: a hem with a cord in it round the opening for the face, a row of stitches beside every seam, and a lining in another colour (its shares of the second and third colour). pads = a padded hood: how far apart its stitched lines are"""
+def sewn(d, cell=.0072, thick=.0034, lined=(0., 1.)):
+    """the fallen hood as a piece with an outside and an inside: a hem with a cord in it round the opening for the face, a row of stitches beside every seam, and a lining in another colour (its shares of the second and third colour)"""
     A, M, F, h = d["panels"].astype(float), d["strip"].astype(float), d["flat"].astype(float), float(d["wide"]); nu, nv = A.shape[1] - 1, A.shape[2] - 1; far = F[:, nv // 2, 0] - F[0, nv // 2, 0]; deep = far[-1]
     du = np.r_[0, .0032, .0090, HEM, HEM + .0032]; du = np.r_[du, np.linspace(du[-1], deep, int((deep - du[-1]) / cell) + 1)[1:]]; iu = np.interp(du, far, np.arange(nu + 1)); iv = np.linspace(0, nv, int(F[0, -1, 1] / cell) + 1); U, W, C = len(iu), len(iv), int(h / cell) + 2; kh = int(np.argmin(np.abs(du - HEM)))
     at = lambda G, a, b: np.stack([map_coordinates(G[..., j], np.meshgrid(a, b, indexing="ij"), order=1) for j in range(G.shape[-1])], -1); num, mid, Q, n = net(U - 1, W - 1, C - 1); V = np.empty((n, 3)); V[mid] = at(M, np.r_[iv, nv + nu - iu[:-1][::-1]], np.linspace(0, M.shape[1] - 1, C)); V[num[0]], V[num[1]] = at(A[0], iu, iv), at(A[1], iu, iv); f = at(F, iu, iv)
     T = quads2tris(V, Q); E = edges_of(T); V = lap(V, E, .5, 2); N = unit(lap(normals(V, T), E, 1., 1)); way_ = np.r_[f[-1], f[:-1, -1][::-1]]; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way_, axis=0), axis=1))]
     face = np.empty(n); face[num[0]] = face[num[1]] = du[:, None]; face[mid] = np.r_[np.full(W, deep), du[:-1][::-1]][:, None]; seam = np.empty(n); seam[mid] = np.minimum(np.arange(C), np.arange(C)[::-1]) * h / (C - 1); seam[num[0]] = seam[num[1]] = cKDTree(dense(np.c_[way_, 0 * s])[:, :2]).query(f.reshape(-1, 2))[0].reshape(U, W)
     out = thick / 2 + .0017 * np.sqrt(np.sin(np.pi * np.clip(face / HEM, 0, 1))) - .0007 * np.exp(-((face - HEM) / .002) ** 2) - .0009 * np.exp(-(seam / .002) ** 2); inn = thick / 2 + .0013 * np.sqrt(np.sin(np.pi * np.clip(face / HEM, 0, 1)))
-    if pads:      # swells between stitched lines that run round it from the one front edge to the other
-        up = np.empty(n); up[num[0]] = up[num[1]] = f[..., 1]; up[mid] = np.r_[f[-1, :, 1], np.full(U - 1, f[..., 1].max())][:, None]; ph = np.pi * (up - .02) / pads; b = np.abs(np.sin(ph)) ** .45 * ss(HEM * .6, HEM + .012, face); out = out + .0060 * b; seam = np.minimum(seam, np.where(face > HEM, pads / np.pi * np.abs(np.sin(ph)), 9.))
     r = Rays((V, T))
     for q, k in ((out, 1), (inn, -1)): room_ = r.dist(V + N * k * 2e-4, N * k, .05) * .5; q[:] = np.minimum(q, lap(np.minimum(q, minnear(room_, E, 2) - .0004)[:, None], E, 1., 3)[:, 0])      # where two layers lie close they are thinner, or the lining would come through the other one
     lie = lambda u, v: np.stack([.135 * np.sin(u / .135), .025 - .135 * np.cos(u / .135), .82 + v], -1); flat = [lie(f[..., 0], f[..., 1]), lie(-f[..., 0], f[..., 1]), lie(*np.broadcast_arrays(np.linspace(h / 2, -h / 2, C)[None], s[:, None]))]; res = []
@@ -64,9 +62,9 @@ def sewn(d, cell=.0072, thick=.0034, lined=(0., 1.), pads=0.):
         res.append(side_(K, L, 1, out, (0, 0), True)); m = K is mid; cut_ = (lambda a, b: slice(len(K) - 1 - b if b is not None else None, len(K) - a)) if m else (lambda a, b: slice(a, None if b is None else b + 1)); res += [side_(K[cut_(0, kh)], L[cut_(0, kh)], -1, inn, (0, 0), False), side_(K[cut_(kh, None)], L[cut_(kh, None)], -1, inn - .0006, lined, False)]
     e = np.r_[num[0][0], mid[-1][1:-1], num[1][0][::-1]]; i1 = np.r_[num[0][2], mid[-3][1:-1], num[1][2][::-1]]; w = unit(V[e] - V[i1]); a = np.linspace(0, np.pi, 5); G = V[e][:, None] + thick / 2 * (N[e][:, None] * np.cos(a)[None, :, None] + w[:, None] * np.sin(a)[None, :, None]); q = sheet(G, np.repeat(w[:, None], 5, 1)); q["N"] = unit(N[e][:, None] * np.cos(a)[None, :, None] + w[:, None] * np.sin(a)[None, :, None]).reshape(-1, 3); q["ao"][:] = 1; q["uv"][:, 0] = 0; res.append(q)
     return glue(*res)
-def tape(S, high=.011, gap=0.):
+def tape(S, high=.011):
     """the strip of cloth inside a hood's neck seam: without it the bare neck shows between the jacket's edge and the hood"""
-    return rising(S, [(0, -.004, .0006, .60), (.35, 0, .0006, .80), (.80, 0, .0004, .95), *over_(.0004, -.0018, 3), (.50, 0, -.0018, .75), (0, -.003, -.0018, .50)], high, high, gap=gap)
+    return rising(S, [(0, -.004, .0006, .60), (.35, 0, .0006, .80), (.80, 0, .0004, .95), *over_(.0004, -.0018, 3), (.50, 0, -.0018, .75), (0, -.003, -.0018, .50)], high, high)
 def cords(d, over, L=.082, up=.020, stop=True):
     """the ends of the cord in the hem: each comes out of an eyelet `up` metres above the neck, hangs down over the chest, and has a tip and a stopper (stop=False: only the tip). over = the surface it hangs on"""
     A, F = d["panels"].astype(float), d["flat"].astype(float); r = Rays((over["V"], over["T"])); out = []; i = int(np.argmin(np.abs(F[:, F.shape[1] // 2, 0] - .008))); j = int(np.argmin(np.abs(F[0, :, 1] - up)))
@@ -98,17 +96,8 @@ def ziphood():
     """the zipped hoodie has no collar: its hood stands close round the bare neck"""
     from coats import zipshell
     c, S = zipshell(); return seamline(S, .0025, .001), glue(c.p(), wall(S, -.002, .060))
-def long15():
-    """the long padded coat, zipped up nearly to the neck"""
-    from jackets import longpuffer
-    c = longpuffer(); return seamline(c.S), glue(c.p(), wall(c.S))
-def denim9():
-    """a jeans jacket worn open over a hoodie: the hood comes up inside its collar and falls down outside it"""
-    from jackets import denimhood
-    c, g = denimhood(); return seamline(neckseam(clear=.0065), .0040, .004), g
 BASE = dict(nu=26, nv=36, m=8, rub=1.2, damp=3., gap=.004, noise=.0001, seed=1, high=.31, deep=.21, crown=.165, stand=.010, thick=.0082, bend=(4., 8.))
-KINDS = dict(parka=(parka, dict(gap_=.004)), ziphood=(ziphood, dict(seed=2, gap_=.10, stand=.024, lean=.30, high=.29, deep=.20, crown=.15)),
-             long15=(long15, dict(seed=3, gap_=.35, thick=.0120, bend=(9., 18.), high=.30, deep=.205)), denim9=(denim9, dict(seed=5, gap_=.03, stand=.034, lean=.40, high=.31, deep=.21, crown=.16)))
+KINDS = dict(parka=(parka, dict(gap_=.004)), ziphood=(ziphood, dict(seed=2, gap_=.10, stand=.024, lean=.30, high=.29, deep=.20, crown=.15)))
 def seamline(S, out=.0120, up=.003): P, o, _ = frame(S, np.linspace(-np.pi, np.pi, 120, endpoint=False)); return np.c_[P[:, :2] + o[:, :2] * out, P[:, 2] + up]
 if __name__ == "__main__":
     for k in sys.argv[1:] or KINDS: f, kw = KINDS[k]; S, b = f(); d = let_fall(S, (b["V"], b["T"]), **{**BASE, **kw}); np.savez_compressed(os.path.join(CACHE, f"hood-{k}.npz"), **{q: np.float32(d[q]) for q in d}); print(k, d["panels"].shape, d["strip"].shape, "lowest %.3f" % d["panels"][..., 2].min())
