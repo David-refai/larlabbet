@@ -26,7 +26,7 @@ const tri=(()=>{const b=Buffer.alloc(36);[0,0,0,1,0,0,0,1,0].forEach((v,i)=>b.wr
 for(const [c,m] of await require('./heart-check')())ok(c,'heart model: '+m);
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const open=async(w,h,rm,init,br=b,wait3d=true)=>{
- const p=await br.newPage({viewport:{width:w,height:h},reducedMotion:rm});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+ const p=await br.newPage({viewport:{width:w,height:h},reducedMotion:rm});await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
  p.cerrs=[];p.on('console',m=>{if(m.type()==='error')p.cerrs.push(m.text().slice(0,160))});
  await p.route(/jsdelivr.*d3/,r=>r.fulfill({body:fs.readFileSync('tests/vendor/d3.min.js','utf8'),contentType:'application/javascript'}));
  await p.route(/fonts\.googleapis/,r=>r.fulfill({body:fs.readFileSync('tests/fonts/fonts.css','utf8'),contentType:'text/css'}));

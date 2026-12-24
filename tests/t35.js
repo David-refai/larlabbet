@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PW);
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const ID=process.env.QID||'qbrak',SHOTS=process.env.SHOTS;
 (async()=>{const b=await chromium.launch();
-const p=await b.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const p=await b.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'}).then(async p=>{await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));return p});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>{window.ONE_TRY=true});
 await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());await p.route(/jsdelivr/,r=>r.abort());
 await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(700);

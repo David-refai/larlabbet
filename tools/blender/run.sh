@@ -1,0 +1,3 @@
+#!/bin/bash
+# usage: SAMPLES=.. run.sh prop...
+for p in "$@"; do echo $p; done | xargs -P4 -I{} sh -c 'PROP={} blender -b -P $(dirname $0)/props.py > /tmp/log-{}.txt 2>&1; echo {} $(grep -c -i error /tmp/log-{}.txt)'

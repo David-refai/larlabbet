@@ -6,7 +6,7 @@ const D='build/v45';fs.mkdirSync(D,{recursive:true});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const b=await chromium.launch();
 for(const [w,h,tag,rm,touch] of [[1366,768,'laptop','no-preference',false],[390,844,'phone','no-preference',true],[390,844,'still','reduce',true]]){
- const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:rm,hasTouch:touch});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+ const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:rm,hasTouch:touch}).then(async p=>{await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));return p});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
  await p.route(/fonts\.googleapis/,r=>r.fulfill({body:fs.readFileSync('tests/fonts/fonts.css','utf8'),contentType:'text/css'}));
  await p.route(/fonts\.gstatic/,r=>{const f=fmap[r.request().url()];f?r.fulfill({body:fs.readFileSync(f),contentType:'font/woff2'}):r.abort()});
  await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(500);

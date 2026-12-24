@@ -84,7 +84,7 @@ ok(await p.evaluate(()=>document.body.classList.contains('hz'))&&!!(await p.$('.
 ok(p.errs.length===0,'no errors '+p.errs.join(' | '));
 
 const q=await mk(1366,768);await join(q,5);
-ok(!(await q.evaluate(()=>document.body.classList.contains('hz')))&&!!(await q.$('#mode')),'grade 5 keeps the current look');
+ok(!(await q.evaluate(()=>document.body.classList.contains('hz')))&&await q.evaluate(()=>document.body.classList.contains('hzk')),'grade 5 gets the playful look (body.hzk), not the grade 7-9 one');
 const d=await b.newPage({viewport:{width:1366,height:768},colorScheme:'dark'});await d.route(/fonts|jsdelivr/,r=>r.abort());await d.goto('file://'+process.cwd()+'/build/test.html');await d.waitForTimeout(600);await join(d,7);
 ok(await d.evaluate(()=>getComputedStyle(document.querySelector('.hzwelcome h1')).color==='rgb(23, 34, 59)'&&getComputedStyle(document.body).getPropertyValue('--ink').trim()==='#17223b'),'a computer in dark mode still gets dark text');
 
