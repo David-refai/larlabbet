@@ -5,9 +5,11 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPropertie
 import "./isle.css";
 import {Ic} from "../icons";
 import {S, saveLocal} from "../../../legacy/core.js";
-import {COLS, ROWS, place, trip} from "../../../avatar/trip";
+import {readyToWalk, walk} from "../../../avatar";
+import {ease} from "../../../avatar/moves/rig";
+import {COLS} from "../../../avatar/trip";
 import {useFigure} from "../kids/kids";
-import {SPRITES, between, leaning, plan, type Plan, type Pt} from "./plan";
+import {SPRITES, begins, between, plan, type Plan, type Pt} from "./plan";
 import {ISLES, course, nextIn, standing, type Course, type Stop} from "./course";
 
 /* what Lektioner shows in a grade that has an island: from outside, inside, or the list. Remembered on the device */
@@ -56,29 +58,30 @@ function Station({s, x, y, u, z, now, next, wide, pop, nudge}: {s: Stop; x: numb
   </button>;
 }
 
-/* a station is a raised button: how far up the screen its top is (the .28 m of UP in inside.py, seen from above) */
-const UP = .22;
-/* the pupil's figure on its station. After a finished lesson it runs along the road to the next one (avatar/trip.ts) */
-function Walker({fig, phone, hold, p, at, px, u, from, onThere}: {hold: boolean; fig: ReturnType<typeof useFigure>; phone: boolean; p: Plan; at: string; px: (q: Pt) => {x: number; y: number}; u: number; from?: string; onThere: () => void}) {
-  const el = useRef<HTMLSpanElement>(null), spot = p.spots.find(s => s.key === at)!, h = (fig.person ? phone ? 1.8 : 1.95 : 1.4) * u, home = px({x: spot.x, u: spot.u + UP - (phone ? .06 : -.04)}), gone = useRef("");
+/* a station is a raised button: how high it is, and how far it is from its middle to its edge, for a lesson and for a test (m, as in inside.py). UP = how far up the screen its top lies, seen from 38 degrees above */
+const HIGH = .28, WIDE = {lesson: .8, exam: .94}, UP = HIGH * .788;
+/* The pupil's figure on its station. After a finished lesson it goes along the road to the next one, from the station `from` (which is `at` when there is nowhere to go): the figure that the pupil designed walks and
+   runs, live in 3D in a layer of its own (avatar/walker.ts), the others hop. moved = how much of the walk has gone (0 .. 1) */
+function Walker({fig, phone, hold, p, c, at, from, px, u, moved, onThere}: {hold: boolean; fig: ReturnType<typeof useFigure>; phone: boolean; p: Plan; c: Course; at: string; from: string; px: (q: Pt) => {x: number; y: number}; u: number; moved: (part: number) => void; onThere: () => void}) {
+  const el = useRef<HTMLSpanElement>(null), layer = useRef<HTMLDivElement>(null), gone = useRef(""), [goes, setGoes] = useState(false), spot = p.spots.find(s => s.key === at)!, h = (fig.person ? phone ? 1.8 : 1.95 : 1.4) * u, metre = h / 2.06;
+  /* seen from above, the middle of its feet stands on the middle of the station; in the other pictures the lower edge is where the toes are */
+  const above = !!fig.own && !!fig.moves, home = px({x: spot.x, u: spot.u + UP + (above ? 0 : phone ? -.06 : .04)});
   useLayoutEffect(() => {
     const e = el.current; if (!e || gone.current === at) return;
-    const road = from && from !== at && !still() && typeof e.animate === "function" ? leaning(between(p, from, at).map(px)) : [];
-    /* while the camera flies in, the figure waits where the road begins */
-    e.style.transform = hold && road.length > 1 ? `translate(${road[0].x - home.x}px, ${road[0].y - home.y}px)` : ""; if (hold) return;
-    gone.current = at; if (road.length < 2) { onThere(); return; }
-    road[road.length - 1] = home; const sheet = e.querySelector<HTMLElement>(".kmoves"); let go: Animation;
-    if (sheet) {
-      const steps = trip(road, h / 2.06), ms = steps[steps.length - 1].at; e.classList.add("walking");
-      sheet.animate(steps.map(q => ({offset: q.at / ms, backgroundPosition: place(q.cell), easing: "step-end"})), ms);
-      go = e.animate(steps.map(q => ({offset: q.at / ms, transform: `translate(${q.x - home.x}px, ${q.y - home.y}px)`})), ms);
-      const stop = () => e.classList.remove("walking"); go.finished.then(stop, stop);
-    } else go = e.animate(road.map((q, i) => ({transform: `translate(${q.x - home.x}px, ${q.y - home.y - (i % 3 === 1 && i < road.length - 1 ? .22 * u : 0)}px)`})), {duration: Math.min(3600, 700 + road.length * 70), easing: "ease-in-out"});
-    go.finished.then(onThere, () => {});
-  }, [at, u, hold]);
-  return <span ref={el} className={"ifig kfig " + fig.kind + (fig.person ? " person" : "") + (fig.moves ? " hops" : "")} aria-hidden="true" style={{left: home.x, top: home.y, zIndex: 100000, ["--fh" as string]: h + "px"} as CSSProperties}>
+    const {road, spots} = between(p, from, at), way = road.map(q => ({...px(q), up: q.up * u})), to = (q: {x: number; y: number}, up = 0) => { const z = way[way.length - 1]; return `translate(${q.x - z.x}px, ${q.y - z.y - up}px)`; };
+    /* while the camera flies in, and until it is ready to go, the figure stands where the road begins */
+    e.style.transform = way.length ? to(way[0]) : ""; setGoes(way.length > 0); if (hold) { if (fig.own && way.length) readyToWalk().catch(() => {}); return; }
+    const there = () => { if (gone.current !== at) return; e.style.transform = e.style.visibility = ""; setGoes(false); onThere(); };
+    gone.current = at; if (!way.length || typeof e.animate !== "function") { there(); return; }
+    if (fig.own) walk(layer.current!, {road: way, metre, high: HIGH * u / metre, stops: spots.map(s => ({...px(s), wide: WIDE[c.stops[s.key].kind] * u / metre}))}, {begun: () => { e.style.visibility = "hidden"; }, moved}).then(there, () => {
+      /* without 3D it doesn't glide along the road: it fades here and comes back there */
+      e.animate({opacity: [1, 0]}, 260).finished.then(() => { there(); e.animate({opacity: [0, 1]}, 260); }, () => {});
+    });
+    else e.animate(way.map((q, i) => ({transform: to(q, i % 3 === 1 && i < way.length - 1 ? .22 * u : 0)})), {duration: Math.min(3600, 700 + way.length * 70), easing: "ease-in-out"}).finished.then(there, () => {});
+  }, [at, from, u, hold]);
+  return <><span ref={el} className={"ifig kfig " + fig.kind + (fig.person ? " person" : "") + (above ? " above " + (goes ? "walking" : "hops") : "")} aria-hidden="true" style={{left: home.x, top: home.y, zIndex: 100000, ["--fh" as string]: h + "px"} as CSSProperties}>
     {fig.cap && <img className="kcapimg" src="body/hz-cap.webp" alt="" />}<img className="kfigimg" src={fig.src} alt="" />
-    {fig.moves && <i className="kmoves" style={{backgroundImage: `url("${fig.moves}")`, backgroundSize: `${COLS * 100}% ${ROWS * 100}%`}} />}</span>;
+    {above && <i className="kmoves" style={{backgroundImage: `url("${fig.moves}")`, backgroundSize: `${COLS * 100}% 100%`}} />}</span><div ref={layer} className="iwalk" aria-hidden="true" /></>;
 }
 
 /* the clouds: some full and white, some thin and pale (tools/blender/isle/clouds.py). They drift, each at its own pace */
@@ -99,17 +102,19 @@ const halves = (t: string) => { if (t.length < 17) return [t]; const cut = [...t
 function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => void; list: () => void; english: () => void}) {
   const [ref, w] = useWidth(), screen = document.documentElement.clientWidth, phone = screen < 640, u = phone ? Math.min(46, w / 11.3) : Math.min(57, w / 15.5);
   const p = useMemo(() => plan(c.terraces, c.goals, phone), [phone, JSON.stringify(c.terraces), c.goals.join()]);
-  const flown = useRef(fly === "in"), fig = useFigure(), at = standing(c), was = useRef(kept().at), [pop, setPop] = useState(""), pad = phone ? 26 : 34;
+  const flown = useRef(fly === "in"), fig = useFigure(true), at = standing(c), was = useRef(kept().at), from = at && (still() ? at : begins(p, was.current, at)), [pop, setPop] = useState(""), pad = phone ? 26 : 34;
   const px = (q: Pt) => ({x: w / 2 + q.x * u, y: pad + (p.top - q.u) * u}), H = pad + (p.top - p.low) * u + (phone ? 90 : 40);
   const z = (v: number) => 10 + Math.round((p.top - v) * 20), wide = (phone ? 2.9 : 2.62) * u;
   const nexts = c.subs.map(s => nextIn(c, s)).filter(Boolean), now = at ? c.stops[at] : undefined;
   const box = () => ref.current!.parentElement!.getBoundingClientRect().top + scrollY; /* the frame round the scene, which stands still while the camera flies */
   const look = (v: number, smooth = true) => scrollTo({top: box() + v - innerHeight * .56, behavior: smooth && !still() ? "smooth" : "auto"});
+  /* where the page was when it last went along with the figure; null: it doesn't */
+  const seen = useRef<number | null>(null);
   const toSpot = (k: string, smooth = true) => { const s = p.spots.find(q => q.key === k); if (s) look(px(s).y, smooth); };
   useLayoutEffect(() => {
     if (!w) return;
-    const sub = aim?.subject && c.subs.find(s => s.id === aim!.subject), ch = sub && aim?.chapter && sub.chaps.find(x => x.id === aim!.chapter), to = ch ? ch.first : sub ? nextIn(c, sub) || sub.keys[0] : at; aim = null;
-    if (to) { const go = () => { toSpot(to, false); centre(to); }; go(); const t = setTimeout(go, 60); return () => clearTimeout(t); } /* once more after the page has put itself at the top */
+    const sub = aim?.subject && c.subs.find(s => s.id === aim!.subject), ch = sub && aim?.chapter && sub.chaps.find(x => x.id === aim!.chapter), to = ch ? ch.first : sub ? nextIn(c, sub) || sub.keys[0] : fig.own ? from : at; aim = null;
+    if (to) { const go = () => { toSpot(to, false); centre(to); seen.current = to === from ? scrollY : null; }; go(); const t = setTimeout(go, 60); return () => clearTimeout(t); } /* once more after the page has put itself at the top */
   }, [w > 0]);
   /* the point the camera flies to and from: the pupil's station, or what is in the middle of the screen */
   const centre = (k?: string) => { const e = ref.current!, s = p.spots.find(q => q.key === k); e.style.transformOrigin = `${s ? px(s).x : w / 2}px ${scrollY + innerHeight * .56 - box()}px`; };
@@ -118,7 +123,10 @@ function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => v
   const me = p.spots.find(s => s.key === at), aside = (t: Plan["signs"][number]) => me && t.u - me.u > .2 && t.u - me.u < 2 && me.x * t.side > .5 ? me.x - t.side * (fig.person ? .5 : .8) : t.x;
   /* on a phone the figure's head reaches the name of the station above it: that name moves aside, if it is an outer one */
   const under = (s: Plan["spots"][number]) => phone && me && s.u - me.u > 2 && s.u - me.u < 4 && Math.abs(s.x - me.x) < 1.6 && Math.abs(s.x) > 1 ? Math.sign(s.x) * .95 : 0;
-  const there = () => { if (!at) return; if (was.current && was.current !== at) { setPop(at); setTimeout(() => setPop(""), 1500); } was.current = at; keep({at}); };
+  /* while the figure walks the page goes along, softly, from the station where it begins to the one where it ends, until the pupil moves the page */
+  const alone = () => seen.current === null || Math.abs(scrollY - seen.current) > 2;
+  const goAlong = (part: number) => { if (!from || !at || alone()) { seen.current = null; return; } const y = (k: string) => px(p.spots.find(s => s.key === k)!).y; look(y(from) + (y(at) - y(from)) * ease(part), false); seen.current = scrollY; };
+  const there = () => { if (!at) return; if (!alone()) toSpot(at); seen.current = null; if (was.current && was.current !== at) { setPop(at); setTimeout(() => setPop(""), 1500); } was.current = at; keep({at}); };
   return <div className={"isl in" + (phone ? " ph" : "") + (flown.current ? " flown" : "") + (fly === "in" ? " coming" : fly ? " going" : "")} style={{["--u" as string]: u + "px", ["--vw" as string]: screen + "px"} as CSSProperties}>
     <nav className="hzcard hztools isbar" aria-label="Ön">
       <button className="hzchip" id="isout" onClick={out}><Ic n="back" s={15} />Öarna</button>
@@ -140,7 +148,7 @@ function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => v
         {p.plates.map(t => { const s = c.subs.find(x => x.id === t.terrace)!, q = px(t); return <div key={t.terrace} className="isubp" data-s={s.id} style={{left: q.x, top: q.y, zIndex: z(t.u) + 6}}><b>{s.name}</b><span>{s.done} av {s.total}</span></div>; })}
         {p.signs.map(t => { const h = c.subs.flatMap(s => s.chaps).find(x => x.id === t.chap)!, q = px({x: aside(t), u: t.u}); return <div key={t.chap} className={"isign c-" + h.color + (t.side > 0 ? " r" : "")} style={{left: q.x, top: q.y, zIndex: 40000}}><i>{h.no}</i><span>{(phone ? halves(h.title) : [h.title]).map((x, i) => <span key={i}>{x} </span>)}</span></div>; })}
         {p.spots.map(s => { const q = px(s), st = c.stops[s.key]; return <Station key={s.key} s={st} x={q.x} y={q.y} u={u} z={z(s.u)} wide={wide} now={s.key === at} next={nexts.includes(s.key)} pop={pop === s.key} nudge={under(s)} />; })}
-        {at && <Walker fig={fig} phone={phone} hold={fly === "in"} p={p} at={at} px={px} u={u} from={was.current} onThere={there} />}
+        {at && from && <Walker fig={fig} phone={phone} hold={fly === "in"} p={p} c={c} at={at} from={from} px={px} u={u} moved={goAlong} onThere={there} />}
       </>}</div>
     </div>
     {now && <div className="isnow hzcard"><div><span>{now.kind === "exam" ? "Dags för prov" : now.pct ? "Fortsätt där du var" : "Nästa på vägen"}</span><b>{now.title}</b></div>
@@ -153,12 +161,16 @@ function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => v
 /* where the figure stands in the picture of the island, as parts of it (also in isle.css) */
 const GATE = [.46, .685];
 function Outside({c, fly, enter, list}: {c: Course; fly: Fly; enter: () => void; list: () => void}) {
-  const fig = useFigure(), isle = useRef<HTMLButtonElement>(null), screen = document.documentElement.clientWidth;
+  const fig = useFigure(true), isle = useRef<HTMLButtonElement>(null), screen = document.documentElement.clientWidth;
   /* the way from the gate, where the figure stands, to the place on the screen where it stands inside */
   const aimed = () => { const e = isle.current!, r = e.getBoundingClientRect(); e.style.setProperty("--dx", screen / 2 + (screen < 1180 ? 0 : 146) - r.left - r.width * GATE[0] + "px"); e.style.setProperty("--dy", innerHeight * .56 - r.top - r.height * GATE[1] + "px"); };
   useLayoutEffect(aimed, []);
-  /* the ground inside is fetched while the pupil looks at the island, so that it is there when the camera arrives */
-  useEffect(() => { const t = setTimeout(() => new Set(plan(c.terraces, c.goals, screen < 640).ground.map(g => g.src)).forEach(x => { new Image().src = x; }), 700); return () => clearTimeout(t); }, []);
+  /* the ground inside is fetched while the pupil looks at the island, so that it is there when the camera arrives, and the figure gets ready if it will walk */
+  useEffect(() => {
+    const t = setTimeout(() => {
+      new Set(plan(c.terraces, c.goals, screen < 640).ground.map(g => g.src)).forEach(x => { new Image().src = x; }); const last = kept().at, at = standing(c); if (fig.own && !still() && last && at && last !== at) readyToWalk().catch(() => {});
+    }, 700); return () => clearTimeout(t);
+  }, []);
   const go = () => { aimed(); enter(); };
   return <div className={"isl out" + (fly === "in" ? " going" : fly ? " coming" : "")} style={{["--vw" as string]: screen + "px"} as CSSProperties}>
     <div className="isoh"><h1>Årskurs {S.grade}</h1><p>{c.done ? `Du har klarat ${c.done} av ${c.total} lektioner på ön.` : `${c.total} lektioner väntar på ön.`}</p></div>

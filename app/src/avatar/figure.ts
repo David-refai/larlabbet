@@ -792,7 +792,7 @@ export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number
   st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); const [y, see, yaw] = spot(f, v); aim(st, f, y, see, turned ?? yaw, w / h); st.r.render(st.s, st.cam);
   out.width = w; out.height = h; const g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(st.r.domElement, 0, 0, w, h); return out;
 }
-const pause = () => new Promise(r => setTimeout(r));
+export const pause = () => new Promise(r => setTimeout(r));
 export async function shoot(d: Data, l: Look3) {
   await warmBooth(d, l); const face = booth(d, l, "idle", 0, "face", 256, 256).toDataURL("image/webp", .9); await pause();
   return {face, body: booth(d, l, "idle", 0, "body", 324, 480).toDataURL("image/webp", .9)};
@@ -803,7 +803,10 @@ const CELL_W = 162, CELL_H = Math.round(240 * HOP_SEE / 2.06);
 export async function shootMoves(d: Data, l: Look3, shots: Shot[], cols: number) {
   await warmBooth(d, l); const c = document.createElement("canvas"); c.width = CELL_W * cols; c.height = CELL_H * Math.ceil(shots.length / cols); const g = c.getContext("2d")!;
   for (const [i, {mv, t, w, yaw}] of shots.entries()) { await pause(); g.drawImage(mv === "run" ? booth(d, l, mv, t, "hop", CELL_W, CELL_H, [], yaw) : booth(d, l, "idle", 0, "hop", CELL_W, CELL_H, [{mv, t, w}], yaw), i % cols * CELL_W, Math.floor(i / cols) * CELL_H); }
-  /* it is large, so it is packed beside the page */
+  return packed(c);
+}
+/* such a sheet is large, so it is packed beside the page */
+export async function packed(c: HTMLCanvasElement) {
   const pack = await new Promise<Blob>((r, no) => c.toBlob(b => b ? r(b) : no(new Error("no picture")), "image/webp", .82));
   return new Promise<string>((r, no) => { const f = new FileReader(); f.onload = () => r(f.result as string); f.onerror = () => no(f.error); f.readAsDataURL(pack); });
 }

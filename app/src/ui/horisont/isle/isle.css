@@ -75,6 +75,8 @@ body.isleon.hz::before,body.isleon #hzart{display:none}
 .isl .ifig.kfig{position:absolute;width:max-content;height:var(--fh);margin:0;translate:-50% -100%;pointer-events:none;justify-content:flex-end}
 .isl .ifig.kfig .kfigimg{height:var(--fh);width:auto;max-width:none;flex:none;filter:drop-shadow(0 5px 4px rgba(20,60,30,.32))}
 .isl .ifig.kfig.face .kfigimg{width:auto;aspect-ratio:1}
+/* the pictures of the pupil's own figure seen from above: they have their own shadow, and the middle of its feet lies .20 m over their lower edge (shootHigh in avatar/walker.ts). The one that walks has a layer of its own */
+.isl .ifig.above .kmoves{bottom:calc(var(--fh)*-.2/2.06);filter:none}.iwalk{position:absolute;inset:0;z-index:100000;pointer-events:none}
 .isl .ifig .kcapimg{width:calc(var(--fh)*.47);flex:none;margin:0 0 calc(var(--fh)*-.13);z-index:2}
 
 /* ---------- where the pupil is, at the bottom of the screen ---------- */

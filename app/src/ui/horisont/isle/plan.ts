@@ -5,6 +5,8 @@
 import data from "./pieces.json";
 
 export type Pt = {x: number; u: number};
+/* a point of the road. up = how much of its `u` is height: that grows on the ramps, the rest of the road is level */
+export type Way = Pt & {up: number};
 type Piece = {lo: number; hi: number; own?: number; row?: number; out?: number; up?: number; fall?: number[]; pond?: number[]; pool?: number[]; ramp?: number[][]; road?: number[][]; english?: number[]; gate?: number[]};
 type Kit = {X: number[]; TX: number; HW: number; CW: number; DY: number; pieces: Record<string, Piece>};
 export const SPRITES = data.sprites as unknown as Record<string, number[]>;
@@ -17,7 +19,7 @@ export type Spot = Pt & {key: string; way: number}; // way: how far along the ro
 export type Thing = Pt & {name: string; size: number; key: string};
 export type Ground = {src: string; x: number; u: number; w: number; h: number; z: number};
 export type Fall = {x: number; w: number; top: number; low: number};
-export type Plan = {top: number; low: number; half: number; edge: number; ground: Ground[]; spots: Spot[]; things: Thing[]; falls: Fall[]; road: Pt[]; far: number[];
+export type Plan = {top: number; low: number; half: number; edge: number; ground: Ground[]; spots: Spot[]; things: Thing[]; falls: Fall[]; road: Way[]; far: number[];
   signs: (Pt & {chap: string; side: number})[]; plates: (Pt & {terrace: string})[]; from: Record<string, number>};
 
 /* the road's surface lies .18 m over the level a piece is measured from, the grass .10 m: what stands on them is moved up the screen as much */
@@ -28,13 +30,13 @@ const rowsOf = (n: number, per: number, pond: boolean): number[] => { if (pond &
 /* always the same "random" numbers, so that a flower never moves */
 const dice = (seed: number) => () => { seed = (seed * 16807 + 11) % 2147483647; return (seed & 0xffff) / 0xffff; };
 /* the road with round corners (1.5 m on the ground, so flatter on the screen). Two corners that are close share the way between them, so that the road never runs back on itself */
-function round(P: Pt[], r = 1.5) {
+function round(P: Way[], r = 1.5) {
   const len = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, (p.u - q.u) / .6157) || 1, L = P.slice(1).map((q, i) => len(P[i], q));
   const D = P.map((b, i) => { const a = P[i - 1], c = P[i + 1]; if (!a || !c) return 0; const bend = ((b.x - a.x) * (c.x - b.x) + (b.u - a.u) * (c.u - b.u) / .379) / L[i - 1] / L[i]; return bend > .85 ? .35 : r; }); // .85: only a slight bend, as where a ramp begins
-  const d = D.map((v, i) => i && i < P.length - 1 ? v * Math.min(1, L[i - 1] * .98 / (D[i - 1] + v), L[i] * .98 / (v + D[i + 1])) : 0), out: Pt[] = [P[0]];
+  const d = D.map((v, i) => i && i < P.length - 1 ? v * Math.min(1, L[i - 1] * .98 / (D[i - 1] + v), L[i] * .98 / (v + D[i + 1])) : 0), out: Way[] = [P[0]];
   for (let i = 1; i < P.length - 1; i++) {
-    const a = P[i - 1], b = P[i], c = P[i + 1], s = {x: b.x + (a.x - b.x) * d[i] / L[i - 1], u: b.u + (a.u - b.u) * d[i] / L[i - 1]}, e = {x: b.x + (c.x - b.x) * d[i] / L[i], u: b.u + (c.u - b.u) * d[i] / L[i]};
-    for (let t = 0; t <= 1.001; t += .2) out.push({x: (1 - t) ** 2 * s.x + 2 * t * (1 - t) * b.x + t * t * e.x, u: (1 - t) ** 2 * s.u + 2 * t * (1 - t) * b.u + t * t * e.u});
+    const b = P[i], part = (q: Way, k: number): Way => ({x: b.x + (q.x - b.x) * k, u: b.u + (q.u - b.u) * k, up: b.up + (q.up - b.up) * k}), s = part(P[i - 1], d[i] / L[i - 1]), e = part(P[i + 1], d[i] / L[i]);
+    for (let j = 0; j < 7; j++) { const t = j / 6, on = (n: keyof Way) => (1 - t) ** 2 * s[n] + 2 * t * (1 - t) * b[n] + t * t * e[n]; out.push({x: on("x"), u: on("u"), up: on("up")}); }
   }
   out.push(P[P.length - 1]); return out;
 }
@@ -42,19 +44,19 @@ function round(P: Pt[], r = 1.5) {
 export function plan(terraces: Terrace[], goals: string[], phone: boolean, folder = "isle7"): Plan {
   const k = kit(phone), per = k.X.length, P = k.X[1] - k.X[0], name = phone ? "n-" : "w-";
   const ground: Ground[] = [], things: Thing[] = [], falls: Fall[] = [], signs: Plan["signs"] = [], plates: Plan["plates"] = [], from: Record<string, number> = {};
-  const line: Pt[] = [], at: {key: string; i: number}[] = [];
-  let z = 0, u = 0, exit = -1; // the seam we stand at, and the side where the road crosses it. A lower piece lies over a higher one, so z goes down
+  const line: Way[] = [], at: {key: string; i: number}[] = [];
+  let z = 0, u = 0, up = 0, exit = -1; // the seam we stand at, how much of its `u` is height, and the side where the road crosses it. A lower piece lies over a higher one, so z goes down
   const put = (n: string, u0: number) => { const p = k.pieces[n]; ground.push({src: `body/${p.own ? folder : "isle"}/${name}${n}.webp`, x: -k.CW, u: u0 + p.hi, w: 2 * k.CW, h: p.hi - p.lo, z: z--}); return p; };
   const thing = (n: string, x: number, u0: number, size = 1) => things.push({name: n, x, u: u0 + GRASS, size, key: `${n}@${things.length}`});
-  const g = put("gate", 0); g.road!.forEach(([x, v]) => line.push({x, u: v})); thing("gate", 0, g.gate![1], phone ? .92 : 1); thing("booth", g.english![0] - .3, .95, phone ? .85 : 1);
+  const g = put("gate", 0); g.road!.forEach(([x, v]) => line.push({x, u: v, up})); thing("gate", 0, g.gate![1], phone ? .92 : 1); thing("booth", g.english![0] - .3, .95, phone ? .85 : 1);
   thing("tree-1", -k.HW + 1.75, .95, phone ? .7 : .85); u = g.out!;
   /* one row: its stations in the direction of the road, and the points of the road */
   const row = (c: number, dir: number, keys: string[], aside = 0) => {
-    line.push({x: -dir * k.TX, u: c});
-    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P + aside; at.push({key, i: line.length}); line.push({x, u: c + wave(k, x)}); });
-    line.push({x: dir * k.TX, u: c});
+    line.push({x: -dir * k.TX, u: c, up});
+    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P + aside; at.push({key, i: line.length}); line.push({x, u: c + wave(k, x), up}); });
+    line.push({x: dir * k.TX, u: c, up});
   };
-  const seam = (n: string, u0: number) => { const s = put(n, u0); s.ramp!.slice(1, 5).forEach(([x, v]) => line.push({x, u: u0 + v})); falls.push({x: s.fall![0], w: s.fall![1], top: u0 + s.fall![2], low: u0 + s.fall![3]}); thing("ducks", s.pond![0] + .1, u0 + s.pond![1] - .1, .8); return s; };
+  const seam = (n: string, u0: number) => { const s = put(n, u0), [, on, foot, head, off] = s.ramp!, rise = head[1] - foot[1]; [on, foot, head, off].forEach(([x, v], i) => line.push({x, u: u0 + v, up: up + (i > 1 ? rise : 0)})); up += rise; falls.push({x: s.fall![0], w: s.fall![1], top: u0 + s.fall![2], low: u0 + s.fall![3]}); thing("ducks", s.pond![0] + .1, u0 + s.pond![1] - .1, .8); return s; };
 
   let before = "grass"; // the ground of the terrace below
   terraces.forEach((t, ti) => {
@@ -89,22 +91,16 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, folde
   const spots = at.map(a => { const p = line[a.i]; let b = 0, d = 1e9; road.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.u - p.u); if (e < d) { d = e; b = i; } }); return {key: a.key, ...p, way: far[b]}; });
   return {top: u + T.hi, low: g.lo, half: k.CW, edge: k.HW, ground, spots, things, falls, road, far, signs, plates, from};
 }
-/* the road from one stop to another, at most `most` metres of it */
-export function between(p: Plan, a: string, b: string, most = 18): Pt[] {
-  const s = p.spots.find(q => q.key === a), e = p.spots.find(q => q.key === b); if (!s || !e || s === e) return [];
-  const back = e.way < s.way, near = Math.abs(e.way - s.way) > most ? e.way + (back ? most : -most) : s.way, lo = Math.min(near, e.way), hi = Math.max(near, e.way);
-  const on = (d: number): Pt => { let i = p.far.findIndex(f => f >= d); if (i < 1) i = 1; const t = (d - p.far[i - 1]) / (p.far[i] - p.far[i - 1] || 1), v = p.road[i - 1], w = p.road[i]; return {x: v.x + (w.x - v.x) * t, u: v.u + (w.u - v.u) * t}; };
-  const pts = [on(lo), ...p.road.filter((_, i) => p.far[i] > lo + .05 && p.far[i] < hi - .05), on(hi)]; return back ? pts.reverse() : pts;
+/* where the figure begins its walk to a station: on the one where it stood last, or, if that is far off, on the farthest one that is at most `most` metres from the goal. With nowhere to come from it is the goal itself */
+export function begins(p: Plan, from: string | undefined, to: string, most = 18): string {
+  const a = p.spots.find(s => s.key === from), e = p.spots.find(s => s.key === to); if (!a || !e || a === e) return to;
+  const side = Math.sign(a.way - e.way), on = p.spots.filter(s => (s.way - e.way) * side > 0 && (a.way - s.way) * side >= 0).sort((s, t) => (t.way - s.way) * side);
+  return (on.find(s => Math.abs(s.way - e.way) <= most) || on[on.length - 1]).key;
 }
-/* trip() (avatar/trip.ts) tells the way the figure faces from the road's x. Where the road goes straight up it leans a hair: first on the way it came, then on the way it goes, so that the figure turns in the middle of the bend */
-export function leaning(road: {x: number; y: number}[]) {
-  const dx = (i: number) => road[i] && road[i - 1] ? road[i].x - road[i - 1].x : 0, way = (i: number, d: number) => { while (i > 0 && i < road.length && Math.abs(dx(i)) < .01) i += d; return Math.sign(dx(i)); }, out = road.map(q => ({...q}));
-  for (let i = 1; i < road.length; i++) {
-    if (Math.abs(dx(i)) >= .01) continue;
-    let e = i; while (e + 1 < road.length && Math.abs(dx(e + 1)) < .01) e++;
-    const next = way(e + 1, 1), came = way(i - 1, -1) || -next, turns = came !== next && next, n = e - i + 1;
-    for (let j = 1; j <= n; j++) out[i + j - 1].x += .01 * came * (turns ? Math.min(j, n + 1 - j) : j);
-    i = e;
-  }
-  return out;
+/* the way from one station to another: the road, from the middle of the one to the middle of the other, and the stations that lie on it, the first and the last one too */
+export function between(p: Plan, from: string, to: string): {road: Way[]; spots: Spot[]} {
+  const a = p.spots.find(s => s.key === from), e = p.spots.find(s => s.key === to); if (!a || !e || a === e) return {road: [], spots: []};
+  const lo = Math.min(a.way, e.way), hi = Math.max(a.way, e.way), road = p.road.filter((_, i) => p.far[i] >= lo && p.far[i] <= hi), spots = p.spots.filter(s => s.way >= lo && s.way <= hi);
+  if (e.way < a.way) { road.reverse(); spots.reverse(); }
+  const n = road.length - 1; road[0] = {...road[0], x: a.x, u: a.u}; road[n] = {...road[n], x: e.x, u: e.u}; return {road, spots};
 }

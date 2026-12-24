@@ -226,9 +226,10 @@ type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
 /* the figure on the island path: the picture the pupil chose (Min figur here, Min profil in grades 7-9), Olle if none.
    The figure the pupil designed (app/src/avatar) comes first; the story characters and the animals are whole pictures too. */
 const myPic = () => String((S.hz && S.hz.avatar) || "");
-export function useFigure(): Figure {
-  const mine = useMine(), a = myPic();
-  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, moves: mine.moves?.src};
+/* climbs: for a climbing island (isle/Isle.tsx), where it is seen from higher up */
+export function useFigure(climbs = false): Figure {
+  const mine = useMine(climbs ? "high" : "moves"), a = myPic();
+  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, own: true, moves: climbs ? mine.high : mine.moves?.src};
   if (!a || a === "owl-olle" || a === MINE) return OLLE;
   return a.startsWith("av-") ? {src: `body/fig-${a.slice(3)}.webp`, kind: "full", person: true} : {src: `body/${a}.webp`, kind: "full"};
 }

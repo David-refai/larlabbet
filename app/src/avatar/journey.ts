@@ -10,16 +10,19 @@ import {stroll} from "./moves/clips/stroll";
 
 /* a point of the road (px). up = how much of its place on the screen is height, on a slope (px, + = higher); the rest is the way into the picture */
 export type Pt = {x: number; y: number; up?: number};
+/* a station, a round button that is level on top: its middle (px) and how far it is from there to its edge (m) */
+export type Stop = {x: number; y: number; wide: number};
 export type Road = {
+  /* it begins and ends in the middle of a station, or on level ground */
   road: Pt[];
-  /* px for a metre of the figure, and how far along the road (px) the stations lie that it passes; it always begins and ends in the middle of one */
-  metre: number; stops?: number[];
+  /* px for a metre of the figure; the stations on the road, also the one it begins on and the one it ends on; and how high they are (m) */
+  metre: number; stops?: Stop[]; high?: number;
   /* how big the figure is (1 = the start figure), and how much shorter its steps are in a skirt (0 .. 1) */
   size?: number; stride?: number;
 };
 /* one moment: where on the road the figure is (px); on = the same place on the ground (m, to the right and towards the one who looks), d = how far along the road (m), to = the way the road goes there (degrees: 0 = to the one who looks, 90 = to the right);
    the movement, its time (s) and how much of it is on (the rest is standing); how far the figure is turned (degrees as `to`), how it leans (+ = to its left), where the head turns to, seen from the body (+ = to its left, nod + = down); how much longer the steps are than recorded and how high the feet are lifted */
-export type Now = Pt & {on: [number, number]; d: number; to: number; mv: "run" | "start" | "startTwin" | "arrive" | "arriveTwin" | "stroll" | "strollTwin"; t: number; w: number; yaw: number; lean: number; head: number; nod: number; k: number; high: number};
+export type Now = Pt & {on: [number, number]; d: number; to: number; mv: "hop" | "run" | "start" | "startTwin" | "arrive" | "arriveTwin" | "stroll" | "strollTwin"; t: number; w: number; yaw: number; lean: number; head: number; nod: number; k: number; high: number};
 /* floor = how high the road lies at `d`; tops = from where to where it goes over a station, and top = how high those are (all in metres of the figure as it is seen here) */
 export type Journey = {secs: number; at: (t: number) => Now; floor: (d: number) => number; tops: [number, number][]; top: number};
 
@@ -28,8 +31,6 @@ export const ABOVE = 22;
 const RAD = Math.PI / 180, FLAT = Math.sin(ABOVE * RAD), TALL = Math.cos(38 * RAD);
 /* how it stands: turned a little, with the face up to the one who looks. The head turns three quarters of the way to what it looks at; the eyes do the rest */
 const STAND = 16, UPWARD = -9, heads = (x: number) => held(x, 62) * .75;
-/* the stations are round buttons, level on top: how high they are and how far it is from the middle to the edge (m) */
-export const BUTTON = {high: .30, wide: .85};
 /* a height looks larger from lower down, so in the figure's own picture it is made that much smaller: then both are as high on the screen */
 const HEIGHT = TALL / Math.cos(ABOVE * RAD);
 /* it looks where it goes, turns there, and only then goes (s): so it never moves with its side or its back first. It walks and runs a little faster than recorded */
@@ -53,24 +54,25 @@ export const still = (at: Pt = {x: 0, y: 0}): Now => ({x: at.x, y: at.y, on: [0,
 const STEP = .05;
 type Line = {n: number; all: number; x: number[]; y: number[]; flat: number[]; way: number[]; high: number[]; tops: [number, number][]};
 function measure({road, metre, stops = []}: Road): Line {
-  /* the corners are rounded off, so that it swings round them; `l` = px along the road as it was given */
-  type P = Required<Pt> & {l: number}; let p: P[] = [], l = 0; road.forEach((q, i) => {
-    if (i) l += Math.hypot(q.x - road[i - 1].x, q.y - road[i - 1].y);
+  /* the corners are rounded off, so that it swings round them */
+  type P = Required<Pt>; let p: P[] = []; road.forEach(q => {
     /* where two rounded pieces of a road overlap it may run back a little: the figure doesn't turn round for that */
     const back = () => { const [a, b] = p.slice(-2), u = b.x - a.x, v = b.y - a.y, r = q.x - b.x, s = q.y - b.y, m = Math.hypot(u, v), n = Math.hypot(r, s); return !m || (u * r + v * s < -.5 * m * n && Math.min(m, n) < .5 * metre); };
-    while (p.length > 1 && back()) p.pop(); p.push({x: q.x, y: q.y, up: q.up || 0, l});
+    while (p.length > 1 && back()) p.pop(); p.push({x: q.x, y: q.y, up: q.up || 0});
   });
-  const between = (a: P, b: P, k: number): P => ({x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), up: mix(a.up, b.up, k), l: mix(a.l, b.l, k)});
+  const between = (a: P, b: P, k: number): P => ({x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), up: mix(a.up, b.up, k)});
   for (let r = 0; r < 2 && p.length > 2; r++) p = [p[0], ...p.slice(1).flatMap((b, i) => { const a = p[i]; return i === 0 ? [between(a, b, .75)] : i === p.length - 2 ? [between(a, b, .25)] : [between(a, b, .25), between(a, b, .75)]; }), p[p.length - 1]];
   const far = (a: P, b: P) => Math.hypot(b.x - a.x, (b.y - a.y + b.up - a.up) / FLAT) / metre;
   const even = (q: P[]) => { const L = [0]; for (let i = 1; i < q.length; i++) L.push(L[i - 1] + far(q[i - 1], q[i])); const all = L[L.length - 1], n = Math.max(2, Math.round(all / STEP)), out: P[] = []; for (let i = 0, j = 1; i <= n; i++) { const d = all * i / n; while (j < q.length - 1 && L[j] < d) j++; out.push(between(q[j - 1], q[j], Math.min(1, (d - L[j - 1]) / (L[j] - L[j - 1] || 1)))); } return {out, all}; };
   /* evened out over a third of a metre to each side, less near the ends, which stay where they are */
-  let s = even(p); const near = Math.round(.35 / STEP), last = s.out.length - 1, sm = s.out.map((_, i) => { const w = Math.min(near, i, last - i), c = s.out.slice(i - w, i + w + 1), a = {x: 0, y: 0, up: 0, l: 0}; for (const q of c) { a.x += q.x / c.length; a.y += q.y / c.length; a.up += q.up / c.length; a.l += q.l / c.length; } return a; }); s = even(sm);
+  let s = even(p); const near = Math.round(.35 / STEP), last = s.out.length - 1, sm = s.out.map((_, i) => { const w = Math.min(near, i, last - i), c = s.out.slice(i - w, i + w + 1), a = {x: 0, y: 0, up: 0}; for (const q of c) { a.x += q.x / c.length; a.y += q.y / c.length; a.up += q.up / c.length; } return a; }); s = even(sm);
   const {out, all} = s, n = out.length - 1, step = all / n, x = out.map(q => q.x), y = out.map(q => q.y), flat = out.map(q => (q.y + q.up) / FLAT / metre), high = out.map(q => q.up / metre / TALL * HEIGHT);
   /* the way it points, in the plane of the ground: 0 = to the one who looks, 90 = to the right, 180 = away. It goes on from sample to sample without a jump */
   const way: number[] = [], w = Math.round(.2 / STEP); for (let i = 0; i <= n; i++) { const a = out[Math.max(0, i - w)], b = out[Math.min(n, i + w)], h = Math.atan2(b.x - a.x, (b.y - a.y + b.up - a.up) / FLAT) / RAD; way.push(i ? way[i - 1] + wrap(h - way[i - 1]) : h); }
   /* a round button is seen as an ellipse, so how long the road is over it depends on the way the road goes there */
-  const tops = [0, l, ...stops].map((at): [number, number] => { let i = 0; while (i < n && out[i].l < at) i++; const h = way[i] * RAD, half = BUTTON.wide / Math.hypot(Math.sin(h), Math.cos(h) * FLAT / Math.sin(38 * RAD)); return [i * step - half, i * step + half]; });
+  const tops = stops.map((b): [number, number] => {
+    const gap = out.map(q => Math.hypot(q.x - b.x, q.y - b.y)), i = gap.indexOf(Math.min(...gap)), h = way[i] * RAD, half = b.wide / Math.hypot(Math.sin(h), Math.cos(h) * FLAT / Math.sin(38 * RAD)); return [i * step - half, i * step + half];
+  });
   return {n, all, x, y, flat, way, high, tops};
 }
 
@@ -108,7 +110,7 @@ export function journey(o: Road): Journey {
   /* how it leans: as much as the bend and its speed ask for, but never so much that it looks as if it falls */
   const evened = (v: number[], w: number) => { const s = [0]; for (const q of v) s.push(s[s.length - 1] + q); return v.map((_, i) => { const a = Math.max(0, i - w), b = Math.min(v.length, i + w + 1); return (s[b] - s[a]) / (b - a); }); };
   const lean = evened(evened(D.map((_, i) => { const a = at(D, i - 9), b = at(D, i + 9), v = (b - a) / (18 * DT), turn = (px(way, b) - px(way, a)) * RAD / (18 * DT); return held(Math.atan(v * turn / 9.8) / RAD * .6, 12); }), 12), 12);
-  return {secs: wait + N * DT, tops, top: BUTTON.high * HEIGHT, floor: d => px(high, d), at(time) {
+  return {secs: wait + N * DT, tops, top: (o.high || 0) * HEIGHT, floor: d => px(high, d), at(time) {
     const f = Math.max(0, Math.min(N, (time - wait) / DT)), j = Math.min(Math.floor(f), N - 1), {i, p, t, d} = find(mix(u[j], u[j + 1], f - j)), begins = !i, ends = i === parts.length - 1, left = p.to - t;
     /* the body turns on the balls of the feet before the first step, and back to the one who looks with the last one, as that person did it. The head is there before it: first it looks to the road, then to where the road goes on, and then to the one who looks */
     const go = ease((time - .08) / ((walks ? .5 : .4) + .2 * part((turns - 60) / 120))), rec = walks ? stroll : arrive, back = ends ? along(rec.yaw!, rec, t) / rec.yaw![rec.n - 1] : 0, yaw = mix(STAND, road(d), go) + (end - last) * back;
