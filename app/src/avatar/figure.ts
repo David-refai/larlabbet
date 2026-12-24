@@ -14,6 +14,7 @@ import type {Stuff} from "./fabric";
 import type {Shot} from "./trip";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
+import {KINDS as LASHK, Lashes} from "./lashes";
 import {markPicture} from "./brands";
 import {BASES, GESTURES, MORE, along, breathe, lifted, onShoulders, reach, stance, stands, twist, type Base, type Gesture, type Layer, type Rig} from "./moves";
 export type {Layer} from "./moves";
@@ -466,8 +467,8 @@ export class Figure3 {
   /* puts on everything the look asks for and takes the rest off */
   wear(l: Look3) {
     this.blink(0); this.worn++; if (l.beard && underChin(l)) l = {...l, beard: 0}; const skin = SKIN[l.skin] || SKIN[2], hc = HAIRC[l.hairC] || HAIRC[0], beard = (k: number) => new THREE.Color(hc.brow || hc.c).lerp(new THREE.Color(hc.brow ? hc.c : hc.tip), k), items = this.d.h.items, hide = new Set<string>(), want: Record<string, (m: THREE.Mesh) => void> = {};
-    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.dimple, l.eye, l.mole, l.moleS, l.moleZ, l.moleC, l.freckK, l.lashK, l.rouge, l.contour, l.shadow, l.stick]);
-    if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); this.lashless = null; const fc = {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}; this.paint = facePicture(l, this.d.h.marks, fc); this.paintKey = pk; this.noLashes = l.lashK >= 2 ? () => { const p = facePicture({...l, lashK: 0}, this.d.h.marks, fc); p.surf.dispose(); return p; } : null; }
+    const pk = JSON.stringify([l.skin, l.brow, l.hairC, l.freck, l.gloss, l.beard, l.nose, l.chin === 4, l.dimple, l.eye, l.mole, l.moleS, l.moleZ, l.moleC, l.freckK, l.rouge, l.contour, l.shadow, l.stick]);
+    if (pk !== this.paintKey) { this.paint?.face.dispose(); this.paint?.surf.dispose(); this.paint = facePicture(l, this.d.h.marks, {c: skin.c, lip: skin.lip, blush: skin.blush, hair: hc.brow || hc.c}); this.paintKey = pk; }
     /* a mesh in parts only draws the parts that nothing else covers */
     const show = (m: THREE.Mesh) => { m.geometry.clearGroups(); for (const [n, a, k] of this.d.h.meshes[m.name].parts!) if (!hide.has(n)) m.geometry.addGroup(a, k, 0); return (m.material as THREE.MeshPhysicalMaterial[])[0]; };
     /* under a hijab no short hair is drawn on the skin either, as its edge lies on the sideburns */
@@ -476,11 +477,11 @@ export class Figure3 {
     const made: Record<string, string> = {}, cloths: Record<string, Stuff | undefined> = {}, kind = (n: string) => (made[n] || items[n]?.mat || "skin") as Kind;
     const use = (id: string, colour: string, mat = items[id]?.mat, stuff = items[id]?.stuff) => { const it = items[id]; if (!it) return; made[id] = mat; cloths[id] = stuff; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
-        if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (mat === "lash") setCol(mt, inkOf(skin.c)); else { const [b, c] = DYE[mat]?.(colour === "white") || []; setCol(mt, k.c, (mat === "bag" ? mate(k.c, it.duo) : b) || k.b || shade(k.c, .28), c || (it.slot === "bot" ? "#2b2d38" : "#f7f6f3")); } }; };
+        if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (mat === "lash") { setCol(mt, inkOf(skin.c)); m.visible = !!l.lash; /* the fine lashes grow out of the band too, but without showing it */ } else { const [b, c] = DYE[mat]?.(colour === "white") || []; setCol(mt, k.c, (mat === "bag" ? mate(k.c, it.duo) : b) || k.b || shade(k.c, .28), c || (it.slot === "bot" ? "#2b2d38" : "#f7f6f3")); } }; };
     use(dress, l.dressC); for (const [n, mat, colour, stuff] of sewn) use(n, colour || l.dressC, mat || items[dress].mat, stuff || items[mat ? n : dress]?.stuff); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && Object.keys(want).some(n => shapeOf(this.d.h, n) === "top-tee")) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (l.bag) use("bag-" + l.bag, l.bagC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
-    if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");
+    if (l.lash || LASHK[l.lashK]) use("lash", ""); if (l.mouth === 1) use("teeth", "");
     /* glasses with their lenses, and earrings where the ears can be seen (rings.ts) */
     const hid = !cover && !!items["hair-" + hair]?.ears;
     const gear = (id: string, colour: string) => { if (items[id]) want[id] = m => { const k = FRAME[colour] || CLOTH[colour] || FRAME.ink, mt = m.material as THREE.MeshPhysicalMaterial, t = items[id];
@@ -513,6 +514,7 @@ export class Figure3 {
     this.ears(l, low, [...onHead, "tie-" + hair, sit && !sit.neck ? ph : ""], !cover && !!items["hair-" + hair]?.ears);
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.eyeball(this.lid, l.eyes);
+    this.lashK = this.mesh.lash && LASHK[l.lashK] ? l.lashK : 0; this.comb();
     this.stride = Math.min(1, ...Object.keys(want).map(n => items[n]?.stride ?? 1)); /* a skirt makes the steps shorter */
     const bagArms = (bagn && items[bagn].arms) || [0, 0], wide = items[dress]?.arms || [0, 0]; this.spread = [0, 1].map(i => Math.max(bagArms[i], wide[i]));      /* a wide skirt holds them out too */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
@@ -562,19 +564,27 @@ export class Figure3 {
     this.hung = new THREE.Mesh(g, m.material); this.hung.castShadow = this.hung.receiveShadow = true; this.hung.frustumCulled = false; this.root.add(this.hung);
   }
   /* closes the eyes for a moment: 0 open .. 1 shut. Half shut and shut are copies of the head that are made once for each look, so a blink is only a switch */
-  private worn = 0; private shutAt: Record<string, number> = {}; private lashless: {face: THREE.Texture; surf: THREE.Texture} | null = null; private noLashes: (() => {face: THREE.Texture; surf: THREE.Texture}) | null = null;
+  private worn = 0; private shutAt: Record<string, number> = {};
   /* makes the copies for a blink ahead of time, one step per call, so the first blink after a change does not stop the picture; true when all are ready */
-  readyBlink() { if (this.noLashes && !this.lashless) { this.lashless = this.noLashes(); return false; } for (const q of [.5, 1]) if (["skin", "lash"].some(n => this.mesh[n] && this.shutAt[n + q] !== this.worn)) { this.blink(q); this.blink(0); return false; } return true; }
+  readyBlink() { for (const q of [.5, 1]) if (["skin", "lash"].some(n => this.mesh[n] && this.shutAt[n + q] !== this.worn)) { this.blink(q); this.blink(0); return false; } return true; }
   blink(k: number) {
     const q = k > .75 ? 1 : k > .25 ? .5 : 0;
     const {c, r} = this.d.h.eyes[this.lid], h = this.rest.head.z; for (const e of this.eyes) e.position.z = c[2] - h - (q === 1 ? r * .1 : 0); /* behind closed lids the eyeball draws back a little */
-    /* painted lashes lie on the skin above the open lid, so a closing lid would pull them out into lines: while the eyes are shut the face picture without them is shown */
-    const sk = this.mesh.skin; if (sk && this.paint && this.noLashes) { if (q && !this.lashless) this.lashless = this.noLashes(); const u = uni((sk.material as THREE.MeshPhysicalMaterial[])[0]).face, want = q && this.lashless ? this.lashless.face : this.paint.face; if (u.value !== want) u.value = want; }
     for (const n of ["skin", "lash"]) {
       const m = this.mesh[n], open = this.geo[n]; if (!m) continue; let g = open;
       if (q) { g = this.geo[n + q] ||= copy(geometry(this.d, n)); if (this.shutAt[n + q] !== this.worn) { form(this.d, n, g, {...this.on, ["shut" + this.lid]: q}, this.body, this.under.hat, null, null, false, this.under.tipped, this.under.hair); g.groups = open.groups; this.shutAt[n + q] = this.worn; } }
       if (m.geometry !== g) m.geometry = g;
     }
+    this.comb();
+  }
+  /* the single lashes (lashes.ts) grow out of the dark band as it lies now, so this comes after everything that moves the lids */
+  private lashK = 0; private fringe = new Lashes(); private hairs: THREE.Mesh | null = null; private combed = -1;
+  private comb() {
+    const band = this.mesh.lash; if (!this.lashK || !band) { if (this.hairs) this.hairs.visible = false; return; }
+    const at = (g: THREE.BufferGeometry, n = "position") => g.getAttribute(n).array, skin = this.mesh.skin.geometry, now = [at(band.geometry), at(skin), at(skin, "normal")] as const;
+    if (this.combed !== this.worn) { this.combed = this.worn; this.fringe.fit(this.lashK, band.geometry.index!.array, ...now, this.d.h.eyes[this.lid], Object.keys(this.mesh).some(n => n.startsWith("glass-"))); } else this.fringe.follow(...now);
+    const m = this.hairs ||= new THREE.Mesh(this.fringe.geometry, band.material); if (!m.parent) { m.name = "lashes"; m.frustumCulled = false; m.renderOrder = 1; this.bones.head.add(m); }
+    m.geometry = this.fringe.geometry; m.material = band.material; m.position.copy(band.position); m.visible = true;
   }
   /* the joints follow the build of the body, and what hangs on a joint keeps its place on the head or the chest */
   private stand() {
@@ -584,7 +594,7 @@ export class Figure3 {
     for (const [n, m] of Object.entries(this.mesh)) { const b = this.d.h.meshes[n].bone; if (b) m.position.copy(this.rest[b]).negate(); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
-  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
+  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.fringe.dispose(); for (const e of this.eyes) { e.geometry.dispose(); e.material.map?.dispose(); e.material.dispose(); } this.skel.dispose(); }
 }
 
 /* ---------- light and camera, the same for the design page and for the pictures on the islands ---------- */

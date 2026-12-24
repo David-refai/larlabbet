@@ -14,12 +14,13 @@ const look=p=>p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet
 const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&!document.querySelector('.avwait'),{timeout:60000});
 const legends=p=>p.$$eval('.avpanel legend',e=>e.map(x=>x.textContent).join('|'));
 const save=async p=>{await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});return (await look(p)).fig};
+const named=(p,legend,n)=>p.click(`fieldset:has(> legend:text-is("${legend}")) .avopt:has-text("${n}")`);
 const pick=(p,legend,i)=>p.click(`fieldset:has(> legend:text-is("${legend}")) .avopt >> nth=${i}`);
 
 const young=async()=>{const p=await mk(5);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="face"]');
   ok(await p.textContent('[data-p="makeup"]')==='Fräknar och fransar','grade 5: the part is called Fräknar och fransar');await p.click('[data-p="makeup"]');
   ok(await legends(p)==='Fräknar|Skönhetsfläckar|Ögonfransar','grade 5: only freckles, beauty marks and lashes, no makeup');
-  await pick(p,'Fräknar',3);await pick(p,'Skönhetsfläckar',1);await pick(p,'Skönhetsfläckar',3);await pick(p,'Skönhetsfläckar',2);await pick(p,'Skönhetsfläckar',2);await p.click('text=Fläckar på andra sidan');await p.click('.avwords button:text-is("Stora")');await p.click('[title="Mattsvart"]');await pick(p,'Ögonfransar',2);await p.waitForTimeout(300);await shot(p,'smink-ak5');const f=await save(p);
+  await pick(p,'Fräknar',3);await pick(p,'Skönhetsfläckar',1);await pick(p,'Skönhetsfläckar',3);await pick(p,'Skönhetsfläckar',2);await pick(p,'Skönhetsfläckar',2);await p.click('text=Fläckar på andra sidan');await p.click('.avwords button:text-is("Stora")');await p.click('[title="Mattsvart"]');await named(p,'Ögonfransar','Långa');await p.waitForTimeout(300);await shot(p,'smink-ak5');const f=await save(p);
   ok(f.freck===true&&f.freckK===2&&f.lashK===2&&f.lash===true&&!f.rouge&&!f.stick,'grade 5: freckles and lashes are saved '+JSON.stringify({freck:f.freck,freckK:f.freckK,lashK:f.lashK}));
   ok(f.moleZ===2&&f.moleC===1,'grade 5: big, matt black beauty marks are saved');
   ok(f.mole===5&&f.moleS===true,'grade 5: two beauty marks at once, a third switched on and off again, on the other side '+JSON.stringify({mole:f.mole,moleS:f.moleS}));
@@ -29,7 +30,7 @@ const older=async()=>{const p=await mk(8);await p.click('#hzme, .hzme, [title="M
   await p.click('[data-t="face"]');ok(await p.textContent('[data-p="makeup"]')==='Smink','grade 8: the part is called Smink');await p.click('[data-p="makeup"]');
   ok(await legends(p)==='Fräknar|Skönhetsfläckar|Ögonfransar|Rouge|Kontur och lyster|Ögonskugga|Läppstift','grade 8: freckles, lashes, blush, contour, eyeshadow and lipstick');
   ok(await p.$$eval('.avpanel fieldset',e=>e.filter(f=>f.querySelector('legend').textContent!=='Ögonfransar').every(f=>f.querySelector('.avopt').getAttribute('aria-pressed')==='true')),'grade 8: no makeup from the start');
-  await pick(p,'Rouge',2);await pick(p,'Kontur och lyster',4);await pick(p,'Ögonskugga',3);await pick(p,'Läppstift',1);await pick(p,'Ögonfransar',5);
+  await pick(p,'Rouge',2);await pick(p,'Kontur och lyster',4);await pick(p,'Ögonskugga',3);await pick(p,'Läppstift',1);await named(p,'Ögonfransar','Lätta');
   await p.waitForFunction(()=>[...document.querySelectorAll('.avpanel .avpic')].every(x=>x.querySelector('img')),{timeout:90000});await shot(p,'smink-ak8');
   const f=await save(p);ok(f.rouge===2&&f.contour===4&&f.shadow===3&&f.stick===1&&f.lashK===5&&f.lash===false,'grade 8: the makeup is saved '+JSON.stringify({rouge:f.rouge,contour:f.contour,shadow:f.shadow,stick:f.stick,lashK:f.lashK,lash:f.lash}));
   ok(!p.errs.length,'no page errors (grade 8) '+p.errs.join(';'))};
