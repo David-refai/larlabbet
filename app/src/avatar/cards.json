@@ -10,8 +10,8 @@
 "dresses": {"w":204,"h":289,"cols":5,"skins":8,"mark":"a6ed2808","from":"fc4e35b7","cards":{"none":"","check":"red","pinafore":"hazel","flower":"navy","tee":"grey","tiered":"blush","shirt":"skyblue","breton":"navy","utility":"lichen","jumper":"merlot","cordbib":"hazel","hoodie":"grey","flannel":"spruce","cardigan":"basalt","ruffle":"reed","pleated":"flax","navy":"nightblue","wrap":"oldrose","long":"raven","satin":"bottle","bow":"flax","wine":"merlot","blazer":"nightblue","flutter":"wisteria"}},
 "bags": {"w":224,"h":224,"cols":5,"skins":8,"mark":"ce21b4c6","from":"f0b2ace1","cards":{"none":"","backpack":"navy","cross":"brown","tote":"cream","gym":"orange","heart":"red","barrel":"blue","cloud":"sky","owl":"brown","bucket":"camel"}},
 "shoes": {"w":224,"h":224,"cols":5,"skins":8,"mark":"de46c11e","from":"865ca761","cards":{"sneak":"white","high":"black","loafer":"black","court":"green","laceboot":"black"}},
-"ready": {"w":336,"h":476,"cols":4,"skins":1,"mark":"d214bf11","from":"59c5ee9c","cards":{"0":"","1":"","2":"","3":"","4":"","5":"","6":"","7":""}},
-"ready-girl": {"w":336,"h":476,"cols":4,"skins":1,"mark":"797faad8","from":"b638a1fa","cards":{"0":"","1":"","2":"","3":"","4":"","5":"","6":"","7":""}},
+"ready": {"w":336,"h":476,"cols":4,"skins":1,"mark":"c42299f6","from":"59c5ee9c","cards":{"0":"","1":"","2":"","3":"","4":"","5":"","6":"","7":""}},
+"ready-girl": {"w":336,"h":476,"cols":4,"skins":1,"mark":"ce10e8c9","from":"b638a1fa","cards":{"0":"","1":"","2":"","3":"","4":"","5":"","6":"","7":""}},
 "ready-boy": {"w":336,"h":476,"cols":4,"skins":1,"mark":"92a2f1b9","from":"c4a22f4d","cards":{"0":"","1":"","2":"","3":"","4":"","5":"","6":"","7":""}},
-"kind": {"w":336,"h":476,"cols":2,"skins":1,"mark":"f59a669e","from":"734eb541","cards":{"girl":"","boy":""}}
+"kind": {"w":336,"h":476,"cols":2,"skins":1,"mark":"5074a446","from":"734eb541","cards":{"girl":"","boy":""}}
 }
