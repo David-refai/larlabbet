@@ -266,6 +266,14 @@ Nine of our own, after the kinds in David's reference photos. He found the first
 | `cloud` | Molnväska | sleeping plush cloud, rain drops on threads |
 | `owl` | Uggleryggsäck | Olle as a small backpack, feathers of suede |
 | `bucket` | Fransväska | suede bucket with a studded band, fringe, drawstring, chain |
+| `quilt` | Quiltad kedjeväska | leather padded in diamonds, a flap over the top, a lock that is turned, chain with leather in it |
+| `baguette` | Blomväska | long and low, canvas with leather ends, flowers sewn on, a tongue over the zip |
+| `bow` | Rosettväska | small domed bag in velvet with a big bow, a handle of pearls, a slim strap |
+| `handbag` | Liten handväska | soft leather, two round handles, zip pocket, studs, buckled corners, narrow fringes; carried in the left hand |
+| `citypack` | Stadsryggsäck | slim backpack with a flap, two buckled bands, a cord that draws it together, leather trimmings |
+| `pleat` | Plisserad miniväska | fan of pressed pleats from a band of leather, round handle, long thin chain |
+
+The last six are in `purses.py` (David 2026-12-24: he wanted bags for the girls too). `Flap` lays a flap over the top of a filled bag, `diamonds` and `raised` give padding between rows of stitches, `bow_on` ties a bow. All but `citypack` have a line in `HIS`.
 
 - **Sewn, then filled** (`sewn.py`): `cut()` cuts a front, a back and a strip between them from an outline and a depth. `fill()` lets the cloth settle: air presses from inside, a load hangs in it, some points are held, seams can be drawn together (`gather`), and the wearer is a wall behind it. The result is kept in `cache/bag-<name>.npz` and is filled again by itself when what it was made of changes (5 to 15 seconds). That needs `numba` (`pip install numba scipy`); an ordinary build with the kept files doesn't. `iron` takes the smallest waves out of the seams.
 - **Things on it** are placed on the filled surface (`Body.on`, `at`, `seam`): zips, piping, stitches, pockets that are filled bodies of their own, buckles, hooks, rings, studs, chains, tassels, tags. All are modelled; none is a picture.

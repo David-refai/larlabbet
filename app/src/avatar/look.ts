@@ -101,7 +101,8 @@ export const DRESS_START: Record<string, string> = {check: "red", pinafore: "haz
 export const DRESS_COLOURS: [string, string][] = [["cream", "Gräddvit"], ["grey", "Grå"], ["charcoal", "Mellangrå"], ["basalt", "Mörkgrå"], ["raven", "Svart"], ["nightblue", "Marinblå"], ["navy", "Blå"], ["skyblue", "Ljusblå"], ["bottle", "Smaragdgrön"], ["spruce", "Skogsgrön"], ["reed", "Salviagrön"], ["lichen", "Mossgrön"], ["flax", "Beige"], ["hazel", "Brun"], ["merlot", "Vinröd"], ["oldrose", "Gammalrosa"], ["blush", "Ljusrosa"], ["pink", "Rosa"], ["wisteria", "Lila"]];
 /* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
 export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
-export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"], ["heart", "Hjärtväska"], ["barrel", "Sportväska"], ["cloud", "Molnväska"], ["owl", "Uggleryggsäck"], ["bucket", "Fransväska"]]);
+export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"], ["heart", "Hjärtväska"], ["barrel", "Sportväska"], ["cloud", "Molnväska"], ["owl", "Uggleryggsäck"], ["bucket", "Fransväska"],
+  ["quilt", "Quiltad kedjeväska"], ["baguette", "Blomväska"], ["bow", "Rosettväska"], ["handbag", "Liten handväska"], ["citypack", "Stadsryggsäck"], ["pleat", "Plisserad miniväska"]]);
 /* The colour a piece has when it is put on. It is also the one on its card (tools/avatar/cards.mjs): the colour David saw when he said yes to the piece. A new piece needs its line here, and dresses have theirs in DRESS_START */
 export const TOP_START: Record<string, string> = {
   hoodie: "grey", tee: "red", stripe: "navy", knit: "oat", blouse: "white", ziphood: "charcoal", turtle: "cream", sweat: "sage", polo: "blue", cardigan: "mocha",
@@ -115,7 +116,7 @@ export const BOT_START: Record<string, string> = {
   longdenim: "denim", aline: "black", cargoskirt: "moss", chinoskirt: "khaki", tiers: "cream", pleat: "midnight", tartan: "burgundy", midpleat: "charcoal", tweed: "chestnut", wrap: "fawn", plisse: "rose", satin: "mint", flared: "black", maxi: "stone", tiered: "terracotta", ribskirt: "cream", cordskirt: "chestnut", sweatskirt: "charcoal", leatherskirt: "black", pencil: "midnight", skirt: "navy",
   track: "navy", track3: "black", tracksweat: "grey", kit: "white",
 };
-export const BAG_START: Record<string, string> = {backpack: "navy", cross: "brown", tote: "cream", gym: "orange", heart: "red", barrel: "blue", cloud: "sky", owl: "brown", bucket: "camel"};
+export const BAG_START: Record<string, string> = {backpack: "navy", cross: "brown", tote: "cream", gym: "orange", heart: "red", barrel: "blue", cloud: "sky", owl: "brown", bucket: "camel", quilt: "oldrose", baguette: "denimM", bow: "merlot", handbag: "mint", citypack: "wisteria", pleat: "navy"};
 export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
 export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"],
   ["court", "Sneakers"], ["laceboot", "Snörkängor"], ["hoop", "Basketskor"], ["run", "Löparskor"], ["chunky", "Tjocka sneakers"], ["white", "Tygskor"], ["slipon", "Slip-on"], ["canvas", "Canvasskor"], ["boat", "Seglarskor"], ["retro", "Retroskor"], ["trail", "Vandringsskor"], ["desert", "Ökenkängor"], ["welly", "Gummistövlar"], ["snowboot", "Vinterkängor"], ["chelsea", "Chelseaboots"], ["derby", "Finskor"], ["ballet", "Ballerinor"], ["slide", "Badtofflor"], ["sandal", "Sandaler"]]);
@@ -226,7 +227,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), shoes: {ballet: "sneak"}, bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), shoes: {ballet: "sneak"}, bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack", quilt: "backpack", baguette: "backpack", bow: "backpack", handbag: "backpack", pleat: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
@@ -264,7 +265,7 @@ const HER_FIRST: Partial<Record<keyof Look3, string[]>> = {
   top: ["blouse", "cardigan", "knit", "turtle", "stripe", "shirt", "checkblazer", "openblazer", "schoolblazer", "wrap", "coat", "trench", "jeansopen", "puffshort", "suede", "pea", "denim", "pufflong"],
   bottom: ["pleat", "satin", "tiered", "tartan", "aline", "plisse", "leggings", "flare", "palazzo", "wide", "flarepant", "leopard"],
   dress: ["tiered", "flower", "wrap", "satin", "flutter", "cordbib", "bow", "shirt", "ruffle", "wine"],
-  shoes: ["ballet", "sandal", "loafer", "white", "canvas", "high", "chelsea", "laceboot"], bag: ["heart", "cross", "bucket", "cloud", "tote", "owl"],
+  shoes: ["ballet", "sandal", "loafer", "white", "canvas", "high", "chelsea", "laceboot"], bag: ["quilt", "heart", "bow", "baguette", "citypack", "handbag", "pleat", "cross", "bucket", "cloud", "tote", "owl"],
 };
 export function inOrder(f: keyof Look3, l: Opt[], who: string): Opt[] {
   const her = HER_FIRST[f] || [], place = (o: Opt) => !o.id ? -1 : who === "girl" ? her.indexOf(o.id) + 1 || her.length + 1 : who === "boy" ? +!suits(f, o.id, "boy") : 0;
