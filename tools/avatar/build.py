@@ -2,7 +2,7 @@
                              python3 build.py part.bin hair-long,top-tee   only these pieces in one file, to look at them with view.mjs"""
 import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
-T1 = time.time(); pk = Pack(); items = {}
+T1 = time.time(); pk = Pack(); items, WORN = {}, {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
 W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03); S, T, src = subdivide(N0, Q, fine); P = S @ P0; W = S @ W0; N = normals(P, T); skin = (P, T); sk = Skull(P, T, neck=True); LINE.update(nape=sk.nape - NAPE, ear=sk.ear)
 ao = ambient(Rays(skin), P, N, far=.12); q = S @ finish(girl(), 2); k_ = S @ (fall(AROUND, 7, 9) * 1.); ao += (ambient(Rays((q, T)), q, normals(q, T), far=.12) - ao) * k_             # round the eyes the light of the calmest kind, as the folds are painted for each kind
@@ -39,8 +39,10 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if kw.pop("pit", 0): W_, a_ = eased(W_, a_, g["V"], g["T"])
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
+    if "wide" in g: pt["wide"] = True
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
     knobs = kw.pop("knobs", 0); order = pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw, **(dict(knobs=hardparts(g, order)) if knobs else {})); log(name, g["V"], g["T"])
+    if name[:4] in ("top-", "dres"): k = np.zeros(len(g["V"]), bool); k[np.unique(np.concatenate([g["T"][a // 3:(a + n) // 3].ravel() for q, a, n in pt.get("parts", [["", 0, len(g["T"]) * 3]]) if q != "hood"]))] = 1; WORN[name] = np.where(k[:, None], g["V"], 0), W_      # what a head cloth lies on
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003], hood=1, stuff="fleece"); wearit("top-tee", top_tee, "cloth", ["upper"], seam=[.016, .003], stuff="jersey"); wearit("top-fit", tee, "cloth", ["upper"], seam=[.016, .0125], stuff="jersey"); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003], stuff="jersey"); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003], stuff="wool"); wearit("top-blouse", top_blouse, "cloth", ["upper", "fore"], seam=[.012, .006], stuff="poplin"); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2], stuff="fleece"); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0], stride=.85); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12, stride=.55); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 # top-fit: a T-shirt that sits close, no choice of its own: dresses are sewn from it, and it is what a pinafore is worn over
 for m in ("coats", "trousers", "sets", "dresses", "bags", "formal", "blazers"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
@@ -52,7 +54,9 @@ body = (cKDTree(S @ P0), S @ P0, N)
 fl = S @ P0 + MO["flat"]; k = ear < .5; lying = ((cKDTree(fl[k]), fl[k], normals(fl, T)[k]), (fl, T))         # under hair that falls over them the ears lie flat, and their folds push no lock aside
 for n_ in cuts.STYLES:                                                                                # the hairstyles (cuts.py)
     if not ONLY or "hair-" + n_ in ONLY: print(f"hair-{n_:9s} {cuts.add_hair(pk, items, n_, sk, body, skin, lying):6d} t  {time.time() - T1:5.1f}s", flush=True)
-from covers import add_covers; add_covers(pk, items, P, W, T, reg, MO, ONLY, log)                # hijabs, turban, ghutra and shemagh, beanie (covers.py)
+from covers import add_covers, pressed; CO = add_covers(pk, items, P, W, T, reg, MO, ONLY, log)       # hijabs, turban, ghutra and shemagh, beanie (covers.py)
+for k_ in CO if WORN else ():
+    for n_, m in pressed(WORN, CO[k_], (P, T, W)).items(): pk.move(n_, "veil-" + k_, m); print(f"{n_:14s} gives way {np.abs(m).max() * 1000:.0f} mm under {k_}")
 import beards; beards.add(pk, items, P, Tk, inm, ONLY, log)                                       # beards lie on the skin as it is stored
 bones = [[n, p, [round(h[0], 5), round(h[2], 5), round(-h[1], 5)]] for n, h, t, p in BONES]
 pk.save(OUT, bones=bones, items=items, marks=dict(marks(P0, KINDS), noses=[NOSTRILS.get(k, [1, 0, 1, 1]) for k in range(len(NOSES) + 1)]), eyes=[eyeball(k) for k in range(len(EYES))], lean=LEAN.tolist())
