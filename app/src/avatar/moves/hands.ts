@@ -8,7 +8,8 @@ import type {Rig, Side} from "./rig";
 /* how much of a finger's curl each joint takes: root, middle, tip. 1.3 (a fist) makes about 90, 105 and 45 degrees, so the fingertips lie tucked against the palm */
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
-const CLOSE: Record<string, number> = {index: .08, middle: -.12, grip: -.30, little: -.10};
+/* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */
+const CLOSE: Record<string, number> = {index: .14, middle: -.04, grip: -.24, little: -.24};
 const D = new Vector3(), AX = new Vector3(), PALM = new Vector3(), QA = new Quaternion();
 export type Grip = {index?: number; grip?: number; thumb?: number; middle?: number; little?: number};
 export type Finger = "index" | "middle" | "grip" | "little";
@@ -42,7 +43,7 @@ export function fingers(r: Rig, side: Side, {index = 0, grip = 0, thumb = 0, mid
   for (const [n, k] of [["index", index], ["middle", middle], ["grip", grip], ["little", little]] as const) {
     if (!b[n + "End" + side]) { [b[n + side], b[n + "Tip" + side]].forEach((j, i) => j?.rotation.set(0, 0, -s * k * OLD[i])); continue; }
     const toward = CLOSE[n] * Math.min(1, Math.max(0, k) / 1.3);
-    for (const i of [0, 1, 2] as const) joint(r, side, n, i, k * CURL[i], i ? 0 : toward);
+    for (const i of [0, 1, 2] as const) joint(r, side, n, i, k * CURL[i] * (n === "little" ? .88 : 1), i ? 0 : toward);
   }
   const along = Math.min(1, thumb), over = Math.max(0, thumb - 1);
   thumbJoint(r, side, {away: along * .6 + over * .2, across: over * 1.5, turn: along * .25 - over * .35, tip: along * .25 + over * 1.1});

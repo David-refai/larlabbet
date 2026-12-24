@@ -18,7 +18,7 @@ FINE = HAND.copy()                                     # the hand gets the extra
 SHAPE = {"index": (.0226, .0221, .82, .0003, .0002, 54.), "middle": (.0234, .0229, .82, .0003, .0002, 54.), "grip": (.0222, .0217, .82, .0003, .0002, 54.),
          "little": (.0192, .0187, .83, .0003, .0002, 52.), "thumb": (.0234, .0227, .80, .0004, .0003, 56.)}   # David 16:17: one width from root to end, no bulges
 LOW, BESIDE, DEEP = .60, .22, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
-KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+KNUCKLE = .0032                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
@@ -151,4 +151,20 @@ def weights(W, P, IX):
             for nm, k in zip((name, name + "Tip", name + "End"), parts): W[:, IX[nm + q]] = w * f * k
             take += f
         over = np.maximum(take, 1); fc = [IX[n + q] for n in FINGERS_ALL]; W[:, fc] /= over[:, None]; W[:, h] -= w * take / over
+    return W
+
+
+def corner(W, P, IX):
+    """on the finer skin: on the back of the hand the skin turns at the root joint itself (a plane through it, across the finger), so a fist makes a corner at
+    the knuckles, as in a real hand (David 2026-12-24), instead of going round into the fingers. Only the share between the hand and the root of each finger changes"""
+    W = W.copy(); JT = joints()
+    for sg, q in ((1., "L"), (-1., "R")):
+        h = IX["hand" + q]
+        for name in ("index", "middle", "grip", "little"):
+            J = np.array(JT[name][0]) * [sg, 1, 1]; ax = unit((np.array(JT[name][1]) - np.array(JT[name][0])) * [sg, 1, 1]); r = P - J; t = r @ ax
+            lat = r - np.outer(t, ax); back = lat[:, 0] * sg; side = np.linalg.norm(lat[:, 1:], axis=1)
+            k = ss(.0005, .004, back) * ss(.0105, .0075, side) * ss(-.014, -.008, t) * ss(.016, .010, t)
+            fb = [IX[name + e + q] for e in ("", "Tip", "End")]; tot = W[:, h] + W[:, fb].sum(1); want = ss(-.0015, .0025, t) * tot
+            F = W[:, fb[0]]; new = F + (want - W[:, fb[1]] - W[:, fb[2]] - F).clip(-F, None) * k
+            new = np.minimum(new, tot - W[:, fb[1]] - W[:, fb[2]]); W[:, h] = tot - new - W[:, fb[1]] - W[:, fb[2]]; W[:, fb[0]] = new
     return W
