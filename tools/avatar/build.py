@@ -1,10 +1,13 @@
 """Builds the figure's files.  python3 build.py                       everything -> app/public/body/avatar/ (one file for each piece) and body/avatar/
                              python3 build.py part.bin hair-long,top-tee   only these pieces in one file, to look at them with view.mjs"""
-import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts, morecuts, boys, girls, coils, feet
+import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts, morecuts, boys, girls, coils, feet, hands
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items, WORN = {}, {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
-W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03) | feet.FINE; S, T, src = subdivide(N0, Q, fine); P, NAILS, TOESHADE = feet.toes(S @ P0, S, T); W = S @ W0; N = normals(P, T); skin = (P, T); sk = Skull(P, T, neck=True); LINE.update(nape=sk.nape - NAPE, ear=sk.ear)
+W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03) | feet.FINE | hands.FINE; S, T, src = subdivide(N0, Q, fine); P, NAILS, TOESHADE = feet.toes(S @ P0, S, T)
+P, HNAILS, HSHADE = hands.shape(P, S, T); NAILS = np.maximum(NAILS, HNAILS); W = hands.corner(S @ W0, P, IX)                  # the toes (feet.py), then the fingers (hands.py)
+FIST = hands.fist(P, W, T, IX, S)                                                                     # the corrective shape of the closed fist (hands.py), blended in by the app
+N = normals(P, T); skin = (P, T); sk = Skull(P, T, neck=True); LINE.update(nape=sk.nape - NAPE, ear=sk.ear)
 ao = ambient(Rays(skin), P, N, far=.12); q = S @ finish(girl(), 2); k_ = S @ (fall(AROUND, 7, 9) * 1.); ao += (ambient(Rays((q, T)), q, normals(q, T), far=.12) - ao) * k_             # round the eyes the light of the calmest kind, as the folds are painted for each kind
 inm = S @ INMOUTH.astype(float); ear = S @ EAR.astype(float); bare = S @ earless(sk, P0, T0, EAR).astype(float)
 x, y, z = P.T; frontw = ss(.01, -.04, y) * ss(1.285, 1.32, z) * (1 - ss(.7, 1, ear)); UV = to_uv(P)
@@ -17,7 +20,8 @@ fl = P0.copy(); q_ = unit(fl - C); o_ = sk.off(fl); fl = np.where((EAR & (o_ > .
 yk = np.zeros(len(P)); yk[np.unique(T[reg == 6])] = 1; P = P - N * (.014 * yk * ss(1.290, 1.262, z))[:, None]          # the neckline goes in under the clothes
 q = (P * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]); a_ = along(P); ax_ = SHOULDER + a_[:, None] * ARMD; k_ = (S @ ARM.astype(float)) * ss(.150, .118, a_) * .14; q = q + (ax_ - q) * k_[:, None]; P = q * np.c_[np.where(x < 0, -1, 1), np.ones((len(P), 2))]      # and the arm goes in under the sleeve
 seen = (P, T[(reg == 0) | (reg == 2) | (reg == 3)])                                                    # the skin that shades the clothes
-pk.add("skin", P, Tk, np.c_[feet.shaded(ao, TOESHADE), frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "burn": 112}, skin=True) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, bare), beard(P)), np.maximum(ss(.5, 1, inm), NAILS)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
+pk.add("skin", P, Tk, np.c_[hands.shaded(feet.shaded(ao, TOESHADE), HSHADE), frontw, np.where(hairline(*angles(unit(P - C)), **{**LINE, "burn": 112}, skin=True) > np.where(np.abs(angles(unit(P - C))[0]) > 120, -.25, -.12), 1 - ss(.0, .5, bare), beard(P)), np.maximum(ss(.5, 1, inm), NAILS)], W, uv=UV, parts=parts, morphs=MO); log("skin", P, Tk)
+for k_, dv in FIST.items(): pk.move("skin", k_, dv)                                              # fistL, fistR
 LA = [lashes((S @ q, T), k) for k, q in enumerate(KINDS)]; v, t, uv = LA[0]; pk.add("lash", v, t, np.ones((len(v), 4)), uv=uv, bone="head", morphs={**{f"face{k}": lashes((S @ FM[f"face{k}"], T))[0] - v for k in FACES}, **{f"eye{k}": LA[k][0] - v for k in range(1, len(EYES))}, **{f"shut{k}": lashes((S @ q, T), k, 1.)[0] - LA[k][0] for k, q in enumerate(SHUT)}}); items["lash"] = dict(slot="lash", mat="lash")
 v, t, col = teeth(FM["mouth1"]); pk.add("teeth", v, t, col, bone="head", morphs={f"{n}{k}": teeth(FM["mouth1"] + FM[f"{n}{k}"] - P0)[0] - v for n, K in (("face", FACES), ("lips", LIPS)) for k in K}); items["teeth"] = dict(slot="teeth", mat="plain")
 CLOTH = ("cloth", "stripe", "denim", "print", "knit", "jacket", "track", "check", "flora", "cord", "sewn")

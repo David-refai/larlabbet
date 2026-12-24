@@ -7,7 +7,7 @@ class At(int): pass                                                    # a place
 def places(q): return [q] if isinstance(q, At) else [p for r in (q.values() if isinstance(q, dict) else q) for p in places(r)] if isinstance(q, (dict, list, tuple)) else []
 TOGETHER = {"cap": "hair", "tie": "hair", "lens": "glass", "hatlogo": "hat"}                   # these lie in the file of the piece they are worn with, as does what every figure has (lash, teeth) in the skin's
 def fileof(name): k, _, rest = name.partition("-"); return "skin" if name in ("lash", "teeth") else TOGETHER.get(k, k) + "-" + rest if rest else name
-EVERY = {"flat", "shut0", "mouth1"}                                     # the moves of the skin that every figure needs: flat ears, the start eye shut, and the laugh (mimic.ts finds the line between the lips with it)
+EVERY = {"flat", "shut0", "mouth1", "fistL", "fistR"}                                  # the moves of the skin that every figure needs: flat ears, the start eye shut, and the laugh (mimic.ts finds the line between the lips with it)
 def owners(name, info):
     """which file each array of a piece lies in. The moves of the skin that only some faces have lie in files of their own, skin-nose3 ..., and an eye's with the same eye shut: they are four fifths of the skin, and a figure needs a handful of them"""
     for k, v in info.items():

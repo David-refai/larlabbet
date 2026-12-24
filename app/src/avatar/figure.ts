@@ -268,6 +268,28 @@ function gown(p: Float32Array, was: Float32Array, arm: Float32Array) {
   }
 }
 /* one figure's copy of a piece: its own points, everything else borrowed */
+/* the corrective shape of the closed fist (tools/avatar/hands.py fist()): two relative morph targets on the skin, fistL and fistR, with their normals. Each is blended in
+   by how far that hand's four fingers are bent at their roots, read from the bones before the skin is drawn, so every movement, clip or still pose gets it.
+   A file without them draws the hand as before */
+const FISTS = ["fistL", "fistR"] as const, QF = new THREE.Quaternion();
+function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
+  const [r, at, first, n] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
+  for (let i = 0; i < v.length; i++) dp[first * 3 + i] = v[i] * sc;
+  const nm = (p: Float32Array) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", buf(p, 3)); t.setIndex(all.index); t.computeVertexNormals(); const a = t.getAttribute("normal").array as Float32Array; t.dispose(); return a; };
+  const moved = Float32Array.from(rest, (x, i) => x + dp[i]), n0 = nm(rest), n1 = nm(moved), dn = new Float32Array(rest.length);
+  for (let i = first * 3; i < (first + n) * 3; i++) dn[i] = n1[i] - n0[i];
+  return {p: buf(dp, 3), n: buf(dn, 3)};
+}
+function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: Record<string, THREE.Bone>) {
+  const mo = d.h.meshes.skin.mo; if (!mo?.fistL || !mo.fistR) return;
+  const all = geometry(d, "skin"), f = (all.userData.fist ||= FISTS.map(k => fistTarget(d, all, k))) as {p: THREE.BufferAttribute; n: THREE.BufferAttribute}[];
+  g.morphAttributes.position = f.map(q => q.p); g.morphAttributes.normal = f.map(q => q.n); g.morphTargetsRelative = true; s.updateMorphTargets();
+  const roots = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => bones[n + q]).filter(Boolean)), w = s.morphTargetInfluences!;
+  /* a fist bends the roots about 1.5 radians (moves/hands.ts); from a hand half closed on the shape comes in */
+  const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a /= l.length; const t = Math.min(1, Math.max(0, (a - .55) / .95)); return t * t * (3 - 2 * t); };
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); };
+  s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
+}
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
 const RINGS = 12, ringAt = (j: number, x: number, y: number) => j / RINGS * (1 + .028 / Math.max(.02, Math.hypot(x, y))); // rings of points on an eyeball, the last one a little outside the edge of the lids
 /* closing lids slide over the eyeball: halfway (w) they are as far from its middle as between open and shut, never on the straight line through it */
@@ -559,7 +581,7 @@ export class Figure3 {
     if (it?.carry) { m = new THREE.Mesh(g, mt); this.root.add(m); }
     else if (info.bone === "head" && /^(hair|cap|tie)-/.test(name) && falls(this.d, name, g)) { const s = new THREE.SkinnedMesh(g, mt); this.root.add(s); s.bind(this.tress, this.bind); m = s; }
     else if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
-    else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; }
+    else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; if (name === "skin") fistOn(this.d, g, s, this.bones); }
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = name; m.userData.kind = kind + (stuff || ""); m.renderOrder = kind === "hair" ? 2 : kind === "lash" ? 1 : 0; this.mesh[name] = m; return m;
   }
   /* puts on everything the look asks for and takes the rest off */
