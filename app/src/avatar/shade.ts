@@ -186,9 +186,8 @@ const HANDS = `
 /* the lines of the hands (tools/avatar/hands.py, joints in rig.py JOINTS, here as the figure stands at rest: x, height, forwards): soft, shallow folds on the palm side of each
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
-const vec3 HJ[16] = vec3[16](vec3(.3580, .7651, .0493), vec3(.3573, .7326, .0508), vec3(.3489, .7121, .0492), vec3(.3435, .6944, .0479), vec3(.3619, .7656, .0286), vec3(.3615, .7315, .0265), vec3(.3529, .7084, .0235), vec3(.3467, .6901, .0202),
-  vec3(.3591, .7716, .0085), vec3(.3612, .7402, .0005), vec3(.3553, .7188, -.0050), vec3(.3517, .7017, -.0103), vec3(.3606, .7813, -.0099), vec3(.3556, .7560, -.0193), vec3(.3508, .7397, -.0240), vec3(.3485, .7267, -.0279));
-const vec3 TJ[3] = vec3[3](vec3(.3380, .8050, .0580), vec3(.3287, .7684, .0790), vec3(.3237, .7455, .0939));
+const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3570, 0.7312, 0.0508), vec3(0.3483, 0.7093, 0.0493), vec3(0.3426, 0.6906, 0.0480), vec3(0.3619, 0.7656, 0.0286), vec3(0.3611, 0.7299, 0.0263), vec3(0.3523, 0.7053, 0.0232), vec3(0.3459, 0.6860, 0.0197), vec3(0.3591, 0.7716, 0.0085), vec3(0.3610, 0.7387, 0.0001), vec3(0.3550, 0.7160, -0.0058), vec3(0.3512, 0.6979, -0.0114), vec3(0.3606, 0.7813, -0.0099), vec3(0.3554, 0.7549, -0.0197), vec3(0.3503, 0.7376, -0.0248), vec3(0.3479, 0.7239, -0.0290));
+const vec3 TJ[3] = vec3[3](vec3(0.3380, 0.8050, 0.0580), vec3(0.3286, 0.7677, 0.0793), vec3(0.3233, 0.7441, 0.0947));
 float hln(float t, float w) { return exp(-t * t / (w * w)); }
 float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
   vec3 r = p - c; float t = dot(r, d); vec3 rp = r - t * d; float rl = length(rp); if (rl > R || abs(t) > .006) return 0.;

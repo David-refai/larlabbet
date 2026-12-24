@@ -19,6 +19,7 @@ SHAPE = {"index": (.0232, .0205, .82, .0010, .0008, 54.), "middle": (.0240, .021
          "little": (.0198, .0176, .83, .0008, .0007, 52.), "thumb": (.0240, .0212, .80, .0011, .0010, 56.)}
 LOW, BESIDE, DEEP = .60, .35, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
 
@@ -37,6 +38,11 @@ def _finger(name, sg):
     seg = {f: set(Q[(FS == f) & ((P0[Q][:, :, 0] * sg).min(1) > 0)].ravel().tolist()) for f in fs}
     joints = [float(np.mean([k for v, k in lev.items() if v in seg[a] and v in seg[b]])) for a, b in zip(fs, fs[1:])]
     return lev, top, joints
+
+
+def _stretch(name, sg):
+    """where a finger grows out of the hand and the line along it: it is made longer from there (LONGER), and its joints with it (joints())"""
+    lev, top, js = _finger(name, sg); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)]); return cen[0], unit(cen[-1] - cen[0])
 
 
 def _back(sg):
@@ -78,7 +84,7 @@ def shape(P, S, T):
             co, si = np.cos(th), np.sin(th); x = hx * np.sign(co) * np.abs(co) ** .85; y = np.where(si > 0, hz * si ** .9, hz * -np.abs(si) ** .75)
             # the middle line: as it was, and at the tip on along the last direction
             ce = c + d * (along - a)[:, None]
-            q = ce + sd * x[:, None] + b * y[:, None]
+            q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1)
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
@@ -117,6 +123,7 @@ def joints():
         lev, top, js = _finger(name, 1.); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)])
         at = lambda r: np.array([np.interp(r, np.arange(top + 1), cen[:, i]) for i in range(3)]); d = unit(cen[3] - cen[1])
         out[name] = [cen[1] - d * (np.linalg.norm(cen[1] - cen[0]) + .006), at(js[0]), at(js[1]), cen[-1]] if name != "thumb" else [np.array([.338, -.058, .805]), at(js[0]), cen[-1]]
+    for k, v in out.items(): c0, ax = _stretch(k, 1.); out[k] = [p + ax * max((p - c0) @ ax, 0) * (LONGER[k] - 1) for p in v]
     return {k: [tuple(round(float(x), 4) for x in p) for p in v] for k, v in out.items()}
 
 
