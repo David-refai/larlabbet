@@ -15,7 +15,7 @@ import {intoBoot, onBed, overBoot, overShoe, shin, type Bed, type Hall, type Hem
 import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyeMaterial, eyePicture, facePicture, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
 import {Mimic, ways, whole, type Net} from "./mimic";
-import {Veil, sides} from "./veil";
+import {Veil, lining, sides} from "./veil";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {MATT, sidelight, type Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -690,9 +690,9 @@ export class Figure3 {
     skirts.forEach(m => { m.visible = !on; }); this.hung.forEach(h => { h.mesh.visible = on; }); this.veil?.show(on); if (!on || !skirts.length) return;
     if (this.hung.length < skirts.length) { this.unhang(); this.hung = skirts.map(m => new Skirt(m, this.geo.skin, ["leg", "shin", "foot"].map(n => this.rest[n + "L"].y), this.tights(m.name))); this.root.add(...this.hung.map(h => h.mesh));
       /* and a leg that comes out through it all the same is not drawn there */
-      for (const {of, mesh} of this.hung) mesh.geometry.setAttribute("outer", of.geometry.userData.outer ||= sides(of.geometry, this.tights(of.name)));
+      for (const {of, mesh} of this.hung) { const o = of.geometry.userData.outer ||= sides(of.geometry, this.tights(of.name)); mesh.geometry.setAttribute("outer", o); mesh.geometry.setAttribute("lining", lining(o)); }
       const legs = [...["skin", "bot-tights"].filter(n => this.mesh[n]).map(n => this.mesh[n]), ...this.hung.filter(h => this.tights(h.of.name).length).map(h => h.mesh)]; this.veil = new Veil(this.hung.map(h => h.mesh), legs.map(m => [m, uni((Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material)]), Math.min(...this.hung.map(h => h.hem)), Math.min(...this.hung.map(h => h.short)), Object.values(this.mesh).find(m => m.name.startsWith("shoe-"))); this.veil.show(true); }
-    this.root.updateMatrixWorld(true); this.hung.forEach((h, i) => { h.mesh.material = skirts[i].material; h.lay(); });
+    this.root.updateMatrixWorld(true); this.hung.forEach((h, i) => { h.mesh.material = skirts[i].material; h.lay(); }); this.veil!.legs(this.bones, this.root);
   }
   private unhang() { this.hung.forEach(h => h.dispose()); this.hung = []; this.veil?.dispose(); this.veil = null; }
   /* the living face (mimic.ts): m = one number for each of FACE (moves/face.ts), or null while it is still. What it needs is made once for each look */
