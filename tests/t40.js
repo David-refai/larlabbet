@@ -10,7 +10,7 @@ const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=ang
 const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,n+'.png')})};
 const mk=async(w,h,g,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:o.motion?'no-preference':'reduce',deviceScaleFactor:process.env.SHOTS?2:1});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());if(o.init)await p.addInitScript(o.init);
-  await p.goto(url);await p.click('text=Prova utan konto');await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);return p};
+  await p.goto(url);await p.click('text=Prova utan konto');await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);if(g>3&&g<7)await p.evaluate(()=>{S.hzLesView={view:'list'};saveLocal()});return p}; // grades 4-6: the path, not the grade's own island (t51.js)
 const look=p=>p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));return P.kids[P.cur].hz||{}});
 const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&!document.querySelector('.avwait'),{timeout:60000});
 /* the share of the canvas that the figure covers */
@@ -80,7 +80,7 @@ const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, 
 const kind=async()=>{const p=await mk(1366,768,8),open=async()=>{await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p)},save=async()=>{await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});return (await look(p)).fig},now=()=>p.$$eval('.avwords',e=>[...e[0].querySelectorAll('[aria-pressed=true]')].map(x=>x.textContent).join());
   await open();ok(await p.isVisible('.avask')&&!(await p.$('.avtabs'))&&(await p.$$eval('.avask .avopt',e=>e.map(x=>x.textContent).join('|')))==='Tjej|Kille','grade 8: girl or boy is the first question');
   ok(new Set(await cards(p)).size===2,'with a picture of each');await shot(p,'fraga-ak8');const s0=await sum(p);
-  await p.click('.avopt[data-o="boy"]');await p.waitForTimeout(500);ok(s0!==await sum(p)&&!(await p.$('.avask'))&&(await p.$$eval('.avopt',e=>e.slice(0,2).map(x=>x.dataset.o).join()))==='ready1,ready3','the answer changes the figure, and the suggestions that suit it come first');
+  await p.click('.avopt[data-o="boy"]');for(let i=0;i<20&&s0===await sum(p);i++)await p.waitForTimeout(250);ok(s0!==await sum(p)&&!(await p.$('.avask'))&&(await p.$$eval('.avopt',e=>e.slice(0,2).map(x=>x.dataset.o).join()))==='ready1,ready3','the answer changes the figure, and the suggestions that suit it come first');
   /* David 2026-12-24: he had chosen the girl and saw no girls' clothes, only the boys' */
   const wear=async()=>{await p.click('[data-t="wear"]');await p.waitForTimeout(200);return p.evaluate(()=>({on:document.querySelector('.avchips [aria-pressed=true]').dataset.p,row:[...document.querySelectorAll('.avchips button')].map(x=>x.dataset.p).join(),n:document.querySelectorAll('.avpanel .avopt').length}))},his=await wear();
   ok(his.on==='top'&&/^coat,top.*skirt,dress$/.test(his.row),'the clothes open on his jumpers, and dresses and skirts lie last: '+his.row);
