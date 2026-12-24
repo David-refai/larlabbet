@@ -13,7 +13,7 @@ export type V3 = [number, number, number];
 type Where = {on: "head"; az: number; el: number; over?: boolean; gap?: number; point?: V3} | {on: "body"; az: number; y: number; gap?: number; point?: V3};
 export const PLACES = {
   cheek: {on: "head", az: 46, el: -30, point: [.45, .8, -.4]}, underJaw: {on: "head", az: 33, el: -51, point: [.35, .9, -.1]}, chin: {on: "head", az: 6, el: -52}, lips: {on: "head", az: 0, el: -37}, mouth: {on: "head", az: 12, el: -36}, nose: {on: "head", az: 0, el: -14},
-  temple: {on: "head", az: 58, el: 14}, forehead: {on: "head", az: 16, el: 30, point: [-1, .25, 0]}, ear: {on: "head", az: 96, el: -8, over: true}, crown: {on: "head", az: 78, el: 48, over: true, point: [-.8, .2, .2]},
+  temple: {on: "head", az: 58, el: 14}, forehead: {on: "head", az: 24, el: 24, point: [-1, .25, 0]}, ear: {on: "head", az: 96, el: -8, over: true}, crown: {on: "head", az: 80, el: 36, over: true, point: [-.8, .2, .2]},
   besideHead: {on: "head", az: 74, el: -22, over: true, gap: .05, point: [0, 1, 0]}, behindHead: {on: "head", az: 150, el: -8, over: true, point: [-1, .3, 0]},
   heart: {on: "body", az: -14, y: 1.06, point: [-.9, .35, 0]}, chest: {on: "body", az: 14, y: 1.05}, belly: {on: "body", az: 10, y: .90}, shoulder: {on: "body", az: -48, y: 1.13, gap: .008, point: [-.85, .45, -.1]}, strap: {on: "body", az: 38, y: 1.07, point: [-.6, .75, 0]}, hip: {on: "body", az: 78, y: .87, point: [-.35, -.35, .85]},
   chestFront: {on: "body", az: 10, y: 1.05, gap: .10}, shoulderFront: {on: "body", az: 46, y: 1.14, gap: .20},
@@ -110,7 +110,7 @@ const NAMES = ["lift", "side", "roll", "elbow", "turn", "bend", "tilt", "shrug"]
 const EASY: ArmPose = {lift: 25, side: 55, roll: 5, elbow: 60, turn: 5, bend: -4, tilt: -2, shrug: 0}, FELT: ArmPose = {lift: 110, side: 110, roll: 60, elbow: 130, turn: 75, bend: 38, tilt: 16, shrug: 14};
 /* an upper arm across the body is felt sooner than one to the back */
 const ACROSS = 34;
-const STARTS: Partial<ArmPose>[] = [{lift: 40, side: 40, elbow: 110}, {lift: 75, side: 85, elbow: 120}, {lift: 60, side: -15, elbow: 110}, {lift: 120, side: 80, elbow: 100}];
+const STARTS: Partial<ArmPose>[] = [{lift: 40, side: 40, elbow: 110}, {lift: 75, side: 85, elbow: 120}, {lift: 60, side: -15, elbow: 110}, {lift: 120, side: 80, elbow: 100}, {lift: 35, side: 20, elbow: 135}];
 /* the points of a hand and a forearm that must stay outside, with half their thickness: [joint, the next joint, how far on the way to it, metres] */
 const BODY: [string, string, number, number][] = [["indexEnd", "", 0, .006], ["middleEnd", "", 0, .006], ["gripEnd", "", 0, .006], ["littleEnd", "", 0, .005], ["thumbTip", "", 0, .007], ["indexTip", "", 0, .007], ["middleTip", "", 0, .007], ["gripTip", "", 0, .007], ["littleTip", "", 0, .006], ["index", "", 0, .008], ["little", "", 0, .008], ["hand", "middle", .5, .012], ["hand", "", 0, .018], ["fore", "hand", .55, .024], ["fore", "", 0, .028]];
 type Arm = {hand: Vector3; q: Quaternion; elbow: Vector3; shoulder: Vector3; fq: Quaternion};
@@ -152,7 +152,7 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
     return c;
   };
   const sum = (c: number[]) => { let s = 0; for (const v of c) s += v * v; return s; }, fit = (x: number[]) => { x[1] = held(x[1], ...LIMITS.side); NAMES.forEach((n, i) => { x[i] = held(x[i], ...(n === "lift" ? [0, highest(x[1])] as [number, number] : LIMITS[n])); }); return x; };
-  /* a few steps from each start, and then the best two to the end */
+  /* a few steps from each start, and then the best three to the end */
   type Try = {x: number[]; c: number[]; s: number; damp: number; done: boolean};
   const step = (o: Try) => {
     const {x, c} = o, J = NAMES.map((n, i) => { const y = x.slice(), top = n === "lift" ? highest(x[1]) : LIMITS[n][1], h = x[i] + .2 > top ? -.2 : .2; y[i] += h; return cost(y).map((v, m) => (v - c[m]) / h); });
@@ -161,7 +161,7 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
     for (; o.damp < 1e7; o.damp *= 4) { const d = solve(A.map((a, i) => a.map((v, j) => i === j ? v * (1 + o.damp * .01) + o.damp * 1e-4 : v)), g.map((v, i) => free[i] ? -v : 0)), y = fit(x.map((v, i) => v + held(d[i], -25, 25))), e = cost(y), s = sum(e); if (s < o.s) { o.done = o.s - s < 1e-4 * o.s; o.x = y; o.c = e; o.s = s; o.damp = Math.max(1e-3, o.damp / 5); return; } } o.done = true;
   };
   let all = STARTS.map((start): Try => { const x = fit(NAMES.map(n => start[n] ?? EASY[n])), c = cost(x); return {x, c, s: sum(c), damp: 1, done: false}; });
-  for (const many of [10, 40]) { for (const o of all) for (let i = 0; i < many && !o.done; i++) step(o); all = all.sort((a, b) => a.s - b.s).slice(0, 2); }
+  for (const many of [10, 40]) { for (const o of all) for (let i = 0; i < many && !o.done; i++) step(o); all = all.sort((a, b) => a.s - b.s).slice(0, 3); }
   const best = all[0].x;
   const pose = within(Object.fromEntries(NAMES.map((n, i) => [n, best[i]]))), at = follow(r, side, pose, chest, o), miss = v.copy(tip).applyQuaternion(at.q).add(at.hand).distanceTo(goal), says = typeof t.at === "string" ? t.at : t.at.join(" ");
   if (miss > .004) over.push(`${by}: ${(miss * 100).toFixed(1)} cm left to ${says}`);

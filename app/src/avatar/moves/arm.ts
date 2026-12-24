@@ -86,8 +86,9 @@ function frame(r: Rig, s: Side): Frame {
     return {arm: basis(DOWN, FRONT).multiply(basis(u, front).invert()), hinge, bent, fore: v, hand: basis(v, t1).multiply(basis(w, t0).invert()), way: v, palm: p1, thumb: t1, upper, lower};
   }; const both = {L: make("L"), R: make("R")}; frames.set(r.rest, both); return both[s];
 }
-/* the shoulder blade goes with the arm: about a sixth of the lift, and a little to the front when the arm goes across */
-const blade = (p: ArmPose, s: Side, out: Quaternion) => { const k = s === "L" ? 1 : -1, up = p.shrug + .16 * Math.max(0, p.lift - 40), on = p.side < 20 ? .12 * Math.min(60, p.lift) * (20 - p.side) / 80 : 0; return out.setFromAxisAngle(FRONT, k * up * RAD).multiply(q0.setFromAxisAngle(UP, -k * on * RAD)); };
+/* the shoulder blade goes with the arm: 27 degrees up when it is level, as the reach of the selfies has it (`shrug` in twist.ts), and a little to the front when the arm goes across. The higher it is already, the less of `shrug` is left to give */
+const RISE = 27, risen = (lift: number) => { const x = held((.85 - Math.cos(lift * RAD)) / .9, [0, 1]); return RISE * x * x * (3 - 2 * x); }, left = (up: number) => 1 - .8 * up / RISE;
+const blade = (p: ArmPose, s: Side, out: Quaternion) => { const k = s === "L" ? 1 : -1, own = risen(p.lift), up = own + p.shrug * left(own), on = p.side < 20 ? .12 * Math.min(60, p.lift) * (20 - p.side) / 80 : 0; return out.setFromAxisAngle(FRONT, k * up * RAD).multiply(q0.setFromAxisAngle(UP, -k * on * RAD)); };
 const q0 = new Quaternion(), q1 = new Quaternion(), q2 = new Quaternion(), v0 = new Vector3(), v1 = new Vector3();
 const swing = (p: Pick<ArmPose, "lift" | "side">, s: Side, out: Quaternion) => out.setFromAxisAngle(v0.crossVectors(DOWN, v1.set((s === "L" ? 1 : -1) * Math.sin(p.side * RAD), 0, Math.cos(p.side * RAD))).normalize(), p.lift * RAD);
 /* what cannot be is taken back to the nearest that can */
@@ -122,5 +123,5 @@ function read(f: Frame, s: Side, A: Quaternion, fore: Quaternion, hand: Quaterni
 /* what an arm holds now, in the same numbers. Also for a moment of a recording */
 export function readArm(r: Rig, s: Side): ArmPose {
   const {b} = r, S = b["shoulder" + s].quaternion, p = {...read(frame(r, s), s, S.clone().multiply(b["arm" + s].quaternion), b["fore" + s].quaternion, b["hand" + s].quaternion), shrug: 0};
-  p.shrug = (s === "L" ? 1 : -1) * about(S, FRONT) - .16 * Math.max(0, p.lift - 40); return p;
+  const own = risen(p.lift); p.shrug = ((s === "L" ? 1 : -1) * about(S, FRONT) - own) / left(own); return p;
 }
