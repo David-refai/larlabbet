@@ -15,7 +15,7 @@ export type Strap = {n: number; ends: number[]; hard?: number[][]; at: number[]}
 /* a piece of clothing under the strap. hood = which corners of its triangles belong to a hood (first, how many); firm = it does not give after (trousers under the hem) */
 export type Worn = {g: BufferGeometry; hood: number[][]; firm?: boolean};
 type Pts = ArrayLike<number>;
-const DEEP = .07, FAR = .12, CELL = .03, TRACK = .8, SIDE = .016, OVER = .055, FOLD = .024, FLAT = .005;
+const DEEP = .07, FAR = .12, CELL = .03, TRACK = .8, SIDE = .016, OVER = .055, FOLD = .024, FLAT = .005, TUCK = .03;
 
 /* ---- the strap as it was made: its places, and where on it each of its points sits ---- */
 type Line = {S: number; C: Float32Array; D: Float32Array; hw: Float32Array; th: Float32Array; L: Float32Array; tall: Float32Array; first: number; n: number; ends: number[]; s: Float32Array; u: Float32Array; h: Float32Array; t: Float32Array; nor: Float32Array | null};
@@ -161,24 +161,10 @@ export function unpress(g: BufferGeometry) {
   const u = g.userData.pressed as Pressed | undefined; if (!u) return; delete g.userData.pressed; if (u.nor) g.setAttribute("normal", u.nor);
   if (u.key !== g.userData.key) return; const p = g.getAttribute("position") as BufferAttribute, a = p.array as Float32Array; u.id.forEach((v, i) => { for (let r = 0; r < 3; r++) a[v * 3 + r] = u.at[i * 3 + r]; }); p.needsUpdate = true;
 }
-function press({g, hood}: Worn, all: Laid[], arm: Set<number>) {
-  if (!g.userData.key) { g.setAttribute("position", new BufferAttribute(new Float32Array(g.getAttribute("position").array), 3)); g.userData.key = "[[],0]"; }
-  const p = g.getAttribute("position") as BufferAttribute, a = p.array as Float32Array, n = a.length / 3, ix = g.index!.array, over = sleeves(g, arm), isHood = new Uint8Array(n), id: number[] = [], at: number[] = [], go: number[] = [], moved = new Int32Array(n).fill(-1);
-  for (const [s, k] of hood) for (let q = s; q < s + k; q++) isHood[ix[q]] = 1;
-  const sum = new Map<number, number[]>();
-  for (const {l, P, T, B, N, sag, give, lift} of all) {
-    const {S, hw, L} = l, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < S * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i] - .08); hi[i % 3] = Math.max(hi[i % 3], P[i] + .08); }
-    for (let v = 0; v < n; v++) {
-      const x = a[v * 3], y = a[v * 3 + 1], z = a[v * 3 + 2]; if (x < lo[0] || y < lo[1] || z < lo[2] || x > hi[0] || y > hi[1] || z > hi[2] || over[v]) continue;
-      let best = 9, i = 0, f = 0; for (let j = 0; j < S - 1; j++) { const q = j * 3, dx = P[q + 3] - P[q], dy = P[q + 4] - P[q + 1], dz = P[q + 5] - P[q + 2], e = Math.max(0, Math.min(1, ((x - P[q]) * dx + (y - P[q + 1]) * dy + (z - P[q + 2]) * dz) / (dx * dx + dy * dy + dz * dz || 1))), d = (x - P[q] - dx * e) ** 2 + (y - P[q + 1] - dy * e) ** 2 + (z - P[q + 2] - dz * e) ** 2; if (d < best) { best = d; i = j; f = e; } }
-      if (best > .0064) continue; const w = [x - curve(P, S, i, f, 0), y - curve(P, S, i, f, 1), z - curve(P, S, i, f, 2)], dot = (M: Float32Array) => w[0] * mix(M, i, f, 0) + w[1] * mix(M, i, f, 1) + w[2] * mix(M, i, f, 2), u = dot(B), along = dot(T); if (Math.abs(along) > .012) continue;
-      const half = hw[i] * (1 - f) + hw[i + 1] * f, wide = half * TRACK, m = Math.min(Math.abs(u), wide * 1.3), c = (sag[i] * (1 - f) + sag[i + 1] * f) / (wide * wide), h = dot(N) - c * m * (2 * Math.abs(u) - m), e = Math.max(0, Math.min(1.999, u / wide + 1)), e0 = Math.floor(e), ge = e - e0, read = (M: Float32Array) => (M[i * 3 + e0] * (1 - ge) + M[i * 3 + e0 + 1] * ge) * (1 - f) + (M[i * 3 + 3 + e0] * (1 - ge) + M[i * 3 + 4 + e0] * ge) * f, past = Math.abs(u) - half, close = soft(0, .02, Math.min(L[S - 1] - L[i] - (L[i + 1] - L[i]) * f, L[i] + (L[i + 1] - L[i]) * f)); let d = 0;
-      if (isHood[v]) { if (h > -.03) d = read(lift) * soft(OVER, 0, past); }
-      else if (h < FOLD && h > -.04) { d = read(give) * soft(SIDE, 0, past) * soft(-.04, -.012, h); if (past < -.0004 && h + d > -.0004) d = Math.min(d, -.0004 - h); d *= close; }
-      if (Math.abs(d) < 1e-5) continue; const s = sum.get(v) || [0, 0, 0, 0]; if (Math.abs(d) > Math.abs(s[3])) sum.set(v, [mix(N, i, f, 0) * d, mix(N, i, f, 1) * d, mix(N, i, f, 2) * d, d]);
-    }
-  }
-  for (const [v, d] of sum) { moved[v] = id.length; id.push(v); at.push(a[v * 3], a[v * 3 + 1], a[v * 3 + 2]); go.push(d[0], d[1], d[2]); }
+/* moves some points of a piece (point -> how far) and remembers where they were */
+function move(g: BufferGeometry, by: Map<number, number[]>) {
+  if (!by.size) return; if (!g.userData.key) { g.setAttribute("position", new BufferAttribute(new Float32Array(g.getAttribute("position").array), 3)); g.userData.key = "[[],0]"; }
+  const p = g.getAttribute("position") as BufferAttribute, a = p.array as Float32Array, n = a.length / 3, ix = g.index!.array, id = [...by.keys()], at = id.flatMap(v => [a[v * 3], a[v * 3 + 1], a[v * 3 + 2]]), go = id.flatMap(v => by.get(v)!.slice(0, 3)), moved = new Int32Array(n).fill(-1); id.forEach((v, i) => { moved[v] = i; });
   /* the light follows: each point's own way out turns as much as the triangles round it do */
   const was = g.getAttribute("normal") as BufferAttribute | undefined, turn = new Float32Array(id.length * 6), way = (q: number, k: number) => {
     const A = ix[q] * 3, E = ix[q + 1] * 3, F = ix[q + 2] * 3, ux = a[E] - a[A], uy = a[E + 1] - a[A + 1], uz = a[E + 2] - a[A + 2], vx = a[F] - a[A], vy = a[F + 1] - a[A + 1], vz = a[F + 2] - a[A + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
@@ -190,15 +176,75 @@ function press({g, hood}: Worn, all: Laid[], arm: Set<number>) {
     id.forEach((v, i) => { const k = i * 6, l0 = Math.hypot(turn[k], turn[k + 1], turn[k + 2]), l1 = Math.hypot(turn[k + 3], turn[k + 4], turn[k + 5]); if (!l0 || !l1) return; const q = [0, 1, 2].map(r => o[v * 3 + r] + turn[k + 3 + r] / l1 - turn[k + r] / l0), l = Math.hypot(q[0], q[1], q[2]) || 1; for (let r = 0; r < 3; r++) o[v * 3 + r] = q[r] / l; });
     g.setAttribute("normal", new BufferAttribute(o, 3));
   }
-  g.userData.pressed = {key: g.userData.key, id, at, nor: was} as Pressed; p.needsUpdate = true;
+  const u = g.userData.pressed as Pressed | undefined, had = new Set(u?.id), to: Pressed = u || {key: g.userData.key, id: [], at: [], nor: was}; id.forEach((v, i) => { if (!had.has(v)) { to.id.push(v); to.at.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]); } });
+  g.userData.pressed = to; p.needsUpdate = true;
+}
+/* which points of a piece belong to its hood */
+function hooded(g: BufferGeometry, hood: number[][]) { const ix = g.index!.array, o = new Uint8Array(g.getAttribute("position").count); for (const [s, k] of hood) for (let q = s; q < s + k; q++) o[ix[q]] = 1; return o; }
+/* a hood that hangs down further than the top of a bag on the back can't hang there: it is drawn together upwards until only its edge (TUCK) is behind the bag. top = how high up the bag reaches */
+function gather({g, hood}: Worn, top: number) {
+  if (!hood.length) return; const a = g.getAttribute("position").array, isHood = hooded(g, hood), by = new Map<number, number[]>(); let low = 9; for (let v = 0; v < isHood.length; v++) if (isHood[v] && a[v * 3 + 2] < -.05) low = Math.min(low, a[v * 3 + 1]);
+  const up = top - TUCK - low; if (up < .002) return;
+  for (let v = 0; v < isHood.length; v++) if (isHood[v] && a[v * 3 + 2] < 0) { const f = soft(0, -.05, a[v * 3 + 2]) * Math.max(0, 1 - (a[v * 3 + 1] - low) / (up * 4)); if (f > 0) by.set(v, [0, up * f, 0]); }
+  move(g, by);
+}
+/* a hood lies in many layers on the back. All that lies behind each other there goes equally far, as far as the layer that has to go most, or one layer would come through the next: by = how far each point goes, seen from behind in squares of SQ metres and evened out between them */
+const SQ = .01;
+function even(a: Pts, isHood: Uint8Array, by: Map<number, number[]>) {
+  const most = new Map<number, number[]>(), soften = new Map<number, number[]>(), key = (i: number, j: number) => (i + 512) * 1024 + j; let any = false;
+  for (let v = 0; v < isHood.length; v++) { if (!isHood[v] || a[v * 3 + 2] > -.03) continue; const k = key(Math.round(a[v * 3] / SQ), Math.round(a[v * 3 + 1] / SQ)), d = by.get(v), had = most.get(k); any ||= !!d; if (!had || d && d[3] > had[3]) most.set(k, d || [0, 0, 0, 0]); }
+  if (!any) return;
+  for (const k of most.keys()) { const o = [0, 0, 0]; let w = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const d = most.get(k + i * 1024 + j); if (!d) continue; const q = 1 / (1 + i * i + j * j); w += q; for (let r = 0; r < 3; r++) o[r] += d[r] * q; } soften.set(k, o.map(x => x / w)); }
+  for (let v = 0; v < isHood.length; v++) {
+    if (!isHood[v]) continue; const f = soft(-.03, -.07, a[v * 3 + 2]); if (!f) continue; const x = a[v * 3] / SQ, y = a[v * 3 + 1] / SQ, i = Math.floor(x), j = Math.floor(y), o = [0, 0, 0]; let w = 0;
+    for (const [m, n] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const d = soften.get(key(i + m, j + n)), q = (m ? x - i : 1 - x + i) * (n ? y - j : 1 - y + j); if (d) { w += q; for (let r = 0; r < 3; r++) o[r] += d[r] * q; } }
+    const own = by.get(v) || [0, 0, 0, 0], to = o.map((c, r) => w ? own[r] * (1 - f) + c / w * f : own[r]); if (Math.hypot(...to) > 1e-5) by.set(v, to); else by.delete(v);
+  }
+}
+function press({g, hood}: Worn, all: Laid[], arm: Set<number>) {
+  const a = g.getAttribute("position").array, n = a.length / 3, over = sleeves(g, arm), isHood = hooded(g, hood);
+  const sum = new Map<number, number[]>();
+  for (const {l, P, T, B, N, sag, give, lift} of all) {
+    const {S, hw, L} = l, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < S * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i] - .08); hi[i % 3] = Math.max(hi[i % 3], P[i] + .08); }
+    for (let v = 0; v < n; v++) {
+      const x = a[v * 3], y = a[v * 3 + 1], z = a[v * 3 + 2]; if (x < lo[0] || y < lo[1] || z < lo[2] || x > hi[0] || y > hi[1] || z > hi[2] || over[v]) continue;
+      let best = 9, i = 0, f = 0; for (let j = 0; j < S - 1; j++) { const q = j * 3, dx = P[q + 3] - P[q], dy = P[q + 4] - P[q + 1], dz = P[q + 5] - P[q + 2], e = Math.max(0, Math.min(1, ((x - P[q]) * dx + (y - P[q + 1]) * dy + (z - P[q + 2]) * dz) / (dx * dx + dy * dy + dz * dz || 1))), d = (x - P[q] - dx * e) ** 2 + (y - P[q + 1] - dy * e) ** 2 + (z - P[q + 2] - dz * e) ** 2; if (d < best) { best = d; i = j; f = e; } }
+      if (best > .0064) continue; const w = [x - curve(P, S, i, f, 0), y - curve(P, S, i, f, 1), z - curve(P, S, i, f, 2)], dot = (M: Float32Array) => w[0] * mix(M, i, f, 0) + w[1] * mix(M, i, f, 1) + w[2] * mix(M, i, f, 2), u = dot(B), along = dot(T); if (Math.abs(along) > (isHood[v] ? OVER : .012)) continue;
+      const half = hw[i] * (1 - f) + hw[i + 1] * f, wide = half * TRACK, m = Math.min(Math.abs(u), wide * 1.3), c = (sag[i] * (1 - f) + sag[i + 1] * f) / (wide * wide), h = dot(N) - c * m * (2 * Math.abs(u) - m), e = Math.max(0, Math.min(1.999, u / wide + 1)), e0 = Math.floor(e), ge = e - e0, read = (M: Float32Array) => (M[i * 3 + e0] * (1 - ge) + M[i * 3 + e0 + 1] * ge) * (1 - f) + (M[i * 3 + 3 + e0] * (1 - ge) + M[i * 3 + 4 + e0] * ge) * f, past = Math.abs(u) - half, close = soft(0, .02, Math.min(L[S - 1] - L[i] - (L[i + 1] - L[i]) * f, L[i] + (L[i + 1] - L[i]) * f)); let d = 0;
+      if (isHood[v]) { const up = read(lift); if (h > -.03 - up) d = up * soft(OVER, 0, past) * soft(OVER, .012, Math.abs(along)); }
+      else if (h < FOLD && h > -.04) { d = read(give) * soft(SIDE, 0, past) * soft(-.04, -.012, h); if (past < -.0004 && h + d > -.0004) d = Math.min(d, -.0004 - h); d *= close; }
+      if (Math.abs(d) < 1e-5) continue; const s = sum.get(v) || [0, 0, 0, 0]; if (Math.abs(d) > Math.abs(s[3])) sum.set(v, [mix(N, i, f, 0) * d, mix(N, i, f, 1) * d, mix(N, i, f, 2) * d, d]);
+    }
+  }
+  if (hood.length) even(a, isHood, sum); move(g, sum);
+}
+/* the points of the loop that a bag is carried by: every loose part of it, before the straps, in the middle and higher than the bag's own top */
+const loops = new WeakMap<object, number[]>();
+function loopOf(own: BufferGeometry, body: number, top: number) {
+  const rest = own.getAttribute("rest").array, had = loops.get(rest as object); if (had) return had;
+  const to = Array.from({length: body}, (_, v) => v), root = (v: number) => { while (to[v] !== v) v = to[v] = to[to[v]]; return v; }, ix = own.index!.array, at = new Map<string, number>(), o: number[] = [];
+  for (let v = 0; v < body; v++) { const k = [0, 1, 2].map(r => Math.round(rest[v * 3 + r] * 1e4)).join(), u = at.get(k); if (u === undefined) at.set(k, v); else to[root(v)] = root(u); }
+  for (let q = 0; q < ix.length; q += 3) if (ix[q] < body) { to[root(ix[q + 1])] = root(ix[q]); to[root(ix[q + 2])] = root(ix[q]); }
+  const high = new Float32Array(body), wide = new Float32Array(body); for (let v = 0; v < body; v++) { const r = root(v); high[r] = Math.max(high[r], rest[v * 3 + 1]); wide[r] = Math.max(wide[r], Math.abs(rest[v * 3])); }
+  for (let v = 0; v < body; v++) { const r = root(v); if (high[r] > top + .004 && wide[r] < .07) o.push(v); } loops.set(rest as object, o); return o;
+}
+/* does a thick hood hide the loop at the top of the bag? A thin one hangs behind it. loop = its points */
+function hides({g, hood}: Worn, loop: number[][]) {
+  if (!hood.length || !loop.length) return false; const a = g.getAttribute("position").array, isHood = hooded(g, hood), S = .008, face = new Map<number, number>(), key = (x: number, y: number) => Math.round(x / S) * 1000 + Math.round(y / S);
+  for (let v = 0; v < isHood.length; v++) if (isHood[v]) { const k = key(a[v * 3], a[v * 3 + 1]); face.set(k, Math.min(a[v * 3 + 2], face.get(k) ?? 9)); }
+  return loop.filter(([x, y, z]) => (face.get(key(x, y)) ?? 9) < z).length > loop.length / 2;
 }
 /* called from wear() when the bag itself is in its place: bag = its own copy, own = as it was made, worn = the clothes, arm = the numbers of the arms' bones, joints = how many joints there are,
-   shape = gives a few free points the build of this body */
-export function layStraps(bag: BufferGeometry, own: BufferGeometry, straps: Strap[], worn: Worn[], arm: Set<number>, joints: number, shape: (p: Float32Array) => void) {
+   shape = gives a few free points the build of this body, size = the bag without its straps (`trunk` in tools/avatar/bags.py) */
+export function layStraps(bag: BufferGeometry, own: BufferGeometry, straps: Strap[], worn: Worn[], arm: Set<number>, joints: number, shape: (p: Float32Array) => void, size?: number[]) {
   const all = made(own, straps), rest = own.getAttribute("rest").array, a = (bag.getAttribute("position") as BufferAttribute).array as Float32Array, body = all[0].first, n0 = own.getAttribute("normal") as BufferAttribute;
   const nor = new Float32Array(rest.length); for (let v = 0; v < nor.length / 3; v++) { nor[v * 3] = n0.getX(v); nor[v * 3 + 1] = n0.getY(v); nor[v * 3 + 2] = n0.getZ(v); }
   const ix = new Uint8Array(own.getAttribute("skinIndex").array), wt = new Uint8Array(own.getAttribute("skinWeight").array), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of all) for (let i = 0; i < l.C.length; i++) { lo[i % 3] = Math.min(lo[i % 3], l.C[i] - .16); hi[i % 3] = Math.max(hi[i % 3], l.C[i] + .16); }
+  const back = !!size?.length && size[1] < -.9; let top = 0;
+  if (back) { let best = 9; for (let v = 0; v < body; v++) { const d = Math.abs(rest[v * 3 + 1] - size[5]); if (d < best) { best = d; top = a[v * 3 + 1]; } } worn.forEach(w => gather(w, top)); }
   const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape); dress(to, W, end, joints, a, nor, ix, wt); return to; });
   for (const w of worn) if (!w.firm) press(w, laid, arm);
+  /* the loop under a hood goes down into the bag, or it would stick out through the folds */
+  if (back) { const loop = loopOf(own, body, size[5]), up = loop.filter(v => a[v * 3 + 1] > top + .004); if (worn.some(w => hides(w, up.map(v => [a[v * 3], a[v * 3 + 1], a[v * 3 + 2]])))) { const down = Math.max(...up.map(v => a[v * 3 + 1])) - top + .008; for (const v of loop) a[v * 3 + 1] -= down; } }
   bag.setAttribute("normal", new BufferAttribute(nor, 3)); bag.setAttribute("skinIndex", new BufferAttribute(ix, 4)); bag.setAttribute("skinWeight", new BufferAttribute(wt, 4, true)); (bag.getAttribute("position") as BufferAttribute).needsUpdate = true;
 }
