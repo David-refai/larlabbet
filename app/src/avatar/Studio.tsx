@@ -4,13 +4,14 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, LASH_ORDER, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, noRings, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
+import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, inOrder, noRings, seems, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
 import type {View} from "./figure";
 import {framed, readyMade, type Ready} from "./cards";
 import {BRANDS} from "./brands";
+import {pic} from "../packs";
 
 type Tab = "ready" | "face" | "hair" | "body" | "wear" | "gear";
-type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "makeup" | "coat" | "top" | "bottom" | "skirt" | "sport" | "bag" | "shoes" | "glass" | "phones" | "rings" | "hat" | "cover";
+type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "makeup" | "coat" | "top" | "bottom" | "skirt" | "dress" | "sport" | "bag" | "shoes" | "glass" | "phones" | "rings" | "hat" | "cover";
 const TABS: [Tab, string, string][] = [
   ["ready", "Förslag", "M11 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9zM18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"],
   ["face", "Ansikte", "M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.01M15 10h.01M8.4 14.4c1 1.3 2.2 1.9 3.6 1.9s2.6-.6 3.6-1.9"],
@@ -21,8 +22,10 @@ const TABS: [Tab, string, string][] = [
 const PARTS: Partial<Record<Tab, [Part, string][]>> = {
   face: [["shape", "Form"], ["eyes", "Ögon"], ["brow", "Bryn"], ["nose", "Näsa"], ["mouth", "Mun"], ["beard", "Skägg"], ["makeup", "Smink"]],
   /* the clothes in sections (David 2026-12-23), each showing one or two lists of look.ts; glasses, hats, head cloths, headphones and earrings have a tab of their own */
-  wear: [["coat", "Jackor"], ["top", "Tröjor"], ["bottom", "Byxor"], ["skirt", "Kjolar och klänningar"], ["sport", "Träning"], ["bag", "Väskor"], ["shoes", "Skor"]],
+  wear: [["coat", "Jackor"], ["top", "Tröjor"], ["bottom", "Byxor"], ["skirt", "Kjolar"], ["dress", "Klänningar"], ["sport", "Träning"], ["bag", "Väskor"], ["shoes", "Skor"]],
   gear: [["glass", "Glasögon"], ["hat", "Hatt"], ["cover", "Huvudbonad"], ["phones", "Hörlurar"], ["rings", "Örhängen"]]};
+/* the sections of the clothes for a girl and for a boy. The tab opens on her dresses and on his jumpers (OPENS). In grades 2-6 nobody is asked, and what the figure looks like decides (seems in look.ts) */
+const WEAR: Record<string, Part[]> = {girl: ["dress", "skirt", "top", "coat", "bottom", "shoes", "bag", "sport"], boy: ["coat", "top", "bottom", "sport", "bag", "shoes", "skirt", "dress"]}, OPENS: Record<string, Part> = {girl: "dress", boy: "top"};
 type Kit = {e: Awaited<ReturnType<typeof engine>>; d: Awaited<ReturnType<typeof meshes>>};
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const same = (a: Look3, b: Look3) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
@@ -36,7 +39,9 @@ function shod(kind: string, topC: string): Partial<Look3> { const shoes = oneOf(
 /* by chance a girl gets lashes and only what suits a girl, and a boy only what suits a boy (HIS and HERS in look.ts). By hand everybody can choose everything */
 function random(kind: string): Look3 {
   const fits = (f: "hair" | "top" | "bottom", l: Opt[]) => oneOf(l.filter(o => suits(f, o.id, kind))).id, boy = kind === "boy", skin = upTo(SKIN.length), bottom = fits("bottom", BOTTOMS), topC = oneOf(COLOURS)[0], lash = kind === "girl" || !boy && chance(.5), hair = fits("hair", HAIRS.filter(h => h.id !== "hijab"));
-  return clean({kind, skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, bone: chance(.3) ? upTo(BONES.length) : 0, jaw: chance(.3) ? upTo(JAWS.length) : 0, dimple: chance(.2), nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), lips: upTo(LIPS.length), brow: oneOf(BROW_ORDER.filter(i => suits("brow", i, kind))), body: upTo(BODIES), h: upTo(HEIGHTS.length),
+  /* a girl often gets a dress */
+  const dress = kind === "girl" && chance(.4) ? oneOf(DRESSES.filter(o => o.id)).id : "";
+  return clean({kind, dress, dressC: DRESS_START[dress], skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, bone: chance(.3) ? upTo(BONES.length) : 0, jaw: chance(.3) ? upTo(JAWS.length) : 0, dimple: chance(.2), nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), lips: upTo(LIPS.length), brow: oneOf(BROW_ORDER.filter(i => suits("brow", i, kind))), body: upTo(BODIES), h: upTo(HEIGHTS.length),
     freck: skin < 4 && chance(.3), freckK: upTo(FRECKS.length), mole: chance(.2) ? 1 << upTo(MOLES.length) : 0, moleS: chance(.5), moleZ: upTo(MOLE_SIZES.length), moleC: upTo(MOLE_COLOURS.length), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(kind), ...(boy ? {rings: ""} : {}),
     top: fits("top", TOPS), topC, bottom, botC: JEANS.includes(bottom) ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), ...shod(kind, topC)});
 }
@@ -132,9 +137,15 @@ function useNear(card: React.RefObject<HTMLElement | null>) {
   useEffect(() => { const o = new IntersectionObserver(e => setNear(e[e.length - 1].isIntersecting), {root: card.current!.closest(".avpanel"), rootMargin: "120px 0px"}); o.observe(card.current!); return () => o.disconnect(); }, []);
   return near;
 }
+/* the address of a ready-made picture: known at once, or a moment later in a build where the pictures lie together in packs (packs.ts) */
+function useAddress(path: string, lost: () => void) {
+  const now = path && pic(path), [later, setLater] = useState("");
+  useEffect(() => { if (typeof now === "string") return; let on = true; now.then(u => { if (on) setLater(u); }, () => { if (on) lost(); }); return () => { on = false; }; }, [path]);
+  return typeof now === "string" ? now : later;
+}
 function Thumb({kit, look, view, name, on, pick, id, big = false, ready = null, worn}: {kit: Kit | null; look: Look3; view: View; name: string; on?: boolean; pick: () => void; id: string; big?: boolean; ready?: Ready | null; worn?: Look3}) {
   const l = forView(look, view), k = view + +big + JSON.stringify(l), [src, setSrc] = useState(() => drawn.get(k) || ""), [lost, setLost] = useState(false), card = useRef<HTMLButtonElement>(null), near = useNear(card);
-  const tall = tallCard(view), x = big ? 2 : 1, made = lost ? null : ready, has = !!made, go = near || has || !!worn;
+  const tall = tallCard(view), x = big ? 2 : 1, made = lost ? null : ready, has = !!made, go = near || has || !!worn, sheet = useAddress(made ? made.src : "", () => setLost(true));
   useEffect(() => {
     if (worn) { const s = {look: worn, view, done: setSrc}; shots.push(s); return () => { shots = shots.filter(q => q !== s); }; }
     if (has) { setSrc(""); return; }
@@ -150,7 +161,7 @@ function Thumb({kit, look, view, name, on, pick, id, big = false, ready = null, 
     return () => { stop = true; };
   }, [kit, k, go, has, worn]);
   const named = big || view !== "body";
-  return <button ref={card} className={"avopt" + (tall ? " tall" : "") + (named ? "" : " bare")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src ? <img src={src} alt="" /> : made && <img className="sheet" src={made.src} style={made.style} alt="" onError={() => setLost(true)} />}</span>{named && <span className="avname">{breaks(name)}</span>}</button>;
+  return <button ref={card} className={"avopt" + (tall ? " tall" : "") + (named ? "" : " bare")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src ? <img src={src} alt="" /> : made && sheet && <img className="sheet" src={sheet} style={made.style} alt="" onError={() => setLost(true)} />}</span>{named && <span className="avname">{breaks(name)}</span>}</button>;
 }
 function Dots({label, list, now, pick}: {label: string; list: {id: string | number; c: string; name: string}[]; now: string | number; pick: (id: never) => void}) {
   /* on a phone the colours are one row that is pushed sideways, so that the choices below them are seen too. The chosen colour is always in view */
@@ -166,9 +177,11 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const [kit, setKit] = useState<Kit | null>(null), [bad, setBad] = useState(false), [picked, setLook] = useState<Look3>(() => myLook() || firstLook());
   /* up to grade 6 everybody has the same body. In grades 7-9 the first question is girl or boy, once; a figure that was there before stays as it is if the question is skipped */
   const look = useMemo(() => older ? picked : {...picked, kind: ""}, [picked, older]), [fresh] = useState(() => !myLook()), [answered, setAnswered] = useState(asked), ask = older && !answered;
-  const [tab, setTab] = useState<Tab>(() => myLook() ? "face" : "ready"), [at, setAt] = useState<Partial<Record<Tab, Part>>>({face: "shape", wear: "top", gear: "glass"}), [cheer, setCheer] = useState(0), [earless, setEarless] = useState(false), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<Tab>(() => myLook() ? "face" : "ready"), [at, setAt] = useState<Partial<Record<string, Part>>>({}), [cheer, setCheer] = useState(0), [earless, setEarless] = useState(false), [saving, setSaving] = useState(false), alive = useRef(true), tabs = useRef<HTMLDivElement>(null);
   const load = () => { setBad(false); Promise.all([engine(), meshes()]).then(async ([e, d]) => { await e.need(d, look); if (alive.current) setKit({e, d}); }).catch(() => alive.current && setBad(true)); };
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false; }; }, []);
+  /* girl or boy, for the order of the clothes. It stays the same while a tab is open, so that nothing changes place under the finger */
+  const who = useMemo(() => look.kind || seems(look), [tab, look.kind]), here = tab === "wear" ? tab + who : tab;
   const set = (p: Partial<Look3>) => setLook(l => ({...l, ...p})), [back] = useState<{turn: Turn | null}>(() => ({turn: myTurn()})), whole = (l: Look3, t: Turn | null = null) => { back.turn = t; setLook(l); setCheer(x => x + 1); };
   const done = async () => {
     if (saving) return; setSaving(true); saveLook(older ? look : {...look, kind: undefined}, older ? back.turn : null); setTab("ready"); setCheer(x => x + 1);
@@ -184,7 +197,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>; return <Thumb key={o.id} id={o.id} kit={kit} view={view} look={{...look, ...p}} name={o.name} on={look[f] === o.id} pick={() => set(p)} />; })}</div></fieldset>;
   /* clothes, bags and shoes: each card is a ready-made picture, in the colour the piece is put on in and with the pupil's skin (`sheet` in cards.ts) */
   const wares = (label: string, sheet: string, list: Opt[], f: "top" | "bottom" | "dress" | "bag" | "shoes", extra: (id: string) => Partial<Look3>) =>
-    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{list.map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>, on = look[f] === o.id && !(look.dress && (f === "top" || f === "bottom")); return <Thumb key={o.id} id={o.id} kit={kit} view={framed(f, o.id)} look={{...look, ...p}} ready={readyMade(sheet, o.id, look.skin)} worn={on ? look : undefined} name={o.name} on={on} pick={() => set(p)} />; })}</div></fieldset>;
+    <fieldset className="avset"><legend>{label}</legend><div className="avopts">{inOrder(f, list, who).map(o => { const p = {[f]: o.id, ...extra(o.id)} as Partial<Look3>, on = look[f] === o.id && !(look.dress && (f === "top" || f === "bottom")); return <Thumb key={o.id} id={o.id} kit={kit} view={framed(f, o.id)} look={{...look, ...p}} ready={readyMade(sheet, o.id, look.skin)} worn={on ? look : undefined} name={o.name} on={on} pick={() => set(p)} />; })}</div></fieldset>;
   /* a sport set: one tap puts on its top and bottom in their colours and takes off a dress (SETS in look.ts) */
   const sets = () => <fieldset className="avset"><legend>Set</legend><div className="avopts">{SETS.map(o => { const p: Partial<Look3> = {top: o.top, bottom: o.bottom, topC: o.topC, botC: o.botC, dress: ""}, on = !look.dress && look.top === o.top && look.bottom === o.bottom; return <Thumb key={o.id} id={"set-" + o.id} kit={kit} view="dress" look={{...look, ...p}} ready={readyMade("sets", o.id, look.skin)} worn={on ? look : undefined} name={o.name} on={on} pick={() => set(p)} />; })}</div></fieldset>;
   const flip = (label: string, f: "gloss" | "dimple" | "moleS") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
@@ -195,7 +208,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View, order = names.map((_, i) => i)) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => <Thumb key={i} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={names[i]} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
   const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
-  const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older).map(([p, n]): [Part, string] => p === "makeup" && !paints ? [p, "Fräknar och fransar"] : [p, n]), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
+  const all = PARTS[tab] || [], parts = (tab === "wear" ? WEAR[who].map(p => all.find(q => q[0] === p)!) : all).filter(([p]) => p !== "beard" || older).map(([p, n]): [Part, string] => p === "makeup" && !paints ? [p, "Fräknar och fransar"] : [p, n]), part = parts.length ? parts.find(([p]) => p === at[here])?.[0] || (tab === "wear" ? OPENS[who] : parts[0][0]) : null;
   /* everything is put on in the colour its card shows (TOP_START and the others in look.ts), and a top or a bottom takes off the dress */
   const clothes = (id: string): Partial<Look3> => ({dress: "", ...(id === look.top ? {} : {topC: TOP_START[id] || look.topC})}), pants = (id: string): Partial<Look3> => ({dress: "", ...(id === look.bottom ? {} : {botC: BOT_START[id] || (JEANS.includes(id) ? "denim" : "navy")})});
   const show: Record<Part, () => ReactNode> = {
@@ -214,7 +227,8 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     coat: () => <>{colour("Färg", "topC", COAT_COLOURS)}{wares("Jackor och kappor", "coats", COATS, "top", clothes)}</>,
     top: () => <>{colour("Färg", "topC")}{wares("Tröjor och toppar", "sweaters", SWEATERS, "top", clothes)}{wares("Skjortor och kavajer", "smart", SMART, "top", clothes)}</>,
     bottom: () => <>{colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{wares("Byxor och jeans", "trousers", TROUSERS, "bottom", pants)}</>,
-    skirt: () => <>{look.dress ? colour("Färg", "dressC", DRESS_COLOURS) : colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{wares("Kjolar", "skirts", SKIRTS, "bottom", pants)}{DRESSES.length > 1 && wares("Klänningar", "dresses", DRESSES, "dress", id => id && id !== look.dress ? {dressC: DRESS_START[id] || look.dressC} : {})}</>,
+    skirt: () => <>{colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{wares("Kjolar", "skirts", SKIRTS, "bottom", pants)}</>,
+    dress: () => <>{look.dress && colour("Färg", "dressC", DRESS_COLOURS)}{wares("Klänningar", "dresses", DRESSES, "dress", id => id && id !== look.dress ? {dressC: DRESS_START[id] || look.dressC} : {})}</>,
     sport: () => SETS.length + TRACK_TOPS.length + TRACK_BOTTOMS.length ? <>{SETS.length > 0 && sets()}{colour("Färg", "topC")}{TRACK_TOPS.length > 0 && wares("Tröjor", "tracktops", TRACK_TOPS, "top", clothes)}{TRACK_BOTTOMS.length > 0 && wares("Byxor", "trackbottoms", TRACK_BOTTOMS, "bottom", pants)}</> : <p className="avnote">Träningskläder kommer snart.</p>,
     bag: () => BAGS.length > 1 ? <>{look.bag && colour("Färg", "bagC")}{wares("Väskor", "bags", BAGS, "bag", id => id && id !== look.bag ? {bagC: BAG_START[id] || look.bagC} : {})}</> : <p className="avnote">Väskor kommer snart.</p>,
     shoes: () => <>{colour("Färg", "shoesC", SHOE_COLOURS)}{wares("Skor", "shoes", SHOES, "shoes", id => id === look.shoes ? {} : {shoesC: SHOE_START[id] || look.shoesC})}</>,
@@ -238,7 +252,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     {stage}
     <div className="avside">
       <div className="avpanel avask"><h2>Ska din figur vara tjej eller kille?</h2>
-        <div className="avtwo">{KINDS.map((k, i) => { const [l, t] = fresh ? [asKind(READY[i], k.id), null] : turn(look, k.id, null); return <Thumb key={k.id} id={k.id} kit={kit} view="kind" big look={l} ready={fresh ? readyMade("kind", k.id) : null} name={k.name} pick={() => { whole(l, t); answer(); }} />; })}</div>
+        <div className="avtwo">{KINDS.map(k => { const [l, t] = fresh ? [asKind(READY[firstFor(k.id)[0]], k.id), null] : turn(look, k.id, null); return <Thumb key={k.id} id={k.id} kit={kit} view="kind" big look={l} ready={fresh ? readyMade("kind", k.id) : null} name={k.name} pick={() => { whole(l, t); answer(); }} />; })}</div>
         <p>Du kan ändra det senare under Kropp.</p></div>
       <div className="avend"><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn plain" id="avskip" onClick={answer}>Hoppa över</button></div>
     </div>
@@ -247,7 +261,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     {stage}
     <div className="avside">
       <div className="avtabs" role="tablist" aria-label="Vad vill du ändra?" ref={tabs} onKeyDown={arrow}>{TABS.map(([id, n, d]) => <button key={id} role="tab" data-t={id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{n}</span></button>)}</div>
-      {part && <div className="avchips" role="group" aria-label={TABS.find(t => t[0] === tab)![1]}>{parts.map(([id, n]) => <button key={id} data-p={id} aria-pressed={part === id} onClick={() => setAt(a => ({...a, [tab]: id}))}>{n}</button>)}</div>}
+      {part && <div className="avchips" role="group" aria-label={TABS.find(t => t[0] === tab)![1]}>{parts.map(([id, n]) => <button key={id} data-p={id} aria-pressed={part === id} onClick={() => setAt(a => ({...a, [here]: id}))}>{n}</button>)}</div>}
       <div className="avpanel" role="tabpanel" key={tab + part}>{panel}</div>
       <div className="avend"><button className="avbtn plain" id="avrand" onClick={() => whole(random(look.kind))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.6 0 2.7.8 3.6 2.2l2.4 3.6c.9 1.4 2 2.2 3.6 2.2H20M17 12l3 3-3 3M4 17h3.2c1.2 0 2.1-.4 2.9-1.2M13.9 8.2C14.7 7.4 15.6 7 16.8 7H20M17 4l3 3-3 3" /></svg>Slumpa</button><button className="avbtn plain" id="avback" onClick={onDone}>Avbryt</button><button className="avbtn" id="avdone" disabled={!kit || saving} onClick={done}>{saving ? "Sparar …" : "Spara figuren"}</button></div>
     </div>
