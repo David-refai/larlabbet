@@ -10,7 +10,7 @@ import {CLIPS} from "./gestures";
 type Side = "L" | "R";
 /* the body of a selfie: a moment of a recorded gesture under everything (`only` = just that arm of it), the head (down +, turn to the figure's left +, tilt to its left shoulder +, radians), the hands */
 export type Pose = {clip?: [keyof typeof CLIPS, number]; only?: Side; head?: [number, number, number]; L?: Hand; R?: Hand};
-const ARMS = ["shoulder", "arm", "fore", "hand", "index", "indexTip", "grip", "gripTip", "thumb"], kept = ARMS.map(() => new THREE.Quaternion());
+const ARMS = ["shoulder", "arm", "fore", "hand", "index", "indexTip", "grip", "gripTip", "thumb", "middle", "middleTip", "little", "littleTip"], kept = ARMS.map(() => new THREE.Quaternion());
 /* a hand held at a place: `at` from the head's joint, in the head's own directions (x = the figure's left, y up, z to the front), in metres;
    `point` = where the fingers go, `palm` = where the palm faces (both in the head's directions), `grip` = the fingers (hands.ts), `pole` = where the elbow goes */
 export type Hand = {at: [number, number, number]; point: [number, number, number]; palm: [number, number, number]; grip?: Grip; pole?: [number, number, number]};
