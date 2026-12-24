@@ -156,9 +156,9 @@ def front_locks(sk, seed=1, w=.005, low=1.375, spread_=.004, **k):
     P = []
     for s in (1, -1): P += [[at(sk, 50 * s, 64, 6), at(sk, 57 * s, 76, 12), np.array([.129 * s, -.072, 1.475]), np.array([(.133 + spread_) * s, -.078, 1.425]), np.array([.122 * s, -.082, low])], [at(sk, 54 * s, 68, 5), at(sk, 61 * s, 79, 9), np.array([.137 * s, -.058, 1.480]), np.array([.139 * s, -.062, 1.440]), np.array([.133 * s, -.066, low + .035])]]
     return tendril(P, [w, w * .6, w, w * .6], seed=seed, **k)
-def wisps(sk, seed, n=13):
+def wisps(sk, seed, n=13, long=6):
     """fine short hairs that hang loose at the nape: hair that is combed up has no sharp edge there"""
-    def path(p, mid): az = np.asarray(p, float)[:, None]; t = np.linspace(0, 1, 12)[None]; return sk.at(direction(az, hairline((az + 180) % 360 - 180, 0 * az, **LINE) * 30 - 2.5 + 6 * t), .0006 + .0014 * t)
+    def path(p, mid): az = np.asarray(p, float)[:, None]; t = np.linspace(0, 1, 12)[None]; return sk.at(direction(az, hairline((az + 180) % 360 - 180, 0 * az, **LINE) * 30 - 2.5 + long * t), .0006 + .0014 * t)
     return strew(Flow(path, 124, 236, step=4, n=12, calm=0), n, t0=(0, .2), t1=(.55, 1.), width=.00045, thick=.8, lift=(.0002, .0016), bend=(.001, .003), side=(-.009, .009), loose=1., root=-.001, rise=.004, start=1., taper=.2, point=.05, big=3, pts=8, K=4, roll=0, soft=.4, tone=(.5, 1.), seed=seed)
 def burns(sk, seed, first=64, n=8):
     """the hair in front of the ears when it is put up: from the edge of the sideburn, beginning `first` degrees round, it is combed back and in under the rest, and close to the ear up over it"""
@@ -217,11 +217,11 @@ def spacebuns(sk, body):
     sw = []
     for s in (1, -1): sw += [[at(sk, a * s, b, 1.2) for a, b in ((17, 56), (21, 61), (27, 61), (29, 58), (33, 60), (35, 64), (40, 63))], [at(sk, a * s, b, 1.2) for a, b in ((31, 57), (36, 59), (39, 63), (43, 63), (44, 67), (48, 70))]]
     return G + fr + [wisps(sk, 164), tendril(sw, .0017, thick=.8, seed=169, curl=0, n=30)], dict(scalp=[-.02, .06, .0017], line=ARCH, tie=joined(ties), puffs=puff, shine=.6)
-def sidepath(sk, tie, s, thick=.009, n=30):
+def sidepath(sk, tie, s, thick=.009, n=30, close=0.):
     """one half of the head combed to a place high on the side; p: 0..40 along the parting from the nape to the forehead, 40..60 along the forehead to the ear, 60..100 over the ear to the nape.
-    Hair from the nape goes up behind the ear, not over it: on its way it aims at a line from close behind the ear (115 degrees) to the middle of the back of the head"""
+    Hair from the nape goes up behind the ear, not over it: on its way it aims at a line from close behind the ear (115 degrees) to the middle of the back of the head. close = how many degrees past the middle the hair begins at the back, so that the parting closes behind the crown"""
     p = np.linspace(0, 100, 801); near, _, b, _ = LINE["ear"]; up = np.interp(p, [0, 40], [1.6 - LINE["nape"], 56.2]); az = np.interp(p, [40, 58, 62, 66, 69, 72, 74, 78, 86, 100], [.6, 66, 78, near - 1.5, near + 2.5, 104, b - 2, b + 1.5, 126, 179.4])
-    A = np.where((p < 40)[:, None], direction(np.full(801, .9 * s), up), direction(az * s, rooted(ARCH)(az) - 1.4)); u = np.where(p < 40, 1, np.clip((p - 77) / 23, 0, 1)); k = np.where(p < 40, ss(-88, -140, up), ss(b - 2, b + 3, az)); comb = gather(direction(*tie), A, unit(A + (direction(s * (115 + 25 * u), 88 - 6 * u) - A) * k[:, None]), 12 + 30 * k, .97)
+    A = np.where((p < 40)[:, None], direction((.9 + close * ss(0, -34, up) * ss(-146, -120, up)) * s, up), direction(az * s, rooted(ARCH)(az) - 1.4)); u = np.where(p < 40, 1, np.clip((p - 77) / 23, 0, 1)); k = np.where(p < 40, ss(-88, -140, up), ss(b - 2, b + 3, az)); comb = gather(direction(*tie), A, unit(A + (direction(s * (115 + 25 * u), 88 - 6 * u) - A) * k[:, None]), 12 + 30 * k, .97)
     def path(p, mid): t = np.linspace(0, 1, n)[None]; return sk.at(comb(np.asarray(p, float) / 100, t), .0004 + thick * ss(0, .3, t) + .010 * ss(.6, 1, t))
     return path
 def core(c, up, R):
