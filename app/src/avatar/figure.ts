@@ -13,7 +13,7 @@ import {tip, tipFor, underPeak} from "./peak";
 import {intoBoot, overBoot, overShoe, type Hall, type Hem} from "./hems";
 import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyeMaterial, eyePicture, facePicture, inkOf, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
-import {Mimic, ways, type Net} from "./mimic";
+import {Mimic, ways, whole, type Net} from "./mimic";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {MATT, sidelight, type Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -26,7 +26,7 @@ export {Life} from "./moves";
 
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
-type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number};
+type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number; braid?: number};
 type Item = {slot: string; mat: string; stuff?: Stuff; dye?: string[]; probes?: number[][]; trunk?: number[]; straps?: Strap[]; carry?: number[]; duo?: string; pal?: string[]; hem?: Hem; hall?: Hall; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; gown?: number; knobs?: [number, number][]; rings?: Record<string, number[]>; hood?: number; stride?: number; /* a long coat: how far down it reaches and how much room there is for a skirt under it */ over?: number[]; /* where its hem is, in tenths of a millimetre, in 24 directions round the body from the front over the left side: it shades what is under it */ edge?: number[]; of?: string; with?: [string, string?, string?, Stuff?][]};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
@@ -88,7 +88,8 @@ export function geometry(d: Data, name: string): THREE.BufferGeometry {
 /* hair: flat, tapering locks laid along the stored paths (the same sums as `lay` in tools/avatar/hair.py). huv = metres across the lock and along it, so that a hair is equally thin
    in a wide lock and in a narrow one; along = which way the hairs run, and how near the edge of the lock a point is. c.s = how much of the normal comes from the calm shape of the
    whole head of hair (1) instead of the lock itself (0): the light then falls over the hair as a whole, and not on each lock as if it were a tube.
-   c.turn = a loc: round all the way and not flat at the back, and the hairs wind round it (metres across for each metre along), so that it looks rolled; the light shows every knot in it */
+   c.turn = a loc: round all the way and not flat at the back, and the hairs wind round it (metres across for each metre along), so that it looks rolled; the light shows every knot in it.
+   c.braid = a thin plait, also round: there is a grain on each side for every two points along it, half a step apart, so its outline is notched; the shader draws the grains (huv = 10 + the place across it, -1..1, and grains from the root) */
 const INNER = 1, SINGLE = 2, FREE = 4, LONG = 8; /* what a point of the hair belongs to (`underHat`): an inner layer, a single hair, something that hangs free, a lock that ends below the mouth */
 function hairLocks(raw: Uint8Array, groups: Locks[]) {
   let nv = 0, ni = 0; for (const c of groups) { nv += c.m * c.n * (c.c ? 1 : c.k + 1); ni += (c.c ? c.m / c.c * (c.c - 1) : c.m * c.k) * (c.n - 1) * 6; }
@@ -112,7 +113,7 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
       continue;
     }
     const F = c.k - 2, X: number[] = [], Y: number[] = [], E: number[] = [], turn = c.turn || 0, wind = Math.hypot(1, turn);
-    if (turn) for (let k = 0; k <= c.k; k++) { const a = (k / c.k - .25) * 2 * Math.PI; X.push(Math.cos(a)); Y.push(Math.sin(a)); E.push(Y[k] < 0 ? -1 : -Math.abs(X[k])); }
+    if (turn || c.braid) for (let k = 0; k <= c.k; k++) { const a = (k / c.k - .25) * 2 * Math.PI; X.push(Math.cos(a)); Y.push(Math.sin(a)); E.push(Y[k] < 0 ? -1 : -Math.abs(X[k])); }
     else for (let k = 0; k <= c.k; k++) { const j = k % c.k, a = -.12 + (Math.PI + .24) * j / (F - 1), s = Math.sin(a); X.push(j < F ? Math.cos(a) : j === F ? -.5 : .5); Y.push(j < F ? (s > 0 ? s : s * .6) : -.55); E.push(j < F ? 1 - 2 * j / (F - 1) : j === F ? -1 : 1); }
     const q = rows(raw, c.p, c.m * c.n, 3, 2), nm = signed(rows(raw, c.nm, c.m * c.n, 3, 1)), x = rows(raw, c.x, c.m * c.n, 3, 1), a = rows(raw, c.q, c.m, 3, 1), P = new Float32Array(q.length);
     for (let i = 0; i < P.length; i++) P[i] = c.lo[i % 3] + q[i] / 65536 * c.sc[i % 3];
@@ -125,12 +126,13 @@ function hairLocks(raw: Uint8Array, groups: Locks[]) {
         const swell = turn ? (x[f * 3] - x[e * 3]) / 255 * c.w / Math.max(Math.hypot(P[f * 3] - P[e * 3], P[f * 3 + 1] - P[e * 3 + 1], P[f * 3 + 2] - P[e * 3 + 2]), 1e-5) : 0;
         for (let k = 0; k <= c.k; k++, v++) {
           q3.set(0, 0, 0).addScaledVector(B, X[k] * H).addScaledVector(N, Y[k] * W).normalize(); if (calm && k % c.k < F) q3.lerp(N, calm).normalize();
-          for (let r = 0; r < 3; r++) { pos[v * 3 + r] = P[p * 3 + r] + B.getComponent(r) * W * X[k] + N.getComponent(r) * H * Y[k]; nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = T.getComponent(r) * 127; }
+          const w = c.braid ? W * (1 + .13 * X[k] * (j % 2 ? 1 : -1)) : W; for (let r = 0; r < 3; r++) { pos[v * 3 + r] = P[p * 3 + r] + B.getComponent(r) * w * X[k] + N.getComponent(r) * H * Y[k]; nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = T.getComponent(r) * 127; }
           tan[v * 4 + 3] = E[k] * 127; uv[v * 2] = X[k] * wide; uv[v * 2 + 1] = far;
           if (turn) {
             const round = (k / c.k - .25) * 2 * Math.PI * wide; uv[v * 2] = (round - turn * far) / wind; uv[v * 2 + 1] = (far + turn * round) / wind + .3; q3.addScaledVector(T, -swell).normalize();
             for (let r = 0; r < 3; r++) { nor[v * 3 + r] = q3.getComponent(r); tan[v * 4 + r] = (T.getComponent(r) + turn * (N.getComponent(r) * X[k] - B.getComponent(r) * Y[k])) / wind * 127; }
           }
+          if (c.braid) { uv[v * 2] = 10 + X[k]; uv[v * 2 + 1] = j / 2; }
           tint[v * 4] = x[p * 3 + 2]; tint[v * 4 + 1] = tip; tint[v * 4 + 2] = a[i * 3]; tint[v * 4 + 3] = a[i * 3 + 1];
           if (j && k) { const y = v - 1, z = v - c.k - 1; idx[o++] = z - 1; idx[o++] = v; idx[o++] = z; idx[o++] = z - 1; idx[o++] = y; idx[o++] = v; }
         }
@@ -416,7 +418,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
   if (below) underPeak(a, below, tipped);
   /* under the pressed hair nobody sees the skin, so its light stays the same when only the hat or the hair is new */
-  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit;
+  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit; if (name === "skin") whole(g);
 }
 /* what the living face needs of the start face, once for all figures (mimic.ts) */
 const nets = new WeakMap<Data, Net>();
@@ -445,7 +447,7 @@ const drop = (m: THREE.Mesh) => ([] as THREE.Material[]).concat(m.material).forE
 /* the elbows bend forwards round the arm's own cross axis (the arms are modelled held a little out from the body) */
 const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: new THREE.Vector3(.878, -.479, .042).normalize()};
 /* hairstyles that lie on the shoulders. They press the puffed sleeves of the blouse flat, as a hijab does (the move `laid`) */
-const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers"];
+const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers", "boxbraids"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = Base | Gesture;
 /* moves over standing in which the legs go far: a skirt gets new light in them, as when the figure walks (`hang`) */
@@ -657,11 +659,13 @@ export class Figure3 {
   readyFace(soon = false) {
     /* the teeth and the tongue belong to every face that can open its mouth; they show only while it is open */
     if (!this.mesh.teeth && this.mesh.skin) { const m = this.put("teeth", this.d.h.items.teeth.mat as Kind); setCol(m.material as THREE.MeshPhysicalMaterial, ...TEETH); form(this.d, "teeth", this.geo.teeth, this.on, this.body); m.visible = false; }
-    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.geo.skin, this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.geo.lash : null, this.geo.teeth); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
+    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.own("skin"), this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.own("lash") : null, this.own("teeth")); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
     /* a beard and a head cloth go with the face they lie on */
-    const n = this.follow.pop(); if (n && this.mimic) { const g = this.geo[n], {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
+    const n = this.follow.pop(); if (n && this.mimic) { const g = this.own(n), {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
     if (!soon && this.noLashes && !this.lashless) this.lashless = this.noLashes(); return true;
   }
+  /* a piece with the shape of the start figure uses the numbers that all figures share (`form`). What goes with the living face gets its own, or the face of this figure would show on the others */
+  private own(n: string) { const g = this.geo[n], all = geometry(this.d, n); for (const k of ["position", "normal"]) { const a = g.getAttribute(k) as THREE.BufferAttribute; if (a === all.getAttribute(k)) g.setAttribute(k, buf(Float32Array.from(a.array, v => a.normalized ? v / 127 : v), 3)); } return g; }
   private follow: string[] = []; private mouth = 0;
   face(m: Mood | null, side = m ? [m[PART.side], m[PART.side]] : [0, 0], plain = 0) {
     const eye = this.d.h.eyes[this.lid], shut = m ? Math.max(m[PART.lidL], m[PART.lidR]) : 0, skin = !!m && m.subarray(0, PART.side).some(v => Math.abs(v) > .002); if (!this.mesh.skin) return;
@@ -731,13 +735,13 @@ export function podium(r = .46, colour = "#f1effc") {
 /* ---------- where the camera looks ---------- */
 /* the moving pictures on the islands: the frame of the standing picture with the same lower edge and scale, but taller, so the hop fits above it */
 export const HOP_SEE = 2.22, HOP_Y = .94 - (2.06 - HOP_SEE) / 2;
-export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind" | "coat" | "dress" | "back" | "left" | "right";
+export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind" | "coat" | "dress" | "back" | "hand" | "right";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned.
    The whole body has the same frame for everyone, so the heights can be compared: the tallest hat on the tallest figure reaches 1.93 */
 const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.165, .50, 38], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38],
   /* the question girl or boy: from the knees up, so that the face is big enough to tell by */ kind: [1.12, 1.62, 16],
-  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, at the left side and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], left: [.88, .84, -75], right: [.88, .84, 40]};
+  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, in the left hand and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], hand: [.48, .70, -62], right: [.88, .84, 40]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
   const dist = see / 2 / Math.tan(FOV / 2 * Math.PI / 180); f.root.rotation.y = yaw * Math.PI / 180;
@@ -747,7 +751,7 @@ export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: n
 /* the card of a piece the big figure wears is a picture of that figure, taken with its own renderer between two frames (Stage in Studio.tsx): nothing more is made or fetched for it.
    The canvas keeps its size, so the card is cut out of the middle of it. `step` = what the figure stands on, which is left out */
 export function snap(st: ReturnType<typeof studio>, f: Figure3, v: View, step: THREE.Object3D, w: number, h: number) {
-  const [y, see, yaw] = spot(f, v), el = st.r.domElement, wide = el.width / el.height, all = Math.max(see, see * w / h / wide), back = f.bare(v !== "back" && v !== "left" && v !== "right"), out = document.createElement("canvas"); out.width = w; out.height = h;
+  const [y, see, yaw] = spot(f, v), el = st.r.domElement, wide = el.width / el.height, all = Math.max(see, see * w / h / wide), back = f.bare(v !== "back" && v !== "hand" && v !== "right"), out = document.createElement("canvas"); out.width = w; out.height = h;
   step.visible = false; f.pose("idle", 0); f.face(null); aim(st, f, y, all, yaw, wide); st.r.render(st.s, st.cam); step.visible = true; back();
   const q = el.height * see / all, p = q * w / h, g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(el, (el.width - p) / 2, (el.height - q) / 2, p, q, 0, 0, w, h); return out.toDataURL("image/webp", .9);
 }
