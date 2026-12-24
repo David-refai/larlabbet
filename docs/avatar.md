@@ -262,6 +262,7 @@ David: "the jackets, the jumpers and the trousers are nearly all for men". Of 45
 - **`pit` in a piece's row** evens out the weights round the armpit (`eased` in `rig.py`). Not for a piece whose sleeves are cut loose from the body for the sake of `flat` (`aloft`): there it opens the seam.
 - **A yoke seam** (`yoked`): the gathered cloth goes on 6 mm up under the yoke, or the seam opens in the side when both arms are lifted.
 - **New cloths:** `melton` (coat wool that knows the folds) and `boucle` (flecked tweed) in `fabric.ts`; `seam: [6, ..]` in `sewn.ts` = the whole garment is curly fleece.
+- **Nothing may show at the waist:** `node tools/avatar/waist.mjs <file or folder> [tops] [bottoms]` measures every top against every bottom on all 24 bodies, standing and in every movement, and lists the pairs where the lower piece doesn't reach up behind the hem. A lifted arm takes a short hem up to 3 cm with it on the widest builds.
 - A boy gets another piece in their place (`HIS` in `look.ts`), and a girl meets them first in the lists (`HER_FIRST`). By hand everybody can choose everything.
 
 ## Bags (`tools/avatar/bags.py`, `sewn.py`, `app/src/avatar/bags.ts`, `straps.ts`, `moves/carry.ts`, `bagshade.ts`, 2026-12-23)
