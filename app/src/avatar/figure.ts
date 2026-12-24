@@ -48,6 +48,8 @@ export async function unpack(b: ArrayBuffer, get?: Get): Promise<Data> {
   return {h, raw: h.files ? new Uint8Array(h.size!) : new Uint8Array(all, 4 + n), geo: {}, get, here: new Set(), coming: {}};
 }
 const shapeOf = (h: Head, name: string) => h.items[name]?.of || name, fileOf = (h: Head, name: string) => { const n = shapeOf(h, name); return h.in?.[n] || n; };
+/* the files a look is made of */
+export const files = (d: Data, l: Look3) => [...new Set(chosen(d.h, l).on.map(n => fileOf(d.h, n)))];
 const missing = (d: Data, name: string) => { const f = fileOf(d.h, name); return d.h.files?.[f] && !d.here.has(f) ? f : ""; };
 async function bring(d: Data, f: string) {
   try {
@@ -461,6 +463,8 @@ export class Figure3 {
   }
   /* no earring can be seen: the hair lies over both ears */
   earless = false;
+  /* leaves out the hair, what is worn on the head and, when asked, the bag, for a picture of the clothes alone. A head cloth stays. Gives back how to undo it */
+  bare(bag: boolean) { const off = Object.values(this.mesh).filter(m => m.visible && (/^(hair|cap|tie|hat|hatlogo|glass|lens|phones|rings|beard)-/.test(m.name) || bag && m.name.startsWith("bag-"))); for (const m of off) m.visible = false; return () => { for (const m of off) m.visible = true; }; }
   /* only the earrings that nothing lies over are drawn. low = under a turban or a beanie, only the first corners */
   private ears(l: Look3, low: number[] | undefined, over: string[], shut: boolean) {
     const id = "rings-" + l.rings, m = this.mesh[id]; this.earless = shut; if (!m) return; const g = m.geometry, start = (n: string) => geometry(this.d, n).getAttribute("rest").array, all = geometry(this.d, id).index!.array; if (g.index!.array === all) g.setIndex(buf(all.slice(), 1));
@@ -654,16 +658,25 @@ export function podium(r = .46, colour = "#f1effc") {
 /* ---------- where the camera looks ---------- */
 /* the moving pictures on the islands: the frame of the standing picture with the same lower edge and scale, but taller, so the hop fits above it */
 export const HOP_SEE = 2.22, HOP_Y = .94 - (2.06 - HOP_SEE) / 2;
-export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind";
+export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind" | "coat" | "dress" | "back" | "left" | "right";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned.
    The whole body has the same frame for everyone, so the heights can be compared: the tallest hat on the tallest figure reaches 1.93 */
 const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
-  hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.09, .40, 48], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38],
-  /* the question girl or boy: from the knees up, so that the face is big enough to tell by */ kind: [1.12, 1.62, 16]};
+  hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.165, .50, 38], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38],
+  /* the question girl or boy: from the knees up, so that the face is big enough to tell by */ kind: [1.12, 1.62, 16],
+  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, at the left side and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], left: [.88, .84, -75], right: [.88, .84, 40]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
   const dist = see / 2 / Math.tan(FOV / 2 * Math.PI / 180); f.root.rotation.y = yaw * Math.PI / 180;
   st.cam.aspect = aspect; st.cam.updateProjectionMatrix(); st.cam.position.set(0, y + .04 * dist, dist); st.cam.lookAt(0, y, 0);
+}
+
+/* the card of a piece the big figure wears is a picture of that figure, taken with its own renderer between two frames (Stage in Studio.tsx): nothing more is made or fetched for it.
+   The canvas keeps its size, so the card is cut out of the middle of it. `step` = what the figure stands on, which is left out */
+export function snap(st: ReturnType<typeof studio>, f: Figure3, v: View, step: THREE.Object3D, w: number, h: number) {
+  const [y, see, yaw] = spot(f, v), el = st.r.domElement, wide = el.width / el.height, all = Math.max(see, see * w / h / wide), back = f.bare(v !== "back" && v !== "left" && v !== "right"), out = document.createElement("canvas"); out.width = w; out.height = h;
+  step.visible = false; f.pose("idle", 0); aim(st, f, y, all, yaw, wide); st.r.render(st.s, st.cam); step.visible = true; back();
+  const q = el.height * see / all, p = q * w / h, g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(el, (el.width - p) / 2, (el.height - q) / 2, p, q, 0, 0, w, h); return out.toDataURL("image/webp", .9);
 }
 
 /* ---------- pictures ---------- */
