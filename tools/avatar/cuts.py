@@ -109,7 +109,8 @@ def halves(sk, body, lines, up=1., wide=0., turn=0., room=.027, part=0., crest=0
         if len(q) == 4: return q[0], q[1] - .0011 * drape * float(ss(1.30, 1.40, q[2]) * fall(q[1], -.03, .03)), *q[2:]
         if q[1] is not None: q = (q[0] - s * drape * float(ss(56, 68, q[1]) * fall(abs(q[0]), 60, 100)), *q[1:])
         d = direction(float(q[0]), float(60 if q[1] is None else q[1])); v = np.degrees(np.arctan2(d[0], d[2])); k = float((fall(abs(v), 25, 100) if s * part > 0 else fall(abs(v), 0, 45)) * fall(d[1], .15, .70)); w = np.radians(v - part * k); r = np.hypot(d[0], d[2]); a, t = (float(x) for x in angles(np.array([r * np.sin(w), d[1], r * np.cos(w)]))); heavy = float(s * part > 0); t = t if q[1] is None else t + (q[1] - t) * float(ss(44, 53, q[1]) * fall(d[1], -.2, .2))      # along the forehead the hair stays at the hairline
-        return a, q[1] if q[1] is None else t, q[2] + heavy * crest * float(ss(0, 8, q[2]) * fall(abs(v), 45, 95) * fall(d[1], -.70, .05))
+        edge = 0. if q[1] is None else float(ss(50, 55, q[1]) * ss(2, 7, q[2]) * fall(abs(v), 50, 85) * fall(d[1], -.45, 0)); t = t if q[1] is None else t + 5.5 * edge      # ... or a little below it, in one round curve from the parting, so that no bare strip shows under the hair that rises
+        return a, q[1] if q[1] is None else t, q[2] + heavy * crest * (1 - .6 * edge) * float(ss(0, 8, q[2]) * fall(abs(v), 45, 95) * fall(d[1], -.70, .05))
     def fit(l, s): up = ups[0 if s > 0 else 1]; return [over((s * q[0] + turn * fall(q[1], 30, 75) * fall(abs(q[0]), 60, 130), q[1], q[2] * up) if len(q) == 3 else (s * (q[0] + wide * ss(1.52, 1.40, q[2]) * ss(.02, .12, q[0])), *q[1:]), s) for q in l]
     def root(l, s): return [(l[0][0] - 1.8 * s * ss(12, 30, l[0][1]), *l[0][1:]), *l[1:]]
     return [guided(sk, [root(fit(l, s), s) for l in lines], body=body, n=72, room=room) for s in (1, -1)]

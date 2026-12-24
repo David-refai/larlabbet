@@ -4,16 +4,22 @@ def along(f, p, z, lift, pts, t0=0., drift=0.):
     """paths down a flow of long hair from the places p, each to its own height z, lift = how far out from the flow, drift = how far over its neighbours each one wanders on the way (as p). -> paths, normals"""
     n = len(p); p = np.asarray(p, float); t1 = f.reach(p, np.broadcast_to(z, n) * 1.); t = t0 + (t1[:, None] - t0) * np.linspace(0, 1, 160)[None]; p = p[:, None] + np.broadcast_to(drift, n)[:, None] * ss(.12, .75, np.linspace(0, 1, 160))[None]; Q = f.at(p, t); far = np.concatenate([np.zeros((n, 1)), np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), 1)], 1); N = f.out(p, t); Q = Q + N * (-.003 + (np.broadcast_to(lift, n)[:, None] + .003) * ss(0, .014, far))[..., None]; k = np.linspace(0, 159, pts)[None].repeat(n, 0); i = np.arange(n)[:, None].repeat(pts, 1)
     return even(Q, pts), unit(np.stack([map_coordinates(N[..., c], [i, k], order=1) for c in range(3)], -1))
+ACROSS = [[(-20, 50, 8), (2, 54, 27), (22, 64, 30), (38, 78, 25), (.110, -.106, 1.470, 0), (.114, -.106, 1.42, 0), (.119, -.105, 1.36, 0), (.124, -.108, 1.28, 0), (.120, -.124, 1.18, 0), (.110, -.126, 1.08, 0), (.102, -.124, 1.00, 0)],
+    [(-22, 42, 8), (8, 42, 36), (34, 55, 38), (50, 73, 33), (.136, -.086, 1.460, 0), (.140, -.086, 1.41, 0), (.144, -.088, 1.35, 0), (.148, -.096, 1.27, 0), (.142, -.116, 1.17, 0), (.132, -.118, 1.07, 0), (.124, -.116, .99, 0)]]      # over all the others: from the parting diagonally over the temple and down along the cheek
+BESIDE = [[(-26, 53, 6), (-42, 58, 20), (-54, 74, 22), (-.112, -.100, 1.480, 0), (-.115, -.098, 1.42, 0), (-.119, -.098, 1.36, 0), (-.122, -.104, 1.28, 0), (-.116, -.122, 1.18, 0), (-.106, -.124, 1.08, 0), (-.100, -.122, 1.00, 0)], [(-28, 44, 6), (-52, 50, 26), (-66, 70, 27), (-.140, -.074, 1.470, 0), (-.143, -.074, 1.41, 0), (-.146, -.078, 1.35, 0), (-.148, -.090, 1.27, 0), (-.140, -.112, 1.17, 0), (-.130, -.114, 1.07, 0), (-.122, -.112, .99, 0)]]
+def longer(lines, more): return [l + [(l[-1][0] * .96, l[-1][1], l[-1][2] - more, 0)] for l in lines]
 def loclong(sk, body):
-    """long locs from a side parting, that rise on the side where most of the hair is and fall over the temple. They wind, and lie in three layers, one over the other; some have a silver ring (photo 6)"""
-    G, rings = [], []
-    for i, (f, b) in enumerate(zip(*(halves(sk, body, l, up=(1.5, 1.15), wide=.004, part=24, crest=17, drape=9) for l in (FRONT, BACK)))):
-        g = np.random.default_rng(951 + i); G += [under(f, .010, t=(.015, .84), b=f.on(2.8)), under(b, .010, t=(.015, .86))]; r = .0112
-        for k, (fl, n, a, e, z, lift) in enumerate(((f, 6, .0, 2.8, (1.110, 1.190), .0070), (b, 9, .0, 3., (1.060, 1.150), .0070), (f, 5, .05, 2.5, (1.150, 1.260), .0200), (b, 6, .3, 2.7, (1.110, 1.220), .0190), (f, 5, .2, 2.6, (1.080, 1.140), -.0075), (b, 8, .12, 2.88, (1.040, 1.100), -.0075))):
-            p = shared(fl, fl.on(a) + 4, fl.on(e) - (6 if fl is b else 4), n) + g.uniform(-1.5, 1.5, n); P, N = along(fl, p, g.uniform(*z, n), lift + g.uniform(-.003, .005, n), 92 if k < 4 else 40, 0. if k < 4 else .10, drift=g.uniform(-9, 9, n) if k in (2, 3) else g.uniform(-3, 3, n)); s = np.linspace(0, 1, P.shape[1])[None]; S = np.cross(unit(np.gradient(P, axis=1)), N); a_ = g.uniform(0, 6.28, (n, 1)); v = s * g.uniform(17, 25, (n, 1)) + a_; h = g.uniform(.6, 1.2, (n, 1)) * ss(.10, .40, s); P = P + S * (.0085 * h * np.sin(v))[..., None] + N * (.0035 * h * (1 + np.cos(v * .8 + 1)))[..., None]
-            G.append(dict(ropes(P, N, g.uniform(.82, 1.08, n) * r, 960 + 10 * i + k, K=6 if k < 4 else 5, tone=(.25, .85) if k < 4 else (0, .2)), inner=k > 3))
-            if k < 4:
-                for j in g.permutation(n)[:3]: q = int(g.integers(34, 76)); d = unit(P[j, q + 2] - P[j, q - 2]); rings.append(cuff(P[j, q], d, r * 1.20, .0080, seg=14))
+    """long, dense locs thrown over from a side parting. They lie in layers: over the ones that hang straight down go others that start further back, are thinner or thicker, and cross them on their way forward, so that they cover the temple and a part of the cheek. Some have a silver ring (photo 6)"""
+    G, rings = [], []; at_ = dict(up=(1.45, 1.25), wide=.003, part=24, crest=16, drape=15)
+    for i, (f, b) in enumerate(zip(*(halves(sk, body, longer(l, .085), **at_) for l in (FRONT, BACK)))):
+        g = np.random.default_rng(951 + i); G += [under(f, .010, t=(.015, .86), b=f.on(2.8)), under(b, .010, t=(.015, .88))]; x = guided(sk, (ACROSS, BESIDE)[i], body=body, room=.027, n=72); r = .0114; near = (-34, -10) if i == 0 else (-20, 0)
+        #    flow, how many, from, to, ends between, how far out, drift, how thick
+        for k, (fl, n, a, z_, z, lift, way, thick) in enumerate(((f, 6, .0, 2.8, (1.020, 1.110), (.004, .009), (-4, 4), (.85, 1.15)), (b, 9, .0, 3., (.985, 1.080), (.004, .010), (-5, 5), (.85, 1.15)), (f, 7, .75, 3., (1.030, 1.170), (.018, .030), near, (.70, 1.30)), (b, 6, .3, 2.7, (1.010, 1.150), (.018, .027), (-24, 24), (.75, 1.25)), (x, (5, 3)[i], .0, 1., (1.030, 1.140), (.000, .012), (-9, 9), (.70, 1.30)),
+            (f, 6, .1, 2.7, (1.000, 1.060), -.0075, (-3, 3), (.9, 1.1)), (b, 9, .08, 2.92, (.970, 1.030), -.0075, (-3, 3), (.9, 1.1)))):
+            deep = k > 4; p = np.linspace(fl.p0 + 2, fl.p1 - 2, n) if fl is x else shared(fl, fl.on(a) + 4, fl.on(z_) - (6 if fl is b else 4), n) + g.uniform(-2, 2, n); m = 40 if deep else 92; d = g.uniform(*way, n); P, N = along(fl, p, g.uniform(*z, n), g.uniform(*lift, n) if isinstance(lift, tuple) else lift, m, .10 if deep else 0., drift=np.maximum(d, 3 - p)); s = np.linspace(0, 1, m)[None]; S = np.cross(unit(np.gradient(P, axis=1)), N); a_ = g.uniform(0, 6.28, (n, 1)); v = s * g.uniform(15, 25, (n, 1)) + a_; h = g.uniform(.6, 1.35, (n, 1)) * ss(.06, .35, s); P = P + S * (.0085 * h * np.sin(v))[..., None] + N * (.0035 * h * (1 + np.cos(v * .8 + 1)))[..., None]
+            G.append(dict(ropes(P, N, g.uniform(*thick, n) * r, 960 + 10 * i + k, K=5 if deep else 6, tone=(0, .2) if deep else (.15, .9)), inner=deep))
+            if not deep:
+                for j in g.permutation(n)[:2]: q = int(g.integers(24, 78)); d = unit(P[j, q + 2] - P[j, q - 2]); rings.append(cuff(P[j, q], d, r * 1.25, .0085, seg=14))
     return G, dict(scalp=[-.01, .12], ears=1, shine=.45, tie=joined(rings), tint="silver")
 def boxbuns(sk, body):
     """box braids, and the front ones wound to a knot on each side of the parting (photo 6)"""
@@ -23,12 +29,14 @@ def boxbuns(sk, body):
         e1 = unit(np.cross(o, [.1, 1., .1])); e2 = np.cross(o, e1); n = 104; u = np.linspace(0, 1, n); a = u * 2 * np.pi * 4.1; R = np.interp(u, [0, .06, .30, .60, .85, 1], [.028, .038, .041, .035, .021, .005]); h = np.interp(u, [0, .30, .60, .85, 1], [.004, .016, .037, .053, .057]); X = c + (e1 * np.cos(a)[:, None] + e2 * np.sin(a)[:, None]) * R[:, None] + o * h[:, None]; M = unit(X - (c + o * .012)); w = np.full(n, .0112) * np.interp(u, [0, .9, 1], [1.2, 1.2, .7])
         G += [core(c + o * .021, o, .036), dict(locks(X[None], w[None], w[None] * .9, M[None], K=8, tone=.6, tip=(1.5, 2.)), braid=1)]
     return G, info
+TOSSED = [[(-21, 52, 2), (-10, 50, 17), (3, 55, 25), (12, 64, 23), (15, 75, 18), (13, 84, 14)], [(-22, 49, 2), (-6, 45, 19), (12, 50, 28), (24, 60, 26), (30, 73, 21), (30, 84, 16)]]      # loose locks that have fallen from the parting on to the forehead
 def tightcurls(sk, body):
-    """long tight curls from a side parting, wide at the sides (photo 5)"""
-    k = {**WAVES, "w": .0175, "thick": .62, "pts": 48, "dense": (1.60, 1.12, 1.3), "small": .35, "small_w": .0100, "over": (.002, .006), "lift": (-.003, .005), "taper": (.72, .88)}
-    at_ = dict(up=(1.9, 1.5), wide=.018, part=25, crest=20, drape=8); w = dict(l=.080, a=.0115, out=.0090, same=.25, grow=(.17, .40), lag=.045, vary=.20, turn=1.2)
-    G = loose(sk, body, 981, (1.13, 1.20), (1.15, 1.21), (1.22, 1.27), **at_, wave=w, flick=(0, .012), clump=(60, .3, .5), n=(12, 10, 4), tip=(.002, .012), **k)
-    for i, b in enumerate(halves(sk, body, BACK, **at_)): G.append(strew(b, 5, a=b.on(0), b=b.on(.9), width=.021, thick=.6, lift=(.001, .007), t0=(.01, .10), cut=(1.18, 1.26), wave=dict(w, phase=(3. + i, 0)), soft=.15, bend=(.001, .003), taper=(.72, .88), point=.04, start=.5, pts=36, K=5, seed=991 + i))      # where the hair in front of the shoulder and behind it part
+    """long thick curls, thrown over to one side with the hand: they wave from the roots on, stand up from a side parting, and a lock or two has fallen on to the forehead (photo 5)"""
+    k = {**WAVES, "w": .0235, "thick": .66, "pts": 70, "dense": (1.64, 1.10, 1.1), "small": .30, "small_w": .0115, "over": (.003, .009), "lift": (-.004, .007), "taper": (.74, .90), "roll": (.05, .16), "rise": .018}
+    at_ = dict(up=(2.0, 1.6), wide=.018, part=25, crest=22, drape=8); w = dict(l=.100, a=.0140, out=.0115, same=.45, grow=(.0, .09), lag=.045, vary=.18, turn=1.2)
+    G = loose(sk, body, 981, (1.13, 1.20), (1.15, 1.21), (1.22, 1.27), **at_, wave=w, flick=(0, .012), clump=(60, .3, .5), n=(9, 8, 4), tip=(.002, .012), **k)
+    for i, b in enumerate(halves(sk, body, BACK, **at_)): G.append(strew(b, 3, a=b.on(0), b=b.on(.9), width=.024, thick=.62, lift=(.001, .007), t0=(.01, .10), cut=(1.18, 1.26), wave=dict(w, phase=(3. + i, 0)), soft=.15, bend=(.001, .003), taper=(.72, .88), point=.04, start=.5, pts=48, K=5, seed=991 + i))      # where the hair in front of the shoulder and behind it part
+    f = guided(sk, TOSSED); G.append(strew(f, 3, width=(.0095, .0070, .0080), thick=.6, lift=(.000, .005), t0=(0, .05), t1=(.72, 1.), wave=dict(l=.052, a=.0070, out=.004, same=.3, grow=(.12, .4)), taper=.6, point=.03, start=.5, soft=.2, pts=30, K=6, flick=(0, .004), seed=995))
     return G, dict(scalp=[-.01, .12], ears=1)
 def toned(groups, u, v):
     """the locks in another part of the light and dark tones of the colour: u..v instead of 0..1"""
