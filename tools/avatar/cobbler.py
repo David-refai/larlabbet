@@ -5,7 +5,7 @@ the tongue, the strap and the heel piece are leather with a thickness on top of 
 The left foot; x = the figure's left (the outer side), -y = forwards, z = up, metres.
 tint: light; metres from the edge of the part / .012; colour + seam (slot * 4 + seam + .5) / 32; what it is made of (index in STUFF + .5) / 16. uv: metres along the edge and metres in from it. Drawn by app/src/avatar/leather.ts."""
 from clothes import *
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, RBFInterpolator
 STUFF = {k: i for i, k in enumerate(["polish", "rubber", "lining", "sock", "thread"])}
 def dress(p, slot, stuff, seam=0, edge=1.):
     """gives a part its colour, stuff and seam (0 none, 1 a row of stitches along the edge, 2 gathered at the edge, as round the toes of a moccasin)"""
@@ -35,7 +35,7 @@ def slab(P, N, th, slot, stuff, seam=0, round_=.0006, uv=None, sides=(1, 1, 1, 1
     first = np.where(np.minimum(far[2] if sides[2] else 9, far[3] if sides[3] else 9) <= np.minimum(far[0] if sides[0] else 9, far[1] if sides[1] else 9), U, W); drop = round_ * (1 - np.sqrt(np.clip(1 - (1 - np.clip(E / (round_ * 1.6), 0, 1)) ** 2, 0, 1)))
     body = sheet(top - N * drop[..., None], N, uv=np.stack([first, np.minimum(E, .05)], -1)); body["ao"][:] = 1; out = [dress(body, slot, stuff, seam, np.clip(E / .012, 0, 1).ravel())]
     for k, (a, nn, inn, t) in zip(sides, [(top[0] - N[0] * drop[0][:, None], N[0], top[1] - top[0], th[0]), (top[-1] - N[-1] * drop[-1][:, None], N[-1], top[-2] - top[-1], th[-1]), (top[:, 0] - N[:, 0] * drop[:, 0][:, None], N[:, 0], top[:, 1] - top[:, 0], th[:, 0]), (top[:, -1] - N[:, -1] * drop[:, -1][:, None], N[:, -1], top[:, -2] - top[:, -1], th[:, -1])]):
-        if k: o = -unit(inn - nn * (inn * nn).sum(-1, keepdims=True)); q = np.stack([a, a + o * .00025 - nn * (t * .35)[:, None], a + o * .0001 - nn * (t + .0012)[:, None]], 1); out.append(dress(sheet(q, o[:, None], N=np.stack([unit(nn * .5 + o), o, o], 1)), slot, stuff, 0, 0.))
+        if k: o = -unit(inn - nn * (inn * nn).sum(-1, keepdims=True)); q = np.stack([a, a + o * .00025 - nn * (t * .35)[:, None], a + o * .0001 - nn * (t + .0012)[:, None]], 1); out.append(dress(sheet(q, o[:, None], N=np.stack([unit(nn * .5 + o), o, o], 1)), slot, stuff, 3, 0.))      # the cut edge is dyed and matt
     return glue(*out)
 
 # ---------- the sole ----------
@@ -43,17 +43,17 @@ def ring(P, n):
     """n even points along a closed line, with the direction out from it"""
     P = np.asarray(P); L = np.r_[0, np.cumsum(np.linalg.norm(np.roll(P, -1, 0) - P, axis=1))]; c = CubicSpline(L, np.r_[P, P[:1]], bc_type="periodic"); t = np.linspace(0, L[-1], n, endpoint=False); return c(t), L[-1]
 def outs(P): t = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); o = np.c_[t[:, 1], -t[:, 0]]; return o if ((P - P.mean(0)) * o).sum() > 0 else -o
-def lugsole(O, top, low, out=.0036, step=.0150, gap=.0036, deep=.0060, tall=.0085, welt=.0050, arch=((.055, .059), (.002, .014)), up=.012, slots=(1, 1, 1)):
+def lugsole(O, top, low, out=.0036, step=.0150, gap=.0036, deep=.0060, tall=.0085, welt=.0040, arch=((.055, .059), (-.012, .026)), up=.012, slots=(1, 1, 1)):
     """a thick rubber sole with a sharp cut tread: a welt with a groove under it, straight sides, notches in the lower edge, a heel and an arch.
     O = the line of the upper on the sole seen from above, top(y) and low(y) = the heights of its upper and lower side, arch = where the heel ends and the tread begins (y), up = how far the arch stands off the ground"""
     P, L = ring(O, 480); k = int(round(L / step)); s = []; cut = []
     for i in range(k): c = (i + .5) * L / k; s += [c - gap / 2 - .0002, c - gap / 2 + .0002, c + gap / 2 - .0002, c + gap / 2 + .0002]; cut += [0, 1, 1, 0]; s += list(np.linspace(c + gap / 2, c + L / k - gap / 2, 5)[1:-1]); cut += [0] * 3
     s = np.array(s); cut = np.array(cut, float); q, _ = ring(O, 960); g = np.linspace(0, L, 961); q = np.r_[q, q[:1]]; P = np.c_[np.interp(s % L, g, q[:, 0]), np.interp(s % L, g, q[:, 1])]; o = outs(q[:-1]); o = np.r_[o, o[:1]]; o = unit(np.c_[np.interp(s % L, g, o[:, 0]), np.interp(s % L, g, o[:, 1])]); y = P[:, 1]
-    rise = up * ss(arch[1][0], arch[1][1], y) * (y < (arch[0][0] + arch[0][1]) / 2); inside = (y > arch[1][0] + .004) & (y < arch[0][1]); cut = np.where(inside, 0, cut); z1 = top(y); z0 = low(y) + rise; r = out - .0012 * bell(y, .03, .03) + .0040 * ss(.085, .125, y)
+    rise = up * ss(arch[1][0], arch[1][1], y) * (y < (arch[0][0] + arch[0][1]) / 2); inside = (y > arch[1][0] + .004) & (y < arch[0][1]); cut = np.where(inside, 0, cut); z1 = top(y); z0 = low(y) + rise; r = out - .0012 * bell(y, .03, .03) + .0052 * ss(.085, .125, y)
     line = lambda d, z: np.c_[P + o * np.broadcast_to(d, len(y))[:, None], np.broadcast_to(z, len(y))]; c = 1 - cut
     side = [line(r - .0010, z1 - welt - .0009), line(r + .0002, z1 - welt - .0014), line(r + .0006, z1 - welt - .0030), line(r + .0005, z0 + tall), line(r + .0004 - deep * cut, z0 + tall - .0002), line(r - .0002 - deep * cut, z0 + .0012), line(r - .0011 - deep * cut, z0 + .0001), line(-.012, z0)]
     X = np.stack(side, 1); a = sheet(X, np.r_[0, 0, 1.], True); a["T"] = facing(a, P); a = creased(dict(a, uv=np.c_[np.repeat(s, 8), a["V"][:, 2]]), 34)
-    w = [line(r - .0012, z1 - welt - .0010), line(r - .0004, z1 - welt - .0002), line(r + .0004, z1 - welt + .0006), line(r + .0006, z1 - .0012), line(r + .0002, z1 - .0003), line(r - .0006, z1), line(-.0040, z1 + .0002)]; X = np.stack(w, 1); b = sheet(X, np.r_[0, 0, 1.], True); b["T"] = facing(b, P); b = creased(dict(b, uv=np.c_[np.repeat(s, 7), b["V"][:, 2]]), 50)
+    w = [line(r - .0012, z1 - welt - .0010), line(r - .0004, z1 - welt - .0002), line(r + .0004, z1 - welt + .0006), line(r + .0006, z1 - .0012), line(r + .0002, z1 - .0003), line(r - .0006, z1), line(-.0040, z1 + .0002)]; X = np.stack(w, 1); b = sheet(X, np.r_[0, 0, 1.], True, ao=np.tile([1, 1, 1, 1, .9, .45, .05], len(y))); b["T"] = facing(b, P); b = creased(dict(b, uv=np.c_[np.repeat(s, 7), b["V"][:, 2]]), 50)
     # the underside, and the straight front of the heel
     C = np.c_[footline(y), y]; X = np.stack([np.c_[P * (1 - t) + C * t - o * .012 * (1 - t), z0 + .0002] for t in np.linspace(0, 1, 3)], 1); u = sheet(X, [0, 0, -1.], True); u["N"][:] = [0, 0, -1.]
     h = []
@@ -67,20 +67,21 @@ def facing(p, P):
 # ---------- the loafer (17) ----------
 # one row for each place round the shoe, from the toes along the outer side to the heel: the line on the sole (out from the middle of the foot, y); the upper line of the wall (the same, and its height): first the seam round the toes, then the opening;
 # how far the wall bulges out over the sole, and how it leans in at the upper line (in, up)
-OUTER = [(0, -.1330, 0, -.1170, .0525, .0036, .020, .007), (.0200, -.1288, .0165, -.1130, .0530, .0036, .020, .007), (.0325, -.1155, .0265, -.1010, .0540, .0038, .020, .008), (.0393, -.0955, .0318, -.0820, .0560, .0040, .019, .010), (.0418, -.0700, .0335, -.0620, .0595, .0040, .018, .012), (.0410, -.0420, .0340, -.0440, .0645, .0036, .015, .017),
-         (.0392, -.0140, .0350, -.0270, .0672, .0032, .009, .024), (.0385, .0120, .0400, -.0060, .0660, .0030, .003, .026), (.0388, .0400, .0428, .0340, .0686, .0030, .000, .026), (.0382, .0700, .0422, .0690, .0725, .0034, .001, .028), (.0328, .1010, .0338, .0980, .0820, .0040, .004, .030), (.0188, .1230, .0182, .1165, .0885, .0046, .006, .030), (0, .1295, 0, .1215, .0905, .0048, .007, .030)]
+OUTER = [(0, -.1330, 0, -.1170, .0525, .0036, .020, .007), (.0200, -.1288, .0165, -.1130, .0530, .0036, .020, .007), (.0325, -.1155, .0265, -.1010, .0540, .0038, .020, .008), (.0393, -.0955, .0318, -.0820, .0560, .0040, .019, .010), (.0438, -.0700, .0335, -.0620, .0595, .0040, .018, .012), (.0436, -.0420, .0340, -.0440, .0645, .0036, .015, .017),
+         (.0392, -.0140, .0350, -.0270, .0672, .0032, .009, .024), (.0370, .0120, .0400, -.0060, .0660, .0030, .003, .026), (.0378, .0400, .0428, .0340, .0700, .0030, .000, .026), (.0394, .0700, .0422, .0690, .0750, .0034, .001, .028), (.0342, .1025, .0338, .0985, .0855, .0040, .004, .030), (.0198, .1268, .0184, .1202, .0928, .0046, .006, .030), (0, .1342, 0, .1258, .0948, .0048, .007, .030)]
 LONG = lambda y: np.where(np.asarray(y) < -.015, -.015 + (np.asarray(y) + .015) * 1.095, y)      # a slim, long front
 OUTER = [(q[0] * (1 - .085 * float(ss(.02, -.05, q[1]))), float(LONG(q[1])), q[2] * (1 - .085 * float(ss(.02, -.05, q[1]))), float(LONG(q[3])), q[4] - .0040 * float(ss(.0, -.05, q[3])), *q[5:]) for q in OUTER]
 INNER = [(-q[0] * k, q[1] + d, -q[2] * m, *q[3:]) for q, k, d, m in zip(OUTER[1:-1], (.93, .92, .94, .97, .96, .94, .95, .97, .98, .98, 1), (.0010, .0030, .0040, 0, -.004, -.002, 0, 0, 0, 0, 0), (.95, .95, .97, .98, .98, .98, 1, 1.02, 1.01, 1, 1))]
-THICK = lambda y: .0258 + .0052 * ss(-.030, .085, y)                       # the sole: how thick it is
-SPRING = lambda y: .0085 * np.maximum((-.055 - y) / .087, 0) ** 1.8     # and how much it lifts from the ball of the foot to the toes
-JOIN = -.0260                                                           # where the opening begins, under the back edge of the strap
+THICK = lambda y: .0238 + .0088 * ss(-.050, .090, y)                       # the sole: how thick it is
+SPRING = lambda y: .0115 * np.maximum((-.030 - y) / .114, 0) ** 1.4     # and how much it lifts from the ball of the foot to the toes; the upper follows with a part of it
+FOLLOW = .42
+JOIN = -.0190                                                           # where the opening begins, under the back edge of the strap
 class Wall:
     """the side of the shoe as a surface: at(a, t), a = 0..1 round the shoe from the toes over the outer side, t = 0 at the sole, 1 at the upper line"""
     def __init__(s, outer=OUTER, inner=INNER, top=THICK, spring=SPRING):
         R = np.array(outer + inner[::-1], float); b = R[:, :2]; L = np.r_[0, np.cumsum(np.linalg.norm(np.roll(b, -1, 0) - b, axis=1))]; s.k = L / L[-1]; c = CubicSpline(s.k, np.r_[R, R[:1]], bc_type="periodic"); s.c = c; s.top = lambda y: top(y) + spring(y); s.spring = spring; s.heel = s.k[len(outer) - 1]
     def lines(s, a):
-        q = s.c(np.asarray(a) % 1.); B = np.stack([q[..., 0] + footline(q[..., 1]), q[..., 1], s.top(q[..., 1]) - .0010], -1); U = np.stack([q[..., 2] + footline(q[..., 3]), q[..., 3], q[..., 4] + s.spring(q[..., 1]) * .55], -1); return B, U, q
+        q = s.c(np.asarray(a) % 1.); B = np.stack([q[..., 0] + footline(q[..., 1]), q[..., 1], s.top(q[..., 1]) - .0010], -1); U = np.stack([q[..., 2] + footline(q[..., 3]), q[..., 3], q[..., 4] + s.spring(q[..., 1]) * FOLLOW], -1); return B, U, q
     def at(s, a, t):
         a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); B, U, q = s.lines(a); h = 1e-4; B1 = s.lines(a + h)[0]; B0 = s.lines(a - h)[0]; g = unit(B1 - B0); o = unit(np.stack([g[..., 1], -g[..., 0], 0 * a], -1)); o = o * np.sign((o[..., :2] * (B[..., :2] - np.stack([footline(np.clip(B[..., 1], -.085, .085)), np.clip(B[..., 1], -.085, .085)], -1))).sum(-1, keepdims=True))
         H = U[..., 2:] - B[..., 2:]; T0 = o * (q[..., 5:6] * 4.2) + np.array([0, 0, 1.]) * H * 1.15; T1 = -o * q[..., 6:7] * 2.0 + np.array([0, 0, 1.]) * q[..., 7:8] * 1.35; t = t[..., None]
@@ -93,30 +94,34 @@ class Wall:
         a = np.linspace(0, s.heel, 900) if side > 0 else np.linspace(s.heel, 1, 900); u = s.lines(a)[1][:, 1]; return float(np.interp(y, u, a) if side > 0 else np.interp(-y, -u, a))
 RISE = table(LONG([-.118, -.103, -.087, -.068, -.054, -.040, -.026, -.012, 0, .010]), [.0500, .0563, .0602, .0637, .0680, .0745, .0830, .0915, .0980, .1015])          # the line over the toes and the instep: a little lower behind the toes, then up
 def loafer():
-    w = Wall(); lift = lambda y: SPRING(y) * .55; out = []
+    w = Wall(); lift = lambda y: SPRING(y) * FOLLOW; out = []
     a0, a1 = w.where(JOIN), w.where(JOIN, -1); A = np.linspace(0, 1, 176, endpoint=False); t = np.r_[np.linspace(0, .86, 13), .92, .965, 1.]
     P, N = w.patch(np.r_[A, 1.], t); sgn = np.sign((N[..., :2] * (P[..., :2] - np.stack([footline(P[..., 1]), np.clip(P[..., 1], -.08, .08)], -1))).sum()); fix = lambda N: N * sgn; N = fix(N); al = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, -1], axis=0), axis=1))]; up = np.cumsum(np.c_[np.zeros(len(P)), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1); D = up[:, -1:] - up
     front = (P[:, :1, 1] < JOIN - .010) * 1.                                        # the seam round the toes is gathered, the opening is not
-    wall = sheet(P, N, N=N, uv=np.stack([np.broadcast_to(al[:, None], D.shape), np.minimum(D, .05)], -1)); wall = dress(wall, 0, "polish", 2, np.clip(D / .012, 0, 1).ravel()); wall["ao"] = np.where(up.ravel() < .0040, .25 + .75 * np.clip(up.ravel() / .0040, 0, 1), 1.); wall["c"][:, 1] = np.where(np.broadcast_to(front, D.shape).ravel() > 0, 2.5, .5) / 32; out.append(wall)
+    wall = sheet(P, N, N=N, uv=np.stack([np.broadcast_to(al[:, None], D.shape), np.minimum(D, .05)], -1)); wall = dress(wall, 0, "polish", 2, np.clip(D / .012, 0, 1).ravel()); wall["ao"] = .08 + .92 * ss(.0008, .0060, up.ravel()); wall["c"][:, 1] = np.where(np.broadcast_to(front, D.shape).ravel() > 0, 2.5, .5) / 32; out.append(wall)
     # the vamp inside the seam
     a = np.r_[np.linspace(a1 - 1, a0, 116)]; U, Nu = w.at(a, 1.), fix(w.normal(a, 1.)); yc = np.where(U[:, 1] > -.081, U[:, 1], -.081 - .0085 * (1 - np.exp((U[:, 1] + .081) / .0085)))
     C = np.c_[footline(yc), yc, RISE(yc) + lift(yc)]; q = np.linspace(0, 1, 18) ** 1.15; f = 1 - (1 - q) ** 2.2; inn = unit((C - U) * [1, 1, 0]); edge = U - Nu * .0006
-    V = edge[:, None] * [1, 1, 0] + (C - edge)[:, None] * [1, 1, 0] * q[None, :, None]; z = edge[:, 2:] + (C - edge)[:, 2:] * f[None]; V = np.concatenate([V[..., :2], z[..., None]], -1); al2 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(U, axis=0), axis=1))]; d = np.linalg.norm((C - U)[:, :2], axis=1)[:, None] * q; Nv = np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)); Nv = unit(Nv); Nv = Nv * np.sign(Nv[..., 2:]); h = 5e-4; Nv[:, -1] = unit(np.c_[0 * yc, -(RISE(yc + h) - RISE(yc - h)) / (2 * h), 1 + 0 * yc]); vamp = sheet(V, [0, 0, 1.], N=Nv, uv=np.stack([np.broadcast_to(al2[:, None], d.shape), np.minimum(d, .05)], -1)); out.append(dress(vamp, 0, "polish", 3, np.clip(d / .012, 0, 1).ravel()))
+    V = edge[:, None] * [1, 1, 0] + (C - edge)[:, None] * [1, 1, 0] * q[None, :, None]; z = edge[:, 2:] + (C - edge)[:, 2:] * f[None]; V = np.concatenate([V[..., :2], z[..., None]], -1); al2 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(U, axis=0), axis=1))]; d = np.linalg.norm((C - U)[:, :2], axis=1)[:, None] * q;
+    # it was drawn with lines that all run together on the instep; one calm skin is laid through them, as leather is pulled over a last
+    G = V[::2, ::2].reshape(-1, 3) * 100; skin = RBFInterpolator(G[:, :2], G[:, 2], kernel="thin_plate_spline", smoothing=.12); high = lambda xy: skin(xy.reshape(-1, 2) * 100).reshape(xy.shape[:-1]) / 100; h = 4e-4; keep = ss(.10, .0, q)[None]; Vz = high(V[..., :2]); V[..., 2] = V[..., 2] * keep + Vz * (1 - keep)
+    Nv = unit(np.stack([-(high(V[..., :2] + [h, 0]) - high(V[..., :2] - [h, 0])) / (2 * h), -(high(V[..., :2] + [0, h]) - high(V[..., :2] - [0, h])) / (2 * h), np.ones(V.shape[:2])], -1)); vamp = sheet(V, [0, 0, 1.], N=Nv, uv=np.stack([np.broadcast_to(al2[:, None], d.shape), np.minimum(d, .05)], -1)); out.append(dress(vamp, 0, "polish", 3, np.clip(d / .012, 0, 1).ravel()))
     # the rolled seam itself, drawn in at every stitch
-    k = np.linspace(w.where(-.050, -1) - 1, w.where(-.050), 480); S = w.at(k, 1.); n = fix(w.normal(k, 1.)); ls = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; st = .5 + .5 * np.cos(ls / .0031 * 2 * np.pi); out.append(dress(tube(S + (n * .5 + [0, 0, .5]) * .0001, .00125 + .00030 * st, 5), 0, "polish", 3, 0.))
+    k = np.linspace(w.where(-.043, -1) - 1, w.where(-.043), 500); S = w.at(k, 1.); n = fix(w.normal(k, 1.)); ls = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; st = .5 + .5 * np.cos(ls / .0031 * 2 * np.pi); out.append(dress(tube(S + (n * .5 + [0, 0, .5]) * .0001, .00125 + .00030 * st, 5), 0, "polish", 3, 0.))
     # the tongue
     v = 1 - (1 - np.linspace(0, 1, 30)) ** 1.8; ys = -.042 + .0465 * v; q = np.linspace(-1, 1, 33); M = np.c_[footline(ys), ys, RISE(ys) + .0006 * ss(0, .5, v) - .0012 * ss(.25, 0, v)]; W = (.0325 + .0015 * bell(v, .45, .4)) * (1 - .93 * v ** 8) ** .45; dr = table(np.array([-.024, 0, .010, .0215]) - .017, [.0125, .0185, .0195, .0150])(ys); X = q[None] * W[:, None]
     V = np.stack([M[:, None, 0] + X * (1 - .06 * np.abs(q) ** 3), np.broadcast_to(M[:, 1:2], X.shape) + .010 * (np.abs(X) / .035) ** 2.4 * ss(-.027, .003, ys)[:, None] , M[:, 2:] - dr[:, None] * (np.abs(X) / .035) ** 2.5], -1); n = np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)); n = unit(n); n = n * np.sign(n[..., 2:].sum()); out.append(slab(V, n, (.0008 + .0022 * ss(.1, .75, v))[:, None], 0, "polish", 0, .0009, sides=(0, 1, 1, 1))); tongueback = sheet(V - n * .0014, -n, ao=.45); out.append(dress(tongueback, 2, "lining"))
     # the strap over the instep, laid on what is under it
-    r = Rays(*[(p["V"], p["T"]) for p in out]); q = np.r_[np.linspace(-1, 1, 65)]; j = np.r_[np.linspace(0, .47, 9), np.linspace(.53, 1, 9)]; th = np.radians(q * 98); yf = -.0580 + .0230 * np.abs(q) ** 2.2; yb = -.0255 + .0160 * np.abs(q) ** 2.2; slit = .036 * np.sqrt(np.clip(1 - (q / .37) ** 2, 0, 1)); j = np.where(j < .5, j / .47 * 1, (j - .53) / .47); half = np.r_[np.zeros(9), np.ones(9)]
+    r = Rays(*[(p["V"], p["T"]) for p in out]); q = np.r_[np.linspace(-1, 1, 65)]; j = np.r_[np.linspace(0, .47, 9), np.linspace(.53, 1, 9)]; th = np.radians(q * 98); yf = -.0510 + .0160 * np.abs(q) ** 2.2; yb = -.0185 + .0195 * np.abs(q) ** 2.2; slit = .036 * np.sqrt(np.clip(1 - (q / .37) ** 2, 0, 1)); j = np.where(j < .5, j / .47 * 1, (j - .53) / .47); half = np.r_[np.zeros(9), np.ones(9)]
     mid = .50; J = np.where(half[None] == 0, j[None] * (mid - slit[:, None]), (mid + slit[:, None]) + j[None] * (1 - mid - slit[:, None])); Y = yf[:, None] * (1 - J) + yb[:, None] * J; o = np.stack([footline(Y), Y, np.full(Y.shape, .047)], -1); d = np.stack([np.sin(th)[:, None] + 0 * Y, 0 * Y, np.cos(th)[:, None] + 0 * Y], -1); hit, _, ok = r.hit((o + d * .13).reshape(-1, 3), -d.reshape(-1, 3)); R = np.where(ok, ((hit - o.reshape(-1, 3)) * d.reshape(-1, 3)).sum(1), 0).reshape(Y.shape); R = np.where(R < .015, np.nan, R); R = np.stack([np.interp(q, q[~np.isnan(c)], c[~np.isnan(c)]) for c in R.T], 1)      # a ray through a gap between two parts takes its neighbours' height
     R0 = R; R = np.empty_like(R0)      # leather that is pulled over a step does not follow it: across the strap only one calm bend is left
     for i in range(len(q)): k = np.stack([np.ones(18), J[i] - .5, (J[i] - .5) ** 2], 1); R[i] = k @ np.linalg.solve(k.T @ k + np.diag([0, .02, .6]), k.T @ R0[i])
     R0 = gaussian_filter1d(R0, 2., axis=0, mode="nearest"); hug = fall(J, 0, .30); R = R * (1 - hug) + (R0 + .0002) * hug      # its front edge lies close to the vamp
     R = gaussian_filter1d(R, 2.5, axis=0, mode="nearest"); R = R + gaussian_filter1d(np.maximum(R0 - R, 0).max(1), 4, mode="nearest")[:, None] * .75 * (1 - .8 * hug)
+    end = ss(.72, .95, np.abs(q))[:, None]; R = R * (1 - end) + (R0 + .0001) * end; thick = .0019 - .0017 * end      # its ends are thinned and lie flat on the wall
     shut = slit < 1e-6; R[shut, 8] = R[shut, 9] = (R[shut, 8] + R[shut, 9]) / 2; B = o + d * R[..., None]; n = np.cross(np.gradient(B, axis=0), np.gradient(B, axis=1)); n = unit(n); n = n * np.sign((n * d).sum()); n[:, 8] = n[:, 7]; n[:, 9] = n[:, 10]; n[shut, 8] = n[shut, 9] = unit(n[shut, 7] + n[shut, 10]); c = np.abs(q) <= .37 + 1e-9; i0, i1 = np.flatnonzero(c)[[0, -1]]
     # it is one piece with a slit: the two halves meet outside the slit
-    for h_, sd in ((slice(0, 9), (1, 1, 1, 0)), (slice(9, 18), (1, 1, 0, 1))): out.append(slab(B[:, h_], n[:, h_], .0019, 0, "polish", 0, .0008, sides=sd))
+    for h_, sd in ((slice(0, 9), (0, 0, 1, 0)), (slice(9, 18), (0, 0, 0, 1))): out.append(slab(B[:, h_], n[:, h_], thick, 0, "polish", 0, .0008, sides=sd))
     e = B[i0:i1 + 1]; m = n[i0:i1 + 1]
     for c_, g in ((8, 1), (9, -1)): b = unit(e[:, 9] - e[:, 8] + 1e-9) * g; q2 = np.stack([e[:, c_] + m[:, c_] * .0019, e[:, c_] + m[:, c_] * .0015 + b * .0003, e[:, c_] - m[:, c_] * .0010 + b * .0003], 1); out.append(dress(sheet(q2, b[:, None], N=np.stack([unit(m[:, c_] + b), b, b], 1), ao=.6), 0, "polish", 0, 0.))
     # the heel piece and the edging of the opening, sewn on
@@ -137,4 +142,4 @@ ANKLE = np.array([.110, .068])
 def shoe17():
     s = anklet(); low = s["V"][s["T"]][:, :, 2].max(1) < .1045; half = lambda k: dict(s, T=s["T"][k])      # trousers hide the sock, but where they end above the shoe one still sees a foot in it
     return dict(parted(("shoe", mirrored(loafer())), ("foot", mirrored(half(low))), ("sock", mirrored(half(~low)))), wide=True)
-PIECES = [("shoe-lugloafer", shoe17, "leather", ["feet"], dict(pal=["c", "#1f2327", "#0c0c0d", "#f3f1ec", "c", "c", "c", "c"]))]
+PIECES = [("shoe-lugloafer", shoe17, "leather", ["feet"], dict(pal=["c", "#1f2226", "#0c0c0d", "#f3f1ec", "c", "c", "c", "c"]))]

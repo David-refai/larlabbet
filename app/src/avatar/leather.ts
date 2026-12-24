@@ -13,7 +13,7 @@ export const LEATHER_COL = `{ kst = floor(vTint.a * 16.); float cs = floor(vTint
   float fine = clamp(1.6 - px / .0006, 0., 1.), w = fwidth(kd) + 1e-5, d = kd, al = vUvH.x;
   if (kst < .5) { kgl = 1.;
     /* calfskin: a very fine grain, and long, weak waves where the skin was stretched over the last */
-    float g = n3(vRest * 1500.) * .6 + n3(vRest * 760.) * .4; kh = (g - .5) * .000010 * fine + (n3(vRest * vec3(55., 75., 38.)) - .5) * .00012; base *= .94 + .10 * n3(vRest * 45.);
+    float g = n3(vRest * 1500.) * .6 + n3(vRest * 760.) * .4; kh = (g - .5) * .000010 * fine + (n3(vRest * vec3(55., 75., 38.)) - .5) * .00006; base *= .94 + .10 * n3(vRest * 45.);
     if (se > .5 && se < 1.5) { float r = abs(d - .0021), k = fract(al / .0024), on = smoothstep(.12, .24, k) * smoothstep(.90, .78, k), vis = clamp(1.5 - w / .0006, 0., 1.), ln = smoothstep(.00042 + w * .5, .00012, r); kh += (-.00016 * smoothstep(.0011, .0002, r) + .00022 * ln * on) * vis; kgl *= 1. - (.45 - .25 * on) * ln * vis; }
     if (se > 1.5) { /* gathered at the seam round the toes */ float k = al / .0031, ga = .5 + .5 * cos(k * 6.2832), vis = clamp(1.5 - px / .0011, 0., 1.), in_ = smoothstep(.0062, .0004, d); if (se < 2.5) { kh += ga * .00015 * in_ * in_ * vis; kgl *= mix(.42, 1., smoothstep(.0, .0085, d)); kgl *= 1. - .35 * (1. - ga) * in_ * vis; } kgl *= mix(.25, 1., smoothstep(.0002, .0019, d)); }
     kgl *= mix(.55, 1., smoothstep(0., .0006 + w, d + (se < .5 ? 1. : 0.))); }
