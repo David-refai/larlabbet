@@ -2,6 +2,7 @@
 Our own designs after the kinds in David's reference photos; nothing is copied.
 Every bag is built on the T-shirt and the jeans, the closest clothes. On the device `bags.ts` lifts it over whatever really lies under it there (a hoodie and its hood, a jacket, a head cloth, long hair) from the
 `probes` in its row: points with the way out, where the lift is measured. Straps are drawn tight: where the body curves in under them they go straight across.
+The straps of the backpacks are more exact than that: `strapped` sends their line along, and `straps.ts` lays them on the garment that is really worn. The tote hangs from the left hand (`carry` in its row).
 A bag is put together in its own axes (u = across, y = away from the wearer, v = up) and then placed on the body by a Frame.
 Colours in the piece (tint): g = the second colour (.5 = its edge), b = dark, a = what it is made of (BAG_STUFF, drawn in bagshade.ts).  python3 bags.py heart ...   fills those again."""
 from clothes import *
@@ -81,6 +82,13 @@ TRUNK = {}
 def trunk(name, V, out):
     """the size of the bag itself, without its straps: the way out from the body (x, z), then its two ends along the body, its back and its top. Everything between them is moved as one thing on the device; in three.js' axes"""
     n = unit(np.array([out[0], -out[1]], float)); P = np.c_[V[:, 0], -V[:, 1]]; u = P @ [n[1], -n[0]]; TRUNK.setdefault(name, []).extend(np.round([n[0], n[1], u.min(), u.max(), (P @ n).min(), V[:, 2].max()], 4).tolist())
+STRAPS = {}
+def strapped(name, C, D, w, th, parts, ends=(1, 1), every=2, hard=()):
+    """the pieces of one strap, which the device lays on what is really worn (app/src/avatar/straps.ts): its line with the way out, and how wide and how thick it is there. ends = 1 where it is sewn on the bag, hard = which of the pieces are metal or plastic and don't bend with it.
+    The straps are the last pieces of a bag, in the order they are told here; in three.js' axes"""
+    C, D = np.asarray(C, float), unit(np.asarray(D, float)); k = np.unique(np.r_[np.arange(0, len(C), every), len(C) - 1]); f = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]]; q = lambda a: np.broadcast_to(np.asarray(a, float), len(C))[k] / 2
+    n = np.cumsum([0] + [len(np.unique(p["T"])) for p in parts]).tolist()
+    STRAPS.setdefault(name, []).append(dict(n=n[-1], ends=list(ends), hard=[[n[i], n[i + 1] - n[i]] for i in hard], at=np.round(np.c_[f(C[k]), f(D[k]), q(w), q(th)], 4).ravel().tolist())); return parts
 def backside(xs, zs, gap=.006, y0=.10):
     """where the back of the clothes is, as a calm curve y = a + b x² + c z + d z² laid just outside every point under it (a stiff bag doesn't follow each hollow)"""
     X, Z = np.meshgrid(xs, zs); P = np.c_[X.ravel(), np.full(X.size, y0), Z.ravel()]; c = np.c_[np.zeros(len(P)), np.full(len(P), .026), np.clip(P[:, 2], .80, 1.19)]
@@ -269,7 +277,7 @@ def round_(P, n=None): P = np.asarray(P, float); return smooth(P, n or 400)
 def half(P):
     """an outline from its right half, bottom to top; the left one mirrors it"""
     P = np.asarray(P, float); m = P[::-1] * [-1, 1]; m = m[np.abs(m[:, 0]) > 1e-9]; return smooth(np.r_[P, m], 500)
-def owned(name, p): PROBES.setdefault(name, []); del PROBES[name][:]
+def owned(name, p): PROBES.setdefault(name, []); del PROBES[name][:]; STRAPS.setdefault(name, []); del STRAPS[name][:]
 def skin(b, ol, th=.0020, g=0., k=0., s="leather", lift=.0002, h=.0060, calm=True, row=0., thread=1.):
     """a piece of leather or cloth cut along an outline (u, v) that lies on the bag and follows it, th thick; row = a row of stitches so far from its edge"""
     P, T = flat(evenly(ol, h * .8), h); n = len(evenly(ol, h * .8)); t, N = b.on(P[:, 0], P[:, 1], 0., calm); o = P[:n]; d = unit(np.roll(o, -1, 0) - np.roll(o, 1, 0)); nr = np.c_[d[:, 1], -d[:, 0]]; nr = nr if (nr * (o - o.mean(0))).sum() > 0 else -nr; out = o + nr * th * .4; e, En = b.on(out[:, 0], out[:, 1], 0., calm)
@@ -311,16 +319,6 @@ def sling(F, name, a, z, n=150, gap=.004, reach=.0):
     ci, co = F(np.array(a, float)), F(np.array(z, float)); top = (.098, .018, 1.300); C0 = path([ci, (-.010, -.095, 1.090), (.070, -.070, 1.240), top, (.060, .130, 1.200), (-.040, .140, 1.080), (-.118, .112, .960), co], n); C, D = pulled(C0, ci, co, gap, over=top)
     if reach: u, w = unit(C[10] - ci), unit(C[-11] - co); C, D = pulled(C, ci + u * reach, co + w * reach, gap, over=top)
     C, D = calmed(C, D); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; k = (L > .045) & (L < L[-1] - .022); probe(name, C[k], D[k], 3); return C, eased(D, F.Y, F.Y)             # the ends rise together with the bag
-def shouldered(a, z, x, gap, n=90):
-    """a handle over the left shoulder, x metres from the middle: pulled tight from a (in front) over the round of the shoulder down to z (behind), so the arm goes through the loop.
-    Returns its points, the way out, and which of them lie on the shoulder"""
-    c = np.array([x, .030, 1.235]); t = np.linspace(np.radians(205), np.radians(-25), 93); d = np.c_[0 * t, np.cos(t), np.sin(t)]; h, _, ok = surf().hit(c + d * .25, -d); h = (h + d * gap)[ok][:, 1:]; H = [np.asarray(a)[1:]]
-    for q in np.r_[h, [np.asarray(z)[1:]]]:                                                 # the outer edge of the shoulder's cross-section and both ends = a string pulled tight
-        while len(H) > 1 and (H[-1][0] - H[-2][0]) * (q[1] - H[-2][1]) - (H[-1][1] - H[-2][1]) * (q[0] - H[-2][0]) >= 0: H.pop()
-        H.append(q)
-    H = np.array(H); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))]; H = np.stack([np.interp(np.linspace(0, L[-1], n), L, H[:, k]) for k in (0, 1)], 1)
-    for _ in range(3): H[1:-1] = (H[:-2] + 2 * H[1:-1] + H[2:]) / 4
-    up = H[:, 1]; s = np.linspace(0, 1, n); X = np.where(s < .5, x + (a[0] - x) * ss(1.23, a[2], up), x + (z[0] - x) * ss(1.23, z[2], up)); C = np.c_[X, H]; return C, unit((C - c) * [0, 1, 1]), np.where(up > 1.255)[0]
 def rests_on(name, F, b, most=.060): k = np.unique(b.b["T"][b.b["part"] == 2]); k = k[b.N[k, 1] < -.5]; probe(name, F(b.V[k]), np.tile(F.Y, (len(k), 1)), max(1, len(k) // 60), most); trunk(name, F(b.V), F.Y)
 def shortened(C, N, a, z):
     """the line without its first a and its last z metres"""
@@ -435,9 +433,10 @@ def barrel():
     p = [F.put(glue(*parts))]; k = np.where(b.V[:, 1] < y0 + .02)[0]; probe("barrel", F(b.V[k]), np.tile(F.Y, (len(k), 1)), max(1, len(k) // 50), .060); trunk("barrel", F(b.V), F.Y); C, D = sling(F, "barrel", ends[0], ends[1], reach=.031)
     p += [hook(aimed(e, F(q), F.Y), 1.1, .5) for e, q in ((C[0], ends[0]), (C[-1], ends[1]))]
     C1, D1 = shortened(C, D, .002, .002); p.append(ribbon(C1, D1, .022, .0024, 0, 1, "webbing")); i = np.argmax(C1[:, 2]); sl = slice(i - 11, i + 12); w = .040 * np.clip(np.sin(np.linspace(.18, np.pi - .18, 23)), 0, 1) ** .35; p += [ribbon(C1[sl] + D1[sl] * .0035, D1[sl], w, .0055, 1, 0, "nylon", .002), slider(At(C1[26] + D1[26] * .003, D1[26], C1[27] - C1[25]), .032, .024)]; return glue(*p)
+GRIP = (.331, -.012, .785)                                                                      # where the closed left hand holds something, as the figure is built (its fingers curled: `carry` in moves/carry.ts)
 def tote():
     """the canvas tote: heavy canvas that sags in folds from two leather handles with rivets, leather corners with studs, our own print of a sun over the sea, and a book, a ruler and a rolled drawing that look out at the top"""
-    owned("tote", None); O = frame(104, .868)[0]; F = Frame([O[0], .038, O[2]], (1, .10, 0)); W, H = .290, .300; rest = F.body(np.linspace(-W / 2, W / 2, 7), np.linspace(-H / 2, H / 2, 7), .006); hx = .072
+    owned("tote", None); W, H = .290, .300; drop = .128; F = Frame([GRIP[0] - .030, GRIP[1], GRIP[2] - drop - H / 2], (1, 0, 0)); rest = lambda u, v: 0 * np.asarray(u, float); hx = .066
     ol = evenly(np.array([(0, -.150), (.118, -.150), (.128, -.146), (.133, -.136), (.150, .150), (0, .150), (-.150, .150), (-.133, -.136), (-.128, -.146), (-.118, -.150)]), .002); held = lambda V, c: ((np.abs(np.abs(V[:, 0]) - hx) < .016) & (V[:, 2] > .128)) * 1.; dep = lambda u, v, k: .054 - .014 * ss(-.05, .15, v)
     b = Body("tote", ol, dep, .0060, rest, held, press=3., load=.070, bend=2.5, steps=3200, coarse=2.0, damp=.992, gather=lambda P, E: np.where((P[:, 2] > .1485) & ((np.abs(np.abs(P[:, 0]) - .108) < .030) | (np.abs(P[:, 0]) < .045)), 1.06, 1.))
     # the top is open: the strip there is taken away, and the canvas gets an inside
@@ -462,10 +461,14 @@ def tote():
     # what is in it
     ym = rim[:, 1].mean(); zt = rim[:, 2].min(); bk = At((.030, ym - .004, zt - .070), (.10, 1, .06), (.06, 0, 1)); bk = bk.move(y=.018, z=-.004); parts += [plate(bk, rr(.120, .170, .004, 0, .020, 40), .011, .0012, 0, .85, "leather"), plate(bk.move(z=-.0006, x=-.002), rr(.114, .165, .002, 0, .0215, 40), .0120, .0004, 1, 0, "rubber"), plate(bk.move(z=.0130), rr(.060, .018, .002, 0, .078, 24), .0006, .0002, 1, 0, "rubber")]
     a = At((-.052, ym, zt - .06), (0, 0, 1), (0, 1, 0)); a.Z = unit(np.array([-.18, .05, 1])); a.X = unit(np.cross([0, 1, 0], a.Z)); a.Y = np.cross(a.Z, a.X); parts += [lathe(a, [(.0135, 0), (.0135, .128), (.0128, .1285), (.0115, .126), (.0112, .10)], 18, 1, 0, "rubber"), lathe(a, [(.0090, .10), (.0088, .1295), (.0080, .1295), (.0060, .12), (.0055, .10)], 14, 1, 0, "rubber"), tub(a(.0139 * np.cos(np.linspace(0, 2 * np.pi, 19)), .0139 * np.sin(np.linspace(0, 2 * np.pi, 19)), .098), .0012, 5, 0, 0, "webbing", closed=True)]
-    p = [F.put(glue(*parts))]; rests_on("tote", F, b)
+    # it was filled against a flat wall, so one side is flat. In the hand it hangs evenly to both sides, straight under the grip
+    vs = np.linspace(-H / 2, H / 2 - .01, 16); lo, hi = [np.array([f(b.V[np.abs(b.V[:, 2] - v) < .012, 1]) for v in vs]) for f in (np.min, np.max)]; from scipy.interpolate import UnivariateSpline; g = UnivariateSpline(vs, (lo + hi) / 2, k=3, s=len(vs) * 4e-6); y0 = float(g(vs[-1])); at = lambda v: np.clip(v, vs[0], vs[-1])
+    p = glue(*parts); v = p["V"][:, 2].copy(); p["V"][:, 1] -= g(at(v)) - y0; p["N"] = unit(p["N"] + np.outer(p["N"][:, 1] * g.derivative()(at(v)) * (at(v) == v), [0, 0, 1])); parts = [p]
+    # both handles go straight up to the hand, lie beside each other in it and go down again: held in the hand (David 2026-12-24), not over the shoulder
     for f in (0, 1):
-        e = [F(ends[f, s]) for s in (-1, 1)]; e = e if e[0][1] < e[1][1] else e[::-1]; C, D, on = shouldered(e[0], e[1], .108 + .011 * f, .0035 + .0045 * f); probe("tote", C[on], D[on], 3); p.append(strap(C, eased(D, F.Y, F.Y, 30), .023, .0036, 1, 0, "leather", .0026, 0, .0008))
-    return glue(*p)
+        y = y0 + (.0021 if f else -.0021); a, z = [e - [0, g(at(e[2])) - y0, 0] for e in (ends[f, -1], ends[f, 1])]; t = H / 2 + drop; k = (a[1] + z[1]) / 2 - y; C = path([a, a + [.006, -k * .30, .030], [-.0475, y + k * .16, t - .040], [-.0400, y, t - .010], [-.027, y, t], [0, y, t + .0005], [.027, y, t], [.0400, y, t - .010], [.0475, y + k * .16, t - .040], z + [-.006, -k * .30, .030], z], 90)
+        w = .023 - .009 * ss(H / 2 + .05, t - .02, C[:, 2]); parts.append(strap(C, (0, 1 if f else -1, 0), w, .0036, 1, 0, "leather", .0026, 0, .0008))
+    F.O = F.O + F.Y * (.030 - y0); print("  tote: half as thick", round(float((hi - lo).max() / 2), 4)); return F.put(glue(*parts))
 def gym():
     """the gym bag: a soft sack that two cords draw together at the top in deep folds; they go over the shoulders and back to leather corners with eyelets. A slanting zip pocket, a printed band, a hanging tag"""
     owned("gym", None); W, H, z0 = .310, .400, .950; F = Frame((0, 0, z0), (0, 1, 0)); back = backside(np.linspace(-.15, .15, 9), np.linspace(z0 - H / 2, z0 + H / 2, 9)); rest = lambda u, v: back(np.clip(np.asarray(u), -.16, .16), z0 + np.asarray(v))
@@ -533,13 +536,14 @@ def owl():
     h0 = b.seam(.86)[0]; tp = h0[np.argmax(h0[:, 2])]; C = path([(-.030, tp[1], tp[2] - .004), (-.027, tp[1], tp[2] + .014), (0, tp[1] - .002, tp[2] + .027), (.027, tp[1], tp[2] + .014), (.030, tp[1], tp[2] - .004)], 30); parts.append(ribbon(C, np.c_[C[:, 0] * 1.2, C[:, 1] * 0, C[:, 2] - tp[2] + .012], .016, .0045, 1, 0, "webbing"))
     p = [F.put(glue(*parts))]; bk = np.unique(b.b["T"][b.b["part"] == 2]); probe("owl", F(b.V[bk]), np.tile([0, 1., 0], (len(bk), 1)), 5, .080); trunk("owl", F(b.V), F.Y); p += shoulders("owl", z0 + .105, rest(0, 0), (.100, z0 - .105), .040, "plush"); return glue(*p)
 def shoulders(name, top, yb, low, w0=.056, stuff="nylon", edge_=1):
-    """the two shoulder straps of a backpack: padded, with bound edges, from the top of the bag over the shoulder and down the front, then a webbing through a slider round the side to its lower corner"""
+    """the two shoulder straps of a backpack: padded, with bound edges, from the top of the bag over the middle of the shoulder and down in front of the arm to a slider, then as a webbing under the arm and round the side to the bag's lower corner. No loose ends (David 2026-12-24)"""
     r = []
     for s in (1, -1):
-        ctrl = [(s * .050, yb + .012, top), (s * .070, .150, 1.240), (s * .085, .095, 1.300), (s * .098, .010, 1.300), (s * .108, -.060, 1.235), (s * .112, -.080, 1.150), (s * .118, -.080, 1.050)]; C, D = strap_line(ctrl, 60, .0085); w = w0 * (1 - .32 * ss(.3, 1, np.linspace(0, 1, 60))); r += [ribbon(C, D, w, .010, 0, 0, stuff, pad=.0045)]; probe(name, C, D, 3); tg = unit(np.gradient(C, axis=0)); N = unit(D - tg * (D * tg).sum(1, keepdims=True)); B = np.cross(tg, N)
-        for k in (-1, 1): r += [tub(C + B * (k * w / 2)[:, None], .0030, 6, edge_, 0, "webbing", out=N), stitch(C + B * (k * (w / 2 - .0070))[:, None] + N * .0072, N, 1)]
-        r += [ribbon(C[34:] + N[34:] * .0108, N[34:], .018, .0020, 0, 1, "webbing")]; a = At(C[-1] + N[-1] * .006, N[-1], C[-3] - C[-1]); r += [slider(a.move(y=-.008), .034, .024)]
-        C2, D2 = strap_line([C[-1] - (C[-3] - C[-1]) * 1.2, (s * .142, -.050, 1.000), (s * .160, .030, .955), (s * .145, .100, .925), (s * low[0], yb + .014, low[1])], 40, .004); r += [ribbon(C2, D2, .020, .0026, 0, 1, "webbing")]; probe(name, C2, D2, 3); q = C[-1] + N[-1] * .008; t = np.linspace(0, 1, 9)[:, None]; r += [ribbon(q + [0, 0, -.020] - t * [s * -.004, .0, .070] + N[-1] * (.004 + .004 * np.sin(3 * t)), N[-1], .018, .0020, 0, 1, "webbing")]
+        C, D = strap_line([(s * .056, yb + .012, top), (s * .078, .150, 1.225), (s * .098, .095, 1.290), (s * .106, .012, 1.300), (s * .111, -.058, 1.235), (s * .115, -.082, 1.150), (s * .1185, -.081, 1.085), (s * .1225, -.079, 1.045), (s * .140, -.060, .998), (s * .159, -.014, .950), (s * .156, .052, .908), (s * low[0], yb + .014, low[1])], 120, .006)
+        i = int(np.argmin(np.abs(C[:, 2] - 1.070) + (C[:, 1] > .0) * 9)); w = w0 * (1 - .32 * ss(.3, 1, np.linspace(0, 1, i + 1))) * (1 - .30 * ss(i - 4, i, np.arange(i + 1))); P, O = C[:i + 1], D[:i + 1]; tg = unit(np.gradient(P, axis=0)); N = unit(O - tg * (O * tg).sum(1, keepdims=True)); B = np.cross(tg, N); q = [ribbon(P, O, w, .010, 0, 0, stuff, pad=.0045)]
+        for k in (-1, 1): q += [tub(P + B * (k * w / 2)[:, None], .0030, 6, edge_, 0, "webbing", out=N), stitch(P + B * (k * (w / 2 - .0070))[:, None] + N * .0072, N, 1)]
+        h = int(i * .63); m = At(C[i] + N[-1] * .0035, N[-1], C[i - 2] - C[i]); q += [ribbon(P[h:] + N[h:] * .0108, N[h:], .016, .0020, 0, 1, "webbing"), *[stitch(P[h + j] + N[h + j] * .0118 + B[h + j] * np.linspace(-.0062, .0062, 5)[:, None], N[h + j], 1) for j in (1, 3)], glue(loop(m.move(y=-.005), outline_rr(.032, .021, .004, 40), .0030, 1, "rubber", flat=.75), *[tub(m(np.linspace(-.014, .014, 4), y, .0016), .0024, 7, 0, 1, "rubber", flat=.7) for y in (-.0025, -.0095)])]
+        q += [ribbon(C[i + 1:] - D[i + 1:] * .0035, D[i + 1:], .020, .0026, 0, 1, "webbing")]; r += strapped(name, C, D, np.r_[w, np.full(len(C) - i - 1, .020)], .010, q, hard=[8])
     return r
 def bucket():
     """a bucket bag in suede: drawn together with a cord through eyelets, a studded band of leather and a long fringe that hangs over the bag, a strap that is chain at both ends"""
@@ -563,4 +567,5 @@ def bucket():
     parts.append(ball(At(f.mean(0) + [0, .003, 0], (0, 1, 0)), .0085, .0062, .0060, 1, 0, "leather", 12, 8)); ends = []
     for s in (-1, 1): q, d = hoop(zg, .002, [90. * s, 90. * s], 0); a = At(q[0], d[0]); parts += [ribbon(a(0., np.array([-.030, -.018, -.004, .010, .0155, .012, .002]), np.array([.0030, .0034, .0030, .0040, .0085, .0125, .0135])), np.outer([1, 1, 1, .6, 0, -.7, -1], a.Z) + np.outer([0, 0, 0, .6, 1, .7, 0], a.Y), .016, .0024, 1, 0, "leather"), stud(a.move(y=-.022, z=.0044), .0036, .0024), oring(At(a(0, .0215, .0085), (0, 1, 0)), .0092, .0017)]; ends.append(a(0, .0290, .0085))
     p = [F.put(glue(*parts))]; k = np.where(V[:, 1] < y0 + .02)[0]; probe("bucket", F(V[k]), np.tile(F.Y, (len(k), 1)), max(1, len(k) // 50), .060); trunk("bucket", F(b.V), F.Y); C, D = sling(F, "bucket", ends[0], ends[1]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; i, j = np.searchsorted(L, .115), np.searchsorted(L, L[-1] - .115); p += [chain(C[:i], D[:i], .0125, .0090, .0015), chain(C[j:], D[j:], .0125, .0090, .0015), strap(C[i:j], D[i:j], .024 * np.clip(np.minimum(np.arange(j - i), np.arange(j - i)[::-1]) / 6, .45, 1), .0030, 1, 0, "leather", .0026, 0)] + [stud(At(C[q] + D[q] * .0014, D[q]), .0030, .0020) for q in (i + 3, j - 4)]; return glue(*p)
-PIECES = [("bag-" + n, stiff(f), "bag", [], {"probes": PROBES.setdefault(n, []), "trunk": TRUNK.setdefault(n, []), **more}) for n, f, more in (("backpack", backpack, dict(duo="cream")), ("cross", cross, dict(duo="tan", arms=[0, .24])), ("heart", heart, dict(duo="deep", arms=[0, .22])), ("barrel", barrel, dict(duo="cream", arms=[0, .34])), ("tote", tote, dict(duo="tan", arms=[.30, 0])), ("gym", gym, dict(duo="cream")), ("cloud", cloud, dict(duo="pale", arms=[0, .20])), ("owl", owl, dict(duo="cream")), ("bucket", bucket, dict(duo="deep", arms=[0, .34])))]
+LAID = ("backpack", "owl")                                                              # their straps are laid on what is worn (straps.ts); the others still follow their probes
+PIECES = [("bag-" + n, stiff(f), "bag", [], {"probes": PROBES.setdefault(n, []), "trunk": TRUNK.setdefault(n, []), **({"straps": STRAPS.setdefault(n, [])} if n in LAID else {}), **more}) for n, f, more in (("backpack", backpack, dict(duo="cream")), ("cross", cross, dict(duo="tan", arms=[0, .24])), ("heart", heart, dict(duo="deep", arms=[0, .22])), ("barrel", barrel, dict(duo="cream", arms=[0, .34])), ("tote", tote, dict(duo="tan", carry=[GRIP[0], GRIP[2], -GRIP[1], .064])), ("gym", gym, dict(duo="cream")), ("cloud", cloud, dict(duo="pale", arms=[0, .20])), ("owl", owl, dict(duo="cream")), ("bucket", bucket, dict(duo="deep", arms=[0, .34])))]
