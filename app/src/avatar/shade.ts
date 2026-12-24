@@ -182,6 +182,33 @@ function strandPicture() {
   }
   strands = new THREE.DataTexture(out, W, H, THREE.RGBAFormat); strands.wrapS = strands.wrapT = THREE.RepeatWrapping; strands.magFilter = THREE.LinearFilter; strands.minFilter = THREE.LinearMipmapLinearFilter; strands.generateMipmaps = true; strands.anisotropy = 8; strands.needsUpdate = true; return strands;
 }
+const HANDS = `
+/* the lines of the hands (tools/avatar/hands.py, joints in rig.py JOINTS, here as the figure stands at rest: x, height, forwards): creases on the palm side of each
+   joint and where the fingers grow out of the palm, small wrinkles over the middle joints on the back, the thumb's crease and the three lines of the palm.
+   Returns the height (m, for the bump) and how dark the line is */
+const vec3 HJ[16] = vec3[16](vec3(.3580, .7651, .0493), vec3(.3573, .7326, .0508), vec3(.3489, .7121, .0492), vec3(.3435, .6944, .0479), vec3(.3619, .7656, .0286), vec3(.3615, .7315, .0265), vec3(.3529, .7084, .0235), vec3(.3467, .6901, .0202),
+  vec3(.3591, .7716, .0085), vec3(.3612, .7402, .0005), vec3(.3553, .7188, -.0050), vec3(.3517, .7017, -.0103), vec3(.3606, .7813, -.0099), vec3(.3556, .7560, -.0193), vec3(.3508, .7397, -.0240), vec3(.3485, .7267, -.0279));
+const vec3 TJ[3] = vec3[3](vec3(.3380, .8050, .0580), vec3(.3287, .7684, .0790), vec3(.3237, .7455, .0939));
+float hln(float t, float w) { return exp(-t * t / (w * w)); }
+float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
+  vec3 r = p - c; float t = dot(r, d); vec3 rp = r - t * d; float rl = length(rp); if (rl > R || abs(t) > .006) return 0.;
+  vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x); float cs = dot(rp, bk) / max(rl, 1e-5), palm = smoothstep(-.15, -.55, cs), back = smoothstep(.40, .85, cs), side = 1. - smoothstep(.75, 1., abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
+  if (k == 0) return hln(t, .0006) * palm;
+  if (k == 1) return (hln(t - .0008, .00045) + hln(t + .0008, .00045)) * palm + (hln(t + .0011, .00028) + hln(t - .0011, .00028)) * .30 * back * side;
+  return hln(t, .0005) * palm + hln(t, .00028) * .22 * back * side;
+}
+vec2 handLines(vec3 p) {
+  p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.;
+  for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016)); }
+  vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017));
+  /* the palm's lines: shallow curves on the palm side, between the fingers' roots and the wrist */
+  float pm = smoothstep(.006, -.002, p.x - .343) * smoothstep(.86, .84, p.y) * smoothstep(.765, .78, p.y);
+  if (pm > 0.) { float heart = p.y - (.776 + 4. * pow(p.z + .012, 2.)), head = p.y - (.790 - .2 * (p.z - .045)), life = length(vec2(p.y - .815, p.z - .060)) - .024;
+    L = max(L, pm * .42 * max(max(hln(heart, .00045) * smoothstep(-.016, -.008, p.z) * smoothstep(.040, .030, p.z), hln(head, .00045) * smoothstep(-.004, .004, p.z) * smoothstep(.048, .040, p.z)),
+      hln(life, .00045) * smoothstep(.054, .044, p.z) * smoothstep(.786, .792, p.y) * smoothstep(.842, .832, p.y))); }
+  return vec2(-L * .0004, L);
+}
+`;
 export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
   const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}};
@@ -217,7 +244,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       if (edgeK.x > 0.) { float far = mvPosition.z - .07 * smoothstep(.000, -.008, below(position)); gl_Position.z = (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w; }`);
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
-      head += "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl;\n" + BRISTLES;
+      head += HANDS + "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl; vec2 hl;\n" + BRISTLES;
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
@@ -236,9 +263,11 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
+        hl = vRest.y < .9 ? handLines(vRest) : vec2(0.); diffuseColor.rgb *= 1. - .36 * min(hl.y, 1.);
+        if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
+        else { /* a nail (tools/avatar/hands.py, feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
         float ao = vTint.r * under(); if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
-      nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd, 1.);`;
+      nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd + hl.x * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
     }
