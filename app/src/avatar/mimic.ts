@@ -129,11 +129,11 @@ export class Mimic {
   /* the numbers of a piece that belong to this figure alone, and are to be sent to the graphics card again */
   private own(g: THREE.BufferGeometry, k: "position" | "normal") { let a = g.getAttribute(k) as THREE.BufferAttribute; if (!(a.array instanceof Float32Array) || k === "normal" && !g.userData.free) { a = new THREE.BufferAttribute(new Float32Array(a.count * 3), 3); g.setAttribute(k, a); g.userData.free = true; } a.needsUpdate = true; return a.array as Float32Array; }
   private send() { for (const k of ["position", "normal"]) { const a = this.skin.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges(); a.addUpdateRange(0, this.net.n * 3); a.needsUpdate = true; } }
-  /* the tongue goes down with the jaw (it is drawn in the second colour of its piece); the upper teeth stay where they are, and one sees more of the row when the mouth is wide */
+  /* the tongue goes down with the jaw (it is drawn in the second colour of its piece) and spreads out in it, or one sees its straight sides from above when the head is bent; the upper teeth stay where they are, and one sees more of the row when the mouth is wide */
   private open = [0, 0]; private lit = new WeakSet<THREE.BufferGeometry>();
   private tongue(jaw: number, wide = 0) {
     if (jaw === this.open[0] && wide === this.open[1]) return; this.open = [jaw, wide]; const p = this.teeth.getAttribute("position"), a = p.array as Float32Array, c = this.teeth.getAttribute("tint").array, o = this.jaw0;
-    for (let i = 0, k = 0; i < a.length; i += 3, k += 4) if (c[k + 1] > 127) { a[i + 1] = o[i + 1] - OPEN * (o[i + 2] - JOINT[1]) * jaw; a[i + 2] = o[i + 2] + OPEN * (o[i + 1] - JOINT[0]) * .45 * jaw; } else a[i] = o[i] * (1 + .10 * wide); p.needsUpdate = true;
+    for (let i = 0, k = 0; i < a.length; i += 3, k += 4) if (c[k + 1] > 127) { a[i] = o[i] * (1 + .55 * Math.min(1, 3 * jaw) * step(.143, .116, o[i + 2])); a[i + 1] = o[i + 1] - OPEN * (o[i + 2] - JOINT[1]) * jaw; a[i + 2] = o[i + 2] + OPEN * (o[i + 1] - JOINT[0]) * .45 * jaw; } else a[i] = o[i] * (1 + .10 * wide); p.needsUpdate = true;
   }
   /* m = one number for each of FACE; plain = how much of the look's own expression gives way: nobody is sad with a smile */
   show(m: Mood, plain = 0) {

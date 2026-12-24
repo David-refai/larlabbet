@@ -1,6 +1,6 @@
 /* Every movement of the figure is a piece of its own here. A base move sets the whole body (idle, walk, run); a gesture is laid over standing
-   with a weight from 0 to 1, so it can come and go softly and one can go over into the next. A new one (laughing, being sad) is a new clip in motion.py
-   and a line in gestures.ts; nothing else has to change, because clothes, hair and everything worn follow the joints. */
+   with a weight from 0 to 1, so it can come and go softly and one can go over into the next. A new one is a new clip in motion.py
+   and a line in gestures.ts; nothing else has to change, because clothes, hair and everything worn follow the joints, and a beard or a head cloth the face (mimic.ts). */
 import type {Move} from "./rig";
 import {idle} from "./idle";
 import {run, start, stop, walk} from "./gait";

@@ -249,6 +249,9 @@ def hush(t, k=.35):
 def smile(t, w, k=1.):
     """a kind smile, half as wide as in the greeting"""
     return feel(t, w * k, up=.50, out=.42, upper=.10, cheek=.42, under=.22, mid=.12, **{"in": .15, "tail": .15})
+def glee(t):
+    """who bends forward laughing does not go on looking up from under the brows (that looks sly): the eyes close and the brows rise as far as the head goes down"""
+    down = np.arcsin(-rot(t.W["head"], Z)[:, 1].clip(-1, 1)); return feel(t, step(.10, .34, down), lid=.95, mid=.30, tail=.20, **{"in": .30})
 def pad(t, n): return t.map(lambda x: np.concatenate([x, np.repeat(x[-1:], max(0, n - len(x)), 0)])[:n]) if n > 0 else t
 def splice(t, *parts, fade=.2):
     """pieces of one take after each other ((from, to) in seconds), each going softly over into the next"""
@@ -392,10 +395,10 @@ def idea():
     t = move(t, "R", (-.08, 0, .04), w); t = hand(t, "R", mul(turn(Y, -.9), turn(X, -2.9)), w); t = grip(t, "R", 0, 1.25, .9, w); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))   # the finger straight up beside the head
 def laugh():
     """laughs out loud: the head goes back, the whole body shakes and bends forward, the eyes close, and then it gets its breath again"""
-    t = splice(rocketbox("f-gestic-laugh-loud"), (.1, 6.2), (8.5, 10.1), fade=.4); return feel(turned(t, .85, .85), window(t, .5, 5.6, .5), upper=.45, up=.1)
+    t = splice(rocketbox("f-gestic-laugh-loud"), (.1, 6.2), (8.5, 10.1), fade=.4); t = feel(feel(turned(t, .85, .85), window(t, .5, 5.6, .5), upper=.45, up=.1), window(t, 6.0, 9, .4), lid=-.22); return glee(t)
 def giggle():
     """something is funny: a smile that turns into a quiet laugh"""
-    return turned(rocketbox("f-gestic-laugh-low").cut(.1, 5.7), .85)
+    return glee(turned(rocketbox("f-gestic-laugh-low").cut(.1, 5.7), .85))
 def sad():
     """sad: looks down and away, and up again with raised, slanting brows and the corners of the mouth down. Our face smiles a little when it rests, and that has to go first"""
     t = rocketbox("m-gestic-listen-sad-01").cut(4.75, 8.75); return feel(t, np.ones(len(t)), up=-.8, cheek=-.15, lower=.3, mid=.25, tail=-.25, lid=.08, under=.15, **{"in": .4})
