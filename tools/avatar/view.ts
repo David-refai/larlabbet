@@ -14,9 +14,9 @@ export async function sheet(bin: string, shots: Shot[], W: number, H: number, co
   return c.toDataURL("image/png");
 }
 /* several figures in one picture */
-export async function group(bin: string, figs: (Shot & {x: number; z?: number; foot?: number})[], W: number, H: number, o: {y: number; see: number; up?: number; r?: number; bg?: string[] | null; cx?: number}) {
+export async function group(bin: string, figs: (Shot & {x: number; z?: number; foot?: number})[], W: number, H: number, o: {y: number; see: number; up?: number; r?: number; bg?: string[] | null; cx?: number; only?: string}) {
   const d = await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer), st = studio(undefined, W, H);
-  for (const s of figs) { const f = new Figure3(d); f.wear({...START, ...s.look}); f.pose(s.mv || "idle", s.t || 0); f.root.rotation.y = (s.yaw ?? 0) * Math.PI / 180; f.root.position.set(s.x, s.foot || 0, s.z || 0); st.s.add(f.root); if (o.r) { const p = podium(o.r); p.position.set(s.x, 0, s.z || 0); st.s.add(p); } }
+  for (const s of figs) { const f = new Figure3(d); f.wear({...START, ...s.look}); f.pose(s.mv || "idle", s.t || 0); if (o.only) f.root.traverse(m => { if ((m as any).isMesh && !new RegExp(o.only!).test(m.name)) m.visible = false; }); f.root.rotation.y = (s.yaw ?? 0) * Math.PI / 180; f.root.position.set(s.x, s.foot || 0, s.z || 0); st.s.add(f.root); if (o.r) { const p = podium(o.r); p.position.set(s.x, 0, s.z || 0); st.s.add(p); } }
   const c = st.key.shadow.camera; c.left = -1.5; c.right = 1.5; c.top = 1.3; c.bottom = -1.2; c.updateProjectionMatrix(); st.key.shadow.mapSize.set(2048, 2048); st.key.shadow.radius = .4;
   const dist = o.see / 2 / Math.tan(10 * Math.PI / 180), cx = o.cx || 0; st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); st.cam.position.set(cx, o.y + (o.up ?? .06) * dist, dist); st.cam.lookAt(cx, o.y, 0); st.r.render(st.s, st.cam);
   const k = document.createElement("canvas"); k.width = W; k.height = H; const g = k.getContext("2d")!, bg = g.createLinearGradient(0, 0, 0, H), q = o.bg === null ? [] : o.bg || ["#8fb4fb", "#c6d8ff", "#ffe4d8"]; q.forEach((x, i) => bg.addColorStop(i / (q.length - 1), x)); if (q.length) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } g.drawImage(st.r.domElement, 0, 0); return k.toDataURL("image/png");
