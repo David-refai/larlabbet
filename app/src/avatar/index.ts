@@ -38,7 +38,7 @@ export function meshes(): Promise<Data> {
 export type Pics = {face: string; body: string; moves?: {to: number; src: string}; high?: string};
 const bare = ({face, body}: Pics): Pics => ({face, body});
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
-const KEY = "horisont-figpics", VER = 36, KEEP = 4;
+const KEY = "horisont-figpics", VER = 37, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
