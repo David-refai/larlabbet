@@ -2,6 +2,7 @@
 build.py reads PIECES at the end: (name, function, material, what it hides, more of wearit()'s arguments)."""
 from clothes import *
 from collars import *
+import hoods
 from scipy.ndimage import minimum_filter1d
 
 def room(c, arm=.005, body=.006, elbow=.010, cuff=.012, sleeve=.388):
@@ -67,19 +68,21 @@ def flap(sh, s, x=.095, z=.700, w=.090, h=.085, point=0., knob=None):
     H = .030; fl = patch(glue(sh, out[0]), s * x, z + h / 2 - .010, lambda u, v: np.minimum(box(u, v + point / 2, w + .006, H + point), v + H / 2 + point * (1 - np.abs(u) / ((w + .006) / 2))), w + .010, H + point + .004, lift=.0050, rough=.06); out.append(fl)
     if knob is not None: out += buttons(glue(sh, fl), [z + h / 2 - .010 - H / 2 - point * .55], (s * x,), r=.0042, tone=knob)
     return glue(*out)
+def parkashell():
+    c = room(calm(loose(Shell("coat-mid"), least=.024), .388)); S = toneck(c); wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0050 * fall(z, 1.17, 1.22) + .002)[:, None]; c.smooth_(2); cinched(c, .835); return c, S, wr
+def parkacollar(S, s): return upright(S, s, back=.038, front=.040, thick=.0052, rolls=1, lean=.04)
 def top_parka():
-    """a parka to the middle of the thigh: zipped, with a flap over the zip, a drawstring at the waist, a hood lying round the neck and two big pockets"""
-    c = room(calm(loose(Shell("coat-mid"), least=.024), .388)); S = toneck(c); hem = c.v[c.rim(HEMSIDE)[0]]; wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]
-    n = shellnormals(c); z, a = c.v[:, 2], along(c.v); c.v = c.v + n * (.0050 * fall(z, 1.17, 1.22) + .002)[:, None]; c.smooth_(2); cinched(c, .835); s = longat(c, c.p()); tail = lone = s; draw = plainband(loopat(s, .845), [0, 0, 1], .020, out=.0022, tight=1., n=110)
-    col, dark = upright(S, s, back=.038, front=.040, thick=.0052, rolls=1, lean=.04); zp, mid, mn = frontline(glue(lone, col), S[:, 2].min() + .032, .606, w=.011, lift=.0034)
-    h = hood(); cf = [plainband(w, FORE * [q, 1, 1], .030, out=.003, tight=.92, n=56) for w, q in zip(wr, (1, -1))]
+    """a parka to the middle of the thigh: zipped, with a flap over the zip, a drawstring at the waist, two big pockets, and a lined hood that hangs down the back as cloth does (hoods.py)"""
+    c, S, wr = parkashell(); s = longat(c, c.p()); tail = lone = s; draw = plainband(loopat(s, .845), [0, 0, 1], .020, out=.0022, tight=1., n=110)
+    col, dark = parkacollar(S, s); zp, mid, mn = frontline(glue(lone, col), S[:, 2].min() + .032, .606, w=.011, lift=.0034)
+    d = hoods.saved("parka"); h = hoods.sewn(d); h = glue(hoods.seenpart(h, (s["V"], s["T"]), (col["V"], col["T"]), (P0, T0)), *hoods.cords(d, glue(s, h))); s = hoods.shaded_(s, h); cf = [plainband(w, FORE * [q, 1, 1], .030, out=.003, tight=.92, n=56) for w, q in zip(wr, (1, -1))]
     b = glue(s, lining(s, c.rim(HEMSIDE)[0], .030, .0036), draw, dark, col, zp, *cf, *[flap(tail, q) for q in (1, -1)], *[welt(s, q, x=.105, z=.960) for q in (1, -1)]); return dict(glue(b, h), parts=[["parka", 0, len(b["T"]) * 3], ["hood", len(b["T"]) * 3, -1]])
 
+def zipshell(): c = room(loose(Shell("hoodie")), sleeve=.385); c.smooth_(14, fall(np.abs(c.v[:, 0]), .012, .05) * ss(.95, 1.02, c.v[:, 2]) * ~c.arm); return c, toneck(c)
 def top_ziphood():
-    """a hoodie zipped all the way up, with pockets at the sides instead of the big one in front, and no strings"""
-    c = room(loose(Shell("hoodie")), sleeve=.385); c.smooth_(14, fall(np.abs(c.v[:, 0]), .012, .05) * ss(.95, 1.02, c.v[:, 2]) * ~c.arm); s = c.p(); h = hood(); a = np.arctan2(c.v[:, 0], .046 - c.v[:, 1]); rb = np.hypot(.073 * np.sin(a), .080 * np.cos(a))
-    s["c"][:, 1] = (np.hypot(c.v[:, 0], c.v[:, 1] - .046) < rb + .013 + .016 * np.exp(-(a / .8) ** 2)) * (c.v[:, 2] > 1.17) * ~c.arm; s = resting(s, hood(288, 96)); hem = c.v[c.rim(HEMSIDE)[0]]
-    zp, mid, mn = frontline(s, 1.205, hem[:, 2].mean() + .004, w=.0042, metal=1.)
+    """a hoodie zipped all the way up, with pockets at the sides instead of the big one in front, and a hood with white cords that hangs down the back as cloth does"""
+    c, S = zipshell(); s = c.p(); d = hoods.saved("ziphood"); h = hoods.sewn(d, lined=(0., 0.)); h = glue(hoods.seenpart(h, (s["V"], s["T"]), (P0, T0)), *hoods.cords(d, glue(s, h), L=.095, stop=False)); s = glue(hoods.shaded_(s, h), hoods.tape(S)); hem = c.v[c.rim(HEMSIDE)[0]]
+    zp, mid, mn = frontline(s, S[:, 2].min() - .002, hem[:, 2].mean() + .004, w=.0042, metal=1.)
     b = glue(s, band(hem, [0, 0, 1], .050, out=-.001, tight=.955, prof=CUFF), *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .040, out=-.001, tight=.90, n=56, prof=CUFF) for q in (1, -1)], zp, *[welt(s, q, x=.098, z=.880) for q in (1, -1)], pull(mid[-1], mn[-1]))
     return dict(glue(b, h), parts=[["hoodie", 0, len(b["T"]) * 3], ["hood", len(b["T"]) * 3, -1]])
 
