@@ -243,11 +243,11 @@ function loopOf(own: BufferGeometry, body: number, top: number) {
   const high = new Float32Array(body), wide = new Float32Array(body); for (let v = 0; v < body; v++) { const r = root(v); high[r] = Math.max(high[r], rest[v * 3 + 1]); wide[r] = Math.max(wide[r], Math.abs(rest[v * 3])); }
   for (let v = 0; v < body; v++) { const r = root(v); if (high[r] > top + .004 && wide[r] < .07) o.push(v); } loops.set(rest as object, o); return o;
 }
-/* does a thick hood hide the whole loop at the top of the bag? A thin one hangs behind it. loop = its points */
+/* does a thick hood hide the loop at the top of the bag? A thin one hangs behind it. loop = its points */
 function hides({g, hood}: Worn, loop: number[][]) {
   if (!hood.length || !loop.length) return false; const a = g.getAttribute("position").array, isHood = hooded(g, hood), S = .008, face = new Map<number, number>(), key = (x: number, y: number) => Math.round(x / S) * 1000 + Math.round(y / S);
   for (let v = 0; v < isHood.length; v++) if (isHood[v]) { const k = key(a[v * 3], a[v * 3 + 1]); face.set(k, Math.min(a[v * 3 + 2], face.get(k) ?? 9)); }
-  return loop.filter(([x, y, z]) => (face.get(key(x, y)) ?? 9) < z).length > loop.length * .95;
+  return loop.filter(([x, y, z]) => (face.get(key(x, y)) ?? 9) < z).length > loop.length * .85;
 }
 /* called from wear() when the bag itself is in its place: bag = its own copy, own = as it was made, worn = the clothes, arm = the numbers of the arms' bones, joints = how many joints there are,
    shape = gives a few free points the build of this body, size = the bag without its straps (`trunk` in tools/avatar/bags.py) */
