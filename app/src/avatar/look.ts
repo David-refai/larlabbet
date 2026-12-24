@@ -13,6 +13,8 @@ export type Look3 = {
   bag: string; bagC: string;
   kind: string;
   bone?: number; jaw?: number; dimple?: boolean;
+  /* the profile selfie the pupil has picked (SELFIE_IDS), "" = the plain portrait */
+  selfie: string;
 };
 /* `seen` = the skin as the studio's light draws it: a cheek, and the shade under the chin. The cloth's colour is held against these two (apart.ts) */
 export const SKIN = [
@@ -47,6 +49,8 @@ Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#
 export const HIDE: Record<string, string> = {black: "#101011", green: "#2a5a49", burgundy: "#6a2033", cream: "#d3d0c4", cognac: "#76432b", caramel: "#987049", white: "#e8ecf0", red: "#ab3036", lilac: "#aba2b0", navy: "#2a3852", olive: "#5f6545", mocha: "#3f2f26", grey: "#3d3f43"};
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
+/* the profile selfies by id (selfies.ts holds what each one is; saved with the figure, so an id keeps its meaning and new ones go last) */
+export const SELFIE_IDS = ["calm", "smile", "wave", "wink", "thumbs", "think", "doubt", "chin", "cheeks", "giggle", "shh", "cheer", "fist", "chill", "heart", "tongue", "laugh", "sleep", "angel", "imp", "love", "hearteyes", "stareyes", "dizzy", "cold", "angry", "hungry", "spa", "puppy", "idea"];
 export const START: Look3 = {
   skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, lips: 0, brow: 0, beard: 0, body: 0,
   hair: "short", hairC: 1, scarfC: "teal",
@@ -60,6 +64,7 @@ export const START: Look3 = {
   bone: 0, jaw: 0, dimple: false,
   mole: 0, moleS: false, moleZ: 1, moleC: 0,
   freckK: 0, lashK: 0, rouge: 0, contour: 0, shadow: 0, stick: 0,
+  selfie: "",
 };
 
 /* ---------- the choices on the design page, in Swedish ---------- */
@@ -207,6 +212,7 @@ export function clean(l: Partial<Look3>): Look3 {
     /* makeup: none unless chosen. A look from before the lash kinds keeps its lashes as the natural ones */
     mole: num(l.mole, 1 << MOLES.length), moleS: !!l.moleS, moleZ: num(l.moleZ, MOLE_SIZES.length, 1), moleC: num(l.moleC, MOLE_COLOURS.length),
     freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),
+    selfie: SELFIE_IDS.includes(String(l.selfie)) ? String(l.selfie) : "",
   };
 }
 /* Freckles and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.

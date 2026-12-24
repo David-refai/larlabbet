@@ -27,7 +27,7 @@ const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('#hzkme');ok(await p.isVisible('#avopen')&&!(await p.$('.kfiglist [data-a="fig3d"]')),'Min figur offers "Skapa figur"');
   await p.click('#avopen');await ready(p);await p.waitForTimeout(500);ok(!(await p.$('.avask')),'no question girl or boy in grades 2-6');
   const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
-  ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder|Tillbehör','six tabs in Swedish');
+  ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder|Tillbehör|Selfie','seven tabs in Swedish');
   ok(new Set(await cards(p)).size===12,'twelve different figures to start from');
   const s0=await sum(p);await p.focus('.avstage canvas');for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');await p.waitForTimeout(400);ok(s0!==await sum(p),'the figure turns');
   await p.click('.avopt[data-o="ready6"]');ok(await p.getAttribute('.avopt[data-o="ready6"]','aria-pressed')==='true','a ready figure can be chosen');

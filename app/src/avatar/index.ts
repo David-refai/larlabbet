@@ -56,6 +56,8 @@ export function pics(l: Look3): Promise<Pics> {
     b = (async () => {
       if (!can3D()) throw new Error("no 3D");
       const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l);
+      /* the pupil's picked selfie is the portrait (selfie.ts) */
+      if (l.selfie) { const s = await (await import("./selfie")).selfieFace(d, l); if (s) p.face = s; }
       mem.set(k, p);
       try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: bare(x.p)}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
       return p;
