@@ -178,8 +178,8 @@ PIECES = [      # seam: z 4 on cloth and z 2 on denim, corduroy and prints = a s
     ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45, **W2)),                                      # 1
     ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75, **W2)),                                              # 2
     ("bot-cargoskirt", bot_cargoskirt, "cloth", FREE, dict(hang=.12, seam=[.016, -3, 4], stride=.45, stuff="canvas", **W2)),                # 3
-    ("bot-chinoskirt", bot_chinoskirt, "cloth", FREE, dict(hang=.10, seam=[.018, -3, 4], stride=.65, stuff="twill", **W2)),                 # 4
-    ("bot-tiers", lambda: bot_tiered("tiers4"), "cloth", LEGS, dict(hang=.12, seam=[.012, -1, 4], stride=.55, stuff="gauze", worn=1.)),    # 5
+    ("bot-chinoskirt", bot_chinoskirt, "cloth", FREE, dict(hang=.10, seam=[.018, -3, 4], stride=.65, stuff="drill", **W2)),                 # 4
+    ("bot-tiers", lambda: bot_tiered("tiers4"), "cloth", LEGS, dict(hang=.12, seam=[.012, -1, 4], stride=.55, stuff="crinkle", worn=1.)),    # 5
     ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, **W)),                                            # 6
     ("bot-midpleat", simple("midpleat", .016), "cloth", FREE, dict(hang=.11, seam=[.012, 0, 4], stride=.60, **W)),                          # 8
     ("bot-tartan", None, "print", FREE, dict(of="bot-midpleat", seam=[0, 7, 2], stride=.60, stuff="flannel")),                              # 7
@@ -189,9 +189,9 @@ PIECES = [      # seam: z 4 on cloth and z 2 on denim, corduroy and prints = a s
     ("bot-plisse", simple("plisse", .010), "cloth", LEGS, dict(hang=.12, seam=[.005, 0, 4], stride=.55, stuff="chiffon", worn=1.)),        # 11
     ("bot-satin", simple("satin", .012), "cloth", FREE, dict(hang=.12, seam=[.006, 0, 4], stride=.50, stuff="sateen", worn=1.)),            # 12
     ("bot-flared", simple("flared"), "cloth", LEGS, dict(hang=.12, seam=[.020, 0, 4], stride=.55, **W)),                                    # 13
-    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.)),                     # 15 (14 is bot-maxi, build.py)
+    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="crinkle", worn=1.)),                     # 15 (14 is bot-maxi, build.py)
     ("bot-ribskirt", simple("ribbed"), "cloth", FREE, dict(hang=.12, seam=[.014, 0, 4], stride=.45, stuff="ribbed", worn=1.)),             # 16
-    ("bot-sweatskirt", simple("sweat"), "cloth", FREE, dict(hang=.11, seam=[.018, -6, 4], stride=.55, stuff="fleece")),           # 18
+    ("bot-sweatskirt", simple("sweat"), "cloth", FREE, dict(hang=.11, seam=[.018, -6, 4], stride=.55, stuff="sweat")),           # 18
     ("bot-leatherskirt", simple("hide"), "cloth", FREE, dict(hang=.11, seam=[.018, -4, 4], stride=.60, stuff="leather", worn=1.)),         # 19
     ("bot-pencil", simple("pencil", .016), "cloth", FREE, dict(hang=.11, seam=[0, -5, 4], stride=.45, stuff="suiting")),            # 20
 ]
