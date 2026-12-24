@@ -57,6 +57,9 @@ export const START: Look3 = {
 /* ---------- the choices on the design page, in Swedish ---------- */
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
+/* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
+export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet", "shoe-loafer"];
+const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
 export const COVERS = opts([["", "Ingen"], ["classic", "Hijab"], ["hijab", "Virad hijab"], ["drape", "Draperad hijab"], ["sport", "Sporthijab"], ["turban", "Turban"], ["wrap", "Kort hijab"], ["ghutra", "Ghutra"], ["shemagh", "Shemagh"]]);
@@ -74,7 +77,7 @@ export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, colou
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
 /* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
-export const SMART = opts([["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"]]);
+export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"]]);
 export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
 export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"]]);
 export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["wide", "Vida jeans"], ["baggy", "Baggy jeans"], ["flare", "Utsvängda jeans"], ["ripped", "Slitna jeans"], ["ripbaggy", "Slitna baggy jeans"], ["jshorts", "Jeansshorts"], ["chino", "Chinos"], ["cargo", "Cargobyxor"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["check", "Rutiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
@@ -83,12 +86,12 @@ export const JEANS = ["jeans", "wide", "baggy", "flare", "ripped", "ripbaggy", "
 export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"], ["pleat", "Veckad kjol"], ["tartan", "Rutig kjol"], ["aline", "Jeanskjol"], ["tiered", "Volangkjol"]]);
 export const TRACK_BOTTOMS = opts([["track", "Träningsbyxor"], ["track3", "Träningsbyxor tre ränder"], ["tracksweat", "Mjukisbyxor släta"], ["kit", "Fotbollsshorts"]]);
 /* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
-export const DRESSES = opts([["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"], ["fest", "Festklänning"], ["velvet", "Sammetsklänning"]]);
+export const DRESSES = ready("dress", [["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"], ["fest", "Festklänning"], ["velvet", "Sammetsklänning"]]);
 /* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
 export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
 export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"], ["heart", "Hjärtväska"], ["barrel", "Sportväska"], ["cloud", "Molnväska"], ["owl", "Uggleryggsäck"], ["bucket", "Fransväska"]]);
 export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
-export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"]]);
+export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
 export const BRANDABLE = ["cap", "snap", "visor", "plain", "bucket"];

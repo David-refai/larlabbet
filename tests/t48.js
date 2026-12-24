@@ -4,6 +4,7 @@ const {chromium}=require(process.env.PW);const http=require('http'),fs=require('
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const dir=path.join(process.cwd(),'build/body/avatar'),kb=f=>fs.statSync(path.join(dir,f+'.bin')).size/1024;
 const code=`import {unpack,need,Figure3} from '../app/src/avatar/figure';import * as L from '../app/src/avatar/look';
+export const WAITING=L.WAITING;
 const get=async f=>{(window as any).asked.push(f);const r=await fetch('/'+f+'.bin');if(!r.ok)throw new Error(f+' '+r.status);return r.arrayBuffer()};
 /* one figure for each choice, with nothing fetched before */
 export async function every(){const w=window as any;w.asked=[];const first=await get('index'),out:any[]=[];
@@ -19,6 +20,6 @@ const js=(Array.isArray(r)?r[0]:r).output[0].code,srv=http.createServer((q,s)=>{
 await new Promise(q=>srv.listen(0,'127.0.0.1',q));const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']}),p=await b.newPage();
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);await p.addScriptTag({content:js});
 const all=await p.evaluate(()=>P.every()),bad=all.filter(q=>q[1]);ok(!bad.length,`every one of ${all.length} looks has all its pieces `+bad.map(q=>q[0]+': '+q[1]).slice(0,6).join('; '));
-const files=fs.readdirSync(dir).map(f=>f.replace('.bin','')),used=new Set(all.flatMap(q=>q[3].split(',')));used.add('index');const never=files.filter(f=>!used.has(f));ok(!never.length,'every file belongs to a choice '+never.join());
+const files=fs.readdirSync(dir).map(f=>f.replace('.bin','')),used=new Set(all.flatMap(q=>q[3].split(',')));used.add('index');for(const f of await p.evaluate(()=>P.WAITING))used.add(f); /* made, but not shown yet */ const never=files.filter(f=>!used.has(f));ok(!never.length,'every file belongs to a choice '+never.join());
 const start=all[0][3].split(','),most=start.reduce((a,f)=>a+kb(f),kb('index'));ok(most<3000,`the first figure is ${Math.round(most)} KB in ${start.length+1} files, of ${Math.round(files.reduce((a,f)=>a+kb(f),0))} KB in ${files.length}`);
 await b.close();srv.close()})();
