@@ -63,7 +63,7 @@ def gathered(s, waves, h, down=.10, seed=5):
     """the start of gathers: small waves below the waist, uneven, so that the wider cloth has somewhere to go"""
     a = np.arange(s.n) / s.n; rng = np.random.default_rng(seed); ph = np.cumsum(rng.uniform(.6, 1.4, s.n)); ph = ph / ph[-1] * waves * 2 * np.pi; d = s.v[:, :2] - AXIS; r = np.linalg.norm(d, axis=1); t = np.clip((s.row - 7) / s.m, 0, 1); k = h * ss(0, .06, t); s.v[:, :2] += d / r[:, None] * (k * (1 + np.cos(np.tile(ph, s.m))) / 2)[:, None]; return s
 def maxi(): s = gathered(cone(.676, .19, n=272, rows=64, widen=lambda t: 1 + .32 * ss(0, .05, t)), 44, .012); return s.fall(held(s), calm=90, bend=(30., 60.), thick=.0055, gap=.007, rub=1., damp=3.).smooth(1)
-def aline(): s = cone(.372, .44, n=240, rows=44, wob=.006, seed=5); return s.fall(held(s), room=.016, calm=80, bend=(5., 11.), thick=.007, gap=.007, rub=1., damp=3.).smooth(1)      # stiff denim: a few wide waves
+def aline(): s = cone(.372, .34, n=240, rows=44, wob=.004, seed=5); return s.fall(held(s), room=.016, calm=80, bend=(5., 11.), thick=.007, gap=.007, rub=1., damp=3.).smooth(1)      # stiff denim: a few wide waves
 def slit(s, at, wide=.0):
     """opens a skirt in front from `at` metres below the hips, `wide` radians to each side at the hem, so that there is room for a step: one column of points is there twice, joined again above the slit"""
     X, R, F = (q.reshape(s.m, s.n, 3) for q in (s.v, s.rest, s.flat)); X, R, F = (np.concatenate([q, q[:, :1]], 1) for q in (X, R, F)); up = (F[0, 0, 2] - F[:, 0, 2]) < at + TOP - HIP
@@ -77,14 +77,14 @@ def long_denim():
     N = slit(cone(.640, .13, n=240, rows=66, wob=.004, seed=8), .344, .17); return N.fall((N.rows_ < 8) * 1., room=.012, bend=(6., 13.), **STIFF).smooth(1)
 # David's sheet of twenty skirts (2026-12-24): his numbers beside the cuts that were added for it
 FULLER = lambda k: lambda t: 1 + k * ss(0, .45, t)
-def straight(): s = cone(.500, .12, n=232, rows=52, wob=.010, seed=9, widen=FULLER(.09)); return s.fall(held(s), room=.012, bend=(12., 28.), **STIFF).smooth(1)                 # 3 and 10: straight down to the middle of the calf
-def knee(): s = cone(.345, .28, n=232, rows=38, wob=.008, seed=11, widen=FULLER(.07)); return s.fall(held(s), room=.014, bend=(8., 18.), **STIFF).smooth(1)                     # 4: a short A-line that ends at the knee
+def straight(): s = cone(.500, .10, n=232, rows=52, wob=.006, seed=9, widen=FULLER(.045)); return s.fall(held(s), room=.012, bend=(12., 28.), **STIFF).smooth(1)                 # 3 and 10: straight down to the middle of the calf
+def knee(): s = cone(.345, .20, n=232, rows=38, wob=.005, seed=11, widen=FULLER(.03)); return s.fall(held(s), room=.014, bend=(8., 18.), **STIFF).smooth(1)                     # 4: a short A-line that ends at the knee
 def midi(): s = cone(.505, .29, n=232, rows=52, wob=.006, seed=12); return s.fall(held(s), room=.014, bend=(7., 16.), **STIFF).smooth(1)                    # 9 and 17: an A-line to the middle of the calf
 def hide_(): s = cone(.500, .42, n=232, rows=52, wob=.007, seed=13); return s.fall(held(s), room=.014, bend=(4., 9.), **STIFF).smooth(1)                    # 19: leather, wide and stiff: a few large waves
 def flared(): s = cone(.668, .40, n=272, rows=64, wob=.007, seed=14); return s.fall(held(s), room=.012, calm=90, bend=(20., 44.), thick=.0055, gap=.007, rub=1., damp=3.).smooth(1)      # 13: smooth over the hips, deep folds from there
 def satin(): s = cone(.560, 0., n=256, rows=60, wob=.003, seed=15, bell=lambda q: .06 + .46 * ss(.52, .92, q)); return s.fall(held(s), room=.010, calm=84, bend=(34., 80.), thick=.0045, gap=.006, rub=.7, damp=3.).smooth(1)      # 12: cut on the bias: close, and swinging out below the knee
 def ribbed(): s = cone(.530, .02, n=208, rows=54, wob=.002, seed=16); return s.fall(held(s), room=.010, bend=(8., 18.), **STIFF).smooth(2)                   # 16: a knitted tube
-def sweat(): s = cone(.440, .08, n=216, rows=46, wob=.010, seed=17, widen=FULLER(.08)); return s.fall(held(s), room=.012, bend=(14., 32.), **STIFF).smooth(1)                    # 18
+def sweat(): s = cone(.440, .07, n=216, rows=46, wob=.008, seed=17, widen=FULLER(.06)); return s.fall(held(s), room=.012, bend=(14., 32.), **STIFF).smooth(1)                    # 18
 def pencil(): N = slit(cone(.420, .02, n=216, rows=46, wob=.007, seed=18, widen=FULLER(.05)), .315, .05); return N.fall((N.rows_ < 8) * 1., room=.010, bend=(10., 22.), **STIFF).smooth(1)      # 20
 def midpleat(): s = pleats(.500, count=22, rows=54, slope=.12); z = s.flat[:, 2]; return pressed(s.fall(held(s, 8), room=.004, pull=.0016 * (1 - .75 * ss(.68, .32, z)), calm=50, bend=(26., 60.), thick=.0030, gap=.006, rub=.6, damp=3., noise=.0001))      # 7 and 8
 def plisse(count=66, rows=56, length=.660, deep=.0085):
@@ -185,30 +185,30 @@ def bot_cordskirt():
 def simple(n, deep=.024): return lambda: sewn_(n, deep)[1]
 
 LEGS, FREE = ["legs"], []
-W, W2 = dict(stuff="flannel", worn=1.5), dict(worn=1.3)
+W, W2 = dict(stuff="flannel", worn=1.), dict(worn=1.)
 PIECES = [      # seam: z 4 on cloth and z 2 on denim, corduroy and prints = a skirt, whose threads run round the whole of it; y = what is sewn or printed on it (shade.ts). The numbers are those of David's sheet
     ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45, **W2)),                                      # 1
     ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75, **W2)),                                              # 2
     ("bot-cargoskirt", bot_cargoskirt, "cloth", FREE, dict(hang=.12, seam=[.016, -3, 4], stride=.45, stuff="canvas", **W2)),                # 3
     ("bot-chinoskirt", bot_chinoskirt, "cloth", FREE, dict(hang=.10, seam=[.018, -3, 4], stride=.65, stuff="twill", **W2)),                 # 4
-    ("bot-tiers", lambda: bot_tiered("tiers4"), "cloth", LEGS, dict(hang=.12, seam=[.012, -1, 4], stride=.55, stuff="gauze", worn=1.3)),    # 5
+    ("bot-tiers", lambda: bot_tiered("tiers4"), "cloth", LEGS, dict(hang=.12, seam=[.012, -1, 4], stride=.55, stuff="gauze", worn=1.)),    # 5
     ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, **W)),                                            # 6
     ("bot-midpleat", simple("midpleat", .016), "cloth", FREE, dict(hang=.11, seam=[.012, 0, 4], stride=.60, **W)),                          # 8
     ("bot-tartan", None, "print", FREE, dict(of="bot-midpleat", seam=[0, 7, 2], stride=.60, stuff="flannel")),                              # 7
-    ("bot-cordskirt", bot_cordskirt, "cord", FREE, dict(hang=.11, seam=[.016, 0, 2], stride=.60, worn=1.5)),                                # 17
+    ("bot-cordskirt", bot_cordskirt, "cord", FREE, dict(hang=.11, seam=[.016, 0, 2], stride=.60, worn=1.)),                                # 17
     ("bot-tweed", simple("midi"), "print", FREE, dict(hang=.11, seam=[.022, 8, 2], stride=.60, **W)),                                       # 9
     ("bot-wrap", bot_wrap, "cloth", FREE, dict(hang=.12, seam=[.020, 0, 4], stride=.45, **W)),                                              # 10
-    ("bot-plisse", simple("plisse", .010), "cloth", LEGS, dict(hang=.12, seam=[.005, 0, 4], stride=.55, stuff="chiffon", worn=1.5)),        # 11
-    ("bot-satin", simple("satin", .012), "cloth", FREE, dict(hang=.12, seam=[.006, 0, 4], stride=.50, stuff="satin", worn=1.5)),            # 12
+    ("bot-plisse", simple("plisse", .010), "cloth", LEGS, dict(hang=.12, seam=[.005, 0, 4], stride=.55, stuff="chiffon", worn=1.)),        # 11
+    ("bot-satin", simple("satin", .012), "cloth", FREE, dict(hang=.12, seam=[.006, 0, 4], stride=.50, stuff="satin", worn=1.)),            # 12
     ("bot-flared", simple("flared"), "cloth", LEGS, dict(hang=.12, seam=[.020, 0, 4], stride=.55, **W)),                                    # 13
-    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.5)),                     # 15 (14 is bot-maxi, build.py)
-    ("bot-ribskirt", simple("ribbed"), "cloth", FREE, dict(hang=.12, seam=[.014, 0, 4], stride=.45, stuff="ribbed", worn=1.3)),             # 16
+    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.)),                     # 15 (14 is bot-maxi, build.py)
+    ("bot-ribskirt", simple("ribbed"), "cloth", FREE, dict(hang=.12, seam=[.014, 0, 4], stride=.45, stuff="ribbed", worn=1.)),             # 16
     ("bot-sweatskirt", simple("sweat"), "cloth", FREE, dict(hang=.11, seam=[.018, -6, 4], stride=.55, stuff="fleece")),           # 18
-    ("bot-leatherskirt", simple("hide"), "cloth", FREE, dict(hang=.11, seam=[.018, -4, 4], stride=.60, stuff="leather", worn=1.3)),         # 19
+    ("bot-leatherskirt", simple("hide"), "cloth", FREE, dict(hang=.11, seam=[.018, -4, 4], stride=.60, stuff="leather", worn=1.)),         # 19
     ("bot-pencil", simple("pencil", .016), "cloth", FREE, dict(hang=.11, seam=[0, -5, 4], stride=.45, stuff="suiting")),            # 20
     ("bot-kilt", bot_kilt, "print", FREE, dict(hang=.10, seam=[0, 2, 2], stride=.75, **W)),
     ("bot-balloon", bot_balloon, "cloth", FREE, dict(hang=.10, seam=[0, 0, 4], stride=.65, stuff="taffeta", worn=1.)),
-    ("bot-zigzag", bot_zigzag, "cloth", ["legs", "sock"], dict(hang=.10, seam=[.0035, 0, 4], stride=.75, stuff="gauze", worn=1.5)),
+    ("bot-zigzag", bot_zigzag, "cloth", ["legs", "sock"], dict(hang=.10, seam=[.0035, 0, 4], stride=.75, stuff="gauze", worn=1.)),
     ("bot-ombre", None, "print", LEGS, dict(of="bot-tiered", seam=[.010, 6, 2], stride=.55, stuff="gauze")),
 ]
 
