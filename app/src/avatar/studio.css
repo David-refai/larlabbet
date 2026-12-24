@@ -46,7 +46,7 @@
 @media (hover:hover){.avopt:hover{transform:translateY(-2px)}.avdots button:hover{transform:scale(1.08)}.avopt:not([aria-pressed=true]):hover,.avwords button:not([aria-pressed=true]):hover{border-color:color-mix(in srgb,var(--av-on) 40%,transparent)}.avtabs button:hover{opacity:1}}
 @media (prefers-reduced-motion:reduce){.avstudio *{transition:none!important;animation:none!important}}
 @media (max-width:1100px) and (min-width:801px){.avopts.big{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:800px){
+@media (max-width:800px),(max-height:480px){
   .avstudio{grid-template-columns:1fr;grid-template-rows:minmax(220px,40%) minmax(0,1fr);height:calc(100dvh - 186px);min-height:520px;border-radius:24px}
   .avtabs{padding:8px 8px 6px;gap:2px}.avtabs button{min-height:54px;font-size:.8rem;border-radius:14px;gap:2px}.avtabs svg{width:22px;height:22px}
   .avchips{flex-wrap:nowrap;padding:0 12px 8px;gap:6px}.avchips button{padding:8px 14px}.avpanel{padding:4px 12px 14px;gap:16px}.avend{padding:8px 12px 10px;gap:4px}
@@ -55,6 +55,26 @@
   .avask{gap:10px}.avask h2{font-size:1.2rem}.avtwo{grid-template-columns:repeat(2,minmax(0,124px));gap:12px}.avtwo .avopt{font-size:1rem;padding-bottom:6px}
   .avend .avbtn{padding-inline:12px;font-size:.95rem;white-space:nowrap}
 }
+/* On a phone the design page fills the screen. Between the app's bar, its menu and the bars of the browser there was room for the colours but not for the clothes: a phone of 844 px leaves the page 664.
+   What leads out is Avbryt and Spara figuren */
+@media (max-width:700px),(max-height:480px){
+  body:has(.avstudio){overflow:hidden}
+  body:has(.avstudio) :is(#hzbar,#hzkbar){display:none}
+  .avstudio,.avstudio.bad{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border:0;border-radius:0;background:#f6f8ff}
+  .avpanel{overscroll-behavior:contain}
+}
+/* a low screen: more of it for the choices */
+@media (max-width:800px) and (max-height:760px),(max-height:480px){
+  .avstudio{grid-template-rows:minmax(170px,35%) minmax(0,1fr)}
+  .avtabs{padding:4px 8px}.avtabs button{min-height:48px;padding:4px 2px;line-height:1.15}
+  .avchips{padding-bottom:6px}.avchips button{min-height:40px;padding:6px 14px}
+  .avpanel{padding-top:0;gap:8px}.avset legend{padding-top:6px;margin-bottom:4px}.avdots{padding-block:6px}.avdots button{width:36px;height:36px}
+  .avend{padding:6px 12px 8px}.avend .avbtn{min-height:44px}
+  .avtwo{grid-template-columns:repeat(2,minmax(0,108px))}
+}
+/* a phone on its side: the figure beside the choices */
+@media (max-height:480px) and (min-width:560px){.avstudio{grid-template:minmax(0,1fr)/minmax(200px,2fr) minmax(0,3fr)}}
+@media (max-width:340px){.avtabs button{font-size:.7rem}.avend{padding-inline:8px;gap:0}.avend .avbtn{padding-inline:9px;font-size:.88rem}}
 /* the card that leads here */
 .avlead{display:flex;align-items:center;gap:22px;padding:14px 24px 0 18px;margin:18px 0;border-radius:24px;background:linear-gradient(120deg,#a9c6fc,#dfe0ff 55%,#ffe3d6);color:#1b2340;overflow:hidden;min-height:180px}
 .avlead img{height:190px;margin-top:-6px;align-self:flex-end;filter:drop-shadow(0 6px 8px rgba(40,60,140,.18))}.avlead div{padding-bottom:14px}.avlead h2{margin:0 0 4px}.avlead p{margin:0 0 12px;max-width:44ch}
