@@ -455,6 +455,21 @@ const scarf = (m: THREE.MeshPhysicalMaterial, c: string, checks: boolean, cap = 
 const drop = (m: THREE.Mesh) => ([] as THREE.Material[]).concat(m.material).forEach(x => x.dispose());
 /* the elbows bend forwards round the arm's own cross axis (the arms are modelled held a little out from the body) */
 const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: new THREE.Vector3(.878, -.479, .042).normalize()};
+/* long hair hangs: down to the chin it goes with the head, and from the shoulders down it lies on the chest, so a tilted head doesn't swing the ends out in the air as if they were a board.
+   Each point gets its share of the two (`tress` in Figure3); false = the hair ends above the shoulders and goes with the head alone. With the head straight and the arms down nothing moves.
+   ASIDE: a lifted arm would come out through the locks in front of that shoulder, so they slide in over the chest and forwards (metres) */
+const CHIN = 1.345, ONTO = 1.21, SHORT = 1.215, ASIDE = [.040, .034];
+function falls(d: Data, name: string, g: THREE.BufferGeometry) {
+  /* bands and beads go as the hair they sit on */
+  const own = name.replace(/^(cap|tie)-/, "hair-"), all = geometry(d, d.h.meshes[own] ? own : name), low = all.userData.low ??= Array.from({length: all.getAttribute("rest").count}, (_, i) => all.getAttribute("rest").getY(i)).reduce((a, y) => Math.min(a, y), 9);
+  if (low > SHORT) return false; if (g.getAttribute("skinIndex")) return true;
+  const p = g.getAttribute("rest"), n = p.count, ix = new Uint8Array(n * 4), wt = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const w = Math.round(255 * step(CHIN, ONTO, p.getY(i))), x = p.getX(i), front = Math.round(w * step(.03, .08, Math.abs(x)) * step(-.02, .03, p.getZ(i)));
+    ix[i * 4 + 1] = 1; ix[i * 4 + 2] = x > 0 ? 2 : 3; wt[i * 4] = 255 - w; wt[i * 4 + 1] = w - front; wt[i * 4 + 2] = front;
+  }
+  g.setAttribute("skinIndex", buf(ix, 4)); g.setAttribute("skinWeight", buf(wt, 4, true)); return true;
+}
 /* hairstyles that lie on the shoulders. They press the puffed sleeves of the blouse flat, as a hijab does (the move `laid`) */
 const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers", "boxbraids", "halfup", "blunt", "loclong", "boxbuns", "tightcurls"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
@@ -485,6 +500,7 @@ export class Figure3 {
     /* the joints along the arms (moves/twist.ts) sit where the arm's own joint is; they are not in the files */
     for (const [n, on] of MORE) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[on].clone(); this.bones[n] = b; this.bones[on].add(b); }
     this.root.updateMatrixWorld(true);
+    for (const b of this.drop) { b.position.copy(this.rest.head).sub(this.rest.chest); this.bones.chest.add(b); b.updateMatrixWorld(true); } this.tress = new THREE.Skeleton([this.bones.head, ...this.drop]);
     this.skel = new THREE.Skeleton(Object.values(this.bones)); this.names = Object.keys(this.bones); this.held = this.names.map(() => new THREE.Quaternion());
     const idx: number[] = []; for (let j = 0; j < RINGS; j++) for (let i = 0; i < 36; i++) { const a = j * 36 + i, b = j * 36 + (i + 1) % 36; idx.push(a, a + 36, b, b, a + 36, b + 36); }
     for (const s of [1, -1]) {
@@ -492,6 +508,8 @@ export class Figure3 {
       const e = new THREE.Mesh(g, eyeMaterial()); e.receiveShadow = true; e.frustumCulled = false; this.bones.head.add(e); this.eyes.push(e);
     }
   }
+  /* what long hair hangs from below the chin (`falls`): behind, in front on the left, in front on the right. They sit where the joint of the head does, but go with the chest */
+  private drop = [0, 1, 2].map(() => new THREE.Bone()); private tress: THREE.Skeleton;
   /* no earring can be seen: the hair lies over both ears */
   earless = false;
   /* leaves out the hair, what is worn on the head and, when asked, the bag, for a picture of the clothes alone. A head cloth stays. Gives back how to undo it */
@@ -536,6 +554,7 @@ export class Figure3 {
   private put(name: string, kind: Kind, stuff?: Stuff) {
     const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, stuff); uni(mt).air = this.air; let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
     if (it?.carry) { m = new THREE.Mesh(g, mt); this.root.add(m); }
+    else if (info.bone === "head" && /^(hair|cap|tie)-/.test(name) && falls(this.d, name, g)) { const s = new THREE.SkinnedMesh(g, mt); this.root.add(s); s.bind(this.tress, this.bind); m = s; }
     else if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
     else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; }
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = name; m.userData.kind = kind + (stuff || ""); m.renderOrder = kind === "hair" ? 2 : kind === "lash" ? 1 : 0; this.mesh[name] = m; return m;
@@ -636,7 +655,7 @@ export class Figure3 {
     if (hold) carry(rig, hold, base, [...(base !== mv ? [[mv, 1] as [string, number]] : []), ...layers.map((l): [string, number] => [l.mv, l.w])]);
     twist(rig); if (hold && this.inHand) hangFrom(rig, hold, this.inHand); this.air.value.set(lifted(rig, "L"), lifted(rig, "R"));
     /* taller pupils have longer legs and body, not a bigger head */
-    const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.hang(!stand || LEAPS.has(mv) || layers.some(l => LEAPS.has(l.mv)));
+    const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.drop.forEach((d, i) => { const s = [0, 1, -1][i], k = s && this.air.value.getComponent(i - 1); d.scale.copy(b.head.scale); d.position.copy(this.rest.head).sub(this.rest.chest); d.position.x -= s * k * ASIDE[0]; d.position.z += k * ASIDE[1]; }); this.hang(!stand || LEAPS.has(mv) || layers.some(l => LEAPS.has(l.mv)));
   }
   /* lays a gesture over what the joints hold now: with w < 1 each joint goes only that part of the way */
   private lay(g: (r: Rig, t: number) => void, t: number, w: number) {
