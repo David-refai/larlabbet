@@ -111,6 +111,8 @@ function forView(l: Look3, v: View): Look3 {
   if (v === "bottom") return {...l, dress: "", bag: "", h: 1};
   return v === "body" ? l : {...l, h: 1};
 }
+/* a long name may be broken before its last word: Manchester-byxor */
+const breaks = (n: string) => n.replace(/(\p{L}{4,})(byxor|tröja|jacka|kavaj|klänning|shorts|ryggsäck)/gu, "$1\u00AD$2");
 /* the pieces for all the pictures are fetched at the same time. The pictures are drawn one at a time as their pieces come, so the page stays quick, and are kept while the page is in use */
 const drawn = new Map<string, string>(); let queue: Promise<unknown> = Promise.resolve(), waiting = 0;
 function Thumb({kit, look, view, name, on, pick, id, big = false}: {kit: Kit | null; look: Look3; view: View; name: string; on?: boolean; pick: () => void; id: string; big?: boolean}) {
@@ -127,7 +129,7 @@ function Thumb({kit, look, view, name, on, pick, id, big = false}: {kit: Kit | n
     const get = () => { if (stop) return; const more = kit.e.need(kit.d, l); if (more) more.then(draw, () => setTimeout(get, AGAIN)); else draw(); }; get();
     return () => { stop = true; };
   }, [kit, k]);
-  return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{(!tall || big) && <span className="avname">{name}</span>}</button>;
+  return <button className={"avopt" + (tall ? " tall" : "")} data-o={id} aria-pressed={on} aria-label={name} onClick={pick}><span className="avpic">{src && <img src={src} alt="" />}</span>{(!tall || big) && <span className="avname">{breaks(name)}</span>}</button>;
 }
 const Dots = ({label, list, now, pick}: {label: string; list: {id: string | number; c: string; name: string}[]; now: string | number; pick: (id: never) => void}) =>
   <fieldset className="avset"><legend>{label}</legend><div className="avdots">{list.map(x => <button key={x.id} data-c={x.id} title={x.name} aria-label={x.name} aria-pressed={x.id === now} style={{background: x.c}} onClick={() => pick(x.id as never)} />)}</div></fieldset>;

@@ -266,7 +266,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           if (seam.z > 2.5) { LINE(s_, d, .0021, on); LINE(s_, d - .0085, .0021, on); } else LINE(s_, d - .0052, .0024, on);
           if (seam.z > 4.5 && seam.z < 5.5 && !arm && vTint.b < .25) { /* the number 10: a bar and an oval ring, 12 cm high on the back, 4 cm on the left of the chest */
             float bk = step(F, -.02), sc = bk > .5 ? 1. : .34; vec2 o = vec2(vRest.x * (bk > .5 ? -1. : 1.) - (bk > .5 ? 0. : .062), H - (bk > .5 ? 1.035 : 1.115)) / sc; float one = max(abs(o.x + .032) - .0075, abs(o.y) - .060), ring = abs(length(o / vec2(.034, .060) - vec2(.030 / .034, 0.)) - .76) - .20;
-            float num = min(one, ring * .034), e = fwidth(num) + .0003; s_ = max(s_, smoothstep(e, -e, num) * step(bk > .5 ? -1. : .0, F)); }
+            float num = min(one, ring * .034), e = min(fwidth(num), .02) + .0003; s_ = max(s_, smoothstep(e, -e, num) * step(bk > .5 ? -1. : .0, F)); }
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(colB, vec3(.96), .7), s_);
           if (seam.x < .0005 && !arm && rib < .5) { float ink = 0., rnd = atan(X, F + .025) * .135, dq = dot(vec2(rnd - .150, H - .775), vec2(.82, .572)), on2 = step(rnd, .205) * step(.700, H) * step(H, .835); LINE(ink, dq, .0007, on2); LINE(ink, dq + .0045, .0004, on2 * mix(.7, smoothstep(.14, .26, abs(fract(H / .0042) - .5)), .8));   /* trousers: slanted side pockets with a row of stitches */
             float bx = abs(X - .068), bp = max(max(bx - .030, H - .770), .700 - H) * step(F, -.04); LINE(ink, bp, .0007, step(F, -.04) * step(H, .775) * step(.695, H)); diffuseColor.rgb *= 1. - .25 * ink; hb -= ink * .0004; }   /* and a patch pocket on the back */
