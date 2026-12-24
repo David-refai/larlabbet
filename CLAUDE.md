@@ -67,7 +67,7 @@ Before you send a picture, look at four sides and close up, in a light, a middle
 
 - **For pupils aged 8 to 15.** Clothes suit that age. The figure is always dressed, child-like and neutral, with a flat chest and no grown-up waist or hips. Beards only in years 7–9.
 - **David's pictures are never committed.** The repository is public: no reference sheets, photos, raw 3D models or raw motion recordings, and no private details.
-- **Commits have David as the only author,** with the same name and address as the earlier commits. No `Co-Authored-By`, no session links, no mention of an AI tool.
+- **Commits have David as the only author:** the name `David-refai` and his GitHub address `77014583+David-refai@users.noreply.github.com`, as author and as committer. The repository is public, so never his private address. No `Co-Authored-By`, no session links, no mention of an AI tool.
 - Text on the page is in Swedish.
 - Keep pieces small, because phones load them: aim for at most about 200 KB each.
 - Before you hand over: merge the newest PR 9 branch into yours, run `npx tsc -p .` and the tests for your part, and say what you checked and what you didn't.
