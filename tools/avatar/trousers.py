@@ -136,9 +136,32 @@ def front_pocket(sh, s, mouth, lift=.0032, low=.655):
 def fly(sh, lift=.0028, foot=.622):
     """the fly: a straight strip over the zip, down the middle of the front, that ends in a curve. Flat: it is only cloth on cloth"""
     r = Rays((sh["V"], sh["T"])); xs, zs = np.arange(0, .0361, .0018), np.arange(foot, .775, .0024); X, Z = (q.ravel() for q in np.meshgrid(xs, zs, indexing="ij")); P, N, ok = r.hit(np.c_[X, 0 * X - .6, Z], np.tile([0, 1., 0], (len(X), 1))); return sewn(P, N, X, lift, len(xs), len(zs), ok & (Z > foot + .034 * (X / .036) ** 2), np.array([0, -1., 0]))
-def baggy(n, crotch, mouth, zip_=True):
+def baggy(n, crotch, mouth, printed=False):
     """the whole hem goes with the shin, the inside of it too: it lies beside the shoe and would follow the foot, and the two sides of the cloth would cross each other in a step"""
-    q = denimlegs(n, part=(crotch - .03, crotch + .05)); p = glue(q, *[front_pocket(q, s, mouth) for s in (1, -1)], *([fly(q)] if zip_ else [])); a = p["at"].copy(); x = p["flat"][:, 0]; s = np.where(np.where(np.isnan(x), p["V"][:, 0], x) >= 0, 1., -1.); low = a[:, 2] < .30; a[low, 0] = np.maximum(a[low, 0] * s[low], .045) * s[low]; a[low, 2] = .20 + (a[low, 2] - .009) * .10 / .291; return p | dict(at=a)
+    q = denimlegs(n, part=(crotch - .03, crotch + .05)); p = glue(q, *[front_pocket(q, s, mouth) for s in (1, -1)], *([] if printed else [fly(q)])); a = p["at"].copy(); x = p["flat"][:, 0]; s = np.where(np.where(np.isnan(x), p["V"][:, 0], x) >= 0, 1., -1.); low = a[:, 2] < .30; a[low, 0] = np.maximum(a[low, 0] * s[low], .045) * s[low]; a[low, 2] = .20 + (a[low, 2] - .009) * .10 / .291; p = p | dict(at=a); return spread(p, len(shell(n).v), crotch) if printed else p
+def laid_flat(V, T, uv, turns=40):
+    """a piece of cloth spread out on a table so that every triangle keeps its shape as nearly as it can (as rigid as possible: turn each triangle, then solve for the points, again and again). uv = where to begin"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.linalg import splu
+    n = len(V); a, b, c = (V[T[:, i]] for i in range(3)); x = unit(b - a); y = unit(np.cross(np.cross(b - a, c - a), x)); P = np.stack([np.zeros((len(T), 2)), np.c_[((b - a) * x).sum(1), 0 * a[:, 0]], np.c_[((c - a) * x).sum(1), ((c - a) * y).sum(1)]], 1)
+    I, J, W, D, K = [], [], [], [], []
+    for i in range(3):
+        j, k = (i + 1) % 3, (i + 2) % 3; p, q = P[:, i] - P[:, k], P[:, j] - P[:, k]; w = np.clip((p * q).sum(1) / np.maximum(np.abs(p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]), 1e-9), .05, 20) / 2; I.append(T[:, i]); J.append(T[:, j]); W.append(w); D.append(P[:, i] - P[:, j]); K.append(np.arange(len(T)))
+    I, J, W, D, K = (np.concatenate(q) for q in (I, J, W, D, K)); L = coo_matrix((np.r_[W, W, -W, -W, [1e-6]], (np.r_[I, J, I, J, [0]], np.r_[I, J, J, I, [0]])), (n, n)).tocsc(); solve = splu(L).solve
+    for _ in range(turns):
+        E = (uv[I] - uv[J]) * W[:, None]; S = np.zeros((len(T), 2, 2)); np.add.at(S, K, E[:, :, None] * D[:, None, :]); A, _, B = np.linalg.svd(S); f = np.linalg.det(A @ B) < 0; A[f, :, 1] *= -1; R = (A @ B)[K]
+        d = (R @ D[:, :, None])[:, :, 0] * W[:, None]; g = np.zeros((n, 2)); np.add.at(g, I, d); np.add.at(g, J, -d); uv = solve(g); uv = uv - uv.mean(0)
+    return uv
+def spread(p, n, crotch):
+    """a print for baggy trousers lies on the cloth as it was before it was sewn: each half of the first n points is one piece, cut open down the middle and along the inside of the leg, and laid flat. uv = metres on the table, so the spots keep their size and shape over the seat and between the legs. What is sewn on goes along with the cloth under it"""
+    V, T = p["V"], p["T"]; main = T[(T < n).all(1)]; rest_ = T[~(T < n).all(1)]; x, z = V[:, 0], V[:, 2]; hs, C = tailor.legline(); keep, uv, new, k = [], [], [], 0; mid = lambda q: np.interp(q, hs, C[:, 1]); g = V[main].mean(1); foot = V[:n][np.abs(x[:n]) < .003]; foot = foot[np.argmin(foot[:, 2])]
+    for s in (1, -1):
+        t = main[g[:, 0] * s > 0]; m = V[t].mean(1); y0 = lambda q: np.interp(q, [crotch - .12, crotch], [0, 1]) * (foot[1] - mid(q)) + mid(q); inner = x * s < np.interp(z, hs, C[:, 0]); front = m[:, 1] < y0(m[:, 2]); key = t * 3 + np.where(inner[t], np.where(front[:, None], 1, 2), 0); u, q = np.unique(key, return_inverse=True); q = q.reshape(-1, 3); v = u // 3; back = u % 3 == 2
+        P = V[v]; cx = np.interp(P[:, 2], hs, C[:, 0]) * (1 - ss(crotch - .06, crotch + .08, P[:, 2])); a = np.arctan2(P[:, 0] * s - cx, -(P[:, 1] - y0(P[:, 2]))); a = np.where(back & (a < 0), a + 2 * np.pi, a); a = np.where((u % 3 == 1) & (a > np.pi), a - 2 * np.pi, a); R = np.interp(P[:, 2], [.1, crotch, .72], [.115, .115, .150]); start = np.c_[a * R * s, P[:, 2]]; f = laid_flat(P, q, start - start.mean(0))
+        A = f - f.mean(0); B = start - start.mean(0); hip = P[:, 2] > crotch; U_, _, W_ = np.linalg.svd((B[hip] - B[hip].mean(0)).T @ (A[hip] - A[hip].mean(0))); f = A @ (U_ @ W_).T; f += [.5 - np.median(f[:, 0]), .03 - f[:, 1].min()]; keep.append(v); uv.append(f); new.append(q + k); k += len(v)
+    P, uv = V[np.concatenate(keep)], np.concatenate(uv); own_ = np.repeat([1, -1], [len(q) for q in keep]); more = np.arange(n, len(V)); add = np.zeros((len(more), 2)); as_ = np.arange(len(V)); as_[more] = k + more - n
+    for s in (1, -1):
+        h = np.where(own_ == s)[0]; on = np.where((x[more] >= 0) == (s > 0))[0]; d, j = cKDTree(P[h]).query(V[more[on]], 10); j = h[j]; w = (np.exp(-(d / .010) ** 2) * (np.linalg.norm(uv[j] - uv[j[:, :1]], axis=2) < .05) + 1e-9 * (np.arange(10) == 0))[:, :, None]; w = w / w.sum(1, keepdims=True); a, b = (P[j] * w).sum(1), (uv[j] * w).sum(1); A, B = P[j] - a[:, None], uv[j] - b[:, None]; G = np.linalg.solve(A.transpose(0, 2, 1) @ (A * w) + 1e-7 * np.eye(3), A.transpose(0, 2, 1) @ (B * w)); add[on] = b + ((V[more[on]] - a)[:, None] @ G)[:, 0]      # a flat piece of the table through the nearest points
+    order = np.r_[np.concatenate(keep), more]; assert (rest_ >= n).all() and uv.min() > 0 and uv.max() < 1; return {a: b[order] for a, b in p.items() if a != "T"} | dict(T=np.r_[np.concatenate(new), as_[rest_]], uv=np.r_[uv, add])
 def bot_flare(): return denimlegs("flare")
 
 def plain(n):
@@ -217,7 +240,7 @@ PIECES = [
     # the baggy ones, after David's photos; they take the place of the first baggy cut
     ("bot-baggy", lambda: baggy("baggy", .575, SCOOP), "denim", OVER, dict(seam=[1, 0, 9], web=.575)),
     ("bot-ripbaggy", lambda: baggy("ripbaggy", .550, SLANT), "denim", OVER, dict(seam=[1, 0, 8], web=.550)),
-    ("bot-leopard", lambda: baggy("leopard", .505, SLANT, False), "print", OVER, dict(seam=[0, 3, 0], stuff="drill", web=.505)),
+    ("bot-leopard", lambda: baggy("leopard", .505, SLANT, True), "print", OVER, dict(seam=[0, 3, 0], stuff="drill", web=.505)),
 ]
 
 if __name__ == "__main__":
