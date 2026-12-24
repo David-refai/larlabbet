@@ -57,6 +57,9 @@ f=await feet(p);ok(f.k==='pow7'&&f.d<26&&!!(await p.$('.ist.done[data-l="int7"]'
 await p.evaluate(()=>{S.lessons.sv7a={stars:3};S.hzLast='sv7a';save();map()});await p.waitForTimeout(500);
 f=await feet(p);ok(f.k==='sv7b',`after a Svenska lesson it stands on the Svenska terrace (${f.k})`);
 
+await p.evaluate(()=>{['pow7','sci7'].forEach(k=>S.lessons[k]={stars:3});S.hzLast='sci7';save();map()});await p.waitForTimeout(500);
+ok(await p.evaluate(()=>{const f=document.querySelector('.isl.in .kfigimg').getBoundingClientRect();return[...document.querySelectorAll('.isign')].every(e=>{const r=e.getBoundingClientRect();return r.right<f.left+4||r.left>f.right-4||r.bottom<f.top||r.top>f.bottom})}),'the figure does not stand in front of the sign of a chapter');
+
 /* the way to a subject, the list, English */
 await p.click('.ischap[data-c="fys7-tryck"]');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>{const c=[...document.querySelectorAll('.isign')].find(e=>e.textContent.includes('Tryck')).getBoundingClientRect();return c.top>0&&c.bottom<innerHeight}),'a chapter in the panel moves the page there');

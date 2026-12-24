@@ -96,6 +96,8 @@ function Inside({c, out, list, english}: {c: Course; out: () => void; list: () =
     const sub = aim?.subject && c.subs.find(s => s.id === aim!.subject), ch = sub && aim?.chapter && sub.chaps.find(x => x.id === aim!.chapter), to = ch ? ch.first : sub ? nextIn(c, sub) || sub.keys[0] : at; aim = null;
     if (to) { toSpot(to, false); const t = setTimeout(() => toSpot(to, false), 60); return () => clearTimeout(t); } /* once more after the page has put itself at the top */
   }, [w > 0]);
+  /* a sign moves aside when the figure stands in front of it */
+  const me = p.spots.find(s => s.key === at), aside = (t: Plan["signs"][number]) => me && t.u - me.u > .2 && t.u - me.u < 2 && me.x * t.side > .5 ? me.x - t.side * .8 : t.x;
   const there = () => { if (!at) return; if (was.current && was.current !== at) { setPop(at); setTimeout(() => setPop(""), 1500); } was.current = at; keep({at}); };
   return <div className={"isl in" + (phone ? " ph" : "")} style={{["--u" as string]: u + "px", ["--vw" as string]: screen + "px"} as CSSProperties}>
     <Sky />
@@ -117,7 +119,7 @@ function Inside({c, out, list, english}: {c: Course; out: () => void; list: () =
         {p.things.map(t => { const q = px(t); return t.name === "booth" ? <button key={t.key} className="ibooth" id="isgram" style={{left: q.x, top: q.y, zIndex: z(t.u)}} aria-label="Engelska: grammatik" onClick={english}><Thing name="booth" x={0} y={0} u={u} size={t.size} z={0} /><span className="iplate">Engelska</span></button>
           : <Thing key={t.key} name={t.name} x={q.x} y={q.y} u={u} size={t.size} z={z(t.u)} edge={w / 2 - (p.edge - .05) * u} cls={/^(tree|bush)/.test(t.name) ? "sway" : t.name === "balloon" ? "bob" : ""} />; })}
         {p.plates.map(t => { const s = c.subs.find(x => x.id === t.terrace)!, q = px(t); return <div key={t.terrace} className="isubp" data-s={s.id} style={{left: q.x, top: q.y, zIndex: z(t.u) + 6}}><b>{s.name}</b><span>{s.done} av {s.total}</span></div>; })}
-        {p.signs.map(t => { const h = c.subs.flatMap(s => s.chaps).find(x => x.id === t.chap)!, q = px(t); return <div key={t.chap} className={"isign c-" + h.color + (t.side > 0 ? " r" : "")} style={{left: q.x, top: q.y, zIndex: 40000}}><i>{h.no}</i>{h.title}</div>; })}
+        {p.signs.map(t => { const h = c.subs.flatMap(s => s.chaps).find(x => x.id === t.chap)!, q = px({x: aside(t), u: t.u}); return <div key={t.chap} className={"isign c-" + h.color + (t.side > 0 ? " r" : "")} style={{left: q.x, top: q.y, zIndex: 40000}}><i>{h.no}</i>{h.title}</div>; })}
         {p.spots.map(s => { const q = px(s), st = c.stops[s.key]; return <Station key={s.key} s={st} x={q.x} y={q.y} u={u} z={z(s.u)} wide={wide} now={s.key === at} next={nexts.includes(s.key)} pop={pop === s.key} />; })}
         {at && <Walker p={p} at={at} px={px} u={u} from={was.current} onThere={there} />}
       </>}</div>
