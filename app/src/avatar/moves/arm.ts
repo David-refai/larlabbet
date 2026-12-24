@@ -31,17 +31,17 @@ const NEUTRAL: ArmPose = {lift: 0, side: 90, roll: 0, elbow: 0, turn: 0, bend: 0
 
 /* the hand's shapes. `fist`, `point` and `thumb` are those of hands.ts, written out joint by joint */
 export const HANDS = {
-  open: {index: [-8, 2, 2, 5], middle: [-9, 1, 2], ring: [-7, 2, 2, -6], little: [-5, 4, 3, -14], thumb: {across: -4, away: 4}},
-  spread: {index: [-12, 1, 2, -13], middle: [-12, 1, 2, -2], ring: [-12, 1, 2, 7], little: [-12, 2, 2, 14], thumb: {across: -15, away: 8, tip: -4}},
+  open: {index: [-8, 2, 2, 5], middle: [-9, 1, 2], ring: [-7, 2, 2, -6], little: [-5, 4, 3, -14], thumb: {across: -4, away: -6}},
+  spread: {index: [-12, 1, 2, -13], middle: [-12, 1, 2, -2], ring: [-12, 1, 2, 7], little: [-12, 2, 2, 14], thumb: {across: -14, away: -12, tip: -4}},
   relaxed: {index: [10, 34, 10, 3], middle: [16, 39, 14], ring: [21, 43, 16, -5], little: [26, 38, 18, -10], thumb: {across: 6, away: 16, tip: 10}},
   fist: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 46, across: 84, turn: -6, tip: 74}},
-  thumb: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {across: -15, away: 2, tip: -8}},
+  thumb: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {across: -16, away: -8, tip: -8}},
   point: {index: [-8, 1, 2, 2], middle: [95, 125, 51, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 45, across: 77, turn: -4, tip: 71}},
   peace: {index: [-8, 1, 1, -13], middle: [-8, 1, 1, 9], ring: [93, 123, 50, -14], little: [83, 92, 43, -12], thumb: {away: 48, across: 90, turn: -8, tip: 74}},
   /* the fingers together and a little hollow, to rest a cheek or a chin in */
   cup: {index: [12, 28, 8, 6], middle: [14, 28, 8], ring: [16, 28, 8, -8], little: [20, 22, 9, -18], thumb: {across: -8, away: 14, tip: 6}},
-  /* thumb and index finger meet, the others stand in a fan */
-  pinch: {index: [52, 66, 26, 4], middle: [22, 38, 10], ring: [12, 28, 8, -3], little: [4, 14, 6, -6], thumb: {across: 22, away: 46, turn: 8, tip: 22}},
+  /* the pads of the thumb and the index finger meet, the others stand in a fan */
+  pinch: {index: [45, 60, 20, 6], middle: [22, 38, 10], ring: [12, 28, 8, -3], little: [4, 14, 6, -6], thumb: {across: 26, away: 22, turn: -20, tip: 40}},
 } satisfies Record<string, HandShape>;
 export type Shape = keyof typeof HANDS;
 /* round an edge or a thing this thick (metres): the fingers bend at the knuckle and close over the back of it, and the thumb lies on the front. With the same curl in every joint a hand makes a ring and never a grip */
@@ -60,6 +60,12 @@ function lines(r: Rig, side: Side, f: Finger): Line {
   const d = b.clone().sub(a).normalize(), e = c.clone().sub(b).normalize(), on = e.clone().cross(new Vector3(side === "L" ? -1 : 1, 0, 0)).normalize(), flat = d.clone().addScaledVector(on, -d.dot(on)).normalize(), bent = Math.atan2(flat.clone().cross(e).dot(on), flat.dot(e));
   const o = {bent, beside: new Quaternion().setFromUnitVectors(e.clone().applyAxisAngle(on, -bent), d)}; straight.set(b, o); return o;
 }
+/* ready arms, for the front of the figure (David's sheet of hand signs, 2026-12-24 21:16): the forearm upright beside the body. `sign` shows the palm to the one who looks, for open, point, peace and fist: {...POSES.sign, hand: "peace"}.
+   `thumbUp` has the forearm upright and a little to the front, the four fingers folded across and the thumb straight up. A wrist can't turn the thumb in line with the forearm, so the hand bends back at the wrist instead */
+export const POSES = {
+  sign: {lift: 50, side: 75, roll: 50, elbow: 120, turn: -45, bend: -30, hand: "open"},
+  thumbUp: {lift: 52, side: 36, roll: 12, elbow: 97, turn: 12, bend: -27, tilt: -10, hand: "thumb"},
+} satisfies Record<string, Partial<ArmPose> & {hand: Shape}>;
 /* the hand's shape on the finger joints. What is not said is as in `relaxed`. over = which joints had to stop at their end */
 export function setHand(r: Rig, side: Side, h: HandShape | Shape, over: string[] = []) {
   const p: HandShape = {...HANDS.relaxed as HandShape, ...(typeof h === "string" ? HANDS[h] as HandShape : h)}, stop = (what: string, v: number, l: readonly [number, number]) => { const q = held(v, l); if (Math.abs(q - v) > .5) over.push(`${what} ${Math.round(v)} -> ${q}`); return q * RAD; };
