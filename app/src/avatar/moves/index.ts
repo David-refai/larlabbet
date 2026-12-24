@@ -23,7 +23,7 @@ export {ROUND} from "./gait";
 export {AWAY, PLAIN, LAST, feeling, winks} from "./gestures";
 export {swell} from "./rig";
 export {reach, stance, stands} from "./legs";
-export {MORE, along, lifted, twist} from "./twist";
+export {HALF, MORE, along, lifted, twist} from "./twist";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
 export {Life} from "./life";

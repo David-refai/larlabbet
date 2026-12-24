@@ -258,7 +258,20 @@ export function turn(l: Look3, kind: string, last: Turn | null): [Look3, Turn | 
   return [got, {was: {...l, kind: from}, got}];
 }
 
-/* ready figures to start from, so nobody begins with an empty page. Every other one is a girl and a boy, so the first two also stand for the question girl or boy, and the ones that suit the answer come first */
+/* What a girl meets first in the lists of clothes, in this order; the rest follows as it lies in the lists above. A boy gets what only suits a girl (HIS) last. Everything is still there for everybody.
+   David 2026-12-24, after he had chosen the girl: "I see no girls' clothes, only the boys'". They were all there, but the lists began with the same hoodies for both */
+const HER_FIRST: Partial<Record<keyof Look3, string[]>> = {
+  top: ["blouse", "cardigan", "knit", "turtle", "stripe", "shirt", "checkblazer", "openblazer", "schoolblazer", "wrap", "coat", "trench", "jeansopen", "puffshort", "suede", "pea", "denim", "pufflong"],
+  bottom: ["pleat", "satin", "tiered", "tartan", "aline", "plisse", "leggings", "flare", "palazzo", "wide", "flarepant", "leopard"],
+  dress: ["tiered", "flower", "wrap", "satin", "flutter", "cordbib", "bow", "shirt", "ruffle", "wine"],
+  shoes: ["ballet", "sandal", "loafer", "white", "canvas", "high", "chelsea", "laceboot"], bag: ["heart", "cross", "bucket", "cloud", "tote", "owl"],
+};
+export function inOrder(f: keyof Look3, l: Opt[], who: string): Opt[] {
+  const her = HER_FIRST[f] || [], place = (o: Opt) => !o.id ? -1 : who === "girl" ? her.indexOf(o.id) + 1 || her.length + 1 : who === "boy" ? +!suits(f, o.id, "boy") : 0;
+  return [...l].sort((a, b) => place(a) - place(b));
+}
+
+/* ready figures to start from, so nobody begins with an empty page */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
   {skin: 1, hair: "short", hairC: 2, brow: 3, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
@@ -268,5 +281,16 @@ export const READY: Look3[] = ([
   {skin: 2, face: 1, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
   {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 0, lips: 1, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
   {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
+  /* girls in dresses, skirts and blouses */
+  {skin: 1, hair: "wavy", hairC: 2, lashK: 2, gloss: true, eye: 1, mouth: 1, dress: "tiered", dressC: "blush", top: "blouse", topC: "white", bottom: "pleat", botC: "navy", shoes: "ballet", shoesC: "cream"},
+  {skin: 0, face: 1, hair: "pony", hairC: 5, scarfC: "navy", lashK: 2, gloss: true, eyes: 4, mouth: 1, top: "blouse", topC: "white", bottom: "tartan", botC: "burgundy", shoes: "loafer", shoesC: "black"},
+  {skin: 3, hair: "long", cover: "drape", coverC: "sand", lashK: 2, gloss: true, brow: 1, eye: 4, eyes: 1, dress: "ruffle", dressC: "reed", top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoes: "white", shoesC: "white"},
+  {skin: 2, face: 1, hair: "bob", hairC: 1, lashK: 2, gloss: true, eye: 2, eyes: 1, glass: "round", top: "cardigan", topC: "mocha", bottom: "satin", botC: "mint", shoes: "laceboot", shoesC: "black"},
+  {skin: 6, face: 4, hair: "puffs", hairC: 0, scarfC: "yellow", lashK: 2, gloss: true, nose: 2, lips: 1, eyes: 1, mouth: 1, top: "stripe", topC: "navy", bottom: "tiered", botC: "terracotta", shoes: "white", shoesC: "white"},
+  {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "teal", freck: true, lashK: 2, eye: 1, eyes: 3, dress: "cordbib", dressC: "hazel", top: "knit", topC: "white", bottom: "cordskirt", botC: "chestnut", shoes: "canvas", shoesC: "burgundy"},
+  {skin: 4, face: 3, hair: "curly", hairC: 0, lashK: 2, gloss: true, lips: 1, eyes: 1, mouth: 1, top: "jeansopen", topC: "denimM", bottom: "tiers", botC: "cream", shoes: "high", shoesC: "white"},
+  {skin: 1, hair: "halfup", hairC: 0, scarfC: "navy", lashK: 2, gloss: true, eye: 2, dress: "flower", dressC: "navy", top: "blouse", topC: "white", bottom: "maxi", botC: "navy", shoes: "ballet", shoesC: "black"},
 ] as Partial<Look3>[]).map(clean);
-export const firstFor = (kind: string) => { const all = READY.map((_, i) => i), odd = +(kind === "boy"); return kind ? [...all.filter(i => i % 2 === odd), ...all.filter(i => i % 2 !== odd)] : all; };
+/* which of them are offered and in what order: to a girl those in girls' clothes first, to a boy the boys. The first one also stands for the answer on the question girl or boy, and is what the figure becomes */
+const OFFER: Record<string, number[]> = {girl: [8, 9, 10, 11, 12, 13, 14, 15, 0, 2, 4, 6], boy: [1, 3, 5, 7, 0, 2, 4, 6], "": [0, 1, 8, 3, 2, 5, 9, 7, 12, 4, 10, 6]};
+export const firstFor = (kind: string) => OFFER[kind] || OFFER[""];
