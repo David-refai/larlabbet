@@ -79,11 +79,11 @@ def lines(n, Q):
 def simulate(v, q, pin, path, rest, body, faces, parts=None, still=12, move=40, calm=36, sub=20, gap=.004, thick=.0035, bend=(20., 40.), shear=6., damp=2.5, rub=.4, stick=.35, g=9.8, push=0., pull=0., noise=.0004, seed=1, flat=1., log=0, stretch=0.):
     """v, q = the net where it starts; pin > 0 = points that are held and follow `path` (a list of places for all points, one for each step of the movement, or one array); rest = the shape it is cut to;
     body = the same steps for the body's points, faces = its triangles, parts = groups of the body's points that are looked at one by one (an arm beside the trunk); they overlap a little, and the open edge of a group doesn't count. still, move, calm = frames before, during and after the movement.
-    bend = how weak the cloth is against bending over 2 and 4 squares (small = thick cloth with large folds), push = pressure from inside (m/s2, a number or one for each point), pull = how hard every point is held to its path (0 = not)"""
+    bend = how weak the cloth is against bending over 2 and 4 squares (small = thick cloth with large folds), push = pressure from inside (m/s2, a number or one for each point), pull = how hard every point is held to its path (0 = not), rub = how much the body drags the cloth along (a number, or one for each part)"""
     from geom import normals
     n = len(v); x = np.array(v, float); rest = np.asarray(rest, float); rng = np.random.default_rng(seed); w = np.where(np.asarray(pin) > 0, 0., 1.); x += rng.normal(0, noise, x.shape) * w[:, None]; vel = np.zeros_like(x); x0 = x.copy(); path = path if isinstance(path, (list, tuple)) else [path]; body = body if isinstance(body, (list, tuple)) else [body]
     E, D, A, F = lines(n, np.asarray(q)); ln = lambda a, b: np.linalg.norm(rest[a] - rest[b], axis=1); o = rng.permutation(len(E)); E = E[o]; Le = ln(E[:, 0], E[:, 1]); Ld = ln(D[:, 0], D[:, 1]); La = (ln(A[:, 0], A[:, 1]) + ln(A[:, 1], A[:, 2])) * flat; Lf = sum(ln(F[:, i], F[:, i + 1]) for i in range(4)) * flat; A2, F2 = A[:, [0, 2]].astype(np.int64), F[:, [0, 4]].astype(np.int64); E, D = E.astype(np.int64), D.astype(np.int64); Q = np.asarray(q).astype(np.int64)
-    push = np.broadcast_to(np.asarray(push, float), n).copy(); pull = np.broadcast_to(np.asarray(pull, float), n).copy(); parts = parts or [np.arange(len(body[0]))]; NM = [normals(b, faces) for b in body]; dt = 1 / 60 / sub; T = time.time()
+    rubs = np.broadcast_to(np.asarray(rub, float), len(parts or [0])); push = np.broadcast_to(np.asarray(push, float), n).copy(); pull = np.broadcast_to(np.asarray(pull, float), n).copy(); parts = parts or [np.arange(len(body[0]))]; NM = [normals(b, faces) for b in body]; dt = 1 / 60 / sub; T = time.time()
     fe = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]); groups = []
     for g_ in parts:
         m = np.zeros(len(body[0]), bool); m[g_] = True
@@ -100,7 +100,7 @@ def simulate(v, q, pin, path, rest, body, faces, parts=None, still=12, move=40, 
             s0, s1 = s / sub, (s + 1) / sub; _go(x, x0, vel, w, P0_, P1_, s0, s1, dt, g, 1 - damp * dt, .25 * max(thick, .003) / dt, push, Q)
             _threads(x, w, E, Le, stretch, 0); _threads(x, w, D, Ld, shear, 0); _threads(x, w, A2, La, bend[0], 1); _threads(x, w, F2, Lf, bend[1], 1); _threads(x, w, E[::-1], Le[::-1], stretch, 0)
             if len(pr): _self(x, x0, w, pr, th, stick * .1)
-            for j in J: _body(x, x0, w, j, B0, B1, N0, N1, s1, 1 / sub, gap, rub)
+            for j, r_ in zip(J, rubs): _body(x, x0, w, j, B0, B1, N0, N1, s1, 1 / sub, gap, r_)
             _after(x, x0, vel, w, P0_, P1_, s1, pull, dt)
         if log and (f + 1) % log == 0: print(f"  frame {f + 1}  {time.time() - T:.0f}s  {len(pr)} pairs, thread {np.mean(np.linalg.norm(x[E[:, 0]] - x[E[:, 1]], axis=1) / Le):.3f}", flush=True)
     return x

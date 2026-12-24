@@ -36,7 +36,8 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
 };
 /* calm colours for the collections: tonal, wool and festive shades (b = buttons and stitches) */
 export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}};
-Object.assign(CLOTH, LUXE);
+/* the calm colours of David's sheets of trousers and skirts (2026-12-24) that were missing */
+Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#664737"}, moss: {c: "#4b5139", b: "#d8cfa8"}, rose: {c: "#a88884", b: "#ecd3d3"}, terracotta: {c: "#8f5847", b: "#efd2c4"}, mint: {c: "#a2b09b", b: "#e6eee2"}});
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
 export const START: Look3 = {
@@ -80,9 +81,10 @@ export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["str
 export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"]]);
 export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
 export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"]]);
-export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["wide", "Vida jeans"], ["baggy", "Baggy jeans"], ["flare", "Utsvängda jeans"], ["ripped", "Slitna jeans"], ["ripbaggy", "Slitna baggy jeans"], ["jshorts", "Jeansshorts"], ["chino", "Chinos"], ["cargo", "Cargobyxor"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["check", "Rutiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
+/* the first twenty in the order of David's sheet (2026-12-24); the turned-up jeans, the shorts and our own ideas come after them */
+export const TROUSERS = opts([["straight", "Raka jeans"], ["carpenter", "Snickarjeans"], ["ripped", "Slitna jeans"], ["wide", "Vida jeans"], ["flare", "Utsvängda jeans"], ["para", "Fallskärmsbyxor"], ["corduroy", "Manchesterbyxor"], ["cargo", "Cargobyxor"], ["check", "Rutiga byxor"], ["leather", "Skinnbyxor"], ["suit", "Kostymbyxor"], ["flannel", "Flanellbyxor"], ["chino", "Chinos"], ["palazzo", "Vida kostymbyxor"], ["cropped", "Ankelbyxor"], ["trackwide", "Raka träningsbyxor"], ["jog", "Mjukisbyxor"], ["leggings", "Leggings"], ["widejog", "Vida mjukisbyxor"], ["linen", "Linnebyxor"], ["jeans", "Jeans med uppvik"], ["shorts", "Shorts"], ["jshorts", "Jeansshorts"], ["baggy", "Baggy jeans"], ["ripbaggy", "Slitna baggy jeans"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
 /* the bottoms made of denim: their colours are the washes in DENIMS */
-export const JEANS = ["jeans", "wide", "baggy", "flare", "ripped", "ripbaggy", "jshorts", "aline"];
+export const JEANS = ["jeans", "straight", "carpenter", "wide", "baggy", "flare", "ripped", "ripbaggy", "jshorts", "aline"];
 export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"], ["pleat", "Veckad kjol"], ["tartan", "Rutig kjol"], ["aline", "Jeanskjol"], ["tiered", "Volangkjol"]]);
 export const TRACK_BOTTOMS = opts([["track", "Träningsbyxor"], ["track3", "Träningsbyxor tre ränder"], ["tracksweat", "Mjukisbyxor släta"], ["kit", "Fotbollsshorts"]]);
 /* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
@@ -134,7 +136,9 @@ export const BODIES = 8;
 export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
 export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
 export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
-export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];
+export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"], ["ecru", "Krämvit"]];
+/* trousers and skirts that are not of denim: the calm colours first, as they are worn, then the bright ones */
+export const BOTTOM_COLOURS: [string, string][] = [["black", "Svart"], ["charcoal", "Mörkgrå"], ["grey", "Grå"], ["midnight", "Mörkblå"], ["navy", "Marinblå"], ["stone", "Beige"], ["cream", "Krämvit"], ["khaki", "Khaki"], ["fawn", "Kamel"], ["chestnut", "Brun"], ["terracotta", "Terrakotta"], ["burgundy", "Vinröd"], ["rose", "Gammelrosa"], ["moss", "Oliv"], ["mint", "Salvia"], ["forest", "Mörkgrön"], ...COLOURS.filter(([id]) => !["black", "grey", "navy"].includes(id))];
 
 const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;
 const one = (v: unknown, o: Opt[], d: string) => o.some(x => x.id === v) ? String(v) : d;

@@ -47,7 +47,7 @@ def fallentiers(name):
         p = piece(V, T, b=.1 + .9 * np.r_[np.zeros(n), z[f"b{k}"]]); down = np.maximum(V[n:2 * n, 2][None] - V.reshape(m, n, 3)[:, :, 2], 0).ravel(); low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if k == K - 1 else np.ones(len(V)), np.minimum(down, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
         a = np.linspace(-np.pi, np.pi, n, endpoint=False); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * .16], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]; out.append(p)
         if k == K - 1:
-            from trousers import gridhem
+            from firstcuts import gridhem
             out.append(gridhem(p, m, n, 2))
     return out
 def dress_tiered():
