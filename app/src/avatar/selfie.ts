@@ -82,7 +82,8 @@ export async function selfieFace(d: Data, l: Look3, size = 256): Promise<string 
   const s = SELFIE[l.selfie]; if (!s) return null; const {st, f} = await stage(d, l); return selfieShot(f, st, l, s, size).toDataURL("image/webp", .9);
 }
 /* every selfie of a look as a small picture, one at a time with a breath between, so the page stays alive: `each` gets them as they are ready. `stop()` true ends it */
-export async function selfieThumbs(d: Data, l: Look3, list: Selfie[], size: number, each: (id: string, src: string) => void, stop: () => boolean) {
-  for (const s of list) { if (stop()) return; const {st, f} = await stage(d, l); if (stop()) return; each(s.id, selfieShot(f, st, l, s, size).toDataURL("image/webp", .86)); await pause(); }
+/* `next` names the one to draw now (the page asks for those in view first) and ends the round with nothing */
+export async function selfieThumbs(d: Data, l: Look3, next: () => Selfie | undefined, size: number, each: (id: string, src: string) => void, stop: () => boolean) {
+  for (let s = next(); s && !stop(); s = next()) { const {st, f} = await stage(d, l); if (stop()) return; each(s.id, selfieShot(f, st, l, s, size).toDataURL("image/webp", .86)); await pause(); }
 }
 export {SELFIES} from "./selfies";
