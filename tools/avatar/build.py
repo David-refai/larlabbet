@@ -46,6 +46,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "wide" in g: pt["wide"] = True
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
+    if "carry" in kw: W_ = None; pt["bone"] = "handL"                                      # a bag in the hand hangs from it (app/src/avatar/moves/carry.ts)
     kw = {**kw, **hemline(name, g["V"], W_, kw)}; knobs = kw.pop("knobs", 0); order = pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw, **(dict(knobs=hardparts(g, order)) if knobs else {})); log(name, g["V"], g["T"])
     for f_ in ("hem", "hall"):
         if f_ in g: items[name][f_] = g[f_]
