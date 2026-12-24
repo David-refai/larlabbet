@@ -65,12 +65,20 @@ def gate(name='Åk 7'):
     A=[(2.0*math.cos(PI*i/20),0,2.75+1.15*math.sin(PI*i/20)) for i in range(21)]; tube('white',A,.3,14); tube('roof',[(x*1.0,-.27,z+.02) for x,_,z in A],.10,8); cyl('white',(0,.0,3.0),.0,.0,4); rslab('roof',-1.25,-.55,1.25,-.36,3.15,4.25,.05); text(name,0,-.74,3.42,.95,'yellow',.1,bev=.02); [lantern(x,-.9,1.0,.05) for x in (-1.9,1.9)]
 def booth():
     rslab('red',-.55,-.55,.55,.55,0,.22,.08); [box('red',(sx*.45,sy*.45,1.25),(.18,.18,2.1)) for sx in (-1,1) for sy in (-1,1)]; [box('red',(0,-.45,z),(.8,.1,.08)) for z in (.75,1.2,1.65)]; [box('red',(.45,0,z),(.1,.8,.08)) for z in (.75,1.2,1.65)]; box('warm',(0,.1,1.2),(.7,.6,1.7)); rslab('red',-.62,-.62,.62,.62,2.2,2.5,.1); ball('red',(0,0,2.45),.52,18,.45); slab('white',-.42,-.635,.42,-.6,2.26,2.44)
-TREES={}
-def treeat(x,y,z,s,k,rz):
-    if k not in TREES:
-        before=set(bpy.context.collection.objects); kit.XF.append(Matrix.Identity(4)); save=dict(kit.BUF); kit.BUF.clear(); ttree(0,0,2.6,.95,['leaf','leaf2','leaf','leaf2'][k],k*7+3,0); bk=kit.BUF.pop('bark'); kit.BUF.clear(); kit.BUF.update(save); kit.XF.pop(); cl=[o for o in bpy.context.collection.objects if o not in before]; me=bpy.data.meshes.new('trunk'); me.from_pydata(np.concatenate(bk[0]).tolist(),[],bk[1]); me.materials.append(kit.mat('bark')); me.shade_smooth(); TREES[k]=[cl[0].data,me]; bpy.data.objects.remove(cl[0])
-    for me in TREES[k]: o=bpy.data.objects.new('tree',me); bpy.context.collection.objects.link(o); o.matrix_world=kit.XF[-1]@Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z')@Matrix.Scale(s,4)
-BUSH={}
-def bushat(x,y,z,s,k,rz):
-    if k not in BUSH: before=set(bpy.context.collection.objects); kit.XF.append(Matrix.Identity(4)); tbush(0,0,.5,['leaf','leaf2'][k%2],k+40,0); kit.XF.pop(); c=[o for o in bpy.context.collection.objects if o not in before][0]; BUSH[k]=c.data; bpy.data.objects.remove(c)
-    o=bpy.data.objects.new('bush',BUSH[k]); bpy.context.collection.objects.link(o); o.matrix_world=kit.XF[-1]@Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z')@Matrix.Scale(s,4)
+G=None      # the module of the island that is drawn (set by inside.py)
+def mine(G,n,d=None):
+    """what the island's own module says about n. What it only got from the shared kit (its tree, its wall) does not count"""
+    v=vars(G).get(n,d) if G else d; return d if callable(v) and getattr(v,'__module__',None) in ('kit','toon','landmarks') and v is not d else v
+PROTO={}
+def grown(kind,k,fn,x,y,z,s,rz):
+    """a plant is made once and then set out in many places"""
+    if (kind,k) not in PROTO:
+        before=set(bpy.context.collection.objects); old=kit.XF[:]; kit.XF[:]=[Matrix.Identity(4)]; save=dict(kit.BUF); kit.BUF.clear(); fn(k)
+        for m,(V,F,_) in kit.BUF.items(): mesh(m,m,np.concatenate(V).tolist(),F,0 if m=='bark' or m in toon.SOFT else .045,3,sharp=None if m=='bark' else 38)
+        kit.BUF.clear(); kit.BUF.update(save); kit.XF[:]=old; PROTO[kind,k]=[o.copy() for o in bpy.context.collection.objects if o not in before]
+        for o in [o for o in bpy.context.collection.objects if o not in before]: bpy.data.objects.remove(o)
+    for p in PROTO[kind,k]: o=p.copy(); bpy.context.collection.objects.link(o); o.matrix_world=kit.XF[-1]@Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z')@Matrix.Scale(s,4)
+def tree(k): ttree(0,0,2.6,.95,['leaf','leaf2','leaf','leaf2'][k],k*7+3,0)
+def bush(k): tbush(0,0,.5,['leaf','leaf2'][k%2],k+40,0)
+def treeat(x,y,z,s,k,rz): grown('tree',k,mine(G,'tree',tree),x,y,z,s,rz)
+def bushat(x,y,z,s,k,rz): grown('bush',k,mine(G,'bush',bush),x,y,z,s,rz)

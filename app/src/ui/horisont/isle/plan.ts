@@ -6,12 +6,18 @@ import data from "./pieces.json";
 
 export type Pt = {x: number; u: number};
 type Piece = {lo: number; hi: number; own?: number; row?: number; out?: number; up?: number; fall?: number[]; pond?: number[]; pool?: number[]; ramp?: number[][]; road?: number[][]; english?: number[]; gate?: number[]};
-type Kit = {X: number[]; TX: number; HW: number; CW: number; DY: number; pieces: Record<string, Piece>};
-export const SPRITES = data.sprites as unknown as Record<string, number[]>;
-export const kit = (phone: boolean) => (data.sets as unknown as Record<string, Kit>)[phone ? "n" : "w"];
+type Kit = {X: number[]; TX: number; HW: number; CW: number; DY: number};
+type Isle = {w: Record<string, Piece>; n: Record<string, Piece>; sprites: Record<string, number[]>};
+const ISLE = data.isles as unknown as Record<string, Isle>;
+/* are the pictures of a grade's island made? */
+export const drawn = (grade: number) => !!ISLE[grade];
+export const kit = (phone: boolean) => (data.kits as unknown as Record<string, Kit>)[phone ? "n" : "w"];
+/* a picture that stands on the ground: [foot x, foot y, width, height] in units, and where it lies. What an island does not have of its own is shared by all (body/isle, listed under 7: the stations, the cup, the telephone box) */
+export const sprite = (grade: number, n: string) => { const own = ISLE[grade]?.sprites[n], s = own || ISLE[7].sprites[n]; return s && {at: s, src: `body/isle${own && (grade !== 7 || own[4]) ? grade : ""}/${n}.webp`}; };
 
-/* a part of a subject: its stops lie together and start on a row of their own. `marks` are the big things that stand beside its rows, `small` the ones in the grass below a row, one for each row from the first */
-export type Chap = {id: string; title: string; marks: string[]; small: string[]; stops: string[]};
+/* a part of a subject: its stops lie together and start on a row of their own. `marks` are the big things that stand beside its rows, `small` the ones in the grass below a row: one for each row from the first, or by the number of the lesson they belong to */
+export type Marks = string[] | Record<number, string>;
+export type Chap = {id: string; title: string; marks: Marks; small: string[]; stops: string[]};
 export type Terrace = {id: string; ground: string; chaps: Chap[]};
 export type Spot = Pt & {key: string; way: number}; // way: how far along the road it lies (m)
 export type Thing = Pt & {name: string; size: number; key: string};
@@ -39,12 +45,12 @@ function round(P: Pt[], r = 1.5) {
   out.push(P[P.length - 1]); return out;
 }
 
-export function plan(terraces: Terrace[], goals: string[], phone: boolean, folder = "isle7"): Plan {
-  const k = kit(phone), per = k.X.length, P = k.X[1] - k.X[0], name = phone ? "n-" : "w-";
+export function plan(terraces: Terrace[], goals: string[], phone: boolean, grade = 7): Plan {
+  const k = kit(phone), pieces = ISLE[grade][phone ? "n" : "w"], per = k.X.length, P = k.X[1] - k.X[0], name = phone ? "n-" : "w-";
   const ground: Ground[] = [], things: Thing[] = [], falls: Fall[] = [], signs: Plan["signs"] = [], plates: Plan["plates"] = [], from: Record<string, number> = {};
   const line: Pt[] = [], at: {key: string; i: number}[] = [];
   let z = 0, u = 0, exit = -1; // the seam we stand at, and the side where the road crosses it. A lower piece lies over a higher one, so z goes down
-  const put = (n: string, u0: number) => { const p = k.pieces[n]; ground.push({src: `body/${p.own ? folder : "isle"}/${name}${n}.webp`, x: -k.CW, u: u0 + p.hi, w: 2 * k.CW, h: p.hi - p.lo, z: z--}); return p; };
+  const put = (n: string, u0: number) => { const p = pieces[n]; ground.push({src: `body/isle${p.own ? grade : ""}/${name}${n}.webp`, x: -k.CW, u: u0 + p.hi, w: 2 * k.CW, h: p.hi - p.lo, z: z--}); return p; };
   const thing = (n: string, x: number, u0: number, size = 1) => things.push({name: n, x, u: u0 + GRASS, size, key: `${n}@${things.length}`});
   const g = put("gate", 0); g.road!.forEach(([x, v]) => line.push({x, u: v})); thing("gate", 0, g.gate![1], phone ? .92 : 1); thing("booth", g.english![0] - .3, .95, phone ? .85 : 1);
   thing("tree-1", -k.HW + 1.75, .95, phone ? .7 : .85); u = g.out!;
@@ -61,26 +67,27 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, folde
     const s = -exit, side = (d: number) => d > 0 ? "r" : "l", rnd = dice(ti * 97 + 13); from[t.id] = line.length;
     const u0 = u, st = seam(`step-${t.ground}-${side(s)}`, u0); put("back-" + before, u0); before = t.ground;
     plates.push({terrace: t.id, x: s * (k.TX - (phone ? .85 : 1.05)), u: u0 + .62});
-    let c = u0 + st.row!, dir = -s, first = true;
-    t.chaps.forEach(ch => rowsOf(ch.stops.length, per, first).forEach((n, ri, all) => {
-      const keys = ch.stops.slice(all.slice(0, ri).reduce((a, b) => a + b, 0)).slice(0, n);
+    let c = u0 + st.row!, dir = -s, first = true, left: string[] = []; // left: what found no place beside the first row, where the ramp comes up, waits for a free one
+    t.chaps.forEach(ch => { const wait: string[] = []; rowsOf(ch.stops.length, per, first).forEach((n, ri, all) => {
+      const at0 = all.slice(0, ri).reduce((a, b) => a + b, 0), keys = ch.stops.slice(at0, at0 + n), marks = ch.marks;
+      if (!Array.isArray(marks)) keys.forEach((_, i) => { const m = marks[at0 + i + 1]; if (m) wait.push(m); }); // the first of them stands big beside the row, the next one small in the grass
       if (!first) { c += k.DY; dir = -dir; put(`row-${t.ground}-${side(dir)}`, c); }
       row(c, dir, keys, first && phone ? s * .5 : 0);
       const enter = -dir, sign = ri === 0 && !!ch.title;
       /* the sign of a chapter hangs under its first row: on the first terrace row where the road comes in, else on the other side, because the test of the chapter before stands there */
-      const hang = first ? enter : -enter; if (sign) signs.push({chap: ch.id, x: hang * (k.TX - (first ? 1 : 1.35)), u: c - (!phone ? 1.72 : first ? 2.2 : keys.length < per ? 1.96 : 2.1), side: hang});
+      const hang = first ? enter : -enter; if (sign) signs.push({chap: ch.id, x: hang * (k.TX - (first ? 1 : 1.35)), u: c - (!phone ? 1.72 : first ? 2.2 : keys.length < per ? 2 : 2.1), side: hang});
       if (!first) {
         /* the gap below this row: the road turns on the side it comes in from, the other side is free for something big */
-        const free = -enter, low = c - k.DY, mk = ch.marks[ri];
+        const free = -enter, low = c - k.DY, mk = Array.isArray(marks) ? marks[ri] : wait.shift() || left.shift(), little = Array.isArray(marks) ? ch.small[ri] : wait.shift() || left.shift();
         if (mk) thing(mk, free * (k.TX + (phone ? keys.length < per ? -.1 : .3 : keys.length < per ? -.55 : .12)) + (free < 0 ? .3 : 0), low + (phone ? 1.05 : 1.15), phone ? keys.length < per ? .74 : .58 : keys.length < per ? .92 : .82);
         else { thing(`tree-${Math.floor(rnd() * 4)}`, phone ? free * (k.TX + .25) : free < 0 ? .7 - k.TX : k.TX + .35, low + (phone ? 1.1 : 1.35), phone ? .66 : .82); thing(`bush-${Math.floor(rnd() * 6)}`, free < 0 ? 2 - k.TX : k.TX - .6, low + .95, .8); }
         const spots = (phone ? [-1.45, 1.45] : [-2.7, 0, 2.7]).filter(x => !sign || x * enter > (phone ? 1 : 2));
-        spots.forEach((x, i) => { const sm = i ? "" : ch.small[ri], q = rnd();
+        spots.forEach((x, i) => { const sm = i ? "" : little, q = rnd();
           if (sm) thing(sm, x, low + .62, .46); else thing(q < .45 ? `bush-${Math.floor(rnd() * 6)}` : q < .8 ? `fl-${Math.floor(rnd() * 3)}` : `rock-${Math.floor(rnd() * 2)}`, x + (rnd() - .5) * .5, low + .85 + rnd() * .3, .75 + rnd() * .25); });
         thing(`fl-${Math.floor(rnd() * 3)}`, enter * (k.TX - 1.35), low + 1.2, .7);
       }
       first = false;
-    }));
+    }); left.push(...wait); });
     u = c + k.DY / 2; exit = dir;
   });
 

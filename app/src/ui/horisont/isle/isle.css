@@ -1,6 +1,16 @@
 /* The island of a grade: from outside and inside (Isle.tsx). --u = how many px a metre is. */
 body.isleon.hz{background:linear-gradient(180deg,#7cc4fb 0%,#a9dbff 42%,#d8f0ff 78%,#eefaff 100%) fixed}
-body.isleon.hz::before,body.isleon #hzart{display:none}
+body.isleon.isle-8{--sa:#5f8dea;--sb:#3b57b8;--sc:#24357f;--sd:#9fe9ff;--st:#24357f;background:linear-gradient(180deg,#6aaefc 0%,#a9c9ff 38%,#dcd9ff 76%,#f4ecff 100%) fixed}
+body.isleon.isle-9{--sa:#d98aa6;--sb:#a9557a;--sc:#6f2f52;--sd:#ffd9e4;--st:#6f2f52;background:linear-gradient(180deg,#83bdfb 0%,#c3d6ff 36%,#ffe1ec 74%,#fff3ea 100%) fixed}
+body.isleon.isle-6{background:linear-gradient(180deg,#5cb4f6 0%,#a6dcff 40%,#fdeecb 80%,#ffdca6 100%) fixed}
+body.isleon.isle-5{--sa:#7a6be0;--sb:#4b3bab;--sc:#2b2070;--sd:#ffd27a;--st:#2b2070;background:linear-gradient(180deg,#2b3a92 0%,#5f5cc4 38%,#b98ad6 74%,#ffc7ae 100%) fixed}
+body.isleon.isle-4{background:linear-gradient(180deg,#5fc0f5 0%,#aee6ff 40%,#e0f8ea 78%,#f8fde2 100%) fixed}
+/* evening over the observatory: light words, and clouds that have caught some of its colour */
+.isle-5 .isoh h1{color:#fff}.isle-5 .isoh p{color:#e6e6ff}.isle-5 .icl{filter:brightness(.9) sepia(.35) hue-rotate(205deg) saturate(1.7);opacity:.62}
+.isle-5 .isky::before{content:"";position:absolute;inset:0 0 45%;background:radial-gradient(circle 1.5px at 12% 22%,#fff,transparent),radial-gradient(circle 1px at 24% 9%,#fff,transparent),radial-gradient(circle 2px at 37% 30%,#ffe9b0,transparent),radial-gradient(circle 1px at 52% 14%,#fff,transparent),radial-gradient(circle 1.5px at 68% 26%,#fff,transparent),radial-gradient(circle 1px at 77% 8%,#ffe9b0,transparent),radial-gradient(circle 2px at 90% 34%,#fff,transparent),radial-gradient(circle 1px at 5% 46%,#fff,transparent),radial-gradient(circle 1px at 96% 12%,#fff,transparent)}
+/* over the islands there are only their own clouds: not the pictures of the pupil's theme, nor the sky of the younger grades */
+body.isleon.hz::before,body.isleon.hz:not(.inles):not(.immersive) #hzart,body.isleon.hzk::before,body.isleon.hzk:not(.inles) #hzkart{display:none}
+body.hzk.isleon{--hz-bar:86px;--hz-glass:rgba(255,255,255,.76);--hz-shadow:var(--k-edge)}
 .isl{position:relative;display:flex;flex-direction:column;gap:14px}
 /* as wide as the screen, so that what hangs over its edges does not make the page wider */
 .isl.in,.isl.going,.isl.coming{margin-inline:calc(50% - var(--vw)/2);padding-inline:calc(var(--vw)/2 - 50%);overflow-x:clip}
@@ -62,8 +72,8 @@ body.isleon.hz::before,body.isleon #hzart{display:none}
 .isign{position:absolute;width:max-content;translate:0 -50%;display:flex;align-items:center;gap:7px;padding:3px 12px 3px 4px;border-radius:99px;background:#fff;color:var(--ck);font-weight:700;font-size:clamp(.74rem,calc(var(--u)*.25),.92rem);line-height:1.15;box-shadow:0 0 0 2px var(--c),0 4px 0 color-mix(in srgb,var(--c) 70%,#333),0 7px 12px rgba(20,60,30,.25);white-space:nowrap;pointer-events:none}
 .isign.r{translate:-100% -50%}
 .isign i{display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:800}
-.isubp{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;padding:5px 18px 7px;border-radius:13px;background:linear-gradient(180deg,#e9a764,#c67d42);box-shadow:0 0 0 2px #7c4629,inset 0 0 0 3px #f7c88b,0 5px 0 #7c4629,0 10px 14px rgba(40,25,10,.3);color:#fff;text-shadow:0 1px 2px rgba(80,35,10,.75);pointer-events:none}
-.isubp::before,.isubp::after{content:"";position:absolute;bottom:100%;width:4px;height:calc(var(--u)*.3);background:#8a5533;left:22%}.isubp::after{left:auto;right:22%}
+.isubp{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;padding:5px 18px 7px;border-radius:13px;background:linear-gradient(180deg,var(--sa,#e9a764),var(--sb,#c67d42));box-shadow:0 0 0 2px var(--sc,#7c4629),inset 0 0 0 3px var(--sd,#f7c88b),0 5px 0 var(--sc,#7c4629),0 10px 14px rgba(40,25,10,.3);color:#fff;text-shadow:0 1px 2px var(--st,rgba(80,35,10,.75));pointer-events:none}
+.isubp::before,.isubp::after{content:"";position:absolute;bottom:100%;width:4px;height:calc(var(--u)*.3);background:var(--sc,#8a5533);left:22%}.isubp::after{left:auto;right:22%}
 .isubp b{font-family:"Figtree",var(--hz-font);font-size:clamp(1rem,calc(var(--u)*.38),1.35rem);font-weight:800;line-height:1.1}
 .isubp span{font-size:clamp(.68rem,calc(var(--u)*.21),.8rem);font-weight:600}
 .ibooth{position:absolute;width:calc(var(--u)*1.9);height:calc(var(--u)*3);margin:calc(var(--u)*-2.35) 0 0 calc(var(--u)*-.95);padding:0;border:0;background:none;cursor:pointer}
@@ -87,7 +97,7 @@ body.isleon.hz::before,body.isleon #hzart{display:none}
 .isoh h1{font-size:clamp(1.7rem,3vw,2.3rem);font-weight:700}.isoh p{color:#27406d;font-size:1.02rem;margin-top:4px}
 .isoi{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;width:min(600px,94vw,calc((100vh - 326px)*.93));min-width:min(320px,90vw);aspect-ratio:1300/1404;-webkit-tap-highlight-color:transparent}
 .isoi .isle{position:absolute;inset:0;width:100%;height:100%}
-.isoi{container-type:inline-size}.isoi .ifig{left:46%;top:68.5%;--fh:12cqw}.isoi .ifig.person{--fh:16cqw}
+.isoi{container-type:inline-size}.isoi .ifig{left:var(--gx);top:var(--gy);--fh:12cqw}.isoi .ifig.person{--fh:16cqw}
 .isoi:focus-visible{outline:3px solid var(--hz-blue);outline-offset:6px;border-radius:30px}
 .isob{display:flex;gap:10px;align-items:center;margin-top:2px}
 .isos{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px}
@@ -124,7 +134,7 @@ body.isleon.hz::before,body.isleon #hzart{display:none}
   .isl.in:not(.flown){animation:iin .5s ease-out}
   .isl.in.coming .iscene{animation:icome .95s cubic-bezier(.16,.6,.25,1) both}.isl.in.going .iscene{animation:icome .7s cubic-bezier(.75,0,.88,.38) reverse both}
   .isl.in.coming :is(.ispan,.isbar,.isnow){animation:iin .4s .5s ease-out both}.isl.in.going :is(.ispan,.isbar,.isnow){transition:opacity .25s;opacity:0}
-  .isl.out .isoi{transform-origin:46% 68.5%}
+  .isl.out .isoi{transform-origin:var(--gx) var(--gy)}
   .isl.out.going .isoi{animation:izoom .7s cubic-bezier(.55,0,.85,.45) both}.isl.out.coming .isoi{animation:izoom .95s cubic-bezier(.75,.0,.88,.38) reverse both}
   .isl.out.going .isoi .ifig{transition:opacity .4s .1s;opacity:0}
   .isl.out.going :is(.isoh,.isob,.isos){transition:opacity .25s;opacity:0}.isl.out.coming :is(.isoh,.isob,.isos){animation:iin .4s .5s ease-out both}

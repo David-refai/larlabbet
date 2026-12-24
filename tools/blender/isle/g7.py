@@ -74,5 +74,4 @@ def i7():
     # landing for the bridge
     rslab('stone',1.1,-4.75,2.9,-3.35,-.32,.12,.3); [rslab('deck',1.25,-4.7+.3*i,2.75,-4.44+.3*i,.1,.2,.05) for i in range(4)]; lantern(1.2,-4.55,.9,.1); lantern(2.8,-4.55,.9,.1)
     toon.finish(math.radians(-32))
-if __name__=='__main__':
-    import time; t=time.time(); i7(); W=int(os.environ.get('W','700')); el=float(os.environ.get('EL','30')); kit.camera(12.9,(W,int(W*1.08)),.25,0,el); exec("r=bpy.context.scene.render; b=[float(v) for v in os.environ.get('BOX','').split(',') if v]\nif b: r.use_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=b"); kit.render(sys.argv[-1]); print('DONE',round(time.time()-t,1))
+outside=i7

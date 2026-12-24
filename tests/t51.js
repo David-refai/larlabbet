@@ -108,6 +108,11 @@ for(const phone of [false,true]){const u=phone?34.5:57,q=P.plan(T,['g1','g2'],ph
   const go=(a,b)=>{const t=P.trip(P.leaning(P.between(q,a,b).map(v=>({x:v.x*u,y:(q.top-v.u)*u}))),1.95*u/2.06);for(let k=1;k<t.length-1;k++){const dx=t[k+1].x-t[k].x,l=Math.hypot(dx,t[k+1].y-t[k].y),yaw=S[t[k].cell].yaw;if(l<.3)continue;all++;if(Math.abs(dx)>.5*l&&dx*yaw<0&&Math.abs(yaw)>20)wrong++}};
   q.spots.slice(1).forEach((s,i)=>{go(q.spots[i].key,s.key);go(s.key,q.spots[i].key)});ok(all>1000&&wrong/all<.03,`${phone?'phone':'computer'}: the figure looks where it runs (${wrong} of ${all} pictures are in the middle of a turn)`)}
 
-/* the other grades keep what they have */
-const e=await mk(1366,768);await join(e,8);await menu(e,'lessons');ok(!!(await e.$('.hzlessons'))&&!(await e.$('#hzisle')),'grade 8 keeps the list until its island is made');
+/* every grade with an island has its own: outside, gate, building and ground, a station for each lesson and test, and nothing that is missing */
+for(const g of [8]){const e=await mk(1366,768);const lost=[];e.on('requestfailed',r=>/body\/isle/.test(r.url())&&lost.push(r.url()));await join(e,g);await menu(e,'lessons');ok(await e.evaluate(g=>document.body.classList.contains('isle-'+g)&&new RegExp('isle'+g+'/out').test(document.querySelector('.isoi .isle').src),g),`grade ${g}: its own island from outside`);
+  await e.click('#isenter');await e.waitForTimeout(300);
+  const r=await e.evaluate(async g=>{const im=[...document.querySelectorAll('.iscene img')];im.forEach(i=>{i.loading='eager'});await Promise.all(im.map(i=>i.decode().catch(()=>0)));const own=im.filter(i=>i.src.includes('/isle'+g+'/'));return{own:own.length,all:im.length,dead:im.filter(i=>!i.naturalWidth).map(i=>i.src.slice(-30)),n:document.querySelectorAll('.ist.is-lesson').length,want:+document.querySelector('.ispan')?.innerText.match(/av (\d+)/g).map(x=>+x.slice(3)).reduce((a,b)=>a+b,0),wide:document.documentElement.scrollWidth-innerWidth}},g);
+  ok(r.own>20&&!r.dead.length&&!lost.length,`grade ${g}: ground and landmarks of its own (${r.own} of ${r.all} pictures) ${r.dead.join(' ')}`);ok(r.n>10&&r.n===r.want&&r.wide<=0,`grade ${g}: a station for each of its ${r.want} lessons`);ok(!e.errs.length,`grade ${g}: no errors`);await e.close()}
+/* a pupil's picture theme does not float in the island's sky */
+const e=await mk(1366,768);await join(e,7);await e.evaluate(()=>{S.hz=Object.assign({},S.hz,{theme:'woods'});save();map()});await menu(e,'lessons');ok(await e.evaluate(()=>!document.getElementById('hzart')||getComputedStyle(document.getElementById('hzart')).display==='none'),'no theme pictures over the island');
 await b.close()})();

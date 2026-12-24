@@ -161,9 +161,10 @@ def flaskg(x,y,z,r,liq='liquid',neck=1.0,seed=1):
     lv=.12; q=[(r*.9*math.sin(PI*i/24),-r*.9*math.cos(PI*i/24)) for i in range(25) if -math.cos(PI*i/24)<=lv]; lathe(liq,(x,y,z+r),q+[(0,q[-1][1])],36); rnd=random.Random(seed)
     for i in range(9): a=rnd.random()*TAU; d=r*.55*rnd.random(); ball('bub',(x+d*math.cos(a),y+d*math.sin(a)-.1*r,z+r*(1.1+.12*i)),r*rnd.uniform(.05,.12),10)
 def done(rz,bevel=.05): kit.finish(rz,0); 
+SOFT={'glass','glassb','flask','water','foam','shallow','warm','lamp','liquid','liquid2','bub','line','tuft','holo','holo2','neon','fallw'}      # materials without bevelled edges
 def finish(rz=0,bevel=.045,seg=3):
     kit.XF[:]=kit.XF[:1]
-    soft={'glass','glassb','flask','water','foam','shallow','warm','lamp','liquid','liquid2','bub','line','tuft'}
+    soft=SOFT
     for m,(V,F,n) in kit.BUF.items():
         o=mesh(m,m,np.concatenate(V).tolist(),F,0 if m in soft else bevel,seg,sharp=38); 
         for b in o.modifiers: b.angle_limit=math.radians(48)
