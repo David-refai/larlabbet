@@ -364,15 +364,15 @@ function overHood(a: Float32Array, rim = [1.39, 1.26], whole?: {m: number; n: nu
     v += m * n * (k + 1);
   }
 }
-/* a wide skirt under a long coat is pressed in, so that its folds don't come through: above the coat's hem no fold stands further out than `room`, and below the hem it opens again */
+/* a wide skirt under a long coat is pressed in, so that its folds don't come through: above the coat's hem no fold stands further out than `room`, and below the hem it opens again, slowly, or it looks like a bell */
 type Hips = {top: number; low: number; na: number; at: number[]; r: number[]};
 function underCoat(a: Float32Array, h: Hips, hem: number, room: number) {
   const rows = h.r.length / h.na - 1;
   for (let i = 0; i < a.length; i += 3) {
-    const y = a[i + 1]; if (y < hem - .10) continue;
+    const y = a[i + 1]; if (y < hem - .24) continue;
     const x = a[i] - h.at[0], z = a[i + 2] - h.at[1], r = Math.hypot(x, z), u = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * h.na, v = Math.min(rows - 1e-6, Math.max(0, (h.top - y) / (h.top - h.low) * rows)), j = Math.floor(u), k = Math.floor(v), f = u - j, g = v - k, at = (p: number, q: number) => h.r[q * h.na + p % h.na] * 1e-4;
     const lie = (at(j, k) * (1 - f) + at(j + 1, k) * f) * (1 - g) + (at(j, k + 1) * (1 - f) + at(j + 1, k + 1) * f) * g, out = r - lie; if (out <= 0) continue;
-    const s = 1 + (room * (1 - Math.exp(-out / room)) - out) * step(hem - .10, hem - .005, y) / r; a[i] = h.at[0] + x * s; a[i + 2] = h.at[1] + z * s;
+    const s = 1 + (room * (1 - Math.exp(-out / room)) - out) * step(hem - .24, hem - .005, y) / r; a[i] = h.at[0] + x * s; a[i + 2] = h.at[1] + z * s;
   }
 }
 /* the band of a hat that is tipped back lies higher at the forehead and lower at the nape */
