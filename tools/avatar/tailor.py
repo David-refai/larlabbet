@@ -78,9 +78,10 @@ def clear(V, body, least=.006, E=None, it=3):
 def level(c, loop, h, to, start):
     """makes an open edge even: h = how far along the garment each point is (metres), `to` = where the edge should be, start = where the change begins"""
     L = np.asarray(loop); d = np.zeros(len(c.v)); nb = cKDTree(c.v[L]).query(c.v, k=6); w = 1 / (nb[0] + 1e-4) ** 2; w /= w.sum(1)[:, None]; edge = (h[L][nb[1]] * w).sum(1); return np.clip((h - start) / np.where(np.abs(edge - start) < 1e-4, 1e-4, edge - start), 0, 1.02) * (to - edge)
-def top(sleeve=.385, hem=.800, neck=1.300, oval=None, ease=.026, arm=(.070, .060, .054), cuff=.036, waist=.012, long=.06, crook=.035, drop=.028, belly=.3, up=.45, out=.25, swing=((.30, -.35), (.12, -.55), (.02, -.25)), fine=2, pinned=1.268, tail=None, **kw):
+def top(sleeve=.385, hem=.800, neck=1.300, oval=None, ease=.026, arm=(.070, .060, .054), cuff=.036, waist=.012, long=.06, crook=.035, drop=.028, belly=.3, behind=None, held=(0, 0), up=.45, out=.25, swing=((.30, -.35), (.12, -.55), (.02, -.25)), fine=2, pinned=1.268, tail=None, **kw):
     """a top with sleeves. ease = how far it stands off the body, arm = the sleeve's radius at the shoulder, the elbow and above the cuff, cuff = the radius of the cuff (0 = an open sleeve), waist = how far the band at the hem stands off the hips (None = an open hem),
     long and drop = how much longer than the arm and the body the cloth is cut: that much gathers above the cuffs and above the band (belly = the part of `drop` that the middle of the front and of the back gets); crook = the same inside the elbow.
+    behind = the same for the middle of the back, held = whether an open hem and open sleeves keep their edge where it is while the cloth falls, so that what is longer than the body lies in folds above it.
     tail = (height, gap, flare): a long coat goes on below `hem` down to a height, `gap` outside trousers and `flare` wider at its lower edge.
     It is put on with the arms raised by `up` and the elbows stretched by `out`, and goes through the poses of `swing` (raised, stretched; below 0 = bent) to the figure's own: the elbows bend once on the way, which leaves folds in them"""
     k = inset(6, 256, 258, 259, 260, 262, 263); al = along(P0); k &= (ZB < neck) & ~(TRUNK & (ZB < hem)) & ~(ARM & (al > sleeve)); M = moves(up, out)
@@ -103,8 +104,8 @@ def top(sleeve=.385, hem=.800, neck=1.300, oval=None, ease=.026, arm=(.070, .060
         c.v = np.r_[c.v, X]; f = np.cross(c.v[q_[:, 1]] - c.v[q_[:, 0]], c.v[q_[:, 3]] - c.v[q_[:, 0]]); q_ = q_ if (f[:, :2] * (c.v[q_[:, 0]][:, :2] - AX)).sum() > 0 else q_[:, ::-1]; c.q = np.r_[c.q, q_]; c.home = np.r_[c.home, X]; c.w = np.r_[c.w, np.tile(c.w[hemrow], (K, 1))]; more = lambda a, v=0.: np.r_[a, np.full((K * m, *a.shape[1:]), v)]
         c.arm, al, aw, t, d, rad = c.arm.astype(float), *(more(a) for a in (al, aw, t, d)), more(rad, 1.); c.arm = more(c.arm) > .5; z, zc, side_ = np.r_[z, X[:, 2]], np.r_[zc, X[:, 2]], np.r_[side_, X[:, 0] >= 0]
     c.flat = unposed(c.v, c.w, M); L1 = np.linalg.norm(el - sh); front = .5 - .5 * unit(rad)[:, 1]; t2 = long * ss(.06, end - .01, t) + crook * front * ss(L1 - .055, L1 + .055, t); rest = c.v + d * (t2 * ss(.2, .9, aw))[:, None]      # more cloth in front of the elbow: that is where it creases
-    turn_ = np.arctan2(c.home[:, 0], .025 - c.home[:, 1]); rest[:, 2] -= drop * (belly + (1 - belly) * np.sin(turn_) ** 2) * (1 - ss(hem + .01, 1.12, z)) * (1 - ss(.1, .8, aw))      # most of it at the sides: in the middle it would lie as one deep hollow over the belly
-    nw = (z > pinned) * 1. if not oval else (neckr(c.home, *oval)[0] < 1.12) * (z > 1.17) * 1.; cp = (t > end - .014) * c.arm * 1. if cuff else 0 * z; hp = (zc < hem + .010) * ~c.arm * 1. if waist is not None else 0 * z; pin = np.maximum.reduce([nw, cp, hp])
+    turn_ = np.arctan2(c.home[:, 0], .025 - c.home[:, 1]); mid_ = np.where(np.cos(turn_) > 0, belly, belly if behind is None else behind); rest[:, 2] -= drop * (mid_ + (1 - mid_) * np.sin(turn_) ** 2) * (1 - ss(hem + .01, 1.12, z)) * (1 - ss(.1, .8, aw))      # most of it at the sides: in the middle it would lie as one deep hollow over the belly
+    nw = (z > pinned) * 1. if not oval else (neckr(c.home, *oval)[0] < 1.12) * (z > 1.17) * 1.; cp = (t > end - .014) * c.arm * 1. if cuff or held[1] else 0 * z; hp = (zc < (tail[0] if tail else hem) + .010) * ~c.arm * 1. if waist is not None or held[0] else 0 * z; pin = np.maximum.reduce([nw, cp, hp])
     steps = [M] + [moves(*q) for q in swing] + [moves()]; path = []
     far = c.arm & (al > .2); A = posed(c.home, c.w, M)
     for S in steps: X = np.where(far[:, None], c.v, c.v + posed(c.home, c.w, S) - A); X = carried(X, far & side_, "foreL", M, S); path.append(carried(X, far & ~side_, "foreR", M, S))      # what is held goes with the body
@@ -158,14 +159,25 @@ def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.
     c.v = v0; hang(c, steps, (z > pinned) | end, rest, path, legs=True, **kw); E = edges_of(c.q); k = fall(np.hypot(c.flat[:, 0], (c.flat[:, 2] - .705) * .8), .025, .085); c.v, c.flat = lap(c.v, E, k, 40), lap(c.flat, E, k, 40)      # calm where the legs meet
     if not cuff: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < .4)[:2]]
     return c
-DENIM = dict(bend=(16., 36.), rub=2., damp=4., still=8, calm=30); KNIT = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); COATING = dict(thick=.0055, bend=(26., 56.), rub=2., damp=4.); JERSEY = dict(thick=.0032, bend=(20., 40.), rub=2., damp=4.); FLEECE = dict(thick=.0045, bend=(8., 18.), rub=2., damp=4.)           # how stiff the cloth is: denim bends in few, large folds
-def coat(tail=None): return top(fine=1, hem=.785, sleeve=.388, oval=(.072, .072, .060), ease=.026, drop=0., long=.020, crook=.026, arm=(.068, .055, .047), cuff=0, waist=None, tail=tail, **COATING)
-ALL = {"hoodie": lambda: top(fine=1, ease=.020, drop=.020, belly=.25, long=.065, crook=.03, sleeve=.376, arm=(.066, .050, .044), **FLEECE),
-       "sweater": lambda: top(fine=1, hem=.785, sleeve=.388, oval=(.072, .072, .060), ease=.021, drop=.013, belly=.0, long=.045, crook=.030, arm=(.067, .052, .046), waist=.012, **KNIT),
-       "coat": lambda: coat(),
-       "coat-long": lambda: coat((.520, .008, .034)), "coat-mid": lambda: coat((.600, .010, .020)), "coat-hip": lambda: coat((.712, .002, .008)),
-       "longtee": lambda: top(fine=1, hem=.775, sleeve=.392, oval=OVAL, ease=.013, drop=0., long=.028, crook=.022, arm=(.060, .049, .041), cuff=.032, waist=None, **JERSEY),
-       "tee": lambda: top(fine=1, hem=.772, sleeve=.170, oval=OVAL, ease=.020, drop=0., long=.020, crook=.0, arm=(.060, .057, .056), cuff=0, waist=None, **JERSEY),
+DENIM = dict(bend=(16., 36.), rub=2., damp=4., still=8, calm=30); KNIT = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); COATING = dict(thick=.0055, bend=(26., 56.), rub=2., damp=4.); FLEECE = dict(thick=.0045, bend=(8., 18.), rub=2., damp=4.); HEAVY = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); SHIRTING = dict(thick=.0034, bend=(13., 28.), rub=2., damp=4.)           # how stiff the cloth is: denim bends in few, large folds
+ROUND = (.072, .072, .060)
+def longer(c, by):
+    """a garment that hangs `by` metres longer, with the folds it has"""
+    k = by * ss(1.10, .84, c.flat[:, 2]) * ~c.arm; c.v[:, 2] -= k; c.flat[:, 2] -= k; return c
+def mirrored(c):
+    """the same garment with its folds the other way round, so that not all of them crease on the same side"""
+    for a in (c.v, c.flat, c.home): a[:, 0] *= -1
+    c.q = c.q[:, ::-1]; return c
+def coat(*tail, **kw):
+    """a coat that goes on below the hips. It hangs straight from the shoulders and the hem is free; only the sleeves keep their edge while the cloth falls, which gives the folds round the elbows (those of the back are in folds.py)"""
+    return top(**{**dict(fine=1, hem=.785, sleeve=.356, oval=ROUND, ease=.028, drop=.008, belly=.05, behind=.6, held=(0, 1), long=.034, crook=.036, arm=(.068, .056, .048), cuff=0, waist=None, tail=tail), **HEAVY, **kw})
+ALL = {"hoodie": lambda: longer(top(fine=1, ease=.020, drop=.020, belly=.25, behind=.75, long=.065, crook=.03, sleeve=.376, arm=(.066, .050, .044), **FLEECE), .015),
+       "sweater": lambda: mirrored(top(fine=1, hem=.768, sleeve=.384, oval=ROUND, ease=.022, drop=.020, belly=.0, behind=.7, long=.048, crook=.032, arm=(.067, .053, .047), waist=.012, **KNIT)),
+       "jacket": lambda: top(fine=1, hem=.768, sleeve=.381, oval=ROUND, ease=.026, drop=.022, belly=.0, behind=.7, long=.050, crook=.034, arm=(.067, .053, .047), cuff=.041, waist=.014, **HEAVY),
+       "coat": lambda: top(fine=1, hem=.765, sleeve=.346, oval=ROUND, ease=.026, drop=0., long=.020, crook=.026, arm=(.068, .055, .047), cuff=0, waist=None, **COATING),      # smooth, for what is quilted
+       "coat-long": lambda: coat(.498, .008, .036, sleeve=.377), "coat-mid": lambda: mirrored(coat(.580, .010, .022, sleeve=.393)), "coat-hip": lambda: coat(.690, .002, .010, sleeve=.404, long=.030),
+       "longtee": lambda: mirrored(top(fine=1, hem=.757, sleeve=.384, oval=OVAL, ease=.018, drop=.012, belly=.0, behind=.8, long=.044, crook=.030, arm=(.062, .051, .043), cuff=.034, waist=None, **SHIRTING)),
+       "tee": lambda: top(fine=1, hem=.755, sleeve=.172, oval=OVAL, ease=.021, drop=.008, belly=.0, behind=.8, long=.020, crook=.0, arm=(.061, .058, .057), cuff=0, waist=None, **SHIRTING),
        "jog": lambda: trousers(width=(.080, .067, .058), start=.128, cuff=.045, long=.060, crook=(.030, .010), **FLEECE),
        "tr-jeans": lambda: trousers(width=(.075, .066, .066), long=.026, crook=(.030, .010), **DENIM)}
 def keep(n, c, path=None): np.savez_compressed(path or os.path.join(CACHE, n + ".npz"), v=c.v.astype(np.float32), q=c.q.astype(np.uint16), arm=c.arm, flat=c.flat.astype(np.float32))
