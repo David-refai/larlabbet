@@ -1,4 +1,4 @@
-"""Jeans and trousers beyond the first pair (David 2026-12-23: many more clothes, sorted in sections). The first skirts and the first baggy jeans are in firstcuts.py.
+"""Jeans and trousers beyond the first pair (David 2026-12-23: many more clothes, sorted in sections).
 Our own designs; David's Snapchat photos were only a guide to the kinds and the cut.
     python3 trousers.py wide baggy ...     cuts these and lets them fall again (tailor.py, half a minute each); results in cache/tr-<name>.npz
 build.py reads PIECES at the end: (name, function, material, what it hides, {more}), the arguments of wearit()."""
@@ -18,6 +18,7 @@ SHOE = {**FALL, "long": .034, "lift": .036, "hem": .062, "start": .110, "sit": (
 WIDER = {"sit": (.080, .038), "hem": .044}      # a wide hem reaches further out on the shoe, where it is lower
 CUTS = {
     "wide": lambda: tailor.trousers(width=(.090, .094, .098), crook=(.030, .010), thigh=.70, seams=.005, **{**DENIM, **SHOE, **WIDER, "long": .004, "bend": (30., 68.)}),       # 4: straight from the hip to the shoe, with a soft break on it
+    "baggy": lambda: tailor.trousers(width=(.104, .112, .096), crook=(.016, .0), thigh=.70, full=.03, seams=.004, **{**DENIM, **SHOE, "sit": (.074, .034), "hem": .040, "long": -.004, "bend": (30., 68.)}),      # roomier than the wide ones, calm down the whole leg, with folds only above the shoe. Cut any longer it rolls up in thick folds, like putty
     "flare": lambda: tailor.trousers(width=(.066, .058, .110), crook=(.026, .006), seams=.005, **{**DENIM, **SHOE, **WIDER, "sit": (.068, .030), "long": .002, "bend": (26., 60.)}),                    # 5: close over the thigh and the knee, wide from the knee down
     "chino": lambda: tailor.trousers(width=(.075, .067, .063), crook=(.026, .010), seams=.006, **{**CRISP, **SHOE, "long": .006, "bend": (26., 60.)}),                                              # 13: calm and slim, a few folds above the shoe
     "cargo": lambda: tailor.trousers(width=(.090, .088, .080), start=.128, cuff=.047, gather=1., long=.050, crook=(.050, .030), thigh=.70, full=.08, seams=.03, patch=(.468, .602, .050), **{**WASHED, "bend": (30., 68.)}),             # roomy, cut long, so that it falls in folds over the knee and the ankle, where a cord draws it in
@@ -70,6 +71,7 @@ def denimlegs(n, up=0):
     for l in legs_: out += [turnup(c.v, t, l, h=up)] if up else [hemin(p, l)]
     return glue(*out)
 def bot_wide(): return denimlegs("wide")
+def bot_baggy(): return denimlegs("baggy")
 def bot_flare(): return denimlegs("flare")
 
 def plain(n):
@@ -145,6 +147,10 @@ PIECES = [
     ("bot-stripes", bot_linen, "print", OVER, dict(of="bot-linen", seam=[0, 1, 0], stuff="linen")),
     ("bot-winter", bot_jog, "print", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 4, 0], stuff="sweat")),
     ("bot-check", None, "print", OVER, dict(of="bot-corduroy", seam=[0, 9, 0], stuff="flannel")),                              # 9
+    # the baggy ones, after David's photos; they take the place of the first baggy cut
+    ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 0])),
+    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 1])),
+    ("bot-leopard", bot_baggy, "print", OVER, dict(of="bot-baggy", seam=[0, 3, 0], stuff="drill")),
 ]
 
 if __name__ == "__main__":
