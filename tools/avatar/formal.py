@@ -3,7 +3,6 @@ build.py reads PIECES at the end: (name, function, material, what it hides, more
 - top-shirt: a shirt with a collar, a button strip, a chest pocket and buttoned cuffs, worn loose over the trousers.
 - top-blazer: a single-breasted jacket with lapels, two buttons, flap pockets and a chest pocket, over a white shirt whose collar and front show in the V.
 - top-knitvest: a V-necked knitted vest over the white shirt (Akademi).
-- shoe-loafer: polished leather loafers with a strap and a small metal bar.
 - top-velvetblazer and dress-velvet: the blazer and the party dress in velvet (the cloth `velvet` in fabric.ts).
 - dress-fest: a long, cheerful party dress: the blouse over the long skirt, with a waist band, a bow and two ruffles round the skirt.
 The figure is a pupil of 8 to 15 (rule 5 in samordning.md): long sleeves, nothing tight, flat chest."""
@@ -73,25 +72,14 @@ def dress_fest():
     t, sk = top_blouse(), skirt("maxi"); band_ = sash(t, sk, h=.036); W = waistline(t, sk, .036); k = np.argmin(np.abs(np.arctan2(W[:, 0] - AXIS[0], AXIS[1] - W[:, 1]) - .55)); nrm = unit((W[k] - np.r_[AXIS, W[k, 2]]) * [1, 1, 0])
     lo = sk["V"][:, 2].min(); return glue(band_, gathers(t, sk, down=.075, waves=58), ruffle(sk, lo + .250, .110), ruffle(sk, lo + .115, .115, seed=5), bow_(W[k] + nrm * .008 - [0, 0, .018], nrm, 1.5))
 
-def loafer():
-    """a polished leather loafer: a low opening with a rolled edge, a stitched seam round the top of the toes, a strap across the instep with a small metal bar in the second colour, and a thin sole"""
-    import shoes as S_
-    u, t, n, op, D = S_.upper(); y = u[:, 1]; v, t, n = clip(u, t, n, .058 + .045 * ss(-.005, -.050, y) - u[:, 2]); n = unit(normals(v, t)); Ls = loops(t); top = max(Ls, key=lambda l: v[l][:, 2].mean())
-    body = piece(v, t, N=n, ao=np.where(v[:, 2] < .030, 1.6, 1.)); lining = piece(v - n * .0014, t[:, ::-1], ao=-.30); P = turned(around(v[top], 72, 4), [0, 0, 1]); rim = S_.lip(P, .0028, -.0012); rim["c"][:] = 0
-    r = Rays((v, t)); k = np.linspace(-1, 1, 41); a = k * np.pi / 2; yy = -.040 - .060 * np.cos(a) ** 1.3; xx = S_.footline(yy) + .022 * np.sin(a); p, nn, _ = r.hit(np.c_[xx, yy, np.full(41, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(40), np.arange(1, 41)], 1., 4)); moc = tube(p + nn * .0010, .0011, 8); moc["ao"] = np.full(len(moc["V"]), -.55)
-    k = np.linspace(-1, 1, 17); ys = -.034 + .0015 * k * k; p, nn, _ = r.hit(np.c_[S_.footline(ys) + k * .029, ys, np.full(17, .3)], [0, 0, -1.]); nn = unit(lap(nn, np.c_[np.arange(16), np.arange(1, 17)], 1., 4)); p = p + nn * .0016; p[[0, -1]] -= nn[[0, -1]] * .0030; strap = S_.tape(p, nn, w=.013, h=.0024); strap["c"][:] = 0
-    m = p[8] + nn[8] * .0022; bit = tube([m - [.008, 0, 0], m, m + [.008, 0, 0]], .0014, 8); bit["c"][:] = [1., 0, 0]
-    so = S_.sole(); so["V"][:, 2] *= .62; so["c"][:] = 0; so["ao"] = np.full(len(so["V"]), -.42)
-    return parted(("shoe", mirrored(glue(so, body, lining, rim, moc, strap, bit))))
 
 # what the dress wears with its own piece: [piece, material, colour], or the dress's own when left out
 WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]], "dress-velvet": [["top-blouse"], ["bot-maxi"]]}
 PIECES = [
     ("top-shirt", top_shirt, "cloth", ["upper", "fore", "yoke"], dict(stuff="poplin", seam=[.012, .004])),
-    ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10)),
+    ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10, over=[.660, .017])),
     ("top-knitvest", top_knitvest, "knit", ["upper", "fore", "yoke"], {}),
     ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(stuff="satin", seam=[0, 0], **{"with": WITH["dress-fest"]})),
     ("top-velvetblazer", None, "cloth", ["upper", "fore", "yoke"], dict(of="top-blazer", stuff="velvet", seam=[.006, .003], hang=.10)),
     ("dress-velvet", None, "cloth", ["upper", "fore", "legs"], dict(of="dress-fest", stuff="velvet", seam=[0, 0], **{"with": WITH["dress-velvet"]})),
-    ("shoe-loafer", loafer, "plain", ["feet"], {}),
 ]

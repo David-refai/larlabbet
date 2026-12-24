@@ -16,6 +16,11 @@ const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&
 /* the share of the canvas that the figure covers */
 const drawn=p=>p.evaluate(()=>{const c=document.querySelector('.avstage canvas'),k=document.createElement('canvas');k.width=60;k.height=80;const g=k.getContext('2d');g.drawImage(c,0,0,60,80);const d=g.getImageData(0,0,60,80).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n/4800});
 const sum=p=>p.evaluate(()=>document.querySelector('.avstage canvas').toDataURL('image/webp',.5));
+const seen=()=>{const a=document.querySelector('.avpanel').getBoundingClientRect();return [...document.querySelectorAll('.avpanel .avopt')].filter(e=>{const r=e.getBoundingClientRect();return r.bottom>a.top&&r.top<a.bottom})};
+/* every card that can be seen has its picture. A ready-made one is a part of a sheet: what tells them apart is how the sheet lies in the card */
+const cards=async p=>{await p.waitForFunction(`(${seen})().every(e=>{const i=e.querySelector('.avpic img');return i&&i.naturalWidth})`,undefined,{timeout:50000});return p.$$eval('.avpic img',e=>e.map(x=>x.src+x.style.left+x.style.top))};
+/* the same, once the figure has come to rest: two looks after each other are alike */
+const atRest=async p=>{let a=await sum(p);for(let i=0;i<20;i++){await p.waitForTimeout(250);const b=await sum(p);if(a===b)break;a=b}return a};
 
 const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('.knav button[data-v="lessons"]');ok(await p.isVisible('.kisle.now .kfig.full img[src*="owl-olle"]'),'Olle is the figure before one is made');
@@ -23,7 +28,7 @@ const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('#avopen');await ready(p);await p.waitForTimeout(500);ok(!(await p.$('.avask')),'no question girl or boy in grades 2-6');
   const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
   ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder|Tillbehör','six tabs in Swedish');
-  await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});ok(new Set(await p.$$eval('.avpic img',e=>e.map(x=>x.src))).size===8,'eight different figures to start from');
+  ok(new Set(await cards(p)).size===8,'eight different figures to start from');
   const s0=await sum(p);await p.focus('.avstage canvas');for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');await p.waitForTimeout(400);ok(s0!==await sum(p),'the figure turns');
   await p.click('.avopt[data-o="ready6"]');ok(await p.getAttribute('.avopt[data-o="ready6"]','aria-pressed')==='true','a ready figure can be chosen');
   await p.click('[data-t="face"]');ok(!(await p.$('[data-p="beard"]')),'no beard in grades 2-6');await p.click('[data-p="mouth"]');await p.click('.avopt[data-o="mouth1"]');
@@ -74,14 +79,21 @@ const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, 
 /* girl or boy: the first question in grades 7-9, asked once. A figure from before the question keeps its body if it is skipped, and in grades 2-6 the answer does not show */
 const kind=async()=>{const p=await mk(1366,768,8),open=async()=>{await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);await p.click('#avopen');await ready(p)},save=async()=>{await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});return (await look(p)).fig},now=()=>p.$$eval('.avwords',e=>[...e[0].querySelectorAll('[aria-pressed=true]')].map(x=>x.textContent).join());
   await open();ok(await p.isVisible('.avask')&&!(await p.$('.avtabs'))&&(await p.$$eval('.avask .avopt',e=>e.map(x=>x.textContent).join('|')))==='Tjej|Kille','grade 8: girl or boy is the first question');
-  await p.waitForFunction(()=>document.querySelectorAll('.avask .avpic img').length===2,{timeout:50000});await shot(p,'fraga-ak8');const s0=await sum(p);
+  ok(new Set(await cards(p)).size===2,'with a picture of each');await shot(p,'fraga-ak8');const s0=await sum(p);
   await p.click('.avopt[data-o="boy"]');await p.waitForTimeout(500);ok(s0!==await sum(p)&&!(await p.$('.avask'))&&(await p.$$eval('.avopt',e=>e.slice(0,2).map(x=>x.dataset.o).join()))==='ready1,ready3','the answer changes the figure, and the suggestions that suit it come first');
   await p.click('#avrand');await p.click('[data-t="body"]');ok(await now()==='Kille','a figure by chance keeps the answer');await shot(p,'kropp-ak8');
-  await p.click('.avopt[data-o="body4"]');const a=await save();ok(a.kind==='boy'&&a.body===4,'boy is saved with the figure');
+  await p.click('.avopt[data-o="body4"]');const a=await save();ok(a.kind==='boy'&&a.body===4,'boy is saved with the figure');ok(!['long','wavy','pony','braids','bun','bob','wavyfringe','shoulder','spacebuns','sidebraid','updo','layers','curly'].includes(a.hair)&&a.top!=='blouse'&&a.glass!=='cat'&&!a.lash&&!a.rings,'and by chance he looks like one: '+a.hair);
   await open();ok(!(await p.$('.avask')),'the question is asked only once');await p.click('[data-t="body"]');const s1=await sum(p);await p.click('.avwords button:text-is("Tjej")');await p.waitForTimeout(400);ok(s1!==await sum(p)&&await now()==='Tjej','it can be changed under Kropp');ok((await save()).kind==='girl','girl is saved');
   /* a figure made before the question was there */
   await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));delete P.kids[P.cur].hz.fig.kind;localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);const old=(await look(p)).fig;await open();ok(await p.isVisible('.avask'),'a figure from before the question is asked once');
-  await p.click('#avskip');await p.click('[data-t="body"]');ok(await now()==='','skipping leaves the figure as it was');const b=await save();ok(b.kind===''&&JSON.stringify({...b,kind:undefined})===JSON.stringify(old),'and everything else in it is the same');await open();ok(!(await p.$('.avask')),'and it is not asked again');
+  await p.click('#avskip');await p.click('[data-t="body"]');ok(await now()==='','skipping leaves the figure as it was');const b=await save();ok(b.kind===''&&JSON.stringify({...b,kind:undefined})===JSON.stringify(old),'and everything else in it is the same');await open();ok(!(await p.$('.avask')),'and it is not asked again');await p.click('#avback');
+  /* a girl designed before the question (David 2026-12-24: a girl stood on both cards): Kille shows and gives a boy, and under Kropp she comes back as she was, also on another day. t49 tests every choice */
+  const own={skin:2,face:4,hair:'updo',hairC:2,brow:1,freck:true,glass:'cat',glassC:'plum',top:'blouse',topC:'sky',bottom:'skirt',botC:'navy',shoesC:'red',lash:true,lashK:2,gloss:true,h:2,body:3},same=['skin','face','hairC','freck','topC','shoesC','h','body'];
+  const both=async fig=>{await p.evaluate(f=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));P.kids[P.cur].hz={fig:f,avatar:'fig3d'};localStorage.setItem('larlabbet-kids',JSON.stringify(P))},fig);await p.reload();await p.waitForTimeout(500);await open();await p.waitForFunction(()=>document.querySelectorAll('.avask .avpic img').length===2,{timeout:50000});return p.$$eval('.avask .avpic img',e=>e.map(x=>x.src))},under=async n=>{await open();await p.click('[data-t="body"]');await p.click(`.avwords button:text-is("${n}")`);return save()};
+  const c1=await both(own);await shot(p,'fraga-egen-figur');await p.click('.avopt[data-o="boy"]');await p.waitForTimeout(400);await shot(p,'fraga-egen-figur-kille');const boy=await save();
+  ok(boy.kind==='boy'&&[boy.hair,boy.brow,boy.glass,boy.top,boy.bottom,boy.lash,boy.gloss].join()==='quiff,3,square,shirt,jeans,false,false','the answer Kille makes a boy of a girl designed before: hair, brows, lashes, glasses and clothes');ok(same.every(k=>boy[k]===own[k]),'and it is the same pupil: skin, face, freckles, colours, height and build');
+  const girl=await under('Tjej');ok(girl.kind==='girl'&&Object.keys(own).every(k=>girl[k]===own[k]),'changed back under Kropp after it was saved, she is exactly as before '+Object.keys(own).filter(k=>girl[k]!==own[k]).join());ok(JSON.stringify(await under('Kille'))===JSON.stringify(boy),'and so is he');
+  const c2=await both({...boy,kind:undefined});ok(c1[0]!==c1[1]&&c1[1]===c2[1],'the figure looks like its card');
   await p.click('#avback');ok(!p.errs.length,'no page errors (girl or boy) '+p.errs.join(';'))};
 
 /* glasses, headphones and earrings: chosen in the wardrobe, each with its colour, and saved */
@@ -116,13 +128,17 @@ const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await 
   if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'))};
 
 /* every piece is a file of its own. Only what is shown is fetched; without a connection the figure keeps what it has on and says so, and the choice comes when it can */
-const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(path.join(root,'body/avatar')).length;p.on('request',r=>{const m=/body\/avatar\/(.+)\.bin\?\w+$/.exec(r.url());if(m)got.push(m[1])});
-  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});
-  ok(got[0]==='index'&&got.includes('skin')&&got.length<files/2&&new Set(got).size===got.length,`the suggestions fetch ${got.length} of ${files} files, each once`);
-  const n=got.length;await p.click('[data-t="wear"]');await p.waitForFunction(()=>[...document.querySelectorAll('.avopts')].every(e=>e.querySelectorAll('.avopt').length===e.querySelectorAll('.avpic img').length),{timeout:50000});ok(got.slice(n).every(f=>f.startsWith('top-')||f==='hair-crop'),'the wardrobe fetches only the tops: '+got.slice(n).join());
-  await p.click('[data-t="gear"]');await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await sum(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
+const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(path.join(root,'body/avatar')).filter(f=>/\.bin$/.test(f)).length;p.on('request',r=>{const m=/body\/avatar\/(.+)\.bin\?\w+$/.exec(r.url());if(m)got.push(m[1])});
+  await p.click('#hzkme');await p.click('#avopen');await ready(p);await cards(p);
+  ok(got[0]==='index'&&got.includes('skin')&&got.length<10&&new Set(got).size===got.length,`only what the figure has on is fetched: ${got.length} of ${files} files, each once`);
+  /* clothes, bags and shoes have ready-made pictures (cards.ts). A new piece is drawn on the page until tools/avatar/cards.mjs has been run, so that is only said here */
+  let n=got.length,all=0;const plain=[];await p.click('[data-t="wear"]');for(const part of await p.$$eval('.avchips button',e=>e.map(x=>x.dataset.p))){await p.click(`[data-p="${part}"]`);await cards(p);const c=await p.$$eval('.avpanel .avopt',e=>e.map(x=>[x.dataset.o,x.getAttribute('aria-pressed')==='true'||!!x.querySelector('.sheet')]));all+=c.length;plain.push(...c.filter(x=>!x[1]).map(x=>x[0]))}
+  if(plain.length)console.log('NOTE drawn on the page until tools/avatar/cards.mjs has been run: '+plain.join());ok(all>100&&(plain.length||got.slice(n).every(f=>f==='hair-crop')),`the whole wardrobe, ${all} choices, opens without fetching a piece `+got.slice(n).join());
+  await p.click('[data-p="coat"]');n=got.length;await p.click('.avopt[data-o="puffer"]');await p.waitForFunction(()=>!document.querySelector('.avopt[data-o="puffer"] .sheet'),undefined,{timeout:50000});ok(got.slice(n).join()==='top-puffer','the piece that is put on is fetched then, and its card is drawn in the pupil\'s colour: '+got.slice(n).join());
+  await p.click('[data-t="hair"]');await cards(p);const few=await p.$$eval('.avopt',e=>[e.length,e.filter(x=>x.querySelector('img')).length,!!e[e.length-1].querySelector('img')]);await p.$eval('.avpanel',e=>{e.scrollTop=e.scrollHeight});await cards(p);ok(few[1]<few[0]&&!few[2]&&await p.$$eval('.avopt',e=>!!e[e.length-1].querySelector('img')),`of ${few[0]} hairstyles only the ${few[1]} nearest are drawn, the others when they come into view`);
+  await p.click('[data-t="gear"]');await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await atRest(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
   ok(s0===await sum(p),'without a connection the figure keeps what it has on, and the page says so');await shot(p,'utan-natet');
-  await p.unroute(/body\/avatar\/cover-/);await p.waitForSelector('.avload',{state:'detached'});await p.waitForTimeout(300);ok(s0!==await sum(p),'and with one again it is put on by itself');await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===9,{timeout:50000});ok(true,'and all the small pictures come');ok(!p.errs.length,'no page errors (pieces) '+p.errs.join(';'))};
+  await p.unroute(/body\/avatar\/cover-/);await p.waitForSelector('.avload',{state:'detached'});await p.waitForTimeout(300);ok(s0!==await sum(p),'and with one again it is put on by itself');await cards(p);ok(true,'and all the small pictures come');ok(!p.errs.length,'no page errors (pieces) '+p.errs.join(';'))};
 
 /* where 3D does not work the page is not offered, and the other figures still are */
 const flat=async()=>{const p=await mk(1366,768,5,{init:()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)}});
