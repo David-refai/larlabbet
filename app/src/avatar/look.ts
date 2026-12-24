@@ -38,6 +38,8 @@ export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
 export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}, emerald: {c: "#264539", b: "#94815a"}, silver: {c: "#9c9b9b", b: "#54402f"}, tweed: {c: "#5f5045", b: "#3f2c20"}, maroon: {c: "#431b22", b: "#94815a"}, soot: {c: "#2c2d31"}, chalk: {c: "#d2d3d6"}};
 /* the calm colours of David's sheets of trousers and skirts (2026-12-24) that were missing */
 Object.assign(CLOTH, LUXE, {fawn: {c: "#96795c", b: "#e6d2b4"}, chestnut: {c: "#664737"}, moss: {c: "#4b5139", b: "#d8cfa8"}, rose: {c: "#a88884", b: "#ecd3d3"}, terracotta: {c: "#8f5847", b: "#efd2c4"}, mint: {c: "#a2b09b", b: "#e6eee2"}});
+/* leather takes a deeper dye than cloth: the colours of the sewn shoes (cobbler.py) that are not those of the clothes */
+export const HIDE: Record<string, string> = {black: "#101011"};
 export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
 /* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
 export const START: Look3 = {
@@ -59,7 +61,7 @@ export const START: Look3 = {
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
 /* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
-export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet", "shoe-loafer"];
+export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet"];
 const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
