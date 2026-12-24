@@ -202,6 +202,10 @@ vec2 handLines(vec3 p) {
   p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.;
   for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016)); }
   vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017));
+  /* two faint creases on the palm (David's reference 2026-12-24 21:16): the one that curves round the thumb's muscle, and one across below the fingers */
+  if (p.x < .349 && p.y > .765 && p.y < .835) { vec2 q = p.yz - vec2(.800, .043); float r = length(q), side = smoothstep(-.1, .5, dot(q / max(r, 1e-5), normalize(vec2(.004, -.022))));
+    L = max(L, hln(r - .019, .0010) * side * .55 * smoothstep(.835, .815, p.y));
+    float h = .783 - p.z * .12; L = max(L, hln(p.y - h, .0009) * .45 * smoothstep(-.034, -.024, p.z) * smoothstep(.034, .022, p.z)); }
   return vec2(-L * .00018, L);
 }
 `;
@@ -261,7 +265,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         hl = vRest.y < .9 ? handLines(vRest) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.);
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
-        else { /* below the head it is a nail (the fingers: tools/avatar/hands.py, the toes: feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
+        else { /* below the head it is a nail (the fingers: tools/avatar/hands.py, the toes: feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)), fh = step(.5, vRest.y); /* fh: a finger nail, shown a little clearer than a toe nail (David 21:16: short oval nails seen on the back of the hand); the toes are as they were */ diffuseColor.rgb = mix(diffuseColor.rgb * (1. - mix(.22, .38, fh) * rim), min(diffuseColor.rgb * mix(1.22, 1.30, fh) + mix(vec3(.030, .035, .040), vec3(.045, .045, .050), fh), vec3(1.)), nl); }
         float ao = vTint.r * under(); if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
       nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd + hl.x * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))

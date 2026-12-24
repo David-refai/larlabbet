@@ -21,7 +21,7 @@ LOW, BESIDE, DEEP = .86, .14, 1.4                     # the shade on the palm si
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": .95}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
-TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
+TIP = 3.0                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
 
 
@@ -88,7 +88,7 @@ def shape(P, S, T):
             mids = [(x + y) / 2 for x, y in zip([0] + Aj, Aj + [At])]; bump += sum(pad * np.exp(-((a - x) / .0055) ** 2) for x in mids) * dn
             bump -= sum(.0003 * np.exp(-((a - x) / .0030) ** 2) for x in Aj) * dn                         # soft, shallow folds on the palm side
             # the round tip
-            tip = a > At; ang = np.clip((a - At) / max(R, 1e-6), 0, 1) * np.pi / 2; rho = np.where(tip, np.cos(ang) ** .6, 1.)
+            tip = a > At; ang = np.clip((a - At) / max(R, 1e-6), 0, 1) * np.pi / 2; rho = np.where(tip, np.cos(ang) ** .9, 1.)   # a round tip, not a squared one (David 16:53)
             along = np.where(tip, At + R * np.sin(ang), a)
             # the nail: on top of the last part
             Al = Aj[-1]; L3 = A[-1] - Al; v_ = (along - Al) / L3; g = 1 - (np.abs((np.degrees(th) - 90) / nw) ** 3 + np.abs((v_ - NAIL[0]) / NAIL[1]) ** 3) ** (1 / 3)
@@ -122,14 +122,20 @@ def shape(P, S, T):
         r0 = np.array(JT["thumb"][0]) * [sg, 1, 1]; mid = np.mean([np.array(JT[f][0]) * [sg, 1, 1] for f in ("index", "middle", "grip", "little")], 0) + [0, 0, .035]
         c = r0 + (mid - r0) * .40 + [-sg * .004, 0, -.004]; side = HANDP & (P[:, 0] * sg > .25)
         pal = ss(.000, -.010, (P[:, 0] - mid[0]) * sg) * side                                                # the palm side only
-        mound = np.exp(-((np.linalg.norm(P - c, axis=1)) / .017) ** 2) * .0056 - np.exp(-((np.linalg.norm(P - mid, axis=1)) / .014) ** 2) * .0010   # the muscle full, the middle of the palm a little hollow: depth (David 21:37)
+        mound = np.exp(-((np.linalg.norm(P - c, axis=1)) / .019) ** 2) * .0080 - np.exp(-((np.linalg.norm(P - mid, axis=1)) / .014) ** 2) * .0010   # the muscle full, the middle of the palm a little hollow: depth (David 21:37)
         P[:, 0] -= sg * mound * pal
+        # the soft shade of the palm's hollow next to the thumb's muscle, which gives the mound its edge (the creases are drawn in shade.ts handLines)
+        hol = np.exp(-(np.linalg.norm((P - [mid[0] - sg * .025, mid[1] - .006, mid[2] - .010])[:, 1:], axis=1) / .012) ** 2)
+        shade[:, 1] *= 1 - .16 * hol * pal
     # the webs between the fingers: the skin round the roots is drawn smooth, so the gap between two fingers ends in a soft saddle and not in a cut
     from scipy.sparse import coo_matrix; from scipy.spatial import cKDTree
     E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
     rt = np.concatenate(roots); d = cKDTree(P[rt]).query(P)[0]; k = (1 - ss(.0015, .0085, d)) * HANDP; i = np.flatnonzero(k > 0); Ai = A_[i]; ki = k[i, None] * .5
     for _ in range(14):                                                                                  # Taubin: smooth without shrinking, so a finger leaves the hand as wide as it is (David 21:37)
         for lam in (1., -1.06): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki * lam
+    # the shade of the hand blended a little, so no line shows where a finger's own shade meets the palm (the base of the thumb)
+    h = np.flatnonzero(HANDP); Ah = A_[h]
+    for _ in range(6): shade[h] = shade[h] * .5 + .5 * (Ah @ shade) / deg[h, None]
     return P, nail, shade
 
 
