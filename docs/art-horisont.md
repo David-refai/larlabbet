@@ -54,7 +54,9 @@ Lektioner in a grade that has an island (`ISLES` in `app/src/ui/horisont/isle/co
 
 **The look** is `toon.py`: clean, saturated colours with a lighter top and a cool shadow, thick rounded shapes, soft edges, one warm sun from the upper left. All shapes are made here in code; nothing is taken from a game or another model.
 
-**The camera** has no perspective and looks from 38 degrees above inside (30 outside). One metre is 96 px in the pictures, about 57 px on a computer and 35 px on a phone. A station is a raised button, 0.28 m high in these metres (`UP` in `inside.py`; `UP` in `Isle.tsx` is the same height as it is seen from above). The road has kerb stones on both sides.
+**The camera** has no perspective and looks from 38 degrees above inside (30 outside). One metre is 96 px in the pictures, about 57 px on a computer and 35 px on a phone. A station is a raised button, 0.28 m high in these metres (`UP` in `inside.py`; in `Isle.tsx` `HIGH` is the same, `UP` as it is seen from above, and `WIDE` from its middle to its edge). The road has kerb stones on both sides.
+
+**The pupil's figure** (`Walker()` in `Isle.tsx`). `begins()` in `plan.ts` says at which station it begins (the one where it stood last, or the farthest one within 18 m of the next lesson), `between()` gives the road from there and the stations on it. The points of the road say how much of their height on the screen is height (`up`, on the ramps), so the figure knows a slope from a road that goes into the picture. The pupil's own figure walks and runs there live in 3D (`docs/avatar.md`, On a climbing island); the owl and the others hop. The page goes along with it until the pupil moves the page. When there is no 3D, or it isn't ready within 8 seconds, the figure fades out and in again at the next station.
 
 **Light instead of shadow at the stations** (David 2026-12-24). The stations, the cup and the star lie in a sheet of their own (`stations`), drawn without a shadow. The page puts a light in the chapter's colour under each one (`.iglow`), a golden one under the next station.
 
