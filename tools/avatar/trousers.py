@@ -101,6 +101,24 @@ def between(W, F, crotch):
 def hemin(p, L, deep=.024):
     """the inside of a plain hem"""
     return lining(p, np.asarray(L), deep)
+def raised(p, to=.892):
+    """the upper edge of trousers or a skirt goes on up to where the jeans end, so that no gap shows under a short top, not even with lifted arms. It is hidden under every top. Pieces that reach as high already stay as they are"""
+    from clothes import waistr; V, T = p["V"], p["T"]; n = len(V); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); key = np.sort(e, 1) @ [n, 1]; u, c = np.unique(key, return_counts=True); e = e[np.isin(key, u[c == 1])]      # open edges
+    top = V[e, 2].max(initial=0); d = V[e[:, 1]] - V[e[:, 0]]; e = e[(V[e][:, :, 2] > top - .035).all(1) & (np.hypot(d[:, 0], d[:, 1]) > np.abs(d[:, 2]))]
+    if top < .75 or V[e, 2].min() > .8745: return p      # tights that end under a skirt, and what is high enough
+    # the jeans that a skirt's waist was measured on have a gap at the very top, and a few points of the skirt fell through it to the other side: they go back over the points below them
+    free = V[:, 2] > .850
+    if free.any() and top < .875: q = lap(V, edges_of(T), free * 1., 400)[:, :2] - AXIS; b = np.arctan2(q[:, 0], -q[:, 1]); q = V[:, :2] - AXIS; a = np.arctan2(q[:, 0], -q[:, 1]); lost = free & ((np.hypot(*q.T) < .081) | (np.abs(np.angle(np.exp(1j * (a - b)))) > .30)); V = V.copy(); V[lost, :2] = AXIS + (np.c_[np.sin(b), -np.cos(b)] * waistr(b, np.minimum(V[:, 2], .860))[:, None])[lost]; p = p | dict(V=V)
+    ring = np.unique(e); at = np.full(n, -1); at[ring] = np.arange(len(ring)); x, y, z = V[ring].T; a, r = np.arctan2(x - AXIS[0], AXIS[1] - y), np.hypot(x - AXIS[0], y - AXIS[1]); off = r - waistr(a, np.minimum(z, .860)); k, m = 2, len(ring); more = []
+    for i in range(1, k + 1): h = z + (np.maximum(z, to) - z) * i / k; R = waistr(a, np.minimum(h, .860)) + off; more.append(np.c_[AXIS[0] + np.sin(a) * R, AXIS[1] - np.cos(a) * R, h])
+    more = np.concatenate(more); low = lambda i, q: q if i == 0 else n + (i - 1) * m + at[q]; new = np.concatenate([np.r_[np.c_[low(i, e[:, 1]), low(i, e[:, 0]), low(i + 1, e[:, 0])], np.c_[low(i, e[:, 1]), low(i + 1, e[:, 0]), low(i + 1, e[:, 1])]] for i in range(k)])
+    out = {q: np.concatenate([x, np.tile(x[ring], (k,) + (1,) * (x.ndim - 1))]) if isinstance(x, np.ndarray) and q != "T" and len(x) == n else x for q, x in p.items()}; out["V"] = np.concatenate([V, more])
+    for q in ("at", "flat"):
+        if q in p: out[q][n:] += more - np.tile(V[ring], (k, 1))
+    if "parts" in p: j, K = p["parts"][0][2] // 3, len(new) * 3; out["parts"] = [[p["parts"][0][0], 0, p["parts"][0][2] + K]] + [[q, b + K, c] for q, b, c in p["parts"][1:]]      # it belongs to the first part: the skirt, not its tights
+    else: j = len(T) - p.get("thin", 0)
+    out["T"] = np.concatenate([T[:j], new, T[j:]]); return out
+
 def hemmed(c, deep=.022):
     """a plain sewn hem at the end of each leg: the cloth turns in, and its edge reads as one clean line"""
     p = own(c.p()); out = [p]
@@ -119,7 +137,7 @@ def back_pocket(sh, s, lift=.0026):
 def pockets(sh): return [back_pocket(sh, s) for s in (1, -1)]
 def denimlegs(n, up=0, part=(.56, .66)):
     """jeans from a shell: the waist goes on up under the top, and the legs end in a hem (or are turned up)"""
-    c = shell(n); p = own(c.p(), part); w = c.rim(lambda q: q[:, 2] > .8)[0]; legs_ = [c.rim(LEGSIDE(s))[0] for s in (1, -1)]
+    c = shell(n); p = own(c.p(), part); w = c.rim(lambda q: q[:, 2] > .78)[0]; legs_ = [c.rim(LEGSIDE(s))[0] for s in (1, -1)]
     D = np.stack([edgedist(c.v, quads2tris(c.v, c.q), l) for l in legs_], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.zeros(len(c.v))]
     out = [p, waistup(p, w), *pockets(p)]; t = quads2tris(c.v, c.q)
     for l in legs_: out += [turnup(c.v, t, l, h=up)] if up else [hemin(p, l)]

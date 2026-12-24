@@ -38,7 +38,9 @@ def hardparts(g, order):
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if ONLY and name not in ONLY: return
     if g is None or "of" in kw: items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); return      # the same shape as another piece, only drawn differently, or a dress that is only other pieces (`with`)
-    g = g(); own = g["T"][:len(g["T"]) - g.get("thin", 0)]; a_ = beside_layers(g["V"], g["T"], g["N"], ambient(Rays((g["V"], own), under), g["V"], g["N"], far=.12, off=.002), Rays((g["V"], own))); a_ = np.where(g["ao"] < 0, -g["ao"], np.where(g["ao"] > 1, np.maximum(a_, g["ao"] - 1), np.minimum(a_, g["ao"])))
+    g = g()
+    if name[:4] == "bot-" and "rise" not in kw: from trousers import raised; g = raised(g)      # no gap at the waist under a short top
+    own = g["T"][:len(g["T"]) - g.get("thin", 0)]; a_ = beside_layers(g["V"], g["T"], g["N"], ambient(Rays((g["V"], own), under), g["V"], g["N"], far=.12, off=.002), Rays((g["V"], own))); a_ = np.where(g["ao"] < 0, -g["ao"], np.where(g["ao"] > 1, np.maximum(a_, g["ao"] - 1), np.minimum(a_, g["ao"])))
     if kw.get("worn", 1) and mat in CLOTH: low, high = hollows(g["V"], g["T"], g["N"]); k_ = kw.get("worn", 1); a_ = a_ * (1 - (.32 * low + .06 * (1 - high)) * k_)              # folds: darker in the bottom, lighter on the ridge
     W_ = follow(g["V"], P, W, g["T"], at=g.get("at")); pt = {}
     if kw.pop("pit", 0): W_, a_ = eased(W_, a_, g["V"], g["T"])
