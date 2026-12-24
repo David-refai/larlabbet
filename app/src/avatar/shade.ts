@@ -329,7 +329,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       { float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
-    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
+    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; head += "uniform float gloss;\n"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .50 - .34 * gloss, vTint.g);"); } /* gloss 0 = the tongue in an open mouth: a sharp light on it looks like a tooth */
     if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += BAG_HEAD; f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + BAG_LIGHT).replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
     if (kind === "frame") {
       /* tint on glasses, headphones and earrings: light, second colour, soft and dark (cushions, pads), metal. gloss > 1 = tortoiseshell with spots of colC */

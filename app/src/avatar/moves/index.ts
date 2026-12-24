@@ -14,9 +14,10 @@ export type Gesture = keyof typeof GESTURES;
 /* a gesture laid over the base move: t seconds since it began, w = how much of it is on */
 export type Layer = {mv: Gesture; t: number; w: number};
 export type {Rig, Move} from "./rig";
+export {FACE, MUSCLES, PART, mood, type Mood, type Part} from "./face";
 export {breathe} from "./idle";
 export {ROUND} from "./gait";
-export {LAST} from "./gestures";
+export {AWAY, PLAIN, LAST, feeling, winks} from "./gestures";
 export {swell} from "./rig";
 export {reach, stance, stands} from "./legs";
 export {MORE, along, lifted, twist} from "./twist";

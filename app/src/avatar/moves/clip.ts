@@ -3,11 +3,13 @@
 import {Quaternion, Vector3} from "three";
 import type {Rig, Side} from "./rig";
 import {fingers} from "./hands";
+import {FACE, type Mood} from "./face";
 
 /* n keys, fps a second, j = the joints in order. d = the channels one after the other, each as differences to the key before (16 bits): three numbers for each joint's turn,
    the hips' way, g: index, grip and thumb of each hand, f: each foot's way from where it stood, and its turn. loop: the last key goes on into the first.
-   Of a run, which goes on the spot: way = how far that person got at each key (m; one number for a whole round), on = where in the round of running a start ends or a stop begins (0..1) */
-export type Clip = {n: number; fps: number; j: string; g?: number; f?: number; loop?: number; way?: number[]; on?: number; d: string};
+   Of a run, which goes on the spot: way = how far that person got at each key (m; one number for a whole round), on = where in the round of running a start ends or a stop begins (0..1).
+   e = the face of the same person: for each of FACE one byte for each key (hundredths; the turn of the eyes in 250ths of a radian), b = when that person blinked (seconds) */
+export type Clip = {n: number; fps: number; j: string; g?: number; f?: number; loop?: number; way?: number[]; on?: number; b?: number[]; e?: string; d: string};
 type Open = {names: string[]; turn: Float32Array[]; way: Float32Array; grip: Float32Array[]; foot: {way: Float32Array; turn: Float32Array}[]};
 const opened = new WeakMap<Clip, Open>();
 
@@ -20,6 +22,13 @@ function open(c: Clip): Open {
   const quat = () => { const v = vec(32767), q = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const x = v[i * 3], y = v[i * 3 + 1], z = v[i * 3 + 2], w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), s = i && q[i * 4 - 4] * x + q[i * 4 - 3] * y + q[i * 4 - 2] * z + q[i * 4 - 1] * w < 0 ? -1 : 1; q.set([x * s, y * s, z * s, w * s], i * 4); } return q; };
   const o: Open = {names, turn: names.map(quat), way: vec(20000), grip: c.g ? [vec(10000), vec(10000)] : [], foot: c.f ? [0, 1].map(() => ({way: vec(20000), turn: quat()})) : []};
   opened.set(c, o); return o;
+}
+/* the face of a clip at t seconds, or null when none was recorded */
+const faces = new WeakMap<Clip, Int8Array>(), now = new Float32Array(FACE.length);
+export function feel(c: Clip, t: number): Mood | null {
+  if (!c.e) return null; let v = faces.get(c); if (!v) { const s = atob(c.e); v = new Int8Array(s.length); for (let i = 0; i < v.length; i++) v[i] = s.charCodeAt(i); faces.set(c, v); }
+  const {n} = c, [i, u, loop] = when(c, t), p = (k: number, j: number) => v![k * n + (loop ? (j + n) % n : Math.max(0, Math.min(n - 1, j)))];
+  for (let k = 0; k < now.length; k++) { const a = p(k, i - 1), b = p(k, i), d = p(k, i + 1), e = p(k, i + 2); now[k] = (b + .5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a)))) / (k < now.length - 2 ? 100 : 250); } return now;
 }
 /* a soft curve through the keys (Catmull-Rom), so that a joint never changes its speed with a jerk */
 const mix = new Float32Array(4);
