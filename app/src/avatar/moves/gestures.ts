@@ -4,6 +4,7 @@ import {Quaternion, Vector3} from "three";
 import type {Move, Rig} from "./rig";
 import {feel, lasts, play, type Clip} from "./clip";
 import type {Mood} from "./face";
+import {arrive} from "./clips/arrive";
 import {cheer} from "./clips/cheer";
 import {giggle} from "./clips/giggle";
 import {hop} from "./clips/hop";
@@ -18,6 +19,7 @@ import {ponder} from "./clips/ponder";
 import {sad} from "./clips/sad";
 import {start} from "./clips/start";
 import {stop} from "./clips/stop";
+import {stroll} from "./clips/stroll";
 import {thumb} from "./clips/thumb";
 import {wave} from "./clips/wave";
 import {wave2} from "./clips/wave2";
@@ -37,7 +39,7 @@ export const RECORDED = {
   nod: made(nod, 1), point: made(point, 1, .6), offer: made(offer), thumb: made(thumb, 1, .3), hop: made(hop),
   laugh: made(laugh, .7), giggle: made(giggle, .7), sad: made(sad, .6), wow: made(wow, 1),
 };
-export const CLIPS = {wave, wave2, cheer, ponder, idea, look, look2, nod, point, offer, thumb, laugh, giggle, sad, wow, hop, start, stop};
+export const CLIPS = {wave, wave2, cheer, ponder, idea, look, look2, nod, point, offer, thumb, laugh, giggle, sad, wow, hop, start, stop, stroll, arrive, startTwin: start, strollTwin: stroll, arriveTwin: arrive};
 /* how long each of them lasts (s) */
 export const LAST = Object.fromEntries(Object.entries(CLIPS).map(([n, c]) => [n, lasts(c)])) as Record<keyof typeof CLIPS, number>;
 const clip = (mv: string): Clip | undefined => CLIPS[mv as keyof typeof CLIPS];

@@ -43,9 +43,9 @@ def lining(k, slot, a0=.095, r=lambda a: .0010 + 0 * a, sock=None, deep=.0032, e
     q = np.where(a > .5, a - 1, a); t = k.opening(q); P, N = k.at(q, t), k.normal(q, t); w = r(np.abs(q)); out = [dress(tube(P - N * (w * .35)[:, None], w, 8), *(edge or (slot, stuff)))]
     j = np.linspace(0, 1, rows); T_ = t[:, None] * (1 - j) + .2 * j; I, M = on(k, np.stack([np.broadcast_to(q[:, None], T_.shape), T_], -1), 0.); I = I - M * (deep * ss(-.05, .12, j) * .75 + deep * .25)[None, :, None]; out.append(dress(sheet(I[::2], -M[::2], N=-M[::2], ao=np.tile(np.linspace(max(.85, dim), dim, rows), len(q[::2]))), slot, stuff))
     g = np.c_[k.O, k.top(k.O[:, 1])][::5]; c = np.c_[footline(g[:, 1]), g[:, 1:]]; out.append(dress(sheet(np.stack([g + [0, 0, .002], c + [0, 0, .003]], 1), [0, 0, 1.], True, ao=.55), slot if sock is None else sock, stuff)); return glue(*out)
-def tongue(k, v, w, slot, stuff, back, lift=-.0030, th=.0018, seam=1, step=.0050):
-    """a tongue: rows v (t) and half its width w at each of them"""
-    v2 = np.linspace(v[0], v[-1], 40); w2 = PchipInterpolator(v, w)(v2); wrap = lambda q: np.c_[np.where(q[:, 0] > .5, q[:, 0] - 1, q[:, 0]), q[:, 1]]; L = np.r_[wrap(np.c_[k.across(w2, v2), v2]), wrap(np.c_[k.across(-w2, v2), v2])[::-1]]; out = [cut(k, L, th, slot, stuff, seam, lift=lift, round_=.0007, step=step, fine=.0022)]
+def tongue(k, v, w, slot, stuff, back, lift=-.0030, th=.0018, seam=1, step=.0050, ao=1.):
+    """a tongue: rows v (t) and half its width w at each of them; ao = how much light reaches it down between the laces"""
+    v2 = np.linspace(v[0], v[-1], 40); w2 = PchipInterpolator(v, w)(v2); wrap = lambda q: np.c_[np.where(q[:, 0] > .5, q[:, 0] - 1, q[:, 0]), q[:, 1]]; L = np.r_[wrap(np.c_[k.across(w2, v2), v2]), wrap(np.c_[k.across(-w2, v2), v2])[::-1]]; out = [cut(k, L, th, slot, stuff, seam, lift=lift, round_=.0007, step=step, fine=.0022, ao=ao)]
     P, N = on(k, np.stack([np.stack([k.across(np.full(40, q) * w2, v2) for q in np.linspace(-1, 1, 9)], 1), np.broadcast_to(v2[:, None], (40, 9))], -1), lift - .0004); out.append(dress(sheet(P, -N, N=-N, ao=.75), back, "lining")); return glue(*out)
 def eyelet(p, n, r=.0021, slot=4, hole=3, stuff="metal", wide=.0008, seg=11):
     """a ring round a hole for the laces"""
@@ -61,10 +61,29 @@ def laces(k, eyes, slot=6, w=.0084, high=.0046, gap=None, th=.0026, last=.75, ba
             t1 = t + (v[i + 2] - t) * sl if sl > 0 else t + (t - v[i]) * sl; a0 = mirror_eye(a, t, sg) * (1 - off); d1 = -sg * (gap(t1) + .0015); a1 = float(k.across([d1], [t1])[0]); strand(a0 + (a1 - a0) * q, t + (t1 - t) * q + .10 * np.sin(np.pi * q), high * np.minimum(1, start + 3.2 * q) + (.0011 + .0011 * sg) * np.sin(np.pi * q) - (high + .0022) * ss(.76, 1., q))
     if bar: a, t = eyes[0]; a0, a1 = a, mirror_eye(a, t, -1); strand(a0 + (a1 - a0) * q, t + 0 * q, high * .8 * np.minimum(1, .2 + 4 * np.minimum(q, 1 - q)))
     return glue(*out)
-def bars(k, eyes, slot=6, r=.0011, high=.0034):
-    """thin round laces straight across, as on a smart shoe"""
-    q = np.linspace(-1, 1, 23); out = []
-    for i, (a, t) in enumerate(eyes): a0, a1 = mirror_eye(a, t, 1), mirror_eye(a, t, -1); A = a0 * (1 - q) / 2 + a1 * (1 + q) / 2; T_ = t + .30 * (1 - q ** 2); out.append(cord(k.at(A, T_) + k.normal(A, T_) * (.0012 + high * (1 - np.abs(q) ** 8))[:, None], r, slot, 6))
+def puffy(P, N, w, th, slot, stuff="mesh", dim=1.):
+    """a thick, soft lace along P that lies with N up: round above and flatter below, and darker underneath; dim = how much light reaches it along its length"""
+    P = np.asarray(P, float); g = unit(np.gradient(P, axis=0)); s = unit(np.cross(g, N)); n = unit(np.cross(s, g)); n = n * np.sign((n * N).sum(1))[:, None]; c = np.arange(10) * np.pi / 5; x = .5 * np.sign(np.cos(c)) * np.abs(np.cos(c)) ** .7; y = np.where(np.sin(c) > 0, 1., .55) * np.sin(c)
+    w = np.broadcast_to(w, len(P))[:, None]; V = P[:, None] + s[:, None] * (x * w)[..., None] + n[:, None] * (y * th * .5)[None, :, None]; m = unit(np.c_[np.cos(c), np.sin(c) * (w.max() / th) ** .5]); M = s[:, None] * m[None, :, :1] + n[:, None] * m[None, :, 1:]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; i = np.r_[0:10, 0]
+    ao = np.where(np.sin(c) > .3, 1., np.where(np.sin(c) > -.3, .74, .40))[i][None] * np.broadcast_to(dim, len(P))[:, None]; return dress(sheet(V[:, i], M[:, i], N=unit(M[:, i]), uv=np.stack([np.broadcast_to(L[:, None], (len(P), 11)), x[i] * w], -1), ao=ao.ravel()), slot, stuff)
+def xlaces(k, eyes, slot=6, w=.0100, th=.0054, high=.0070, low=None, gap=None, hole=.0030, stuff="mesh"):
+    """thick laces from hole to hole: straight across the lowest pair, then from every hole slantwise up to the next one on the other side, so that they cross over the tongue, one lying on the other.
+    high = the middle of a lace over the leather beside the slit, low = over the tongue in it; gap = half the width of the slit at t"""
+    gap = gap or (lambda t: .012); low = high if low is None else low; out = []; q = np.linspace(0, 1, 26); end = ss(.085, 0., q) + ss(.915, 1., q); f = np.linspace(0, 1, 13)[None]
+    def strand(a0, t0, a1, t1, up):
+        a, t = a0 + (a1 - a0) * q, t0 + (t1 - t0) * q; X = k.at(a[:, None] * f, np.broadcast_to(t[:, None], (26, 13))); d = np.linalg.norm(np.diff(X, axis=1), axis=2).sum(1)                     # metres from the middle of the front
+        h = high + (low - high) * ss(.0015, -.0035, d - gap(t)) + up * th * .78 * np.sin(np.pi * q) ** 2 - (high + hole) * end ** 1.5; out.append(puffy(k.at(a, t) + k.normal(a, t) * h[:, None], k.normal(a, t), w * (1 - .30 * end), th, slot, stuff, dim=1 - .55 * end))
+    strand(eyes[0][0], eyes[0][1], mirror_eye(*eyes[0], -1), eyes[0][1], 0)
+    for i, ((a, t), (b, v)) in enumerate(zip(eyes[:-1], eyes[1:])): strand(a, t, mirror_eye(b, v, -1), v, i % 2 == 0); strand(mirror_eye(a, t, -1), t, b, v, i % 2 == 1)
+    return glue(*out)
+def plain(p, k, t0, r=.0075):
+    """the leather round the lower point of a slit (the middle of the front, row t0) gets the skin's own direction again: the rounded edge of a cut piece is right along a line, but below a point it becomes a streak of light"""
+    d = np.linspace(-r * 1.3, r * 1.3, 41); t = np.linspace(t0 - .7, t0 + .5, 41); T_, D_ = np.meshgrid(t, d, indexing="ij"); A = np.stack([k.across(D_[i], T_[i]) for i in range(41)]); X, M = k.at(A.ravel(), T_.ravel()), k.normal(A.ravel(), T_.ravel())
+    near = np.linalg.norm(p["V"] - k.at([0.], [t0])[0], axis=1); w = (1 - ss(r * .6, r, near))[:, None]; p["N"] = unit(p["N"] * (1 - w) + M[cKDTree(X).query(p["V"])[1]] * w); return p
+def bars(k, eyes, slot=6, r=.0011, high=.0034, bow=.30, dive=0.):
+    """round laces straight across, as on a smart shoe; dive = how far the ends go down into their holes"""
+    q = np.linspace(-1, 1, 23) if not dive else np.sin(np.linspace(-np.pi / 2, np.pi / 2, 27)); out = []
+    for i, (a, t) in enumerate(eyes): a0, a1 = mirror_eye(a, t, 1), mirror_eye(a, t, -1); A = a0 * (1 - q) / 2 + a1 * (1 + q) / 2; T_ = t + bow * (1 - q ** 2); out.append(cord(k.at(A, T_) + k.normal(A, T_) * (.0012 + high * (1 - np.abs(q) ** 8) - dive * ss(.90, 1., np.abs(q)))[:, None], r, slot, 6))
     return glue(*out)
 def bowtie(k, t0, slot, r=.0010, loop=.019, wide=.0065, tail=.021, turn=(.35, -.35), tails=(-1.15, -.75), h=.0024, n=26, stuff="thread"):
     """a small bow: two loops, two ends and a knot; the angles are measured from straight to the side, positive = upwards"""
@@ -171,13 +190,13 @@ def flatten(p, P, N, f):
 
 # ---------- 16: the derby ----------
 def derby():
-    k = Last(16, [(0, 8.4), (.0585, 8.38), (.093, 8.22), (.1548, 7.66), (.2151, 7.02), (.3023, 5.85), (.3556, 5.46), (.4117, 5.55), (.44, 6.0), (.46, 6.6), (.48, 7.1), (.5, 7.3)], SLIM, ((-.150, .0070), (-.090, .0015), (-.040, 0), (.130, 0)), .0040); C, S, H, T, L, LACE = 0, 1, 2, 3, 5, 6; out = []; g = lambda v: .0052 + .0085 * ss(5.6, 8.4, v); v0 = 5.75; sl = k.slit(g, v0, 8.30)
-    out.append(upper(k, C, "burnished", k.slit(lambda v: .0008 + (g(v) + .0012) * ss(v0 - .1, v0 + .9, v), v0, 8.30), seam=0, step=.0040))
+    k = Last(16, [(0, 8.4), (.0585, 8.38), (.093, 8.22), (.1548, 7.66), (.2151, 7.02), (.3023, 5.85), (.3556, 5.46), (.4117, 5.55), (.44, 6.0), (.46, 6.6), (.48, 7.1), (.5, 7.3)], SLIM, ((-.150, .0070), (-.090, .0015), (-.040, 0), (.130, 0)), .0040); C, S, H, T, L, LACE = 0, 1, 2, 3, 5, 6; out = []; g = lambda v: .0066 + .0082 * ss(5.6, 8.4, v); v0 = 5.75; sl = k.slit(g, v0, 8.30)
+    up = upper(k, C, "burnished", k.slit(lambda v: .0008 + (g(v) + .0012) * ss(v0 - .1, v0 + .9, v), v0, 8.30), seam=0, step=.0040); out.append(plain(up, k, v0))
     for sg in (1, -1):
         f = (lambda L: np.asarray(L)) if sg > 0 else inner; fr = line([(sl[2, 0], sl[2, 1]), (.0390, 5.62), (.0560, 5.50), (.1000, 4.98), (.1520, 3.70), (.2010, 2.52)], [(.2010, 2.52), (.2317, 2.72), (.2687, 2.68), (.3084, 2.28), (.3369, 1.60), (.3530, .69), (.3580, BASE)]); q = np.r_[fr, [(.42, BASE), (.4999, BASE), (.4999, 3.)], k.rim(.4999, sl[-1, 0], 120), sl[::-1][:-2]]; out.append(sew(k, f(q), .0013, C, "burnished", 1, lift=.0007, open_=k.hid, step=.0040))
         st = line([(.1398, 7.75), (.1360, 6.75), (.1480, 5.77), (.1800, 4.56), (.2030, 3.45)]); w = np.r_[st, np.c_[st[::-1, 0] - .0035, st[::-1, 1]]]; out.append(sew(k, w if sg > 0 else inner(w), .0002, C, "burnished", 3, lift=.0020, round_=.0002, step=.002))
-        for a, t in EYES16: b = mirror_eye(a, t, sg); p, m = k.at([b], [t])[0], k.normal([b], [t])[0]; out.append(dot(p + m * .0022, m, .0013, LACE, 8))
-    out.append(tongue(k, [4.9, 6.0, 7.0, 7.9, 8.25, 8.50], [.0150, .0190, .0235, .0270, .0245, .0150], C, "burnished", L, lift=-.0028)); out.append(lining(k, L, .075, r=lambda a: .0009 + 0 * a, edge=(L, "calf"), stuff="calf")); out.append(bars(k, EYES16, LACE))
+        for a, t in EYES16: b = mirror_eye(a, t, sg); p, m = k.at([b], [t])[0], k.normal([b], [t])[0]; out.append(dot(p + m * .0022, m, .0031, LACE, 12))
+    out.append(tongue(k, [4.9, 6.0, 7.0, 7.9, 8.25, 8.50], [.0150, .0190, .0235, .0270, .0245, .0150], C, "burnished", L, lift=-.0028, ao=.36)); out.append(lining(k, L, .075, r=lambda a: .0009 + 0 * a, edge=(L, "calf"), stuff="calf")); out.append(bars(k, EYES16, LACE, r=.0018, high=.0030, bow=.10, dive=.0030))
     R = Rim(k.O); o = lambda d: lambda y: k.out(y) + d; y0 = .0640; rise = lambda y: k.low(y) + (k.top(y) - .0068 - k.low(y)) * ss(-.045, .022, y)
     out += [wall(R, k.top, rise, [(S, "rubber", 1, [(-.004, 1, -.0004, .1), (o(-.0012), 1, .0002, .5), (o(-.0002), 1, 0), (o(.0002), 1, -.0008), (o(.0001), 1, -.0022), (o(-.0010), 1, -.0026)]), (T, "rubber", 0, [(o(-.0010), 1, -.0024), (o(.0002), 1, -.0030), (o(.0004), 1, -.0038), (o(.0002), 0, .0006), (o(-.0008), 0, 0)])]), under(R, rise, o(-.0008), T), heel(R, y0, lambda y: rise(y) + .0004, (H, LACE), out=.0036)]
     return glue(*out), k
@@ -214,8 +233,8 @@ def boat():
     # the laces, tied
     tk = 6.05; c = k.lay([0.], [0.], tk, .0040)[0]; u = np.linspace(0, 1, 16)
     for a, t in EYES8:
-        for sg in (1, -1): b = mirror_eye(a, t, sg); A = b * (1 - u); T2 = t + (tk - t) * u; out.append(dress(tube(k.at(A, T2) + k.normal(A, T2) * (.0020 + .0034 * np.minimum(1, 5 * u) - .0008 * u)[:, None], .0016, 7), LACE, "nubuck"))
-    out.append(bowtie(k, tk, LACE, r=.0016, loop=.024, wide=.0050, tail=.030, turn=(.10, -.55), tails=(-1.0, -.85), h=.0052, stuff="nubuck"))
+        for sg in (1, -1): b = mirror_eye(a, t, sg); A = b * (1 - u); T2 = t + (tk - t) * u; out.append(dress(tube(k.at(A, T2) + k.normal(A, T2) * (.0024 + .0034 * np.minimum(1, 5 * u) - .0008 * u)[:, None], .0021, 7), LACE, "nubuck"))
+    out.append(bowtie(k, tk, LACE, r=.0021, loop=.025, wide=.0056, tail=.031, turn=(.10, -.55), tails=(-1.0, -.85), h=.0058, stuff="nubuck"))
     R = Rim(k.O); o = lambda d: lambda y: k.out(y) + d; rise = lambda y: k.low(y) + .0028 * ss(.030, .040, y) * (y < .0595); us = dense(R, .0595); out += [wall(R, k.top, rise, [(W, "rubber", 0, [(-.004, 1, -.0004, .1), (o(-.0012), 1, .0002, .5), (o(-.0002), 1, -.0004), (o(0), 1, -.0012), (o(.0004), .5, 0), (o(.0002), 0, .0014), (o(-.0008), 0, 0)])], us=us), under(R, rise, o(-.0008), W, us=us)]
     return glue(*out), k
 def made(f, *a, **kw):
@@ -224,5 +243,5 @@ def made(f, *a, **kw):
 PIECES = [("shoe-canvas", made(canvas, 7), "leather", ["feet"], dict(pal=["c", "#eeefee", "#1b1c20", "sock", "#f1f0ea", "#eadfc4", "#f3f3f0", "#c2c6c5"])),
           ("shoe-white", made(canvas, 5), "leather", ["feet"], dict(pal=["c*.92", "#e9ecef", "#dadbe0", "sock", "#a7a7a8", "#f0e2c6", "#e6e8ec", "#bec5ce"])),
           ("shoe-slipon", made(slipon, slot=7), "leather", ["feet"], dict(pal=["#c9cac3", "#b8c0ca", "#e2e2dc", "c", "#2c2e30", "#fbfffa", "#e6d8b8", "sock"])),
-          ("shoe-derby", made(derby, slot=7), "leather", ["feet"], dict(pal=["c", "#321f17", "#5a4335", "#36251d", "c", "#8a552d", "#231a16", "sock"])),
+          ("shoe-derby", made(derby, slot=7), "leather", ["feet"], dict(pal=["c", "#321f17", "#5a4335", "#36251d", "c", "#8a552d", "#3a271f", "sock"])),
           ("shoe-boat", made(boat, slot=7), "leather", ["feet"], dict(pal=["c*.82", "#bdbbb3", "#6e4a30", "#7a4a2a", "#a39a8c", "#8a5a30", "#ab9478", "sock"]))]
