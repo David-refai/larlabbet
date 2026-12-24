@@ -100,25 +100,25 @@ BACK = [[(1, 20, 4), (70, 28, 9), (88, 52, 15), (98, 76, 20), (102, 95, 22), (.1
     [(170, 5, 5), (112, 28, 10), (115, 55, 15), (119, 81, 19), (123, 102, 21), (.142, .106, 1.41, 0), (.144, .118, 1.34, 0), (.142, .134, 1.27, 0), (.136, .146, 1.19, 0), (.128, .150, 1.09, 0)],
     [(179, 25, 0), (142, 40, 11), (142, 65, 16), (145, 91, 19), (148, 109, 21), (.088, .150, 1.39, 0), (.092, .162, 1.32, 0), (.093, .172, 1.24, 0), (.090, .176, 1.15, 0), (.086, .172, 1.05, 0)],
     [(179.6, 40, 0), (176, 52, 11), (178, 76, 16), (181, 97, 20), (181, 112, 22), (-.006, .168, 1.375, 0), (-.008, .180, 1.30, 0), (-.008, .188, 1.22, 0), (-.008, .190, 1.13, 0), (-.008, .186, 1.03, 0)]]
-def halves(sk, body, lines, up=1., wide=0., turn=0., room=.027, part=0., crest=0., drape=0.):
+def halves(sk, body, lines, up=1., wide=0., turn=0., room=.027, part=0., crest=0., drape=0., edge=5.5):
     """both halves of long hair that falls from a parting; up = how high it lies on the head, wide = how much further out it hangs at the sides (metres), turn = the parting moved a little to one side (degrees).
-    part = a real side parting: how many degrees over to the figure's right (minus: left) it lies, straight from the forehead to the crown; the side that gets most of the hair then rises `crest` millimetres higher where it leaves the parting. drape = how many degrees further in over the temple and the side of the face it falls. up can be one number for each side"""
+    part = a real side parting: how many degrees over to the figure's right (minus: left) it lies, straight from the forehead to the crown; the side that gets most of the hair then rises `crest` millimetres higher where it leaves the parting. drape = how many degrees further in over the temple and the side of the face it falls. edge = how many degrees below the hairline the hair over the forehead comes near the parting; minus: above it, so that the forehead shows up to a point there. up can be one number for each side"""
     ups = np.broadcast_to(up, 2)
     def over(q, s):
         if not part: return q
         if len(q) == 4: return q[0], q[1] - .0011 * drape * float(ss(1.30, 1.40, q[2]) * fall(q[1], -.03, .03)), *q[2:]
         if q[1] is not None: q = (q[0] - s * drape * float(ss(56, 68, q[1]) * fall(abs(q[0]), 60, 100)), *q[1:])
         d = direction(float(q[0]), float(60 if q[1] is None else q[1])); v = np.degrees(np.arctan2(d[0], d[2])); k = float((fall(abs(v), 25, 100) if s * part > 0 else fall(abs(v), 0, 45)) * fall(d[1], .15, .70)); w = np.radians(v - part * k); r = np.hypot(d[0], d[2]); a, t = (float(x) for x in angles(np.array([r * np.sin(w), d[1], r * np.cos(w)]))); heavy = float(s * part > 0); t = t if q[1] is None else t + (q[1] - t) * float(ss(44, 53, q[1]) * fall(d[1], -.2, .2))      # along the forehead the hair stays at the hairline
-        edge = 0. if q[1] is None else float(ss(50, 55, q[1]) * ss(2, 7, q[2]) * fall(abs(v), 50, 85) * fall(d[1], -.45, 0)); t = t if q[1] is None else t + 5.5 * edge      # ... or a little below it, in one round curve from the parting, so that no bare strip shows under the hair that rises
-        return a, q[1] if q[1] is None else t, q[2] + heavy * crest * (1 - .6 * edge) * float(ss(0, 8, q[2]) * fall(abs(v), 45, 95) * fall(d[1], -.70, .05))
+        rim = 0. if q[1] is None else float(ss(50, 55, q[1]) * ss(2, 7, q[2]) * fall(abs(v), 50, 85) * fall(d[1], -.45, 0)); t = t if q[1] is None else t + edge * rim      # ... or a little below it, in one round curve from the parting, so that no bare strip shows under the hair that rises
+        return a, q[1] if q[1] is None else t, q[2] + heavy * crest * (1 - .6 * rim) * float(ss(0, 8, q[2]) * fall(abs(v), 45, 95) * fall(d[1], -.70, .05))
     def fit(l, s): up = ups[0 if s > 0 else 1]; return [over((s * q[0] + turn * fall(q[1], 30, 75) * fall(abs(q[0]), 60, 130), q[1], q[2] * up) if len(q) == 3 else (s * (q[0] + wide * ss(1.52, 1.40, q[2]) * ss(.02, .12, q[0])), *q[1:]), s) for q in l]
     def root(l, s): return [(l[0][0] - 1.8 * s * ss(12, 30, l[0][1]), *l[0][1:]), *l[1:]]
     return [guided(sk, [root(fit(l, s), s) for l in lines], body=body, n=72, room=room) for s in (1, -1)]
-def loose(sk, body, seed, back, front, side, n=(13, 11, 5), low=.03, tip=(.010, .026), lines=(FRONT, BACK), up=1., wide=0., turn=0., calm=1., part=0., crest=0., drape=0., **k):
+def loose(sk, body, seed, back, front, side, n=(13, 11, 5), low=.03, tip=(.010, .026), lines=(FRONT, BACK), up=1., wide=0., turn=0., calm=1., part=0., crest=0., drape=0., edge=5.5, **k):
     """long hair in layers: back, front and side = between which heights it ends down the back, in front of the shoulder and on the shoulder itself. Under the back and the front lies one more layer, `low` metres longer, so that the ends are not one row of teeth.
     tip = how far the ends turn to the side: outwards at the back, inwards in front; calm = how much of the waves' swing outwards is left at the back (long waves cut through each other there)"""
     G = []; q = dict(lift=(-.009, -.006), t0=(0, .1), tone=(.2, .5), K=6, width=k["w"], **{a: b for a, b in k.items() if a in ("thick", "soft", "bend", "taper", "point", "pts", "dense", "roll", "root", "rise", "start", "wave", "flick")}); less = lambda c: (c[0] - low, c[1] - low)
-    for i, (f, b) in enumerate(zip(*(halves(sk, body, l, up=up, wide=wide, turn=turn, part=part, crest=crest, drape=drape) for l in lines))):
+    for i, (f, b) in enumerate(zip(*(halves(sk, body, l, up=up, wide=wide, turn=turn, part=part, crest=crest, drape=drape, edge=edge) for l in lines))):
         to = lambda u, v, i=i: (-v, -u) if i else (u, v); out, in_ = to(*tip), to(-tip[1], -tip[0])
         if k.get("wave"): w = dict(k["wave"], phase=(seed + 2.1 * i, 0), turn=k["wave"].get("turn", 0) * (2 * i - 1)); kf, qf = dict(k, wave=w), dict(q, wave=w); w = dict(w, phase=(seed + 2.1 * i, f.p1), out=w["out"] * calm); kb, qb = dict(k, wave=w), dict(q, wave=w)
         else: kf, qf, kb, qb = k, q, k, q
@@ -163,10 +163,16 @@ def bob(sk, body):
     return G + bangs(sk, 113, [[(-14, 45, 6), (-11, 54, 17), (-7, 66, 20), (3, 81, 13)], [(-13, 43, 6), (-3, 50, 19), (9, 64, 21), (23, 82, 13)], [(-12, 41, 6), (6, 44, 20), (24, 59, 22), (39, 83, 14)], [(-11, 38, 6), (16, 37, 20), (40, 54, 23), (54, 86, 18)]], n=13) + bangs(sk, 115, [[(-15, 45, 6), (-20, 54, 16), (-27, 66, 18), (-38, 85, 12)], [(-16, 43, 6), (-27, 50, 18), (-39, 63, 20), (-52, 87, 16)]], n=6, inner=(.1, 1)), dict(scalp=[-.01, .12], ears=1)
 # ---------- hair that is put up ----------
 ARCH = dict(arch=1)
-def pulled(sk, tie, seed, n=34, thick=.010, w=.017, rise=.004, back=None, **k):
-    """hair combed back from the whole hairline to one place; gives the locks, the place and which way is out"""
+def drawn(f, n, seed, w=.024, fine=1., sink=.0100, a=None, b=None, **k):
+    """hair that is drawn up by hand in a few thick, rounded locks (n of them, w = half their width) with dark gaps between them and some thin strands (fine = how many for each lock), sink = how deep the dark layer lies, None: there is hair under them already"""
+    q = dict(a=a, b=b, soft=.14, bend=(.001, .003), root=-.0012, rise=.012, t0=(0, .012), t1=(.985, 1.), pts=22, taper=.86, point=.5)
+    return ([] if sink is None else [under(f, sink, t=(.02, .97), n=22, a=a, b=b)]) + [strew(f, n, **{**q, "width": w, "thick": .75, "high": .0135, "cover": 1.32, "K": 12, "big": 7, "loose": .28, "lift": (-.0045, .0005), "roll": (.0, .05), "start": .80, "tone": (.1, .9), "seed": seed, **k}), strew(f, int(n * fine), **{**q, "width": .0062, "thick": .6, "K": 5, "t0": (0, .25), "lift": (.004, .008), "roll": (.02, .10), "start": .5, "tone": (.2, .95), "seed": seed + 1})]
+def pulled(sk, tie, seed, n=34, thick=.010, w=.017, rise=.004, back=None, by_hand=0, **k):
+    """hair combed back from the whole hairline to one place; gives the locks, the place and which way is out. by_hand = so many thick locks instead of smooth hair (`drawn`)"""
     f = Flow(gatherpath(sk, tie, line=ARCH, thick=thick, rise=rise, start=1.4, fan=.075), 0, 360, step=3, n=40, calm=1); c = sk.at(direction(*tie)[None], np.array([thick + .010]))[0]
-    return coat(f, n, seed, **{**dict(w=w, thick=.16, soft=.45, bend=(.0005, .002), lift=(-.0010, .0015), over=(.001, .003), t1=(.99, 1.), taper=.9, point=.5, small=1., small_w=.008, small_t0=(0, .35), small_t1=(.97, 1.), edge=(), inner=(0, 99), inner_t=(.03, .97), sink=.004, roll=(.03, .09), root=-.0015, rise=.012, pts=18, t0=(.0, .06), base=110, baby=110, start=.3), **k}), c, unit(c - C)
+    G = coat(f, n, seed, **{**dict(w=w, thick=.16, soft=.45, bend=(.0005, .002), lift=(-.0010, .0015), over=(.001, .003), t1=(.99, 1.), taper=.9, point=.5, small=1., small_w=.008, small_t0=(0, .35), small_t1=(.97, 1.), edge=(), inner=(0, 99), inner_t=(.03, .97), sink=.004, roll=(.03, .09), root=-.0015, rise=.012, pts=18, t0=(.0, .06), base=110, baby=110, start=.3), **k})
+    if by_hand: G = G + drawn(f, by_hand, seed + 9, sink=None, start=.22, t0=(.005, .05), lift=(-.0025, .0015), rise=.030)
+    return G, c, unit(c - C)
 def tail(sk, line, R, seed, n=22, wave=None, flat=1., **k):
     """a tail of hair along a curve; R = (place, radius) pairs"""
     A = curve_(line, 48); t = np.linspace(0, 1, 48); path, nrm = bundle(A, np.interp(t, *zip(*R)), flat=flat); f = Flow(path, 0, 360, step=15, n=48); f.N = nrm(f.G)

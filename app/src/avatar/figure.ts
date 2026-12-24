@@ -350,8 +350,8 @@ function underHat(a: Float32Array, key: string, fit?: (number | null)[], sk?: Sk
     if (shut && to > r - .004) to += (r - .004 - to) * step(8, 20, band - th);
     /* a short style is tucked in: what would come out as stumps goes in under the skin from the hat's edge down, and the hair drawn on the skin shows */
     if (tuck) { const w = step(band - 17, band - 11, th); if (to > r - .012) to += (r - .012 - to) * w; }
-    /* so does a long fringe that is parted in the middle (`fringe` = so many degrees to each side): flat against the temples its locks would come out of the skin as a torn edge */
-    if (brow && !(kind & LONG)) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34 + deep, band + 22 + deep, th); if (to > r - .012) to += (r - .012 - to) * w; }
+    /* so does a long fringe that is parted in the middle (`fringe` = so many degrees to each side): flat against the temples its locks would come out of the skin as a torn edge. Above the band of a visor it shows. On short hair (100 degrees or more) the locks that hang beside the face go too */
+    if (brow && (!(kind & LONG) || fringe > 99 && Math.abs(az) < 100)) { const w = step(brow + 14, brow, Math.abs(az)) * step(band + 34 + deep, band + 22 + deep, th) * (shut ? 1 : 1 - Math.min(1, above * 4)); if (to > r - .012) to += (r - .012 - to) * w; }
     const k = to / l; if (k !== 1) { a[i] = sk.c[0] + (a[i] - sk.c[0]) * k; a[i + 1] = sk.c[1] + (a[i + 1] - sk.c[1]) * k; a[i + 2] = sk.c[2] + (a[i + 2] - sk.c[2]) * k; }
   }
 }
