@@ -16,16 +16,16 @@ export function stands(r: Rig, s: Stance) {
     leg.multiply(b["shin" + q].quaternion); H.add(from(r, "foot" + q, "shin" + q, V).applyQuaternion(leg)); s[q].at.copy(H); s[q].turn.copy(leg).multiply(b["foot" + q].quaternion);
   }
 }
-/* k = how much of a move is on (0..1): the more, the more the knees keep a little bend, so that they never snap straight */
+/* k = how much of a move is on (0..1): the more, the more the knees keep a little bend, so that they never snap straight. Gives back how far the hips had to come down (less than 0: so much room there was) */
 export function reach(r: Rig, s: Stance, k = 1) {
   const {b} = r; hips.copy(b.hips.quaternion);
   /* a leg can't be longer than it is: then the hips come down a little */
-  let low = 0;
+  let low = -9;
   for (const q of SIDES) {
     const most = (from(r, "shin" + q, "leg" + q, V).length() + from(r, "foot" + q, "shin" + q, D).length()) * (1 - .002 * k); from(r, "leg" + q, "hips", H).applyQuaternion(hips).add(b.hips.position); T.copy(s[q].at).add(r.foot[q].way);
     const far = Math.min(most * .98, Math.hypot(H.x - T.x, H.z - T.z)); low = Math.max(low, H.y - T.y - Math.sqrt(most * most - far * far));
   }
-  b.hips.position.y -= low;
+  b.hips.position.y -= Math.max(0, low);
   for (const q of SIDES) {
     const L = b["leg" + q], S = b["shin" + q], v1 = from(r, "shin" + q, "leg" + q, V).clone(), v2 = from(r, "foot" + q, "shin" + q, D).clone(); from(r, "leg" + q, "hips", H).applyQuaternion(hips).add(b.hips.position); T.copy(s[q].at).add(r.foot[q].way).sub(H);
     /* how much the knee bends for the ankle to be that far from the hip */
@@ -35,4 +35,5 @@ export function reach(r: Rig, s: Stance, k = 1) {
     leg.copy(hips).multiply(L.quaternion); v2.applyQuaternion(leg).normalize(); a.setFromUnitVectors(v2, T.normalize()); leg.premultiply(a); L.quaternion.copy(hips).invert().multiply(leg);
     leg.multiply(S.quaternion); b["foot" + q].quaternion.copy(leg).invert().multiply(a.copy(r.foot[q].turn).multiply(s[q].turn));
   }
+  return low;
 }
