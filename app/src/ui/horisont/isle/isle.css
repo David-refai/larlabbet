@@ -14,7 +14,7 @@ body.hzk.isleon{--hz-bar:86px;--hz-glass:rgba(255,255,255,.76);--hz-shadow:var(-
 .isl{position:relative;display:flex;flex-direction:column;gap:14px}
 /* as wide as the screen, so that what hangs over its edges does not make the page wider */
 .isl.in,.isl.going,.isl.coming{margin-inline:calc(50% - var(--vw)/2);padding-inline:calc(var(--vw)/2 - 50%);overflow-x:clip}
-.isl.out.going,.isl.out.coming{overflow:clip;min-height:calc(100vh - 90px);pointer-events:none}.isl.in.going,.isl.in.coming{pointer-events:none}
+.isl.out.going,.isl.out.coming{overflow:clip;overflow-clip-margin:420px;min-height:calc(100vh - 90px);pointer-events:none}.isl.in.going,.isl.in.coming{pointer-events:none}
 .isky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .isky{transition:scale 1.4s cubic-bezier(.4,0,.2,1)}.isky.near{scale:1.14}
 /* every cloud has its own white: the full ones bright, the thin ones pale, so that some seem near and some far away */
