@@ -16,6 +16,8 @@ const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&
 /* the share of the canvas that the figure covers */
 const drawn=p=>p.evaluate(()=>{const c=document.querySelector('.avstage canvas'),k=document.createElement('canvas');k.width=60;k.height=80;const g=k.getContext('2d');g.drawImage(c,0,0,60,80);const d=g.getImageData(0,0,60,80).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n/4800});
 const sum=p=>p.evaluate(()=>document.querySelector('.avstage canvas').toDataURL('image/webp',.5));
+/* the same, once the figure has come to rest: two looks after each other are alike */
+const atRest=async p=>{let a=await sum(p);for(let i=0;i<20;i++){await p.waitForTimeout(250);const b=await sum(p);if(a===b)break;a=b}return a};
 
 const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('.knav button[data-v="lessons"]');ok(await p.isVisible('.kisle.now .kfig.full img[src*="owl-olle"]'),'Olle is the figure before one is made');
@@ -127,7 +129,7 @@ const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(p
   await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===8,{timeout:50000});
   ok(got[0]==='index'&&got.includes('skin')&&got.length<files/2&&new Set(got).size===got.length,`the suggestions fetch ${got.length} of ${files} files, each once`);
   const n=got.length;await p.click('[data-t="wear"]');await p.waitForFunction(()=>[...document.querySelectorAll('.avopts')].every(e=>e.querySelectorAll('.avopt').length===e.querySelectorAll('.avpic img').length),{timeout:50000});ok(got.slice(n).every(f=>f.startsWith('top-')||f==='hair-crop'),'the wardrobe fetches only the tops: '+got.slice(n).join());
-  await p.click('[data-t="gear"]');await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await sum(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
+  await p.click('[data-t="gear"]');await p.click('[data-p="glass"]');await p.waitForTimeout(300);await p.route(/body\/avatar\/cover-/,r=>r.abort());await p.click('[data-p="cover"]');const s0=await atRest(p);await p.click('.avopt[data-o="hijab"]');await p.waitForSelector('.avload:has-text("uppkopplad")');
   ok(s0===await sum(p),'without a connection the figure keeps what it has on, and the page says so');await shot(p,'utan-natet');
   await p.unroute(/body\/avatar\/cover-/);await p.waitForSelector('.avload',{state:'detached'});await p.waitForTimeout(300);ok(s0!==await sum(p),'and with one again it is put on by itself');await p.waitForFunction(()=>document.querySelectorAll('.avpic img').length===9,{timeout:50000});ok(true,'and all the small pictures come');ok(!p.errs.length,'no page errors (pieces) '+p.errs.join(';'))};
 

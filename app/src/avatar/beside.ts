@@ -8,6 +8,11 @@ const palms = new WeakMap<string[], number[][]>();
 
 /* how much of a point follows the joints that `on` picks */
 function share(si: THREE.BufferAttribute, sw: THREE.BufferAttribute, i: number, on: boolean[]) { let w = 0; for (let k = 0; k < 4; k++) if (on[si.getComponent(i, k)]) w += sw.getComponent(i, k); return w; }
+/* how much of each point of a piece goes with the arms: 1 in a sleeve, 0 on the body */
+export function armed(g: THREE.BufferGeometry, names: string[]) {
+  const si = g.getAttribute("skinIndex") as THREE.BufferAttribute | undefined, sw = g.getAttribute("skinWeight") as THREE.BufferAttribute, on = names.map(n => ARM.test(n));
+  return Float32Array.from({length: g.getAttribute("position").count}, (_, i) => si ? share(si, sw, i, on) : 0);
+}
 
 export function beside(skin: THREE.SkinnedMesh, worn: THREE.SkinnedMesh[], names: string[]) {
   const v = new THREE.Vector3(), out = new Float32Array(2 * ACROSS * ROWS), at = (m: THREE.Mesh, k: string) => m.geometry.getAttribute(k) as THREE.BufferAttribute;

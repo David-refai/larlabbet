@@ -70,6 +70,9 @@ def near(a, b=9.): return np.stack(np.broadcast_arrays(np.clip(np.asarray(a, flo
 class Base:
     """the cloth that things are sewn on: its surface, and which bones and which place on the pattern belong to a point on it"""
     def __init__(s, *g): s.g = glue(*g); s.ray = Rays((s.g["V"], s.g["T"])); s.calm = Ground(s.g, .30); s.tree = cKDTree(s.g["V"]); s.at, s.flat = s.g.get("at", s.g["V"]), s.g.get("flat"); s.flat = s.g["V"] if s.flat is None or np.isnan(np.asarray(s.flat, float)).all() else s.flat; s.cut = None
+    def body(s):
+        """the same cloth without its sleeves, for what goes round the waist: a belt would lie on the sleeves beside it, and go up with an arm that is lifted"""
+        F = np.nan_to_num(s.flat); arm = (np.abs(F[:, 0]) > .150 + .20 * np.clip(1.15 - F[:, 2], 0, 1)) & (along(F) > .02); return Base(kept(s.g, ~arm[s.g["T"]].any(1)))
     def on(s, x, z, front=True):
         """the places that lie at (x, z) on the garment as it was cut, before it fell: a seam that is straight there goes along with the folds"""
         x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
@@ -347,7 +350,7 @@ def flapped(B, q, x, z, W, H, F=.032, point=.010, **k):
 def top_field():
     """10: a field jacket: a high collar, straps on the shoulders, four pockets with flaps, a covered front and a cord at the waist"""
     c = stiff(Open("field", soft=.25, body=.5, like=10, arms=1.5, chest=.7, hips=.6, sleeves=.6), (.090, 1.075, .040, .045), (.094, .800, .044, .052)); cinched(c, .925, .004); s = longat(c, plain(c)); B = Base(s); p, _ = frontstrip(B, c, 1, w=.046, over=.020); u, _ = frontstrip(B, c, -1, w=.026, lift=.0012); lone = Base(s, p, u); hem = c.v[c.H][:, 2].mean(); pk = [q for k in (1, -1) for x, z, W, H in ((.090, 1.112, .070, .078), (.094, .848, .078, .090)) for q in flapped(B, k, x, z, W, H, tone=(0, .5))]
-    y = loopat(B.g, .925, 140); y = np.roll(y, -int(np.argmin(np.abs(turn(y) - .42) + 9 * (turn(y) < .42))), 0); y = y[(np.abs(turn(y)) > .42)]; tun = strap(B, y, .017, lift=.0026); cd = []
+    body = B.body(); y = loopat(body.g, .925, 140); y = np.roll(y, -int(np.argmin(np.abs(turn(y) - .42) + 9 * (turn(y) < .42))), 0); y = y[(np.abs(turn(y)) > .42)]; tun = strap(body, y, .017, lift=.0026); cd = []
     for q in (1, -1): x = q * .052; pz = np.linspace(.925, .850, 14); e = front(lone, x, pz)[0] + [0, -.0040, 0]; cd += [tube(line(np.c_[x + q * .004 * np.linspace(0, 1, 14), e[:, 1:]]), .0021, 8, x=0.), knob(e[0] + [0, .002, 0], front(lone, x, .925)[1][0], .0040, .0016, (0, .5)), metal(tube(e[-1] + np.array([[0, 0, 0], [0, 0, -.002], [0, 0, -.010], [0, 0, -.012]]), [.0024, .0036, .0036, .0022], 8))]
     cf = [cuffband(w + FORE * [q, 1, 1] * .006, FORE * [q, 1, 1], .034, out=.002, tight=.98, n=56) for w, q in zip(ends_of(c), (1, -1))]
     return dressed(c, put(s, lining(s, c.H, .022, .0032), u, p, *pk, tun, *cd, *shoulderstraps(B, tone=(0, .5)), *sleeveseams(B, c), hemring(c, B, .016), *cf, opencollar(c, .058, .054, .13, .0066)), tshirt())
@@ -401,7 +404,7 @@ def beltline(B, z, h, n=180):
     P = np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * r[:, None], np.full(n, z + h / 2)]; P = np.r_[P, P[:1]]; t = np.roll(P[:-1], -1, 0) - np.roll(P[:-1], 1, 0); N = unit(np.c_[-t[:, 1], t[:, 0], 0 * a]); N *= np.sign((N[:, :2] * (P[:-1, :2] - AXIS)).sum(1, keepdims=True)); return P, np.r_[N, N[:1]]
 def belt(B, z, h=.036, lift=.0046, **k):
     """a belt of the same cloth round the waist"""
-    P, N = beltline(B, z, h); pr = [(.0006, -.0040, .5), (0, .35 * lift, .9), (.0009, .82 * lift, 1.), (.0026, lift, 1.), (h * .5, lift * 1.12, 1.), (h - .0026, lift, 1.), (h - .0009, .82 * lift, 1.), (h, .35 * lift, .9), (h - .0006, -.0040, .5)]; return B.own(swept(P, [0, 0, -1.], N, pr, lambda a: (a, h - a), caps=False, **k))
+    B = B.body(); P, N = beltline(B, z, h); pr = [(.0006, -.0040, .5), (0, .35 * lift, .9), (.0009, .82 * lift, 1.), (.0026, lift, 1.), (h * .5, lift * 1.12, 1.), (h - .0026, lift, 1.), (h - .0009, .82 * lift, 1.), (h, .35 * lift, .9), (h - .0006, -.0040, .5)]; return B.own(swept(P, [0, 0, -1.], N, pr, lambda a: (a, h - a), caps=False, **k))
 def lump(c, n, w, h, t, twist=.5):
     """a knot: a soft lump of cloth pulled together, with creases round it"""
     a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 41), np.linspace(-np.pi / 2, np.pi / 2, 19), indexing="ij"); q = lambda v, e: np.sign(v) * np.abs(v) ** e; x, y, d = q(np.cos(b), .45) * q(np.cos(a), .55), q(np.sin(b), .6), q(np.cos(b), .5) * q(np.sin(a), .7); k = np.sin(6.2 * (y * (1.15 - .55 * x) + twist * x) + .6); f = 1 + .16 * k * np.clip(d + .4, 0, 1); u = unit(np.cross([0, 0, 1.], n)); v = np.cross(n, u)
@@ -487,14 +490,14 @@ PIECES = [("top-jeansopen", top_jeansopen, "sewn", ["upper", "fore", "yoke"], di
           ("top-coach", top_coach, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 0], stuff="twill")),
           ("top-retro", top_retro, "sewn", ["upper", "fore", "yoke"], dict(seam=[5, 0, 3], stuff="poplin", dye=["#b83240", "#f1eee6"])),
           ("top-harrington", top_harrington, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 1], stuff="twill", dye=["#6b4f35", "#5a4330"])),
-          ("top-field", top_field, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 3], stuff="twill", dye=["#3b3a2c", "#d9d6cc"])),
+          ("top-field", top_field, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 3], stuff="twill", over=[.660, .004], dye=["#3b3a2c", "#d9d6cc"])),
           ("top-puffshort", top_puffshort, "sewn", ["upper", "fore", "yoke"], dict(seam=[3, 0, 1], hood=1, stuff="nylon")),
           ("top-pilot", top_pilot, "sewn", ["upper", "fore", "yoke"], dict(seam=[4, 2, 2], hood=1, stuff="aviator", dye=["#e8d6b4", "#b9bcc2"])),
-          ("top-trench", top_trench, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 0], hang=.14, hood=1, stuff="twill", dye=["#5b4632", "#b6b9be"])),
-          ("top-pea", top_pea, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 3], hang=.08, hood=1, stuff="wool", dye=["#2c2826", "#e4dfd6"])),
-          ("top-wrap", top_wrap, "sewn", ["upper", "fore", "yoke"], dict(seam=[5, 0, 3], hang=.14, hood=1, stuff="wool", dye=["#2c2826", "#232326"])),
+          ("top-trench", top_trench, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 0], hang=.14, hood=1, stuff="twill", over=[.455, .021], dye=["#5b4632", "#b6b9be"])),
+          ("top-pea", top_pea, "sewn", ["upper", "fore", "yoke"], dict(seam=[2, 0, 3], hang=.08, hood=1, stuff="wool", over=[.660, .021], dye=["#2c2826", "#e4dfd6"])),
+          ("top-wrap", top_wrap, "sewn", ["upper", "fore", "yoke"], dict(seam=[5, 0, 3], hang=.14, hood=1, stuff="wool", over=[.455, .021], dye=["#2c2826", "#232326"])),
           ("top-vestopen", top_vestopen, "sewn", ["upper", "fore", "yoke"], dict(seam=[3, 0, 1], hood=1, stuff="nylon", dye=["#cfd3da", "#eadfca"])),
-          ("top-pufflong", top_pufflong, "sewn", ["upper", "fore", "yoke"], dict(seam=[3, 0, 3], hang=.12, hood=1, stuff="nylon", dye=["#9a9da3", "#eadfca"])),
+          ("top-pufflong", top_pufflong, "sewn", ["upper", "fore", "yoke"], dict(seam=[3, 0, 3], hang=.12, hood=1, stuff="nylon", over=[.540, .012], dye=["#9a9da3", "#eadfca"])),
           ("top-jeanshood", top_jeanshood, "sewn", ["upper", "fore", "yoke"], dict(seam=[1, 2, 3], hood=2, stuff="denim", dye=["#8d8d90", "#a9abb0"]))]
 if __name__ == "__main__":
     for k in sys.argv[1:] or CUTS: c, L, R, S = CUTS[k](); np.savez_compressed(os.path.join(CACHE, f"open-{k}.npz"), v=c.v.astype(np.float32), q=c.q.astype(np.uint16), arm=c.arm, flat=c.flat.astype(np.float32), L=L, R=R, S=S.astype(np.float32)); print(k, len(c.v), "points", flush=True)

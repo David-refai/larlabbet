@@ -263,7 +263,7 @@ def top_dbblazer():
     x, low = .046, .924; s, S, wr, hem = cut_(); O = Opening(S, s, left=(-x, low), back=.027, side_=.019, down=.040, thick=.0046); lo = s["V"][hem][:, 2].mean()
     return put(O.stand(), *O.lapel(-1, wide=.060), *O.lapel(1, wide=.060), *O.collar(point=.040, up=.019), O.cut(s), lining(s, hem, .026, THICK * .9), ledge([(-x, lo + .020), (-x, low)], s, -1, .0036), backseam(s, low=lo + .004), *sewnon(s, *sleeveends(s, wr, small), *brass(s, [(q * w, z) for w, z in ((.076, 1.012), (.058, .958), (.035, .903), (.035, .850)) for q in (1, -1)]), *pockets(s)), *undershirt(O))
 
-HIDES = ["upper", "fore", "yoke"]; ROW = dict(stuff="worsted", worn=1., seam=[.006, .030], hang=.10, knobs=1, pit=1)
+HIDES = ["upper", "fore", "yoke"]; ROW = dict(stuff="worsted", worn=1., seam=[.006, .030], hang=.10, knobs=1, pit=1, over=[.706, .007])
 PIECES = [
     ("top-dbblazer", top_dbblazer, "cloth", HIDES, ROW),
     ("top-openblazer", top_openblazer, "cloth", HIDES, ROW | {"with": [["suit-tee", "cloth", "chalk"]]}), ("suit-tee", suit_tee, "cloth", [], dict(stuff="jersey", seam=[.012, 0])),
