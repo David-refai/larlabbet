@@ -13,7 +13,7 @@ import {tip, tipFor, underPeak} from "./peak";
 import {overShoe, type Hem} from "./hems";
 import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyeMaterial, eyePicture, facePicture, inkOf, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
-import {Mimic, ways, type Net} from "./mimic";
+import {Mimic, ways, whole, type Net} from "./mimic";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import type {Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -410,7 +410,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
   if (below) underPeak(a, below, tipped);
   /* under the pressed hair nobody sees the skin, so its light stays the same when only the hat or the hair is new */
-  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit;
+  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit; if (name === "skin") whole(g);
 }
 /* what the living face needs of the start face, once for all figures (mimic.ts) */
 const nets = new WeakMap<Data, Net>();
@@ -649,11 +649,13 @@ export class Figure3 {
   readyFace(soon = false) {
     /* the teeth and the tongue belong to every face that can open its mouth; they show only while it is open */
     if (!this.mesh.teeth && this.mesh.skin) { const m = this.put("teeth", this.d.h.items.teeth.mat as Kind); setCol(m.material as THREE.MeshPhysicalMaterial, ...TEETH); form(this.d, "teeth", this.geo.teeth, this.on, this.body); m.visible = false; }
-    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.geo.skin, this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.geo.lash : null, this.geo.teeth); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
+    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.own("skin"), this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.own("lash") : null, this.own("teeth")); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
     /* a beard and a head cloth go with the face they lie on */
-    const n = this.follow.pop(); if (n && this.mimic) { const g = this.geo[n], {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
+    const n = this.follow.pop(); if (n && this.mimic) { const g = this.own(n), {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
     if (!soon && this.noLashes && !this.lashless) this.lashless = this.noLashes(); return true;
   }
+  /* a piece with the shape of the start figure uses the numbers that all figures share (`form`). What goes with the living face gets its own, or the face of this figure would show on the others */
+  private own(n: string) { const g = this.geo[n], all = geometry(this.d, n); for (const k of ["position", "normal"]) { const a = g.getAttribute(k) as THREE.BufferAttribute; if (a === all.getAttribute(k)) g.setAttribute(k, buf(Float32Array.from(a.array, v => a.normalized ? v / 127 : v), 3)); } return g; }
   private follow: string[] = []; private mouth = 0;
   face(m: Mood | null, side = m ? [m[PART.side], m[PART.side]] : [0, 0], plain = 0) {
     const eye = this.d.h.eyes[this.lid], shut = m ? Math.max(m[PART.lidL], m[PART.lidR]) : 0, skin = !!m && m.subarray(0, PART.side).some(v => Math.abs(v) > .002); if (!this.mesh.skin) return;
