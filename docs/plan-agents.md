@@ -1,12 +1,12 @@
 # Work plan: one agent per subject
 
-> **ملخص بالعربية:** لكل مادة وكيل خاص بها. الوكيل يكتب المحتوى ويتحقق منه بنفسه (اختبارات + صور شاشة + مراجعة بعين الطالب)، ويعمل فقط عبر GitHub issues وفرع خاص لكل issue. الملفات المشتركة (المحرّك، السجل، الأنماط) لا تُعدَّل إلا عبر issue من نوع `shared` ويعمل عليها وكيل واحد في كل مرة. شكل الدروس الجديد (زجاجي ثلاثي الأبعاد، بدون قلم) ينتظر تصميم David، فلا يغيّر أي وكيل شكل الدروس قبل اعتماده. David وحده يدمج إلى `main`.
+This is the plan for the **lessons**. The subject agents have not started yet. The rules in `CLAUDE.md` (order of work, who merges, commits) come first and also apply here.
 
-Written 2026-12-22. Owner: David (David-refai). Agents read this together with `CLAUDE.md`.
+Written 2026-12-22. Owner: David (David-refai). Changed 2026-12-24.
 
 ## 1. Goal
 
-Lärlabbet grows by subject. Each subject gets its own agent that writes, fixes **and checks** that subject. Work is tracked in GitHub issues; each issue is done on its own branch and lands through a pull request that David merges.
+Lärlabbet grows by subject. Each subject gets its own agent that writes, fixes **and checks** that subject. Work is tracked in GitHub issues; each issue is done on its own branch and lands through a pull request that is merged only after David's yes and the coordinator's word.
 
 ## 2. The agents
 
@@ -45,8 +45,8 @@ An agent may also open issues for problems it finds in its own subject at any ti
 
 - Name: `<subject>/<issue-number>-<short-slug>`, e.g. `matte/12-ekvationer-varfor`, `fysik/20-tryck-prov`.
 - Always branch from the latest `main`. One issue per branch.
-- Never push to `main` and never force-push someone else's branch. David merges.
-- Commit author is David-refai. No `Co-Authored-By` or `Claude-Session` lines (see `CLAUDE.md`).
+- Never push to `main` and never force-push. Nothing is merged before David's yes and the coordinator's word.
+- Commits: see `CLAUDE.md`.
 
 ## 5. Pull requests
 
@@ -58,7 +58,7 @@ An agent may also open issues for problems it finds in its own subject at any ti
   - [ ] Swedish UI text; English/Arabic only as translation
   - [ ] Lgr22 point named
   - [ ] Only files from this subject changed (or the `shared` issue is linked)
-- Keep PRs small: one lesson or one chapter. Rebuild `dist/` and `index.html` only in the PR David will merge next, to avoid conflicts on the built files.
+- Keep PRs small: one lesson or one chapter. Rebuild `dist/` and `index.html` only in the PR that is merged next, to avoid conflicts on the built files.
 
 ## 6. Shared files
 
@@ -68,25 +68,26 @@ These are used by every subject. Change them only under a `shared` issue, one ag
 
 If a subject needs an engine change (a new board helper, a new step type), the agent opens a `shared` issue describing it and waits for it to merge, or builds a local helper inside its own lesson file.
 
-## 7. Visual design: waiting for David
+## 7. How a lesson looks and teaches
 
-David is preparing the design idea for the new lesson look and will send it. **Until it arrives and is approved, no agent changes how lessons look.** What is known so far (David 2026-12-22):
-
-- Glass-like 3D look, crisp on 4K screens.
-- No pen/hand drawing. Numbers, arrows and parts move into place instead.
-- Each step shows **how and why**. Example: in the balance (equation) lesson, removing all the x's but one without saying why teaches nothing.
-- The equation lesson is the first one being reworked (separate PR); it will become the reference.
-
-When the design is approved, it is added here as section 7.1 (design rules, tokens, components, one reference lesson), a `shared` + `design` issue builds the components once, and then each subject agent converts its lessons in its own issues.
-
-Until then agents may work on: content, explanations (how/why), practice questions, bugs, Lgr22 gaps, tests.
+- **Look:** the Horisont design. Playful with islands for years 2–6, calm glass for years 7–9.
+- **Explanations for years 7–9:** written working on a whiteboard, where arrows move and numbers travel from line to line, with a short sentence in words beside each line. No pen or hand. The equation lesson (`eq7`, `app/src/legacy/writeboard.js`) is the example. Glass 3D tiles were tried and turned down as too childish.
+- **How and why:** every step says what is done and why it is allowed. On a balance, don't just remove x's: show that the same thing leaves both sides, and why it stays level.
+- **Language:** lesson text and UI in Swedish, English lessons in English. English and Arabic are optional translations (`t3(sv,en,ar)`). Swedish decimal comma, `·` for times, a space between thousands: use `dfmt`, `fmt`, `MUL()`, `DIVS()`, `SEP()`.
+- **The picture explains, Olle supports** in one or two short sentences.
+- **Fits one screen** on laptop, tablet and phone, with nothing overlapping.
+- **Examples that fit the age:** nothing childish in years 7–9.
+- **Practice:** three levels, hints that show the method but never the answer, one more try after a wrong answer, wording as in Swedish tests, 📖 words to know.
+- **Retention:** spaced review, mixed-in older questions and "Påminn mig" must keep working. Never change a lesson's id, because progress is saved by it.
+- **Curriculum:** Lgr22, *centralt innehåll* for the year.
+- **Sound:** no robotic voice, no pen sound.
 
 ## 8. Order of work
 
 1. This plan and `CLAUDE.md` merged; labels created.
 2. Each agent opens issues for its subject: a short audit of what exists, what is wrong, and Lgr22 gaps (one `review` issue per year).
-3. Content and explanation fixes that don't depend on the design.
-4. David's design arrives → design components (`shared`) → reference lesson approved.
+3. Content and explanation fixes.
+4. David approves the reference lesson (`eq7`).
 5. Each subject converts its lessons, one chapter per PR.
 6. Later: Engelska and Kemi chapters, the rest of the restructure plan (grades 5–9 by chapter, grades 1–2).
 
