@@ -201,7 +201,7 @@ ALL = {"hoodie": lambda: top(fine=1, ease=.020, drop=.020, belly=.25, long=.065,
        "coat": lambda: coat(),
        "coat-long": lambda: coat((.520, .008, .034)), "coat-mid": lambda: coat((.600, .010, .020)), "coat-hip": lambda: coat((.712, .002, .008)),
        "longtee": lambda: top(fine=1, hem=.775, sleeve=.392, oval=OVAL, ease=.013, drop=0., long=.028, crook=.022, arm=(.060, .049, .041), cuff=.032, waist=None, **JERSEY),
-       "tee": lambda: top(fine=1, hem=.772, sleeve=.170, oval=OVAL, ease=.018, drop=0., long=.0, crook=.0, arm=(.060, .057, .056), cuff=0, waist=None, **JERSEY),
+       "tee": lambda: top(fine=1, hem=.772, sleeve=.170, oval=OVAL, ease=.020, drop=0., long=.020, crook=.0, arm=(.060, .057, .056), cuff=0, waist=None, **JERSEY),
        "jog": lambda: trousers(width=(.080, .067, .058), start=.128, cuff=.045, long=.060, crook=(.030, .010), **FLEECE),
        "tr-jeans": lambda: trousers(width=(.075, .066, .066), long=.026, crook=(.030, .010), **DENIM)}
 def keep(n, c, path=None): np.savez_compressed(path or os.path.join(CACHE, n + ".npz"), v=c.v.astype(np.float32), q=c.q.astype(np.uint16), arm=c.arm, flat=c.flat.astype(np.float32))

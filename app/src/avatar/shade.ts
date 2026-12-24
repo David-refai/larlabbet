@@ -1,7 +1,7 @@
 /* How the figure's surfaces look: skin that lets a little light through, hair with strands and a silky shine, and soft cloth.
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
-import {BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL} from "./bagshade";
+import {BAG_HEAD, BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL, BAG_LIGHT} from "./bagshade";
 import {COTTON, NAP, FABRICS, FABRIC_HEAD, SIDELIGHT, sidelight, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
@@ -136,7 +136,7 @@ function strandPicture() {
 }
 export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
-  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}};
+  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}};
   if (kind === "skin") { u.line.value = new THREE.DataTexture(new Uint8Array(128), 128, 1, THREE.RedFormat); u.dim.value = new THREE.DataTexture(new Uint8Array(128 * 48), 128, 48, THREE.RedFormat); u.dim.value.wrapS = THREE.RepeatWrapping; for (const t of [u.line.value, u.dim.value]) { t.magFilter = t.minFilter = THREE.LinearFilter; m.addEventListener("dispose", () => t.dispose()); } m.roughness = .52; m.sheen = .35; m.sheenRoughness = .5; m.sheenColor.set("#ff9d7a"); }
   if (kind === "hair") { m.roughness = .85; m.specularIntensity = .5; m.side = THREE.DoubleSide; u.strand = {value: strandPicture()}; }
   const cloth = CLOTHS.includes(kind), stuff = stuffOf(kind, made), fab = FABRICS[stuff], sz = seam?.[2] || 0, skirt = sz === (kind === "cloth" ? 4 : 2) && ["cloth", "denim", "print", "cord"].includes(kind), more = kind === "denim" ? JEANS_MORE[sz] || "" : "";
@@ -144,7 +144,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
   if (kind === "shoe") { m.roughness = .5; m.side = THREE.DoubleSide; }
   if (kind === "plain") m.roughness = .38;
   if (kind === "frame") m.roughness = .26;
-  if (kind === "bag") { m.sheen = .3; m.sheenRoughness = .5; m.sheenColor.set("#ffffff").multiplyScalar(.15); }
+  if (kind === "bag") m.side = THREE.DoubleSide;
   if (kind === "lens") { m.roughness = .14; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
   if (kind === "lash") { m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
@@ -158,7 +158,10 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line;").replace("vUvH = huv;", `vUvH = huv;
       if (buzz * grow.w > 0. && rest.y > 1.34) { vec3 q = rest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(mix(.12, grow.y, smoothstep(.22, .33, az)), min(grow.y, .62), smoothstep(.55, .74, az)), hg); }   // hair cut to a few millimetres has a thickness`);
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 along; varying vec4 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = vec4(mat3(modelViewMatrix) * along.xyz, along.w);");
-    if (cloth) s.vertexShader = s.vertexShader.replace("attribute vec3 rest;", "attribute vec3 cut;").replace("vRest = rest;", "vRest = cut;")
+    /* the stored light is dark under the arm, where the arm hangs beside the body. When the arm is lifted (air: how far the left and the right one are) that dark goes away, or it would be a patch between the arm and the body */
+    if (cloth) s.vertexShader = s.vertexShader.replace("attribute vec3 rest;", "attribute vec3 cut; uniform vec2 air;").replace("vRest = rest;", "vRest = cut;")
+      .replace("vUvH = huv;", `vUvH = huv; float up = cut.x > 0. ? air.x : air.y;
+      if (up > 0.) { vec3 q = vec3(abs(cut.x), cut.yz) - vec3(.150, 1.12, -.037), d = vec3(.055, -.28, 0.); vTint.r = mix(vTint.r, 1., up * .8 * smoothstep(.12, .045, length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)))); }`)
       .replace("#include <shadowmap_vertex>", THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g, "shadowNormalBias * .35"));      // so that a fold throws its shadow on the cloth beside it
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
@@ -262,13 +265,13 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           if (abs(vTint.b - .5) < .1) { float k = vRest.y / .0021, t = abs(fract(k) - .5) * 2., fade = clamp(1.4 - fwidth(k) * 2., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb * .45, vec3(.78, .78, .80), mix(.45, smoothstep(.55, .35, t), fade)); hb = t * .0003; } }`;
       if (kind === "check" || kind === "cord" || kind === "flora") col += `if (vTint.b > .5 && vRest.y < .70) diffuseColor.rgb = vec3(.085, .090, .115);`; /* the tights under a short dress */
       if (kind === "check") col += `{ /* gingham (tools/avatar/dresses.py): stripes of the cloth's colour across and along, on a light tint of the second colour; where they cross the colour is full */
-          float a = (arm ? wuv.x : atan(vRest.x, vRest.z + .025) * .14) / .0115, b = (arm ? wuv.y : vRest.y) / .0115, ea = fwidth(a), eb = fwidth(b), sa = smoothstep(.25 - ea, .25 + ea, abs(fract(a) - .5)), sb = smoothstep(.25 - eb, .25 + eb, abs(fract(b) - .5)), fade = clamp(1.6 - max(ea, eb) * 2., 0., 1.), k = mix(.5, (sa + sb) * .5, fade);
+          float a = (arm ? wuv.x : atan(vRest.x, vRest.z + .025) * .14) / .0115, b = (arm ? wuv.y : vRest.y) / .0115, ea = fwidth(a), eb = fwidth(b), sa = smoothstep(.25 - ea, .25 + ea, abs(fract(a) - .5)), sb = smoothstep(.25 - eb, .25 + eb, abs(fract(b) - .5)), fade = clamp(1.5 - max(ea, eb) * 2.7, 0., 1.), k = mix(.5, (sa + sb) * .5, fade);
           if (vTint.b < .5 && rib < .5) diffuseColor.rgb = mix(mix(colB, vec3(1.), .5), diffuseColor.rgb, mix(.25, 1., k * k * .6 + k * .4)); }`;
       if (kind === "cord") col += `{ /* corduroy: soft ribs that run down the cloth; the white T-shirt under it (third colour) is plain */
           bool leg = seam.z > .5; float r = (leg && seam.z < 1.5 ? legU() : arm || leg ? wuv.x : atan(vRest.x, vRest.z + .025) * .14) / (leg ? .0044 : .0026), w = abs(fract(r) - .5) * 2., fade = clamp(1.2 - fwidth(r) * 2.5, 0., 1.); if (vTint.b < .5 && hard < .5) { diffuseColor.rgb *= mix(1., mix(leg ? .66 : .86, leg ? 1.12 : 1.06, smoothstep(.9, .2, w)), fade); hb = smoothstep(.9, .2, w) * (leg ? .0010 : .0005) * fade; } }`;      /* on trousers (seam.z = 1) round each leg, and wider */
       if (kind === "flora") col += `{ /* small flowers scattered on the cloth: five light petals round a yellow middle, one in every cell of 3.4 cm, turned and moved at random */
           vec2 g = (arm ? wuv : vec2(atan(vRest.x, vRest.z + .025) * .14, vRest.y)) / .034, id = floor(g), f = fract(g) - .5; float r0 = h21(id), r1 = h21(id + 7.3); f += (vec2(r0, r1) - .5) * .4; float an = atan(f.y, f.x) + r0 * 6.28, d = length(f), pet = .17 + .06 * abs(cos(an * 2.5)), e = min(fwidth(d), .04) + .002;
-          float fl = smoothstep(pet + e, pet - e, d) * step(vTint.b, .5) * (1. - rib), mid = smoothstep(.055 + e, .045 - e, d); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(colB, vec3(1.), .7), vec3(.98, .80, .30), mid), fl); }`;
+          float fl = smoothstep(pet + e, pet - e, d) * step(vTint.b, .5) * (1. - rib), mid = smoothstep(.055 + e, .045 - e, d); diffuseColor.rgb = mix(diffuseColor.rgb, mix(dot(diffuseColor.rgb, vec3(.3, .59, .11)) > .6 ? mix(colB, vec3(.86, .36, .48), .75) : mix(colB, vec3(1.), .7), vec3(.98, .80, .30), mid), fl); }`;
       if (kind !== "knit" && kind !== "cord") col += "bare = diffuseColor.rgb;";      /* what is printed goes on over the seam */
       col += `if (hard > .5) hb = 0.; else if (vTint.b > .5 && rib < .5) ${COTTON} else { ${fab.code} ${skirt && kind !== "denim" ? SEWN.replace("GATHER", ["gauze", "taffeta", "linen"].includes(stuff) ? "1." : ".25") : ""} }`;
       col += `{ float join = smoothstep(.04, .22, vTint.a) * smoothstep(.46, .28, vTint.a) * (1. - hard); diffuseColor.rgb = mix(diffuseColor.rgb, bare, join); hb *= 1. - join; }`;      /* the threads of body and sleeve run different ways: where they are sewn together they fade out, or the seam gets a dotted line */
@@ -407,7 +410,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
     if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
-    if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += "float bagH = 0.;\n"; f = f.replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
+    if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += BAG_HEAD; f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + BAG_LIGHT).replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
     if (kind === "frame") {
       /* tint on glasses, headphones and earrings: light, second colour, soft and dark (cushions, pads), metal. gloss > 1 = tortoiseshell with spots of colC */
       col = `if (gloss > 1.5) { float t = n3(vRest * vec3(150., 95., 150.)) * .65 + n3(vRest * vec3(330., 210., 330.)) * .35; diffuseColor.rgb = mix(diffuseColor.rgb, colC, smoothstep(.50, .72, t) * .85); }
@@ -433,7 +436,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     }
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
     if (cloth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + SIDELIGHT).replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_SHEEN\n" + NAP + "\n#endif");
-    const beside: Record<string, number> = {hat: .6, scarf: .6, shoe: .7, bag: .8};
+    const beside: Record<string, number> = {hat: .6, scarf: .6, shoe: .7};
     if (beside[kind]) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + sidelight(beside[kind]));
     /* felt (fedora, cowboy hat, fez, beret) gets a velvety nap: a soft sheen in its own colour at the edges and no shine */
     if (kind === "hat") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif (vTint.a < .1) material.sheenColor *= .45; if (abs(vTint.a - .4) < .1) { material.sheenColor = (mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .35) * 1.1 + .06) * smoothstep(.05, .85, vTint.r); material.sheenRoughness = .32; material.roughness = 1.; material.specularColor *= .8; }")
