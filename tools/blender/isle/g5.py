@@ -109,8 +109,9 @@ def scope():
     """a small telescope on three legs"""
     [tube('woodz',[(0,0,1.0),(.5*math.cos(a),.5*math.sin(a),0)],.05,8) for a in (-1.4,.7,2.8)]; ball('brass',(0,0,1.05),.13,12); u=Vector((-.62,-.35,.7)).normalized(); o=Vector((0,0,1.15)); tube('red',[tuple(o-u*.55),tuple(o+u*.5)],.14,16); tube('white',[tuple(o+u*.45),tuple(o+u*1.0)],.19,18); tube('brass',[tuple(o+u*.95),tuple(o+u*1.06)],.22,18); tube('ink',[tuple(o-u*.7),tuple(o-u*.5)],.09,12)
 def under(I,O):
-    for x,z,r in ((-I.HW*.55,-1.75,.42),(-I.HW*.38,-3.0,.28),(I.HW*.45,-2.0,.36),(I.HW*.66,-1.35,.26),(-.35,-3.1,.45),(1.4,-4.2,.3)): y=min(q[1] for q in O if abs(q[0]-x)<1.2)-(.98 if z>-2.2 else .75 if z>-3.2 else .3); crater((x,y,z),r,(.15*x/I.HW,-1,.25))
-    for x,z in ((-I.HW*.75,-2.2),(I.HW*.22,-1.4),(I.HW*.6,-3.2),(-I.HW*.15,-1.8)): star3up(x,min(q[1] for q in O if abs(q[0]-x)<1.2)-1.25,z,.17)
+    low=lambda x: min([q[1] for q in O if abs(q[0]-x)<1.2] or [min((q for q in O if q[1]<I.F+3),key=lambda q: abs(q[0]-x))[1]])
+    for x,z,r in ((-I.HW*.55,-1.75,.42),(-I.HW*.38,-3.0,.28),(I.HW*.45,-2.0,.36),(I.HW*.66,-1.35,.26),(-.35,-3.1,.45),(1.4,-4.2,.3)): y=low(x)-(.98 if z>-2.2 else .75 if z>-3.2 else .3); crater((x,y,z),r,(.15*x/I.HW,-1,.25))
+    for x,z in ((-I.HW*.75,-2.2),(I.HW*.22,-1.4),(I.HW*.6,-3.2),(-I.HW*.15,-1.8)): star3up(x,low(x)-1.25,z,.17)
 def front(I,s,cl):
     for x in (-I.HW+4.9,-I.HW+6.7): I.push(s*x,I.F-1.0,.1); stones(int(x*3)%7+1); pop()
 # ---------- landmarks, from the lessons of grade 5 ----------

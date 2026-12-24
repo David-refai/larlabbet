@@ -22,7 +22,7 @@ export {swell} from "./rig";
 export {reach, stance, stands} from "./legs";
 export {onRoad, type Asks, type Foot, type Under} from "./road";
 export {Skirt} from "./skirt";
-export {MORE, along, lifted, twist} from "./twist";
+export {HALF, MORE, along, lifted, twist} from "./twist";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
 export {Life} from "./life";
