@@ -4,7 +4,7 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BAGS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, noRings, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
+import {BAGS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, noRings, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
 import type {View} from "./figure";
 import {BRANDS} from "./brands";
 
@@ -164,8 +164,8 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{names.map((n, i) => <Thumb key={n} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={n} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
   const skin = <Dots label="Hudfärg" list={SKIN.map((s, i) => ({id: i, c: s.c, name: "Hudfärg " + (i + 1)}))} now={look.skin} pick={(q: number) => set({skin: q})} />;
   const parts = (PARTS[tab] || []).filter(([p]) => p !== "beard" || older).map(([p, n]): [Part, string] => p === "makeup" && !paints ? [p, "Fräknar och fransar"] : [p, n]), part = parts.length ? (parts.some(([p]) => p === at[tab]) ? at[tab] : parts[0][0]) : null;
-  /* a top or a bottom takes off the dress; a bottom that changes between denim and cloth gets a colour of its kind */
-  const clothes = (): Partial<Look3> => ({dress: ""}), pants = (id: string): Partial<Look3> => ({dress: "", ...(JEANS.includes(id) === JEANS.includes(look.bottom) ? {} : {botC: JEANS.includes(id) ? "denim" : "navy"})});
+  /* a top or a bottom takes off the dress, and a jacket that is made for one colour is put on in it (TOP_START); a bottom that changes between denim and cloth gets a colour of its kind */
+  const clothes = (id: string): Partial<Look3> => ({dress: "", ...(TOP_START[id] && id !== look.top ? {topC: TOP_START[id]} : {})}), pants = (id: string): Partial<Look3> => ({dress: "", ...(JEANS.includes(id) === JEANS.includes(look.bottom) ? {} : {botC: JEANS.includes(id) ? "denim" : "navy"})});
   const show: Record<Part, () => ReactNode> = {
     shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}</>,
@@ -179,7 +179,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
         {few("Ögonskugga", SHADOWS.map(x => x.name), look.shadow, shadow => ({shadow}), "eye")}{few("Läppstift", STICKS.map(x => x.name), look.stick, stick => ({stick}), "mouth")}</>}</>,
     brow: () => shapes("Ögonbryn", BROWS, "brow", "brow", BROW_ORDER), nose: () => shapes("Näsa", NOSES, "nose", "nose"),
     mouth: () => <>{shapes("Läppar", LIPS, "lips", "mouth")}{shapes("Uttryck", MOUTHS, "mouth", "mouth")}{flip("Läppglans", "gloss")}</>, beard: () => <>{underChin(look) && <p className="avnote">Skägg syns inte under en hijab.</p>}{shapes("Skägg och mustasch", BEARDS, "beard", "beard", BEARD_ORDER)}</>,
-    coat: () => <>{colour("Färg", "topC")}{kinds("Jackor och kappor", COATS, "top", "top", clothes)}</>,
+    coat: () => <>{colour("Färg", "topC", COAT_COLOURS)}{kinds("Jackor och kappor", COATS, "top", "top", clothes)}</>,
     top: () => <>{colour("Färg", "topC")}{kinds("Tröjor och toppar", SWEATERS, "top", "top", clothes)}{kinds("Skjortor och kavajer", SMART, "top", "top", clothes)}</>,
     bottom: () => <>{colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{kinds("Byxor och jeans", TROUSERS, "bottom", "bottom", pants)}</>,
     skirt: () => <>{look.dress ? colour("Färg", "dressC") : colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : COLOURS)}{kinds("Kjolar", SKIRTS, "bottom", "bottom", pants)}{DRESSES.length > 1 && kinds("Klänningar", DRESSES, "body", "dress")}</>,

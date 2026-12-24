@@ -2,6 +2,7 @@
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
 import {BAG_HEAD, BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL, BAG_LIGHT} from "./bagshade";
+import {SEWN as JACKETS} from "./sewn";
 import {COTTON, MATT, NAP, TWILL, FABRICS, FABRIC_HEAD, SIDELIGHT, sidelight, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
@@ -17,8 +18,8 @@ vec3 bumped(vec3 n, vec3 view, float h, float k){ vec3 a = dFdx(view), b = dFdy(
 `;
 /* the tone mapper (Khronos neutral) takes the light out of the darkest channel of dark colours, so dark brown hair turned orange. This adds what it is going to take, w = how much of it */
 const LIFT = (w: string) => `{ float d_ = max(min(outgoingLight.r, min(outgoingLight.g, outgoingLight.b)), 0.); outgoingLight += (d_ < .04 ? .4 * sqrt(d_) - d_ : .04) * ${w}; }\n#include <opaque_fragment>`;
-export type Kind = "skin" | "cloth" | "stripe" | "denim" | "print" | "knit" | "jacket" | "track" | "check" | "flora" | "cord" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "frame" | "lens" | "scarf" | "bag";
-const CLOTHS: Kind[] = ["cloth", "stripe", "denim", "print", "knit", "jacket", "track", "check", "flora", "cord"];
+export type Kind = "skin" | "cloth" | "stripe" | "denim" | "print" | "knit" | "jacket" | "track" | "check" | "flora" | "cord" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "frame" | "lens" | "scarf" | "bag" | "sewn";
+const CLOTHS: Kind[] = ["cloth", "stripe", "denim", "print", "knit", "jacket", "track", "check", "flora", "cord", "sewn"];
 /* where on the garment a pixel is: wuv = metres round and along the body or the sleeve, sA = metres down the sleeve from the shoulder */
 const PLACE = `bool arm; float sA; vec2 wuv;
 #define LINE(o, d, w, on) { float e_ = fwidth(d) * .8 + .0002; o = max(o, (on) * smoothstep(w + e_, w - e_ * .3, abs(d))); }
@@ -198,7 +199,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     if (cloth) {
       /* patterns are worked out per pixel from the place on the cloth, so they stay sharp. extra: 0 body, .15 a button or another hard thing, .5 sleeve, 1 ribbing; on hems uv = how far (6 cm = 1) the edge and the neck are */
       head += "uniform vec3 seam; float hb, hard;\n" + (skirt ? PLACE_SKIRT : PLACE) + FABRIC_HEAD + (sz === 5 && more ? EMB : "");
-      col = `place(); px = length(fwidth(vRest)); hc = 0.; float rib = step(.8, vTint.a), ink = 0.; hb = 0.; hard = step(.1, vTint.a) * step(vTint.a, .2) * step(fwidth(vTint.a), .0004); diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, ${kind === "jacket" ? "smoothstep(.5 - fwidth(vTint.g), .5 + fwidth(vTint.g), vTint.g)" : "vTint.g"}), colC, vTint.b); vec3 bare = diffuseColor.rgb;`;
+      col = `place(); px = length(fwidth(vRest)); hc = 0.; float rib = step(.8, vTint.a), ink = 0.; hb = 0.; hard = step(.1, vTint.a) * step(vTint.a, .2) * step(fwidth(vTint.a), .0004); diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, ${kind === "jacket" || kind === "sewn" ? "smoothstep(.5 - fwidth(vTint.g), .5 + fwidth(vTint.g), vTint.g)" : "vTint.g"}), colC, ${kind === "sewn" ? "smoothstep(.4999 - fwidth(vTint.b), .5 + fwidth(vTint.b), vTint.b)" : "vTint.b"}); vec3 bare = diffuseColor.rgb;`;
       if (kind === "stripe") col += `{ float ea = fwidth(sA), eb = fwidth(vRest.y), e = (arm ? ea : eb) / .066 * 2., p = abs(fract((arm ? sA + .030 : 1.21 - vRest.y) / .066) - .5) * 2.; diffuseColor.rgb = mix(diffuseColor.rgb, colB, smoothstep(.52 - e, .52 + e, p) * (1. - rib)); }`;
       if (kind === "denim") col += `{ /* jeans: twill, faded thighs and knees, and everything that is sewn: side seams, inseams, pockets, yoke. Worked out from the place on the body; tint.a = .5 is the lighter inside of the cloth (turned-up legs) */
           float X = abs(vRest.x), H = vRest.y, F = vRest.z, rev = step(.4, vTint.a) * step(vTint.a, .75), on = 1. - rev, st = 0., tw = n3(vec3(wuv * vec2(520., 90.), 1.)) * .5 + n3(vec3(wuv * vec2(1100., 260.), 4.)) * .5;
@@ -279,6 +280,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           float fl = smoothstep(pet + e, pet - e, d) * step(vTint.b, .5) * (1. - rib), mid = smoothstep(.055 + e, .045 - e, d); diffuseColor.rgb = mix(diffuseColor.rgb, mix(dot(diffuseColor.rgb, vec3(.3, .59, .11)) > .6 ? mix(colB, vec3(.86, .36, .48), .75) : mix(colB, vec3(1.), .7), vec3(.98, .80, .30), mid), fl); }`;
       if (kind !== "knit" && kind !== "cord") col += "bare = diffuseColor.rgb;";      /* what is printed goes on over the seam */
       col += `if (hard > .5) hb = 0.; else if (vTint.b > .5 && rib < .5) ${COTTON} else { ${fab.code}${stuff === "denim" && kind !== "denim" ? TWILL : ""} ${skirt && kind !== "denim" ? SEWN.replace("GATHER", ["crinkle", "taffeta", "linen"].includes(stuff) ? "1." : ".25") : ""} }`;
+      if (kind === "sewn") col += JACKETS;      /* jackets: seams, stitches, quilting, curly fleece (sewn.ts) */
       col += `{ float join = smoothstep(.04, .22, vTint.a) * smoothstep(.46, .28, vTint.a) * (1. - hard); diffuseColor.rgb = mix(diffuseColor.rgb, bare, join); hb *= 1. - join; }`;      /* the threads of body and sleeve run different ways: where they are sewn together they fade out, or the seam gets a dotted line */
       if (kind === "cloth") col += `if (seam.z > .5 && abs(seam.z - 4.) > .5 && !(vTint.a > .8)) { float X = abs(vRest.x), H = vRest.y, F = vRest.z, side = F + .026 + .056 * smoothstep(.78, .05, H), rnd = atan(X, F + .025) * .135, dq = dot(vec2(rnd - .158, H - .775), vec2(.82, .572)), own = step(seam.z, 8.5);   /* trousers and shorts: side seams and slanted pockets */
           LINE(ink, side, .0007, own * max(step(.098, X), step(H, .700))); LINE(ink, dq, .0008, own * step(rnd, .212) * step(.715, H)); LINE(ink, dq + .0050, .0004, own * step(rnd, .212) * step(.715, H)); hb -= own * step(rnd, .212) * step(.715, H) * smoothstep(-.0009, .0009, dq) * .0006; LINE(ink, vRest.x, .0007, step(.703, H) * (seam.z < 1.5 || seam.z > 4.5 && seam.z < 5.5 || seam.z > 6.5 && seam.z < 8.5 ? 1. : 0.));
