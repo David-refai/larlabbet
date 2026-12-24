@@ -18,7 +18,7 @@ SHOE = {**FALL, "long": .034, "lift": .036, "hem": .062, "start": .110, "sit": (
 WIDER = {"sit": (.080, .038), "hem": .044}      # a wide hem reaches further out on the shoe, where it is lower
 CUTS = {
     "wide": lambda: tailor.trousers(width=(.090, .094, .098), crook=(.030, .010), thigh=.70, seams=.005, **{**DENIM, **SHOE, **WIDER, "long": .004, "bend": (30., 68.)}),       # 4: straight from the hip to the shoe, with a soft break on it
-    "baggy": lambda: tailor.trousers(width=(.104, .112, .096), crook=(.016, .0), thigh=.70, full=.03, seams=.004, **{**DENIM, **SHOE, "sit": (.074, .034), "hem": .040, "long": -.004, "bend": (30., 68.)}),      # roomier than the wide ones, calm down the whole leg, with folds only above the shoe. Cut any longer it rolls up in thick folds, like putty
+    "baggy": lambda: tailor.trousers(width=(.082, .098, .114), crook=(.006, .0), thigh=.72, seams=.003, **{**DENIM, **SHOE, "sit": (.070, .030), "hem": .036, "long": -.018, "bend": (26., 58.)}),      # roomier than the wide ones: falls straight from the hip and only gets wider downward, with a few folds above the shoe. Wider at the thigh it swells like a balloon, and cut longer it rolls up in thick folds
     "flare": lambda: tailor.trousers(width=(.066, .058, .110), crook=(.026, .006), seams=.005, **{**DENIM, **SHOE, **WIDER, "sit": (.068, .030), "long": .002, "bend": (26., 60.)}),                    # 5: close over the thigh and the knee, wide from the knee down
     "chino": lambda: tailor.trousers(width=(.075, .067, .063), crook=(.026, .010), seams=.006, **{**CRISP, **SHOE, "long": .006, "bend": (26., 60.)}),                                              # 13: calm and slim, a few folds above the shoe
     "cargo": lambda: tailor.trousers(width=(.090, .088, .080), start=.128, cuff=.047, gather=1., long=.050, crook=(.050, .030), thigh=.70, full=.08, seams=.03, patch=(.468, .602, .050), **{**WASHED, "bend": (30., 68.)}),             # roomy, cut long, so that it falls in folds over the knee and the ankle, where a cord draws it in
@@ -149,7 +149,7 @@ PIECES = [
     ("bot-check", None, "print", OVER, dict(of="bot-corduroy", seam=[0, 9, 0], stuff="flannel")),                              # 9
     # the baggy ones, after David's photos; they take the place of the first baggy cut
     ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 0])),
-    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 1])),
+    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 8])),
     ("bot-leopard", bot_baggy, "print", OVER, dict(of="bot-baggy", seam=[0, 3, 0], stuff="drill")),
 ]
 
