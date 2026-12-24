@@ -241,13 +241,12 @@ body.hzk{overflow-x:clip}
 .kfig.full .kfigimg{display:block;width:auto;height:calc(var(--kw) * .33);max-width:150%;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28))}
 .kscene.tight .kfig.full .kfigimg{height:calc(var(--kw) * .25)}
 /* a portrait is a round picture on a pin, the way map games show a player */
-/* people are taller than Olle and the animals; the walking pictures lie over the standing one */
+/* people are taller than Olle and the animals */
 .kfig.person .kfigimg{height:calc(var(--kw) * .64)}.kscene.tight .kfig.person .kfigimg{height:calc(var(--kw) * .47)}
 .kfig.person{margin-bottom:-3%}
-.kwalk{display:none;position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:162/240;translate:-50% 0;background-size:1600% 100%;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28))}
-.kfig.walking .kwalk{display:block}.kfig.walking .kfigimg{visibility:hidden}
-/* the pupil's own figure jumps for real now and then (moves/jump.ts): a strip of HOP pictures in a frame as wide as the standing picture and taller (HOP_SEE in figure.ts), with the same lower edge */
-.kjump{display:none;position:absolute;left:50%;bottom:0;height:calc(100% * 2.22 / 2.06);aspect-ratio:162/259;translate:-50% 0;background-size:2200% 100%;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28));pointer-events:none}
+/* the pupil's own figure runs from island to island and jumps now and then: its moving pictures (a sheet, avatar/trip.ts) lie over the standing one, in a frame as wide as that and taller (HOP_SEE in figure.ts), with the same lower edge */
+.kmoves{display:none;position:absolute;left:50%;bottom:0;height:calc(100% * 2.22 / 2.06);aspect-ratio:162/259;translate:-50% 0;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(40,60,140,.28));pointer-events:none}
+.kfig.walking .kmoves{display:block}.kfig.walking .kfigimg{visibility:hidden}
 .kfig.face{width:70%;margin-bottom:6%}
 .kfig.face .kfigimg{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(91,99,232,.55),0 10px 18px rgba(40,60,140,.3);background:#fff}
 .kfig.face::after{content:"";width:16px;height:16px;margin-top:-10px;transform:rotate(45deg);background:#fff;border-radius:0 0 4px 0;box-shadow:3px 3px 6px rgba(40,60,140,.2)}
@@ -255,7 +254,7 @@ body.hzk{overflow-x:clip}
 @media (prefers-reduced-motion:no-preference){
   .kisle.now .kgc{animation:kpulse 2.4s ease-in-out infinite alternate}
   .kolle .kfig{animation:khop 2.8s ease-in-out infinite}
-  .kolle .kfig.hops{animation:none}.kfig.hops:not(.walking) .kjump{display:block;animation:kjump 4.4s infinite}.kfig.hops:not(.walking) .kfigimg{visibility:hidden}
+  .kolle .kfig.hops{animation:none}.kfig.hops:not(.walking) .kmoves{display:block;animation:kjump 4.4s infinite}.kfig.hops:not(.walking) .kfigimg{visibility:hidden}
   .kisle{will-change:translate;animation:kfloat 5s ease-in-out infinite alternate}
   .kisle:nth-of-type(2n){animation-delay:-2.5s}.kisle:nth-of-type(3n){animation-duration:6.2s}
   /* tap and hover: the island lifts and glows, and sinks a little when pressed */

@@ -160,6 +160,9 @@ def lean(t, ang, **part):
 def inplace(t):
     """it goes on the spot: the way is taken off the hips and the feet"""
     n = np.arange(len(t)) / (len(t) - 1); v = t.hip[-1] - t.hip[0]; mid = t.hip.mean(0); off = np.outer(n - .5, v) + mid; off[:, 1] = 0; t.hip = t.hip - off; t.foot = {q: f - off for q, f in t.foot.items()}; return t
+def onspot(t, s=.13):
+    """it goes on the spot, however its speed changes (start, stop): the hips' way over the ground is taken off, evened out over `s` seconds. Gives the take and that way (metres), for the one who moves the figure"""
+    p = np.cumsum(soft(np.gradient(t.hip[:, 2]), s * t.fps)); off = np.stack([soft(t.hip[:, 0], s * t.fps), 0 * p, p + (t.hip[:, 2] - p).mean()], -1); t.hip = t.hip - off; t.foot = {q: f - off for q, f in t.foot.items()}; return t, p
 def loop(t):
     """a take that ends where it began, as a round: what still differs between its end and its beginning is spread out over the whole"""
     c = inplace(t); n = np.arange(len(c)) / (len(c) - 1); W = {}
@@ -173,6 +176,17 @@ def even(t):
     n = len(t) // 2 * 2; u = np.arange(n) / n * len(t); i = np.floor(u).astype(int); w = (u - i)[:, None]; at = lambda x: x[i % len(t)] * (1 - w) + x[(i + 1) % len(t)] * w; turns = lambda x: unit(at(np.where((x * np.roll(x, -1, 0)).sum(-1, keepdims=True) < 0, x, x)))
     r = Take({k: slerp(v[i % len(t)], v[(i + 1) % len(t)], w) for k, v in t.W.items()}, at(t.hip), {k: at(v) for k, v in t.foot.items()}, {k: at(v) for k, v in t.G.items()}, t.fps); m = mirror(r).map(lambda x: np.roll(x, n // 2, 0))
     return Take({k: slerp(r.W[k], m.W[k], .5) for k in r.W}, (r.hip + m.hip) / 2, {k: (r.foot[k] + m.foot[k]) / 2 for k in "LR"}, {k: (r.G[k] + m.G[k]) / 2 for k in "LR"}, t.fps)
+def within(t, u):
+    """a round (loop) at the places u in it (0..1, and on into the next)"""
+    n = len(t); x = np.mod(u, 1) * n; i = np.floor(x).astype(int) % n; j = (i + 1) % n; w = (x - np.floor(x))[:, None]; at = lambda v: v[i] * (1 - w) + v[j] * w
+    return Take({k: slerp(v[i], v[j], w) for k, v in t.W.items()}, at(t.hip), {q: at(f) for q, f in t.foot.items()}, {q: at(g) for q, g in t.G.items()}, t.fps)
+def paced(way, w, r, still=1):
+    """the way over the ground (from 0) of a take that goes over into the round of running `r`: with the weight w (0..1 at every picture) it gets the speed of the run, and `still` (1..0) brings it to rest"""
+    v = (np.gradient(way) * (1 - w) + r.way[0] / len(r) * w) * still; return np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)])
+def into(a, b, w):
+    """one take goes over into another, with a weight at every picture (0 = a, 1 = b), the feet too"""
+    k = w[:, None]; x, y = a.local(), b.local(); mix = lambda p, q: {n: p[n] * (1 - k) + q[n] * k for n in p}
+    return legs(join(Take({}, a.hip * (1 - k) + b.hip * k, mix(a.foot, b.foot), mix(a.G, b.G), a.fps), {n: slerp(x[n], y[n], k) for n in x}), 1)
 def stride(t, long, high):
     """longer steps with the feet lifted higher (rounds only)"""
     for q in "LR": f, y = t.foot[q], REST["foot" + q][1]; f[:, 1] = y + (f[:, 1] - y) * high; f[:, 2] = f[:, 2].mean() + (f[:, 2] - f[:, 2].mean()) * long
@@ -255,14 +269,26 @@ def pack(t, out=15., legs=False, loop=False):
     C = [tur(L[k]) for k in names] + [num(t.hip, 20000)] + [num(t.G[q], 10000) for q in "LR"]; lift = getattr(t, "lift", None)
     if lift: C += [x for q in "LR" for x in (num(lift[q][0], 20000), tur(lift[q][1]))]
     A = np.concatenate(C, 1); assert np.abs(A).max() < 32768; A = A.astype(np.int16); D = A.copy(); D[1:] = A[1:] - A[:-1]
-    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
+    way = getattr(t, "way", None)   # metres over the ground at each key (of a round: for the whole of it)
+    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), **({} if way is None else {"way": np.round(way if loop else np.interp(at, np.arange(T), way), 3).tolist()}), **({"on": t.on} if hasattr(t, "on") else {}), "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
 
 # ---- the clips ------------------------------------------------------------------------------------------------------------------------------
 def run():
     """a run as people really run: the body leans into it, the arms pump from the shoulders against the legs, the chest turns against the hips, both feet leave the ground"""
-    t = even(loop(cmu("09_01-run", "16_03-high-jump", 0, (0, .733)))); t = more(t, hips=1.35, spine=1.6, chest=1.7, arm=1.85, shoulder=1.8); t = lean(t, .24, spine=.55, chest=.45)
+    c = cmu("09_01-run", "16_03-high-jump", 0, (0, .733)); far = (c.hip[-1] - c.hip[0])[2]; t = even(loop(c)); t = more(t, hips=1.35, spine=1.6, chest=1.7, arm=1.85, shoulder=1.8); t = lean(t, .24, spine=.55, chest=.45)
     for s, q in ((1, "L"), (-1, "R")): t = bend(swing(t, q, Y, np.full(len(t), s * .22)), q, .30); t = grip(t, q, 1.0, 1.05, 1.6, np.ones(len(t)))
-    t = stride(t, 1.12, 1.3); t.hip[:, 1] = t.hip[:, 1] + (t.hip[:, 1] - t.hip[:, 1].mean()) * .35; return legs(gaze(t, .85))
+    t = stride(t, 1.12, 1.3); t.hip[:, 1] = t.hip[:, 1] + (t.hip[:, 1] - t.hip[:, 1].mean()) * .35; t = legs(gaze(t, .85)); t.way = np.array([far * 1.12]); return t
+ROUNDS = 16   # as many pictures of a round as the islands show (trip.ts): a start and a stop join it at one of them
+def start():
+    """from standing into the run: down and forward, one leg pushes off, the first short steps. Its end is a place in the round of running (`on`)"""
+    t, way = onspot(mirror(cmu("143_03-start-to-run", "16_03-high-jump", 0, (0, 2.0)))); a, b, on = 28, 48, 9 / ROUNDS; t = t.map(lambda x: x[a:b + 1]); x = (np.arange(len(t)) - (b - a)) / t.fps
+    for s, q in ((1, "L"), (-1, "R")): t = swing(t, q, Y, np.full(len(t), s * .12))
+    r = run(); w = step(-.24, 0, x); t = into(legs(gaze(t, .85)), within(r, on + x * r.fps / len(r)), w); t.way, t.on = paced(way[a:b + 1], w, r), on; return t
+def stop():
+    """from the run to standing: shorter steps, one leg brakes in front with the body behind it, the other comes up beside it. Its beginning is a place in the round of running (`on`)"""
+    t, way = onspot(cmu("16_08-run-jog-sudden-stop", "16_03-high-jump", 0, (0, 2.0))); a, b, on = 6, 44, 5 / ROUNDS; t = t.map(lambda x: x[a:b + 1]); x = np.arange(len(t)) / t.fps
+    for s, q in ((1, "L"), (-1, "R")): t = swing(t, q, Y, np.full(len(t), s * .12))
+    r = run(); w = step(0, .24, x); t = into(within(r, on + x * r.fps / len(r)), legs(gaze(t, .85)), w); t.way, t.on = paced(way[a:b + 1], 1 - w, r, step(x[-1], x[-1] - .4, x)), on; return t
 def walk():
     """a brisk walk: the arms swing from the shoulders against the steps, the hips and the chest turn against each other"""
     t = even(loop(cmu("02_01-walk", "16_03-high-jump", 0, (1.1, 2.2)))); t = more(t, hips=1.3, spine=1.5, chest=1.4, arm=1.25, shoulder=1.4)
@@ -323,8 +349,8 @@ def look2():
 def idle():
     """standing: breathes, shifts its weight a little and moves its head, as people do who wait. Only what is new since the first picture, to be added to the stance in idle.ts"""
     t = turned(rocketbox("f-idle-neutral-02"), .45, .7); x = np.arange(len(t)) / t.fps; w = (step(0, 1.2, x) * step(x[-1], x[-1] - 1.2, x))[:, None]; t.hip = t.hip * w; return join(t, {k: power(mul(q, inv(q[:1])), w) for k, q in t.local().items()})
-CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, cheer, hop, run, walk, idle]
-LEGGED, ROUND = {"run", "walk"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
+CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, cheer, hop, run, start, stop, walk, idle]
+LEGGED, ROUND = {"run", "walk", "start", "stop"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "start": 20, "stop": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
 
 def write(name, folder=None):
     f = globals()[name]; t = f(); c = pack(t, KEYS.get(name, 15), name in LEGGED, name in ROUND); note = re.sub(r"\s+", " ", f.__doc__).strip()

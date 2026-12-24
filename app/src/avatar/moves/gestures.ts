@@ -12,6 +12,8 @@ import {nod} from "./clips/nod";
 import {offer} from "./clips/offer";
 import {point} from "./clips/point";
 import {ponder} from "./clips/ponder";
+import {start} from "./clips/start";
+import {stop} from "./clips/stop";
 import {thumb} from "./clips/thumb";
 import {wave} from "./clips/wave";
 import {wave2} from "./clips/wave2";
@@ -30,4 +32,4 @@ export const RECORDED = {
   nod: made(nod, 1), point: made(point, 1, .6), offer: made(offer), thumb: made(thumb, 1, .3), hop: made(hop),
 };
 /* how long each of them lasts (s) */
-export const LAST = Object.fromEntries(Object.entries({wave, wave2, cheer, ponder, idea, look, look2, nod, point, offer, thumb, hop}).map(([n, c]) => [n, lasts(c)])) as Record<keyof typeof RECORDED, number>;
+export const LAST = Object.fromEntries(Object.entries({wave, wave2, cheer, ponder, idea, look, look2, nod, point, offer, thumb, hop, start, stop}).map(([n, c]) => [n, lasts(c)])) as Record<keyof typeof RECORDED | "start" | "stop", number>;

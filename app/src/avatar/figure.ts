@@ -10,10 +10,11 @@ import {SKIN, HAIRC, EYEC, CLOTH, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE,
 import {eyePicture, facePicture, inkOf, type Eye, type Marks} from "./paint";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import type {Stuff} from "./fabric";
+import type {Shot} from "./trip";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
-import {BASES, GESTURES, MORE, ROUND as STEPS, along, breathe, lifted, onShoulders, reach, stance, stands, swell, twist, type Base, type Gesture, type Layer, type Rig} from "./moves";
+import {BASES, GESTURES, MORE, along, breathe, lifted, onShoulders, reach, stance, stands, twist, type Base, type Gesture, type Layer, type Rig} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
@@ -380,7 +381,7 @@ const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = Base | Gesture;
 /* moves over standing in which the legs go far: a skirt gets new light in them, as when the figure walks (`hang`) */
-const LEAPS = new Set<Move>(["cheer", "hop"]);
+const LEAPS = new Set<Move>(["cheer", "hop", "start", "stop"]), STEPS = new Set<Move>(["start", "stop"]);
 /* the pieces of a look. A head cloth hides the hairstyle, which stays in the look; hair that is put up high has no room in a closed hat: there it is another piece, put up low at the neck
    (its name ends in "-hat"); a dress takes the place of top and bottom, which stay in the look too, and can be
    sewn from other pieces (`with`): [piece, material, colour], where nothing said means the dress's own */
@@ -514,7 +515,7 @@ export class Figure3 {
     const base = mv in BASES ? mv as Base : "idle", stand = base === "idle"; BASES[base](rig, t); if (stand) { stands(rig, this.feet); if (t > 0 && base === mv) breathe(rig, t); }
     if (base !== mv) this.lay(GESTURES[mv as Gesture], t, 1);
     for (const l of layers) if (l.w > .001) this.lay(GESTURES[l.mv], l.t, Math.min(1, l.w));
-    const on = base !== mv ? 1 : Math.min(1, layers.reduce((a, l) => a + l.w, t)); if (stand && on > 0) reach(rig, this.feet, on); twist(rig); this.air.value.set(lifted(rig, "L"), lifted(rig, "R"));
+    const on = base !== mv ? 1 : Math.min(1, layers.reduce((a, l) => a + l.w, t)); if (stand && on > 0 && !STEPS.has(mv) && !layers.some(l => STEPS.has(l.mv))) reach(rig, this.feet, on); twist(rig); this.air.value.set(lifted(rig, "L"), lifted(rig, "R"));
     /* taller pupils have longer legs and body, not a bigger head */
     const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.hang(!stand || LEAPS.has(mv) || layers.some(l => LEAPS.has(l.mv)));
   }
@@ -600,14 +601,14 @@ export function podium(r = .46, colour = "#f1effc") {
 }
 
 /* ---------- where the camera looks ---------- */
-/* the jump on the islands: the frame of the standing picture with the same lower edge and scale, but taller, so the hop fits above it */
+/* the moving pictures on the islands: the frame of the standing picture with the same lower edge and scale, but taller, so the hop fits above it */
 export const HOP_SEE = 2.22, HOP_Y = .94 - (2.06 - HOP_SEE) / 2;
-export type View = "body" | "walk" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings";
+export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned.
    The whole body has the same frame for everyone, so the heights can be compared: the tallest hat on the tallest figure reaches 1.93 */
-const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], walk: [.94, 2.06, 62], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
+const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.09, .40, 48], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38]};
-export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "walk" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
+export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
   const dist = see / 2 / Math.tan(FOV / 2 * Math.PI / 180); f.root.rotation.y = yaw * Math.PI / 180;
   st.cam.aspect = aspect; st.cam.updateProjectionMatrix(); st.cam.position.set(0, y + .04 * dist, dist); st.cam.lookAt(0, y, 0);
@@ -624,24 +625,23 @@ function open(d: Data) {
 /* waits until the pieces are here and the graphics card has its programs ready, without stopping the page meanwhile; if that can't be told, the first picture simply takes longer */
 export const warm = (st: ReturnType<typeof studio>) => st.r.compileAsync(st.s, st.cam).then(() => {}, () => {});
 export async function warmBooth(d: Data, l: Look3) { await need(d, l); if (shared) return; const {st, f} = open(d); f.wear(l); await warm(st); }
-export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number, h: number, layers?: Layer[]) {
+export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number, h: number, layers?: Layer[], turned?: number) {
   const {st, f, out} = open(d);
-  st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); aim(st, f, ...spot(f, v), w / h); st.r.render(st.s, st.cam);
+  st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); const [y, see, yaw] = spot(f, v); aim(st, f, y, see, turned ?? yaw, w / h); st.r.render(st.s, st.cam);
   out.width = w; out.height = h; const g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(st.r.domElement, 0, 0, w, h); return out;
 }
 const pause = () => new Promise(r => setTimeout(r));
-export async function shoot(d: Data, l: Look3, frames: number) {
+export async function shoot(d: Data, l: Look3) {
   await warmBooth(d, l); const face = booth(d, l, "idle", 0, "face", 256, 256).toDataURL("image/webp", .9); await pause();
-  const body = booth(d, l, "idle", 0, "body", 324, 480).toDataURL("image/webp", .9);
-  const c = document.createElement("canvas"), W = 189, H = 280; c.width = W * frames; c.height = H; const g = c.getContext("2d")!;
-  for (let i = 0; i < frames; i++) { await pause(); g.drawImage(booth(d, l, "run", i / frames * STEPS.run, "walk", W, H), i * W, 0); }
-  return {face, body, walk: c.toDataURL("image/webp", .84)};
+  return {face, body: booth(d, l, "idle", 0, "body", 324, 480).toDataURL("image/webp", .9)};
 }
-/* a strip of pictures of one hop (moves/clips/hop.ts) at the times `at` (s), for the figure standing on an island. The first and the last are the standing figure. Drawn on its own,
-   after the other pictures, so nothing waits for it. Each is as wide as the standing picture at half size, and taller (HOP_SEE) */
-export const HOP_W = 162, HOP_H = Math.round(240 * HOP_SEE / 2.06);
-export async function shootHop(d: Data, l: Look3, at: number[]) {
-  await warmBooth(d, l); const n = at.length, end = at[n - 1], c = document.createElement("canvas"); c.width = HOP_W * n; c.height = HOP_H; const g = c.getContext("2d")!;
-  for (let i = 0; i < n; i++) { await pause(); g.drawImage(booth(d, l, "idle", 0, "hop", HOP_W, HOP_H, [{mv: "hop", t: at[i], w: swell(at[i], end, .2, .5)}]), i * HOP_W, 0); }
-  return c.toDataURL("image/webp", .82);
+/* one sheet with every picture of the figure on the islands that moves (trip.ts says which, `cols` in a row). Drawn on its own, after the other pictures, so nothing waits for it.
+   Each is as wide as the standing picture at half size, and taller (HOP_SEE) */
+const CELL_W = 162, CELL_H = Math.round(240 * HOP_SEE / 2.06);
+export async function shootMoves(d: Data, l: Look3, shots: Shot[], cols: number) {
+  await warmBooth(d, l); const c = document.createElement("canvas"); c.width = CELL_W * cols; c.height = CELL_H * Math.ceil(shots.length / cols); const g = c.getContext("2d")!;
+  for (const [i, {mv, t, w, yaw}] of shots.entries()) { await pause(); g.drawImage(mv === "run" ? booth(d, l, mv, t, "hop", CELL_W, CELL_H, [], yaw) : booth(d, l, "idle", 0, "hop", CELL_W, CELL_H, [{mv, t, w}], yaw), i % cols * CELL_W, Math.floor(i / cols) * CELL_H); }
+  /* it is large, so it is packed beside the page */
+  const pack = await new Promise<Blob>((r, no) => c.toBlob(b => b ? r(b) : no(new Error("no picture")), "image/webp", .82));
+  return new Promise<string>((r, no) => { const f = new FileReader(); f.onload = () => r(f.result as string); f.onerror = () => no(f.error); f.readAsDataURL(pack); });
 }

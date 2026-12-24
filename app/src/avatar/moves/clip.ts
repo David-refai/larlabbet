@@ -5,8 +5,9 @@ import type {Rig, Side} from "./rig";
 import {fingers} from "./hands";
 
 /* n keys, fps a second, j = the joints in order. d = the channels one after the other, each as differences to the key before (16 bits): three numbers for each joint's turn,
-   the hips' way, g: index, grip and thumb of each hand, f: each foot's way from where it stood, and its turn. loop: the last key goes on into the first */
-export type Clip = {n: number; fps: number; j: string; g?: number; f?: number; loop?: number; d: string};
+   the hips' way, g: index, grip and thumb of each hand, f: each foot's way from where it stood, and its turn. loop: the last key goes on into the first.
+   Of a run, which goes on the spot: way = how far that person got at each key (m; one number for a whole round), on = where in the round of running a start ends or a stop begins (0..1) */
+export type Clip = {n: number; fps: number; j: string; g?: number; f?: number; loop?: number; way?: number[]; on?: number; d: string};
 type Open = {names: string[]; turn: Float32Array[]; way: Float32Array; grip: Float32Array[]; foot: {way: Float32Array; turn: Float32Array}[]};
 const opened = new WeakMap<Clip, Open>();
 

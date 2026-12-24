@@ -49,14 +49,23 @@ const old=async()=>{const p=await mk(1366,768,5);
 
 const walk=async()=>{const p=await mk(1366,768,5,{motion:true});
   await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
-  await p.click('.knav button[data-v="lessons"]');await p.waitForTimeout(500);
+  await p.click('.knav button[data-v="lessons"]');await p.waitForSelector('.kfig.hops .kmoves',{state:'attached',timeout:180000});ok(true,'the sheet of moving pictures is drawn in the background');
   /* the first three lessons are done and it stood on the first island: it walks right along the top row, then left on the lower one */
   await p.evaluate(()=>{const k=[...document.querySelectorAll('.kisle')].map(e=>e.dataset.k);const P=JSON.parse(localStorage.getItem('larlabbet-kids')),K=P.kids[P.cur];K.lessons={};k.slice(0,3).forEach(id=>K.lessons[id]={stars:3,seen:true});K.hzkFig={[k[0]]:k[0]};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);
-  const w=await p.evaluate(()=>new Promise(r=>{document.querySelector('.knav button[data-v="lessons"]').click();const t0=Date.now(),t=setInterval(()=>{const f=document.querySelector('.kfig.walking');if(!f){if(Date.now()-t0>4000){clearInterval(t);r(null)}return}clearInterval(t);
-    const a=document.querySelector('.kscene').getAnimations({subtree:true}).filter(x=>!(x instanceof CSSAnimation)),s=f.querySelector('.kwalk'),c=getComputedStyle(s),to=v=>a.forEach(x=>{x.pause();x.currentTime=v});to(700);const right=c.transform;to(3300);r({n:a.length,shown:c.display,right,left:c.transform,x:c.backgroundPositionX,still:getComputedStyle(f.querySelector('.kfigimg')).visibility})},20)}));
-  ok(w&&w.shown==='block'&&w.still==='hidden','between islands the step pictures are shown '+JSON.stringify(w));ok(w&&/^matrix\(1,/.test(w.right)&&/^matrix\(-1,/.test(w.left),'it faces the way it walks');await shot(p,'gar');
+  const trip=()=>p.evaluate(()=>new Promise(r=>{document.querySelector('.knav button[data-v="lessons"]').click();const t0=Date.now(),t=setInterval(()=>{const f=document.querySelector('.kfig.walking');if(!f){if(Date.now()-t0>4000){clearInterval(t);r(null)}return}clearInterval(t);
+    const a=document.querySelector('.kscene').getAnimations({subtree:true}).filter(x=>!(x instanceof CSSAnimation)),s=f.querySelector('.kmoves'),size=getComputedStyle(s).backgroundSize.split(' ').map(v=>parseFloat(v)/100),of=e=>a.find(x=>x.effect.target===e),ms=of(s).effect.getTiming().duration;a.forEach(x=>{x.pause();x.currentTime=ms*.45});
+    const cells=of(s).effect.getKeyframes().map(k=>{const [x,y]=k.backgroundPosition.split(' ').map(parseFloat);return Math.round(x/100*(size[0]-1))+size[0]*Math.round(y/100*(size[1]-1))});
+    const way=of(f).effect.getKeyframes().map(k=>[k.offset*ms,...k.transform.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number)]);
+    r({cells,way,shown:getComputedStyle(s).display,still:getComputedStyle(f.querySelector('.kfigimg')).visibility})},20)}));
+  const w=await trip();ok(w&&w.shown==='block'&&w.still==='hidden','between islands the pictures that move are shown');
+  /* the sheet: 22 pictures of the jump (0 = standing), then 53 for each side: 16 of a round, 12 of the turn, 11 of the start, 14 of the stop */
+  const kind=c=>c<22?'stand':['right','left'][Math.floor((c-22)/53)]+' '+(c=>c<16?'run':c<28?'turn':c<39?'start':'stop')((c-22)%53),parts=w.cells.map(kind).filter((k,i,a)=>k!==a[i-1]);
+  ok(parts[0]==='stand'&&parts[1]==='right start'&&/ stop$/.test(parts[parts.length-2])&&parts[parts.length-1]==='stand','it stands, starts, runs, brakes and stands: '+parts.join(', '));
+  ok(parts.includes('right run')&&w.cells.every((c,i)=>!/run/.test(kind(c))||!/run/.test(kind(w.cells[i-1]??0))||(c-w.cells[i-1]+16)%16===1),'the run goes on picture by picture');
+  const v=w.way.slice(1).map((q,i)=>Math.hypot(q[1]-w.way[i][1],q[2]-w.way[i][2])/(q[0]-w.way[i][0])),top=Math.max(...v);
+  ok(v[0]===0&&v[v.length-1]<top*.12&&v.every((x,i)=>!i||Math.abs(x-v[i-1])<top*.25),'its speed grows and falls softly, no jerk ('+(top*1000).toFixed(0)+' px/s at most)');await shot(p,'gar');
   await p.evaluate(()=>document.querySelector('.kscene').getAnimations({subtree:true}).filter(x=>!(x instanceof CSSAnimation)).forEach(x=>x.finish()));await p.waitForTimeout(200);
-  ok(!(await p.$('.kfig.walking')),'and it stands still when it has arrived');ok(!p.errs.length,'no page errors (walk) '+p.errs.join(';'))};
+  ok(!(await p.$('.kfig.walking'))&&await p.evaluate(()=>getComputedStyle(document.querySelector('.kmoves')).backgroundPositionX==='0%'),'and it stands still when it has arrived');ok(!p.errs.length,'no page errors (walk) '+p.errs.join(';'))};
 
 const older=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme, [title="Min profil"]');await p.waitForTimeout(300);
   await p.click('#avopen');await ready(p);await p.click('#avskip');await p.click('.avopt[data-o="ready3"]');await p.click('[data-t="face"]');await p.click('[data-p="beard"]');await p.click('.avopt[data-o="beard1"]');await p.waitForTimeout(500);await shot(p,'design-ak8');await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});

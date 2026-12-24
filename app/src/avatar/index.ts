@@ -6,6 +6,7 @@ import {S, save} from "../legacy/core.js";
 import {want3D} from "../explorer/webgl";
 import {READY, clean, type Look3} from "./look";
 import type {Data} from "./figure";
+import {ACROSS, CELLS, COLS, DOWN, shots} from "./trip";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
 const WITH3D = import.meta.env.VITE_WITH3D !== "0";
@@ -28,15 +29,12 @@ export function meshes(): Promise<Data> {
 }
 
 /* ---------- pictures of a look ---------- */
-/* face: a square portrait; body: standing, feet on the lower edge; walk: a strip of WALK frames, running to the right */
-export type Pics = {face: string; body: string; walk: string; hop?: string};
-/* the strip of one hop (moves/clips/hop.ts) for the figure that stands on an island: when each picture is taken (s). More of them while it flies. `kjump` in kids.css shows them with the same times */
-export const HOP_AT = Array.from({length: 22}, (_, i) => i < 7 ? .12 * i : i < 17 ? .84 + .075 * (i - 7) : 1.59 + .15 * (i - 17)), HOP = HOP_AT.length;
-/* pictures of one round of running (two steps), and how long it lasts (ms; moves/clips/run.ts) */
-export const WALK = 16, STRIDE = 733;
+/* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`) */
+export type Pics = {face: string; body: string; moves?: {to: number; src: string}};
+const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
 const KEY = "horisont-figpics", VER = 30, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
-const keyOf = (l: Look3) => VER + "." + WALK + "." + HOP + JSON.stringify(clean(l));
+const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
 function stored(): Saved { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 export function picsNow(l: Look3 | null): Pics | null {
@@ -51,28 +49,29 @@ export function pics(l: Look3): Promise<Pics> {
   if (!b) {
     b = (async () => {
       if (!can3D()) throw new Error("no 3D");
-      const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l, WALK);
+      const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l);
       mem.set(k, p);
-      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: {...x.p, hop: undefined}}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
+      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: {...x.p, moves: undefined}}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
       return p;
     })();
     busy.set(k, b); b.catch(() => {}).finally(() => busy.delete(k));
   }
   return b;
 }
-/* the hop is drawn after the other pictures and on its own, so the islands and "Klar" never wait for it. Only the newest look keeps it
-   on the device (it is the biggest picture, and the storage is small on some phones) */
-const hopping = new Map<string, Promise<string>>();
-export function hop(l: Look3): Promise<string> {
-  const k = keyOf(l), have = picsNow(l)?.hop; if (have) return Promise.resolve(have);
-  let b = hopping.get(k);
+/* the moving pictures are drawn after the others and on their own, so the islands and "Klar" never wait for them. Only the newest look keeps them
+   on the device (they are the biggest picture, and the storage is small on some phones) */
+export const movesNow = (l: Look3 | null) => { const m = picsNow(l)?.moves; return m && m.to === facing() ? m.src : undefined; };
+const moving = new Map<string, Promise<string>>();
+export function moves(l: Look3): Promise<string> {
+  const to = facing(), k = keyOf(l), id = to + k, have = movesNow(l); if (have) return Promise.resolve(have);
+  let b = moving.get(id);
   if (!b) {
     b = (async () => {
-      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), strip = await e.shootHop(d, l, HOP_AT); p.hop = strip;
-      try { const all = stored(); localStorage.setItem(KEY, JSON.stringify(all.map(x => x.k === k ? {k, p} : {k: x.k, p: {...x.p, hop: undefined}}))); } catch { /* full: drawn again next time */ }
-      return strip;
+      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), src = await e.shootMoves(d, l, shots(to), COLS); p.moves = {to, src};
+      try { const all = stored(); localStorage.setItem(KEY, JSON.stringify(all.map(x => x.k === k ? {k, p} : {k: x.k, p: {...x.p, moves: undefined}}))); } catch { /* full: drawn again next time */ }
+      return src;
     })();
-    hopping.set(k, b); b.catch(() => {}).finally(() => hopping.delete(k));
+    moving.set(id, b); b.catch(() => {}).finally(() => moving.delete(id));
   }
   return b;
 }
