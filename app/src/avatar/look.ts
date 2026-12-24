@@ -88,7 +88,7 @@ export const DRESSES = opts([["", "Ingen"], ["check", "Rutig klänning"], ["pina
 export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
 export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"]]);
 export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
-export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"]]);
+export const SHOES = opts([["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"], ["court", "Tennisskor"], ["laceboot", "Snörkängor"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
 export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
 export const BRANDABLE = ["cap", "snap", "visor", "plain", "bucket"];
