@@ -18,7 +18,7 @@ FINE = HAND.copy()                                     # the hand gets the extra
 SHAPE = {"index": (.0204, .0198, .86, .0003, .0002, 54.), "middle": (.0210, .0204, .86, .0003, .0002, 54.), "grip": (.0200, .0194, .86, .0003, .0002, 54.),
          "little": (.0174, .0169, .87, .0003, .0002, 52.), "thumb": (.0214, .0207, .84, .0004, .0003, 56.)}   # David 16:53: slimmer, round in section, a round tip; still one width (16:17)
 LOW, BESIDE, DEEP = .60, .22, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
-KNUCKLE = .0040                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
@@ -74,7 +74,7 @@ def shape(P, S, T):
             cen = np.stack([np.interp(np.arange(top + 1), K, kv[:, i]) for i in range(3)], 1)
             A = np.r_[0, np.cumsum(np.linalg.norm(np.diff(cen, axis=0), axis=1))]                         # length along the finger at each ring
             # the old middle line ends in the tip point; the round tip begins TIP rings before it
-            st = top - TIP; At = np.interp(st, np.arange(top + 1), A); R = A[-1] - At
+            st = top - (TIP + (.8 if name == "thumb" else 0)); At = np.interp(st, np.arange(top + 1), A); R = A[-1] - At
             c = np.stack([np.interp(s, np.arange(top + 1), cen[:, i]) for i in range(3)], 1)
             d = unit(np.stack([np.interp(np.minimum(s, top - 1), np.arange(top + 1), np.gradient(cen[:, i])) for i in range(3)], 1))
             b = _back(sg); b = unit(b - (d @ b)[:, None] * d); sd = np.cross(d, b) * sg
@@ -240,8 +240,10 @@ def fist(P, W, T, IX, S):
         Y = Y + Nn2 * fl[:, None]
         # 3) the knuckles in the fist (David 16:53): four soft humps on the back over the root joints, a shallow hollow between each two
         Nn3 = _nm(Y, T); back = (P[:, 0] - roots[:, 0].mean()) * sg; on = ss(-.002, .006, back) * hand * (1 - ss(.3, .9, tips))
-        kn = roots + [sg * .009, 0, 0]; hump = sum(np.exp(-(np.linalg.norm(P - r_, axis=1) / .0070) ** 2) for r_ in kn) * .0030
+        kn = roots + [sg * .009, 0, 0]; hump = sum(np.exp(-(np.linalg.norm(P - r_, axis=1) / .0070) ** 2) for r_ in kn) * .0038
         dip = sum(np.exp(-(np.linalg.norm(P - (a_ + b_) / 2, axis=1) / .0050) ** 2) for a_, b_ in zip(kn[:-1], kn[1:])) * .0014
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
-        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], (Y[i] - X[i])[:, :, None])[:, :, 0]; out["fist" + q] = D
+        Z = Y - X
+        for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
+        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D
     return out
