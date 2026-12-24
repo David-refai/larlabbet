@@ -32,16 +32,17 @@ const thick = (r: Float32Array, u: number) => { const f = u * (PLACES - 1), j = 
 
 /* the skirt as it hangs in one moment: a mesh of its own beside the real one. `lay` moves it to where the joints are now and gives it new light */
 export class Skirt {
-  mesh: Mesh; private limbs: Limb[]; private leg: number[]; private legs: Float32Array; private side: Float32Array; private M: Float32Array; private m = new Matrix4(); private index: ArrayLike<number>; private bend: number; private short: number;
-  /* ends = how high the hip, the knee and the ankle are in the stance of the file */
-  constructor(readonly of: SkinnedMesh, skin: BufferGeometry, ends: number[]) {
+  mesh: Mesh; private limbs: Limb[]; private leg: number[]; private legs: Float32Array; private side: Float32Array; private M: Float32Array; private m = new Matrix4(); private index: ArrayLike<number>; private bend: number; readonly short: number; readonly hem: number;
+  /* ends = how high the hip, the knee and the ankle are in the stance of the file. tights = the corners of the tights that are sewn into a skirt, [the first, how many]: they are no cloth that hangs, they go with their legs */
+  constructor(readonly of: SkinnedMesh, skin: BufferGeometry, ends: number[], tights: number[][] = []) {
     const was = of.geometry, g = new BufferGeometry(), p = was.getAttribute("position"), n = p.count, names = of.skeleton.bones.map(b => b.name), si = was.getAttribute("skinIndex").array, sw = was.getAttribute("skinWeight").array, all = sw instanceof Uint8Array ? 255 : 1;
     for (const [k, a] of Object.entries(was.attributes)) if (!/^(position|normal|skin.+)$/.test(k)) g.setAttribute(k, a); g.setIndex(was.index); g.groups = was.groups; this.index = was.index!.array;
     for (const k of ["position", "normal"]) g.setAttribute(k, new BufferAttribute(new Float32Array(n * 3), 3).setUsage(35048));
     /* how much each point goes with the left leg and with the right one */
     this.leg = names.map(k => /^(leg|shin)L$/.test(k) ? 1 : /^(leg|shin)R$/.test(k) ? 2 : 0); this.legs = new Float32Array(n * 2); for (let i = 0; i < n * 4; i++) { const q = this.leg[si[i]]; if (q) this.legs[(i >> 2) * 2 + q - 1] += sw[i] / all; }
+    for (const [a, k] of tights) for (let i = a; i < a + k; i++) { const q = this.index[i] * 2; this.legs[q] = this.legs[q + 1] = 0; }
     /* from where down the cloth goes with the shins: from the knee, or not at all when the hem is about there. It lies on the thighs then, and a knee comes out under it */
-    let hem = 9; for (let i = 0; i < n; i++) if (this.legs[i * 2] + this.legs[i * 2 + 1] > .5) hem = Math.min(hem, p.getY(i)); this.short = between(ends[1] - .12, ends[1] - .02, hem); this.bend = ends[1] - .10 * this.short;
+    let hem = 9; for (let i = 0; i < n; i++) if (this.legs[i * 2] + this.legs[i * 2 + 1] > .5) hem = Math.min(hem, p.getY(i)); this.hem = hem; this.short = between(ends[1] - .12, ends[1] - .02, hem); this.bend = ends[1] - .10 * this.short;
     /* on which side of each leg a point lies in the stance (x and z, one long), and how far from its middle */
     this.limbs = limbs(skin, names, ends); this.side = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) for (const k of [0, 1]) { const y = p.getY(i), l = this.limbs[k * 2 + (y < ends[1] ? 1 : 0)], u = Math.max(0, Math.min(1, (l.from[1] - y) / (l.from[1] - l.to[1]))), x = p.getX(i) - l.from[0] - (l.to[0] - l.from[0]) * u, z = p.getZ(i) - l.from[2] - (l.to[2] - l.from[2]) * u, r = Math.hypot(x, z) || 1; this.side.set([x / r, z / r, r], i * 6 + k * 3); }
@@ -63,15 +64,13 @@ export class Skirt {
     P.needsUpdate = true; this.light(a);
   }
   /* what is inside a leg goes out to its skin, on the side where it belongs. y = how high the point is in the stance: what lies over the thighs is not led round a shin, or a short skirt would close under the knee.
-     s = how much it goes with the right leg: a short skirt is not touched by the leg it has nothing to do with there. In a long one a foot may be put across, in front of the other knee: then that shin pushes
-     the cloth of the other leg out as well, as high up as it reaches, and further (`cross`), because the cloth is drawn wide there. over = how much a point belongs to the other leg. Tights that are
-     sewn into a skirt lie on their own leg and stay there */
+     s = how much it goes with the right leg. The other leg leaves it alone, or the cloth folds where one leg passes the other (veil.ts keeps that leg out of the picture) */
   private out(v: Float32Array, i: number, y: number, much: number, s: number, room: number, lines: Line[]) {
     const {M, side, bend, short} = this, by = [between(bend - .10, bend - .02, y), between(bend + .06, bend - .02, y)];
     for (let l = 0; l < lines.length; l++) {
-      const mine = l > 1 ? s : 1 - s, over = (1 - short) * between(.9, .4, mine) * between(.02, .06, side[i * 6 + (l > 1 ? 2 : 5)] - lines[l].r[l & 1 ? 2 : 6]), cross = l & 1 ? over : 0, own = much * (by[l & 1] + (1 - by[l & 1]) * cross) * (1 - short + short * between(0, .3, mine)); if (!own) continue;
-      const {A, d, o, l2, r} = lines[l], u = Math.max(0, Math.min(1, ((v[0] - A[0]) * d[0] + (v[1] - A[1]) * d[1] + (v[2] - A[2]) * d[2]) / l2)), k = i * 6 + (l >> 1) * 3, R = Math.min(side[k + 2], thick(r, u) + room + .015 * cross), x = v[0] - A[0] - d[0] * u, y = v[1] - A[1] - d[1] * u, z = v[2] - A[2] - d[2] * u, far = Math.sqrt(x * x + y * y + z * z), q = (far - R) / SOFT; if (q > 5) continue;
-      const g = (1.5 + 2.5 * over) * Math.max(0, R - far) * Math.min(1, 1 - short + 2 * mine), a = side[k] * g, b = side[k + 1] * g, ex = x + M[o] * a + M[o + 6] * b, ey = y + M[o + 1] * a + M[o + 7] * b, ez = z + M[o + 2] * a + M[o + 8] * b, to = (R + SOFT * Math.log(1 + Math.exp(Math.max(-30, q)))) / (Math.sqrt(ex * ex + ey * ey + ez * ez) || 1);
+      const mine = l > 1 ? s : 1 - s, own = much * by[l & 1] * between(l & 1 ? 0 : .3, .7, mine); if (!own) continue;
+      const {A, d, o, l2, r} = lines[l], u = Math.max(0, Math.min(1, ((v[0] - A[0]) * d[0] + (v[1] - A[1]) * d[1] + (v[2] - A[2]) * d[2]) / l2)), k = i * 6 + (l >> 1) * 3, R = Math.min(side[k + 2], thick(r, u) + room), x = v[0] - A[0] - d[0] * u, y = v[1] - A[1] - d[1] * u, z = v[2] - A[2] - d[2] * u, far = Math.sqrt(x * x + y * y + z * z), q = (far - R) / SOFT; if (q > 5) continue;
+      const g = 1.5 * Math.max(0, R - far) * Math.min(1, 1 - short + 2 * mine), a = side[k] * g, b = side[k + 1] * g, ex = x + M[o] * a + M[o + 6] * b, ey = y + M[o + 1] * a + M[o + 7] * b, ez = z + M[o + 2] * a + M[o + 8] * b, to = (R + SOFT * Math.log(1 + Math.exp(Math.max(-30, q)))) / (Math.sqrt(ex * ex + ey * ey + ez * ez) || 1);
       v[0] += (ex * to - x) * own; v[1] += (ey * to - y) * own; v[2] += (ez * to - z) * own;
     }
   }
