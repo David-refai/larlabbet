@@ -18,8 +18,9 @@ const THEMES = ["nat-cloud", "nat-fox", "nat-spruce", "nat-butterfly", "nat-bee"
 export function packs(pub, skip = []) {
   const out = {}, ls = d => readdirSync(`${pub}/${d}`).filter(f => /\.(webp|bin)$/.test(f)).sort().map(f => `${d}/${f}`), size = f => statSync(`${pub}/${f}`).size;
   const put = (name, f) => (out[name] ??= []).push(f), base = f => f.split("/").pop().replace(/\.\w+$/, "");
-  /* a story: the pictures of one unit */
-  for (const f of ls("story")) put("story-" + base(f).replace(/-\d+$/, ""), f);
+  /* a story: the pictures of one unit, in two halves, so that its first page doesn't wait for the last */
+  const pages = {}; for (const f of ls("story")) (pages[base(f).replace(/-\d+$/, "")] ??= []).push(f);
+  for (const [u, l] of Object.entries(pages)) l.forEach((f, i) => put(`story-${u}-${i < l.length / 2 ? 1 : 2}`, f));
   /* the islands: the ground for a phone (n-) and for a wide screen (w-), and what stands on it. The island from outside is shown before the rest */
   for (const d of readdirSync(`${pub}/body`).filter(n => /^isle\d*$/.test(n))) for (const f of ls("body/" + d)) if (base(f) !== "out") put(`${d}-${/^[nw]-/.test(base(f)) ? base(f)[0] : /^cloud/.test(base(f)) ? "sky" : "things"}`, f);
   /* The figure's own files, here and at the end, are grouped by tools/avatar/packs.mjs once that is there (PR 9's part); until then this stands in for it.
