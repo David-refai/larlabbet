@@ -29,16 +29,15 @@ export function highest(side: number) { let i = 0; while (i < HIGH.length - 2 &&
 /* the arm hangs straight down */
 const NEUTRAL: ArmPose = {lift: 0, side: 90, roll: 0, elbow: 0, turn: 0, bend: 0, tilt: 0, shrug: 0};
 
-/* the hand's shapes. `fist` and `thumb` fold as in hands.ts, written out joint by joint */
+/* the hand's shapes. `fist`, `point` and `thumb` are those of hands.ts, written out joint by joint */
 export const HANDS = {
   open: {index: [-8, 2, 2, 5], middle: [-9, 1, 2], ring: [-7, 2, 2, -6], little: [-5, 4, 3, -14], thumb: {across: -4, away: -6}},
   spread: {index: [-12, 1, 2, -13], middle: [-12, 1, 2, -2], ring: [-12, 1, 2, 7], little: [-12, 2, 2, 14], thumb: {across: -14, away: -12, tip: -4}},
   relaxed: {index: [10, 34, 10, 3], middle: [16, 39, 14], ring: [21, 43, 16, -5], little: [26, 38, 18, -10], thumb: {across: 6, away: 16, tip: 10}},
   fist: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 46, across: 84, turn: -6, tip: 74}},
   thumb: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {across: -16, away: -8, tip: -8}},
-  /* beside a stretched finger the folded ones sit higher and tighter than in a fist (David 2026-12-24 22:18) */
-  point: {index: [-8, 1, 2, 2], middle: [80, 126, 60, -2], ring: [78, 126, 58, -14], little: [70, 92, 50, -12], thumb: {away: 45, across: 77, turn: -4, tip: 71}},
-  peace: {index: [-8, 1, 1, -13], middle: [-8, 1, 1, 9], ring: [80, 126, 60, -14], little: [72, 92, 50, -12], thumb: {away: 48, across: 90, turn: -8, tip: 74}},
+  point: {index: [-8, 1, 2, 2], middle: [95, 125, 51, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 45, across: 77, turn: -4, tip: 71}},
+  peace: {index: [-8, 1, 1, -13], middle: [-8, 1, 1, 9], ring: [93, 123, 50, -14], little: [83, 92, 43, -12], thumb: {away: 48, across: 90, turn: -8, tip: 74}},
   /* the fingers together and a little hollow, to rest a cheek or a chin in */
   cup: {index: [12, 28, 8, 6], middle: [14, 28, 8], ring: [16, 28, 8, -8], little: [20, 22, 9, -18], thumb: {across: -8, away: 14, tip: 6}},
   /* the pads of the thumb and the index finger meet, the others stand in a fan */
