@@ -4,7 +4,9 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, LASH_ORDER, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, inOrder, noRings, seems, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
+import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODY_NAMES, BODY_ORDER, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, inOrder, noRings, seems, turn, underChin, type Look3, type Opt, type Turn} from "./look";
+import {apart} from "./apart";
+import {random} from "./chance";
 import type {View} from "./figure";
 import {framed, readyMade, type Ready} from "./cards";
 import {BRANDS} from "./brands";
@@ -29,22 +31,6 @@ const WEAR: Record<string, Part[]> = {girl: ["dress", "skirt", "top", "coat", "b
 type Kit = {e: Awaited<ReturnType<typeof engine>>; d: Awaited<ReturnType<typeof meshes>>};
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const same = (a: Look3, b: Look3) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
-
-/* a chance look, but one that goes together: natural hair most of the time, and one colour at a time against calm trousers */
-const oneOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)], chance = (p: number) => Math.random() < p, upTo = (k: number) => Math.floor(Math.random() * k);
-/* now and then glasses, headphones or earrings, in the colour they have from the start */
-function specs(kind: string): Partial<Look3> { const glass = chance(.3) ? oneOf(GLASSES.filter(g => suits("glass", g.id, kind))).id : ""; return {glass, glassC: GLASS_START[glass], phones: chance(.12) ? "over" : "", phonesC: oneOf(PHONE_COLOURS)[0], rings: chance(.2) ? oneOf(RINGS).id : "", ringsC: oneOf(["gold", "silver"])}; }
-/* the first shoes in white, black or the colour of the top, the others mostly in their own */
-function shod(kind: string, topC: string): Partial<Look3> { const shoes = oneOf(SHOES.filter(o => suits("shoes", o.id, kind))).id; return {shoes, shoesC: SHOE_START[shoes] && chance(.7) ? SHOE_START[shoes] : oneOf(["white", "white", "black", topC])}; }
-/* by chance a girl gets lashes and only what suits a girl, and a boy only what suits a boy (HIS and HERS in look.ts). By hand everybody can choose everything */
-function random(kind: string): Look3 {
-  const fits = (f: "hair" | "top" | "bottom", l: Opt[]) => oneOf(l.filter(o => suits(f, o.id, kind))).id, boy = kind === "boy", skin = upTo(SKIN.length), bottom = fits("bottom", BOTTOMS), topC = oneOf(COLOURS)[0], lash = kind === "girl" || !boy && chance(.5), hair = fits("hair", HAIRS.filter(h => h.id !== "hijab"));
-  /* a girl often gets a dress */
-  const dress = kind === "girl" && chance(.4) ? oneOf(DRESSES.filter(o => o.id)).id : "";
-  return clean({kind, dress, dressC: DRESS_START[dress], skin, face: upTo(FACES.length), chin: chance(.3) ? upTo(CHINS.length) : 0, bone: chance(.3) ? upTo(BONES.length) : 0, jaw: chance(.3) ? upTo(JAWS.length) : 0, dimple: chance(.2), nose: upTo(NOSES.length), eye: upTo(EYES.length), eyes: skin > 4 ? oneOf([0, 1, 1, 2]) : upTo(EYEC.length), mouth: upTo(MOUTHS.length), lips: upTo(LIPS.length), brow: oneOf(BROW_ORDER.filter(i => suits("brow", i, kind))), body: upTo(BODIES), h: upTo(HEIGHTS.length),
-    freck: skin < 4 && chance(.3), freckK: upTo(FRECKS.length), mole: chance(.2) ? 1 << upTo(MOLES.length) : 0, moleS: chance(.5), moleZ: upTo(MOLE_SIZES.length), moleC: upTo(MOLE_COLOURS.length), lash, gloss: lash && chance(.6), hair, hairC: chance(.1) ? 8 + upTo(2) : oneOf(skin > 3 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4, 5, 6]), scarfC: oneOf(["teal", "sand", "pink", "navy", "purple", "white", "yellow"]), ...specs(kind), ...(boy ? {rings: ""} : {}),
-    top: fits("top", TOPS), topC, bottom, botC: JEANS.includes(bottom) ? oneOf(["denim", "denimD", "denimL", "black"]) : oneOf(["navy", "black", "grey", "sand", "denimD"].filter(c => c !== topC)), ...shod(kind, topC)});
-}
 
 /* ---------- the big figure ---------- */
 type Focus = "body" | "face" | "hair" | "shoes";
@@ -171,7 +157,8 @@ function Dots({label, list, now, pick}: {label: string; list: {id: string | numb
 }
 const Words = ({label, list, now, pick}: {label: string; list: string[]; now: number; pick: (i: number) => void}) =>
   <fieldset className="avset"><legend>{label}</legend><div className="avwords">{list.map((n, i) => <button key={n} aria-pressed={i === now} onClick={() => pick(i)}>{n}</button>)}</div></fieldset>;
-const cloth = (l: [string, string][]) => l.map(([id, name]) => ({id, name, c: (FRAME[id] || CLOTH[id]).c}));
+/* clothes and head cloths in the shade they have on this skin (apart.ts) */
+const cloth = (l: [string, string][], skin?: number) => l.map(([id, name]) => { const {c} = FRAME[id] || CLOTH[id]; return {id, name, c: skin == null ? c : apart(c, skin)}; });
 
 export function Studio({onDone, older = false}: {onDone: () => void; older?: boolean}) {
   const [kit, setKit] = useState<Kit | null>(null), [bad, setBad] = useState(false), [picked, setLook] = useState<Look3>(() => myLook() || firstLook());
@@ -203,7 +190,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   const flip = (label: string, f: "gloss" | "dimple" | "moleS") => <button className="avflip" role="switch" aria-checked={!!look[f]} onClick={() => set({[f]: !look[f]})}><span>{label}</span><i aria-hidden="true" /></button>;
   /* the colour a piece had when it was put on can always be chosen again, also when it is not one of the usual ones */
   const own: Partial<Record<string, string>> = {topC: TOP_START[look.top], botC: BOT_START[look.bottom], dressC: DRESS_START[look.dress], bagC: BAG_START[look.bag], shoesC: SHOE_START[look.shoes]};
-  const colour = (label: string, f: "topC" | "botC" | "dressC" | "bagC" | "shoesC" | "glassC" | "phonesC" | "ringsC" | "scarfC" | "hatC" | "coverC", list = COLOURS) => { const c = own[f]; return <Dots label={label} list={cloth(c && !list.some(x => x[0] === c) ? [[c, "Originalfärg"], ...list] : list)} now={look[f]} pick={(c: string) => set({[f]: c})} />; };
+  const colour = (label: string, f: "topC" | "botC" | "dressC" | "bagC" | "shoesC" | "glassC" | "phonesC" | "ringsC" | "scarfC" | "hatC" | "coverC", list = COLOURS) => { const c = own[f]; return <Dots label={label} list={cloth(c && !list.some(x => x[0] === c) ? [[c, "Originalfärg"], ...list] : list, /^(top|bot|dress|cover)C$/.test(f) ? look.skin : undefined)} now={look[f]} pick={(c: string) => set({[f]: c})} />; };
   /* freckles, beauty marks and lashes for everybody; blush, contour, eyeshadow and lipstick from grade 7 (MAKEUP_OLDER in look.ts) */
   const paints = older || !MAKEUP_OLDER, few = (label: string, names: string[], now: number, p: (i: number) => Partial<Look3>, view: View, order = names.map((_, i) => i)) =>
     <fieldset className="avset"><legend>{label}</legend><div className="avopts">{order.map(i => <Thumb key={i} id={label + i} kit={kit} view={view} look={{...look, ...p(i)}} name={names[i]} on={now === i} pick={() => set(p(i))} />)}</div></fieldset>;
