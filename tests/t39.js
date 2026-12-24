@@ -6,7 +6,7 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const mk=async(w,h,scheme='light')=>{const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:'reduce',colorScheme:scheme});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());await p.route(/jsdelivr/,r=>r.abort());
   await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(600);return p};
-const join=async(p,g)=>{await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400)};
+const join=async(p,g)=>{await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);if(g>3)await p.evaluate(()=>{S.hzLesView={view:'list'};saveLocal()})}; // the path is the list now; the grade's own island (t51.js) comes first otherwise
 const cls=(p,c)=>p.evaluate(c=>document.body.classList.contains(c),c);
 
 const p=await mk(1366,768);await join(p,5);

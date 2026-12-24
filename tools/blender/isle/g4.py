@@ -264,9 +264,16 @@ def toycar():
 def orbit():
     """day and night: the sun, the earth and the moon"""
     cyl('wood',(0,0,0),.6,.18,28); tube('brass',[(0,0,.15),(0,0,1.5)],.06,8); ball('lamp2',(0,0,1.75),.42,22); tube('brass',[(0,0,1.0),(1.1,-.35,1.0),(1.1,-.35,1.35)],.04,8); ball('blue',(1.1,-.35,1.62),.3,20); [ball('leaf2',(1.1+.2*math.cos(a),-.35-.2*abs(math.sin(a)),1.62+q),.12,10) for a,q in ((2.2,.1),(1.2,-.08),(.6,.14))]; tube('brass',[(1.1,-.35,1.2),(1.62,-.55,1.2),(1.62,-.55,1.5)],.022,6); ball('bone',(1.62,-.55,1.6),.12,12); tube('brass',[(1.15*math.cos(TAU*i/40),1.15*math.sin(TAU*i/40),1.0) for i in range(40)],.022,6,True)
+def ice():
+    """why does ice melt? three blocks of ice, a puddle and the sun"""
+    [prism(m,[(k*1.35*math.cos(TAU*i/48)*(1+.10*math.sin(3*TAU*i/48+1)),-.1+k*.85*math.sin(TAU*i/48)*(1+.08*math.sin(5*TAU*i/48))) for i in range(48)],0,z) for m,k,z in (('foam',1,.03),('water',.93,.05))]
+    for x,y,z,w,a in ((-.42,.05,.42,.78,.15),(.46,-.05,.38,.70,-.25),(.0,.05,1.10,.64,.5)): box('ice',(x,y,z),(w,w,w),a); [ball('white',(x+dx*w,y-w*.42,z+dz*w),.05*w,8) for dx,dz in ((-.2,.15),(-.05,-.2),(.22,.05))]
+    [ball('ice',p,r,10,1.3) for p,r in (((-.85,-.42,.12),.09),((.88,-.5,.12),.10),((.1,-.62,.10),.08))]
+    push(1.05,.35,1.75); ball('lamp2',(0,0,0),.34,20); [beam('lamp2',(.45*math.cos(a),0,.45*math.sin(a)),(.62*math.cos(a),0,.62*math.sin(a)),.09,.09) for a in [TAU*i/10 for i in range(10)]]; pop()
+PAINT['ice']=lambda: paint('ice','#8fdcf7','#e6fbff','#4fa3dc',.12,.7,.03,1.2,.5,.4,coat=.6,glow=.10)
 SHEET={'blocks10':(2.4,1.8,1.9,.9,-.25,blocks10),'rounding':(2.4,1.7,1.8,.6,-.15,rounding),'eggs':(1.9,1.3,1.7,1.0,-.2,eggs),'pizza':(1.9,1.4,1.2,1.1,0,pizza),'ruler':(2.1,1.7,.95,.9,-.15,ruler),'cuckoo':(2.6,1.1,2.8,.5,-.25,cuckoo),'field':(2.0,1.6,1.3,1.0,-.2,field),'tangram':(2.2,1.3,2.0,.6,-.25,tangram),'applebars':(2.6,1.5,2.0,.6,-.25,applebars),
  'school':(2.6,1.5,2.6,.8,-.3,school),'dog':(2.1,1.6,2.0,.8,-.1,dog),'camp':(1.4,1.0,1.0,.7,0,camp),'seesaw':(2.6,1.7,2.0,.7,-.15,seesaw),'snowman':(2.4,1.5,2.4,.8,0,snowman),'key':(2.6,1.1,2.4,.8,-.25,key),'cake':(2.9,1.7,2.6,.9,0,cake),'bun':(2.9,1.5,2.7,.8,-.2,lambda: __import__('landmarks').lm_bun()),
- 'heart':(2.5,1.2,2.4,.6,-.15,heart),'bones':(2.4,1.1,2.5,.6,-.15,bones),'brain':(2.0,1.4,2.1,.8,0,brain),'photosyn':(2.7,1.7,2.7,.6,0,photosyn),'butterfly':(2.3,1.5,2.4,.6,0,butterfly),'bins':(2.1,1.6,1.7,.7,-.2,bins),'toycar':(2.0,1.7,1.4,.7,-.2,toycar),'orbit':(2.2,2.0,2.1,.8,0,orbit)}
+ 'heart':(2.5,1.2,2.4,.6,-.15,heart),'bones':(2.4,1.1,2.5,.6,-.15,bones),'brain':(2.0,1.4,2.1,.8,0,brain),'photosyn':(2.7,1.7,2.7,.6,0,photosyn),'butterfly':(2.3,1.5,2.4,.6,0,butterfly),'bins':(2.1,1.6,1.7,.7,-.2,bins),'toycar':(2.0,1.7,1.4,.7,-.2,toycar),'orbit':(2.2,2.0,2.1,.8,0,orbit),'ice':(2.2,2.0,2.7,1.0,0,ice)}
 CAM=dict(scale=14.2,cz=1.7)
 def outside(Y):
     O=[(-4.6,-3.0),(-1.9,-4.1),(1.0,-3.9),(3.6,-3.7),(5.0,-1.8),(4.7,1.0),(4.9,2.7),(1.9,3.8),(-1.6,3.5),(-4.0,3.9),(-5.2,1.6),(-4.7,-.7)]; G=land(O,6,5.0); push(.15,.55,0); house(); pop()

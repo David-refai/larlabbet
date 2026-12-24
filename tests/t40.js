@@ -10,7 +10,7 @@ const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=ang
 const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,n+'.png')})};
 const mk=async(w,h,g,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:o.motion?'no-preference':'reduce',deviceScaleFactor:process.env.SHOTS?2:1});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());if(o.init)await p.addInitScript(o.init);
-  await p.goto(url);await p.click('text=Prova utan konto');await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);return p};
+  await p.goto(url);await p.click('text=Prova utan konto');await p.fill('#nm','Elias');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400);if(g>3&&g<7)await p.evaluate(()=>{S.hzLesView={view:'list'};saveLocal()});return p}; // grades 4-6: the path, not the grade's own island (t51.js)
 const look=p=>p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));return P.kids[P.cur].hz||{}});
 const ready=p=>p.waitForFunction(()=>document.querySelector('.avstage canvas')&&!document.querySelector('.avwait'),{timeout:60000});
 /* the share of the canvas that the figure covers */

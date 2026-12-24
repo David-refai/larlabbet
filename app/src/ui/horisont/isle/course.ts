@@ -5,7 +5,7 @@ import {chapters, lessonsOf, examsOf, examOpen, examLeft, register, chapterOf, t
 import type {Marks, Terrace} from "./plan";
 
 /* the grades that have an island of their own, and where in the picture of it from outside the figure stands (parts of its width and height) */
-export const GATES: Record<number, [number, number]> = {4: [.46, .69], 5: [.46, .69], 6: [.34, .66], 7: [.46, .685], 8: [.42, .7], 9: [.46, .69]};
+export const GATES: Record<number, [number, number]> = {4: [.41, .715], 5: [.475, .685], 6: [.315, .65], 7: [.46, .685], 8: [.42, .7], 9: [.345, .655]};
 export type Stop = {key: string; kind: "lesson" | "exam"; n: number; title: string; note: string; color: string; done: boolean; stars: number; pct: number; locked: boolean; subject: string; open: () => void};
 export type Sub = {id: string; name: string; short: string; icon: string; of: string[]; keys: string[]; done: number; total: number; chaps: {id: string; title: string; color: string; no: number; done: number; total: number; first: string}[]};
 export type Course = {subs: Sub[]; terraces: Terrace[]; stops: Record<string, Stop>; order: string[]; goals: string[]; done: number; total: number};
@@ -28,12 +28,14 @@ const LOOK: Record<string, Look> = {
   "swedish9-all": {color: "blue", marks: {2: "bigclock", 3: "train", 7: "earth", 10: "robot", 11: "post", 12: "podium"}},
   "m4-tal": {marks: {1: "blocks10", 2: "rounding"}}, "m4-rakna": {marks: {3: "eggs"}}, "m4-brak": {marks: {1: "pizza"}}, "m4-mat": {marks: {1: "ruler", 2: "cuckoo", 3: "field"}}, "m4-geo": {marks: {1: "tangram"}}, "m4-stat": {marks: {1: "applebars"}},
   "sv4-ord": {marks: {1: "school", 2: "dog", 4: "camp"}}, "sv4-men": {marks: {2: "seesaw", 3: "snowman"}}, "sv4-sma": {marks: {1: "key", 3: "cake"}},
-  "bio4-kropp": {color: "red", marks: {2: "bones", 3: "heart", 5: "bun", 6: "brain"}}, "bio4-natur": {color: "orange", marks: {2: "photosyn", 5: "butterfly", 6: "bins"}}, "fys4-kraft": {color: "blue", title: "Kraft och rymd", also: ["fys4-rymd"], marks: {1: "toycar", 2: "orbit"}},
+  "bio4-kropp": {color: "red", marks: {2: "bones", 3: "heart", 5: "bun", 6: "brain"}}, "bio4-natur": {color: "orange", marks: {2: "photosyn", 5: "butterfly", 6: "bins"}}, "fys4-kraft": {color: "blue", title: "Kraft, rymd och ämnen", also: ["fys4-rymd", "kemi4-amnen"], marks: {1: "toycar", 2: "orbit", 3: "ice"}},
   "math5-all": {parts: [[4, "Tal och räknesätt", "blue"], [4, "Bråk och procent", "orange"], [4, "Mått och geometri", "mint"], [4, "Samband och ekvationer", "red"]], marks: {1: "million", 2: "minus", 6: "juice", 8: "battery", 9: "kitchen", 11: "boat", 12: "protractor", 13: "treasure", 15: "wheel", 16: "scale"}},
   "swedish5-all": {color: "yellow", marks: {2: "wolf", 3: "pumpkin", 5: "planet", 6: "storm", 7: "pig", 10: "viking", 11: "podium", 12: "tent"}},
   "math6-all": {parts: [[4, "Tal och räknesätt", "blue"], [4, "Bråk och procent", "red"], [4, "Skala, area och volym", "mint"], [4, "Ekvationer och mönster", "lilac"]], marks: {1: "primes", 2: "ops", 5: "fracbars", 8: "market", 9: "plan6", 11: "bike", 12: "crate", 13: "scale", 16: "arm"}},
   "swedish6-all": {color: "blue", marks: {1: "hammer", 2: "tram", 3: "birdhouse", 6: "pancakes", 7: "idun", 10: "rabbit", 11: "violin", 12: "post"}},
 };
+/* how many lines a name takes under a station on a phone, where a line has room for about 16 letters */
+const rowsIn = (t: string) => t.split(" ").reduce(([n, w], x) => w && w + 1 + x.length > 16 ? [n + 1, x.length] : [n, w ? w + 1 + x.length : x.length], [1, 0])[0];
 type Prog = {stars?: number; known?: boolean; at?: number};
 const P = (id: string): Prog => S.lessons[id] || {};
 const LOCKED = "Gör klart lektionerna i kapitlet först. En förälder kan låsa upp provet på föräldrasidan.";
@@ -58,7 +60,7 @@ export function course(grade: number): Course {
       const d = ls.filter(l => isDone(l.id)).length; sub.done += d; sub.total += ls.length; sub.keys.push(...keys);
       const marks = look.marks || [], here = Array.isArray(marks) || !at ? marks : Object.fromEntries(Object.entries(marks).map(([k, v]) => [+k - at, v]));
       sub.chaps.push({id, title, color, no: ++no, done: d, total: ls.length, first: keys[0]});
-      ter.chaps.push({id, title, marks: here, small: look.small || [], stops: keys});
+      ter.chaps.push({id, title, marks: here, small: look.small || [], stops: keys, long: ls.filter(l => rowsIn(String(L(l.title))) > 2).map(l => l.id)});
       });
     });
     exs.filter(e => e.kind === "subject").forEach(e => { exam(e, "yellow", s.id, `Ämnesprov ${s.short}`); goals.push(e.id); });
