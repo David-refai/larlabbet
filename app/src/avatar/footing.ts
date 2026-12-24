@@ -14,8 +14,8 @@ type Side = typeof SIDES[number];
 const BALL = new Vector3(0, -.10, .10), TOE = .085;
 /* how far the ball of a foot at least is from the edge of a station (m): on the road before it and on it, and on it and on the road after it. The heel may hang out behind when it steps up, as on a stair */
 const BEFORE = .10, UPON = .05, STILL = .02, AFTER = .17;
-/* a foot stands when its ball is lower than LOW (m) and goes slower than SLOW (m/s); it may go a little, while the body turns */
-const LOW = .022, SLOW = 1;
+/* a foot stands when its ball is lower than LOW (m), and goes slower than SLOW (m/s). Under way it rolls off over the toes, so there the ball may be as high as TOES. And on the screen the figure is turned a little less than the road, so its feet go a little to the side as well, the more the faster it runs: that may be as much as LAG of its speed */
+const LOW = .022, TOES = .04, SLOW = 1, LAG = .4;
 /* on its way over an edge a foot is lifted so much more than it needs to be (m), and only so much is left there of the recorded lift; when it is over the edge, as a part of the whole step up, or down when counted from its end */
 const CLEAR = .03, LESS = .3, PASS = .42;
 /* a foot that changes its place is lifted at least so much (m), also where the recording has it on the ground, because the body turns there */
@@ -49,12 +49,12 @@ function watch(f: Figure3, nows: Now[], size: number) {
   const at: Record<Side, Seen[]> = {L: [], R: []}, rise: number[] = [], v = new Vector3(), n = nows.length - 1;
   for (const now of nows) {
     put(f, now); f.root.rotation.z = 0; f.root.updateMatrixWorld(true); rise.push(Math.max(0, f.asks.up)); const s = Math.sin(now.to * RAD), c = Math.cos(now.to * RAD);
-    for (const q of SIDES) { v.copy(BALL).applyMatrix4(f.bones["foot" + q].matrixWorld); at[q].push({x: now.on[0] + v.x, z: now.on[1] + v.z, d: now.d + v.x * s + v.z * c, y: v.y, down: v.y < LOW * size * now.high}); }
+    for (const q of SIDES) { v.copy(BALL).applyMatrix4(f.bones["foot" + q].matrixWorld); at[q].push({x: now.on[0] + v.x, z: now.on[1] + v.z, d: now.d + v.x * s + v.z * c, y: v.y, down: false}); }
   }
-  for (const q of SIDES) {
-    const fast = at[q].map((_, i) => { const a = at[q][Math.max(0, i - 1)], b = at[q][Math.min(n, i + 1)]; return Math.hypot(b.x - a.x, b.z - a.z) * FPS / 2 > SLOW; });
-    at[q].forEach((p, i) => { p.down &&= !fast[i]; });
-  }
+  for (const q of SIDES) at[q].forEach((p, i) => {
+    const h = Math.max(0, i - 1), j = Math.min(n, i + 1), a = at[q][h], b = at[q][j], speed = (nows[j].d - nows[h].d) * FPS / 2;
+    p.down = p.y < mix(LOW, TOES, held(2 * speed - 1)) * size * nows[i].high && Math.hypot(b.x - a.x, b.z - a.z) * FPS / 2 < Math.max(SLOW, LAG * speed);
+  });
   return {at, rise};
 }
 
@@ -117,7 +117,8 @@ export function footing(f: Figure3, way: Journey): (t: number, yaw: number) => F
   const w = nows.some(now => now.mv === "run") ? 5 : 7, higher = near(near(rise, 9, mean), 9, mean), land = nows.map((_, i) => all.some((s, j) => j && top(s.d) < top(all[j - 1].d) && i >= s.from - 2 && i < s.from + 5) ? SOFT : 0);
   const most = nows.map((now, i) => { put(f, now, {feet: {L: foot("L", i, now.yaw), R: foot("R", i, now.yaw)}, lift: 0}); return base[i] - Math.max(-higher[i], f.asks.down + land[i]) * size; }), lift = near(near(most, w, least), w, mean).map((x, i) => (x - base[i]) / size); f.unseen = false;
   return (t, yaw) => {
-    const x = held(t * FPS, 0, n), i = Math.min(Math.floor(x), n - 1), u = x - i, both = (q: Side) => { const a = foot(q, i, yaw), b = foot(q, i + 1, yaw); for (const k in a) a[k as keyof Foot] = mix(a[k as keyof Foot], b[k as keyof Foot], u); return a; };
-    return {feet: {L: both("L"), R: both("R")}, lift: mix(lift[i], lift[i + 1], u), base: mix(base[i], base[i + 1], u), below: {L: top(go.L[i].d) + low("L", i), R: top(go.R[i].d) + low("R", i), body: under[i] - base[i]}};
+    const x = held(t * FPS, 0, n), i = Math.min(Math.floor(x), n - 1), u = x - i, near = u < .5 ? i : i + 1, up = mix(base[i], base[i + 1], u), both = (q: Side) => { const a = foot(q, i, yaw), b = foot(q, i + 1, yaw); for (const k in a) a[k as keyof Foot] = mix(a[k as keyof Foot], b[k as keyof Foot], u); return a; };
+    const below = (q: Side) => top(go[q][near].d) + mix(low(q, i), low(q, i + 1), u);
+    return {feet: {L: both("L"), R: both("R")}, lift: mix(lift[i], lift[i + 1], u), base: up, below: {L: below("L"), R: below("R"), body: under[near] - up}};
   };
 }

@@ -18,16 +18,17 @@ export function way(phone:boolean,a:string,b:string,size=.93,stride=1){
     const yaw=wrap(q.yaw);if(l>.3){out.sides++;if(Math.abs(dx)>.5*l&&dx*yaw<0&&Math.abs(yaw)>20&&Math.abs(yaw)<160)out.wrong++}was=q}
   return out}
 let d:any;const get=async(f:string)=>{const r=await fetch('/body/avatar/'+f+'.bin');if(!r.ok)throw new Error(f+' '+r.status);return r.arrayBuffer()};
-/* one figure on some ways, 60 pictures a second. low = how far a sole goes under the ground (m); slip = how far a foot that is down slides while the figure is under way, turns = the same while the body turns at the beginning and at the end; edge = how many times a foot stands on the edge of a station;
+/* one figure on some ways, 60 pictures a second. low = how far a sole goes under the ground (m); slip = how far a foot that is down slides while the figure is under way, turns = the same while the body turns at the beginning and at the end; edge = how many times a foot stands on the edge of a station; air = how long both soles are off the ground at a time (s);
    up = how high it stands at both ends; take = how much of the picture changes when the still one takes over, there and back (parts of the figure) */
 export async function feet(p:any,legs:[boolean,string,string][]){
-  d||=await unpack(await get('index'),get);const l=clean({...START,...p}),m=await ready(d,l),{size,stride}=m.f.gait,S=Math.sin(38*Math.PI/180),v=new Vector3(),out={p,size,stride,low:0,slip:0,turns:0,edge:0,top:0,up:[] as number[],take:[] as number[],nan:0,at:{} as any},most=(k:'low'|'slip'|'turns',x:number,at:string)=>{if(x>out[k]){out[k]=x;out.at[k]=at}};
+  d||=await unpack(await get('index'),get);const l=clean({...START,...p}),m=await ready(d,l),{size,stride}=m.f.gait,S=Math.sin(38*Math.PI/180),v=new Vector3(),out={p,size,stride,low:0,slip:0,turns:0,edge:0,air:0,top:0,up:[] as number[],take:[] as number[],nan:0,at:{} as any},most=(k:'low'|'slip'|'turns'|'air',x:number,at:string)=>{if(x>out[k]){out[k]=x;out.at[k]=at}};
   const row=new Image();row.src=await shootHigh(d,l,shots(ACROSS).slice(0,1));await row.decode();const render=m.st.r.render.bind(m.st.r);
   for(const [phone,a,b] of legs){
     const o=roadOf(phone,a,b),j=journey({...o,size,stride}),on=footing(m.f,j),n=Math.ceil(j.secs*60),tr:Record<string,any[]>={L:[],R:[]};out.top=j.top;m.st.r.setPixelRatio(2);m.st.r.setSize(Math.round(2.3*o.metre),Math.round(2.7*o.metre),false);
     m.st.r.render=(()=>{}) as any;for(let i=0;i<=n;i++){const t=Math.min(j.secs,i/60),now=j.at(t),g=on(t,now.yaw);paint(m,now,o.metre,g);m.f.root.updateMatrixWorld(true);if(!i||i===n)out.up.push(g.base+g.below.body-0);
-      for(const q of ['L','R'] as const){const M=m.f.bones['foot'+q].matrixWorld,heel=v.set(0,-.10,-.064).applyMatrix4(M).clone(),ball=v.set(0,-.10,.10).applyMatrix4(M).clone(),h=Math.min(heel.y,ball.y)-g.below[q];if(!Number.isFinite(h))out.nan++;
-        most('low',-h,a+' '+b+' '+t.toFixed(2)+' s');tr[q].push({t,h,x:now.on[0]+ball.x,z:now.on[1]+ball.z,ball:ball.y-g.below[q],way:now.w>.99&&t>.75&&t<j.secs-1.1,along:now.d+ball.x*Math.sin(now.to*Math.PI/180)+ball.z*Math.cos(now.to*Math.PI/180)})}}
+      for(const q of ['L','R'] as const){const M=m.f.bones['foot'+q].matrixWorld,heel=v.set(0,-.10,-.064).applyMatrix4(M).clone(),ball=v.set(0,-.10,.10).applyMatrix4(M).clone(),h=Math.min(heel.y,ball.y)-g.below[q],toe=v.set(0,-.09,.18).applyMatrix4(M).y-g.below[q];if(!Number.isFinite(h))out.nan++;
+        most('low',-h,a+' '+b+' '+t.toFixed(2)+' s');tr[q].push({t,h,off:Math.min(h,toe),x:now.on[0]+ball.x,z:now.on[1]+ball.z,ball:ball.y-g.below[q],way:now.w>.99&&t>.75&&t<j.secs-1.1,along:now.d+ball.x*Math.sin(now.to*Math.PI/180)+ball.z*Math.cos(now.to*Math.PI/180)})}}
+    let up=0;for(let i=0;i<=n;i++){up=Math.min(tr.L[i].off,tr.R[i].off)>.03*size?up+1/60:0;most('air',up,a+' '+b+' '+(i/60).toFixed(2)+' s')}
     for(const q of ['L','R']){let c:any[]=[];const flush=()=>{if(c.length>4){const k=c.slice(2,-2),far=Math.max(...k.map(p=>p.x))-Math.min(...k.map(p=>p.x))+Math.max(...k.map(p=>p.z))-Math.min(...k.map(p=>p.z)),e=k[k.length>>1];most(k.every(p=>p.way)?'slip':'turns',far,a+' '+b+' '+e.t.toFixed(2)+' s '+q);if(e.way&&j.tops.some(([s,z])=>Math.abs(e.along-s)<.045*size||(e.along-z>.01&&e.along-z<.12*size)))out.edge++}c=[]};for(const p of tr[q])if(p.h<.012*size)c.push(p);else flush();flush()}
     m.st.r.render=render;
     /* the first and the last moment beside the picture that stands there before and after */
@@ -49,14 +50,15 @@ for(const phone of [false,true]){const W=await p.evaluate(([phone])=>{const K=P.
   let x=W.filter(q=>q.ends>.02||q.stands>.01);ok(!x.length,`${n}: each begins and ends standing in the middle of its stations ${say(x)}`);
   ok(!sum('aside')&&!sum('behind'),`${n}: the figure faces the way it goes until it turns to the pupil with its last step (more than 45 degrees from it on ${sum('aside')} of ${sum('moving')} pictures), and never goes with its back first`);
   ok(sum('wrong')/sum('sides')<.025,`${n}: on the screen it never looks to the left while it goes to the right (${sum('wrong')} of ${sum('sides')} pictures, all in a turn)`);
-  x=W.filter(q=>q.back>1e-9||q.fast>5||q.turn>11||q.shake>1.4);ok(!x.length,`${n}: no jump from one picture to the next (at most ${(big('fast')/.6).toFixed(1)} cm and ${big('turn').toFixed(1)} degrees) ${say(x)}`);
+  x=W.filter(q=>q.back>1e-9||q.fast>5||q.turn>11||q.shake>1.4);ok(!x.length,`${n}: no jump from one picture to the next (at most ${(big('fast')/.6).toFixed(1)} cm in a sixtieth of a second and ${big('turn').toFixed(1)} degrees) ${say(x)}`);
   x=W.slice(0,126);ok(Math.max(...x.map(q=>q.secs))<15,`${n}: from one station to the next it takes ${Math.min(...x.map(q=>q.secs)).toFixed(1)} s, and up a ramp ${Math.max(...x.map(q=>q.secs)).toFixed(1)} s`)}
 /* the feet */
-const K=await p.evaluate(()=>P.keys),legs=[[false,K[0],K[1]],[false,K[1],K[0]],[false,K[2],K[3]],[true,K[20],K[21]],[false,K[6],K[9]]],cm=v=>(v*100).toFixed(1)+' cm',looks=[[{},legs],[{kind:'girl',hair:'long',bottom:'maxi'},legs.slice(0,3)],[{kind:'girl',body:7,h:2,bottom:'skirt',shoes:'high'},legs.slice(1,4)],[{body:4,h:0,bottom:'shorts'},legs.slice(0,2)]],F=[];
-for(const [l,g] of looks)F.push(await p.evaluate(([l,g])=>P.feet(l,g),[l,g]));const name=q=>JSON.stringify(q.p).replace(/["{}]/g,'')||'the start figure',big=k=>Math.max(...F.map(q=>q[k])),bad=(t,k)=>F.filter(t).map(q=>`${name(q)}: ${q.at[k]||''}`).join('; ');
+const K=await p.evaluate(()=>P.keys),legs=[[false,K[0],K[1]],[false,K[1],K[0]],[false,K[2],K[3]],[true,K[20],K[21]],[false,K[6],K[9]],[true,K[36],K[32]]],cm=v=>(v*100).toFixed(1)+' cm',looks=[[{},legs],[{kind:'girl',hair:'long',bottom:'maxi'},legs.slice(0,3)],[{kind:'girl',body:7,h:2,bottom:'skirt',shoes:'high'},legs.slice(1,4)],[{body:4,h:0,bottom:'shorts'},legs.slice(0,2)]],F=[];
+for(const [l,g] of looks)F.push(await p.evaluate(([l,g])=>P.feet(l,g),[l,g]));if(process.env.SAY)for(const q of F)console.log(JSON.stringify(q));const name=q=>JSON.stringify(q.p).replace(/["{}]/g,'')||'the start figure',big=k=>Math.max(...F.map(q=>q[k])),bad=(t,k)=>F.filter(t).map(q=>`${name(q)}: ${q.at[k]||''}`).join('; ');
 ok(!F.some(q=>q.nan)&&big('low')<.02,`no foot goes under the ground (at most ${cm(big('low'))}) `+bad(q=>q.low>=.02,'low'));
 ok(big('slip')<.03,`a foot that is down stays where it is (it slides at most ${cm(big('slip'))}) `+bad(q=>q.slip>=.03,'slip'));
 ok(big('turns')<.25,`also while the body turns, before the first step and after the last one, a foot goes no farther than ${cm(big('turns'))} `+bad(q=>q.turns>=.25,'turns'));
+ok(big('air')<.2,`it runs on the ground and never through the air: both feet are off it for at most ${big('air').toFixed(2)} s `+bad(q=>q.air>=.2,'air'));
 ok(!big('edge'),'no foot stands on the edge of a station '+F.filter(q=>q.edge).map(name));
 ok(F.every(q=>q.up.every(u=>u>.24&&u<.29)),'it stands on top of its station at the beginning and at the end');
 ok(F.every(q=>q.take.every(u=>u<.05)),`the still picture takes over without a trace (${(100*Math.max(...F.flatMap(q=>q.take))).toFixed(1)} % of the picture is unlike)`);
