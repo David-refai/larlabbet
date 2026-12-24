@@ -3,7 +3,7 @@
      wuv = metres round and along the body or the sleeve, vRest = the place in space, both on the garment as it was cut, so the threads follow the folds; px = metres to a pixel;
      hb = height of threads (fades out where they are thinner than the pixels), hc = height of small creases of about 2 cm (seen from further off), F(d) = how well a detail of d metres can be seen, R(d) = the same for rows that repeat every d metres: they must go sooner, or they turn into rings like the grain of wood.
    rough, sheen, fuzz, nap = how the light falls on it: dull or shiny, and the soft light edge that woollen and brushed cloth has */
-export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet" | "viscose";
+export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet" | "viscose" | "suiting";
 type Cloth = {rough: number; sheen: number; fuzz: number; nap: number; code: string};
 
 /* creases: n = how many to a metre, h = how high. Soft ones are waves, sharp ones have a ridge, as in crisp or thin cloth */
@@ -40,6 +40,10 @@ export const FABRICS: Record<Stuff, Cloth> = {
   /* velvet: a deep pile, darker where it faces you and brighter where it turns away */
   velvet: {rough: 1., sheen: 1., fuzz: .5, nap: .32, code: `{ float fr = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), w = n3(vRest * 2400.) * .5 + n3(vRest * 1000.) * .5; diffuseColor.rgb *= mix(.68, 1.22, pow(fr, 1.4)) * mix(.96, 1.04, mix(.5, w, F(.0012))); hb = w * .00006; hc = soft_(vRest, 18.) * .0007; }`},
   cord: {rough: .95, sheen: .8, fuzz: .32, nap: .5, code: `{ float h = n3(vRest * 700.); diffuseColor.rgb *= 1. + (h - .5) * .10 * F(.0014); hc = soft_(vRest, 22.) * .0008; }`},
+  /* blazers: fine worsted wool. Light and dark yarns that run down the cloth, close up a narrow herringbone, a soft edge. Dark cloth gets more of the light from the side, or its folds and its cut can't be seen */
+  suiting: {rough: .94, sheen: .8, fuzz: .30, nap: .5, code: `{ float lm = dot(diffuseColor.rgb, vec3(.34)), dk = 1. - smoothstep(.04, .42, lm), a = n2(wuv * vec2(1000., 210.)), b = n2(wuv * vec2(430., 62.) + 5.), c = n3(vRest * 950.), hx = wuv.x / .0072, k = (wuv.y + abs(fract(hx) - .5) * .0072) / .0021, hb_ = (abs(fract(k) - .5) * 4. - 1.) * R(.0021) * clamp(1.5 - fwidth(hx) * 6., 0., 1.);
+    diffuseColor.rgb *= 1. + (a - .5) * mix(.20, .34, dk) * F(.0016) + (b - .5) * mix(.09, .14, dk) * F(.0040) + (c - .5) * .12 * F(.0013) + hb_ * mix(.045, .10, dk);
+    float form = mix(1., mix(.66, 1.30, smoothstep(-.35, .92, dot(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), vec3(-.76, .38, .53)))), dk * .85); diffuseColor.rgb *= form; bare *= form; hb = a * .00016 + c * .00008 + hb_ * .00006; hc = soft_(vRest, 20.) * .0009; }`},
 };
 /* the light on cloth. The lamps of the stage stand rather far in front, which suits a face, but cloth looked like dough in one flat colour. So it is lit as from one large window at the side (`normal` is
    in the camera's space): a light side and a cooler, shaded one, on the whole figure and in every fold and crease, and the light from all round fades in the folds and under edges */
