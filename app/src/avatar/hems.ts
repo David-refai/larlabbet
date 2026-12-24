@@ -2,6 +2,7 @@
    So a shoe can bring a small table with it (`hem` in its row, made by hemroom() in tools/avatar/cobbler.py): how far it reaches from a point low down in it, for every direction round it and upwards.
    Where the innermost cloth lies further in than that, all the cloth in that direction is moved out by the same distance, so that the layers of a hem and its folds stay as they were sewn.
    In front the hem goes in behind the tongue, as it does on a real shoe, so there nothing is moved: `front` = how many degrees to each side. Less for a leg that lies on top of the laces (trousers.py, slouch). */
+import type * as THREE from "three";
 export type Hem = {c: number[]; cols: number; rows: number; lo: number; r: number[]};
 const GAP = .0030, MOST = .026, NEAR = .042;
 const soft = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -49,4 +50,22 @@ export function intoBoot(a: Float32Array, {c: [cx, cz], y: [y0, y1], cols, rows,
     const i0 = Math.floor(u) % cols, i1 = (i0 + 1) % cols, j = Math.floor(v), fu = u - Math.floor(u), fv = v - j, at = (k: number) => leg[k * cols + i0] * (1 - fu) + leg[k * cols + i1] * fu, most = (at(j) * (1 - fv) + at(j + 1) * fv) / 2000 + CLOSE;
     if (d > most) { const k = 1 + (most / d - 1) * (1 - soft(y1 - .02, y1 + .05, a[i + 1])); a[i] = s * (cx + x * k); a[i + 2] = cz + z * k; }
   }
+}
+/* An open shoe shows the figure's own foot. The shoe says how the foot stands in it (`bed` in its row, made by standson() in tools/avatar/sandals.py): for some places from the heel to the toes, the middle of the foot before and after,
+   how much narrower it gets, how much higher it stands, how much thicker it is, and where that place of it is then. The ankle stays where it is. */
+export type Bed = number[][];
+export function onBed(a: Float32Array, bed: Bed) {
+  for (let i = 0; i < a.length; i += 3) {
+    if (a[i + 1] > .13) continue; const s = a[i] < 0 ? -1 : 1, z = a[i + 2]; let j = 0; while (j < bed.length - 2 && z > bed[j + 1][0]) j++;
+    const p = bed[j], q = bed[j + 1], u = soft(p[0], q[0], z), at = (k: number) => p[k] + (q[k] - p[k]) * u, f = 1 - soft(.055, .125, a[i + 1]), x = a[i] * s;
+    a[i] = s * (x + f * (at(2) + (x - at(1)) * at(3) - x)); a[i + 1] += f * (at(4) + a[i + 1] * (at(5) - 1)); a[i + 2] += f * (at(6) - (p[0] + (q[0] - p[0]) * u));
+  }
+}
+/* Trousers with a cuff and long skirts end above the ankle, and the legs aren't drawn under them. In a shoe without a sock the foot would then end in the air: the lowest part of the leg is drawn there after all.
+   Puts its triangles last among those of the legs, once for all figures; gives how many indices they are */
+const SHIN = .17;
+export function shin(g: THREE.BufferGeometry, parts: [string, number, number][]): number {
+  const p = g.getAttribute("rest"), index = g.index!.array, [, from, count] = parts.find(q => q[0] === "legs")!, rest: number[] = [], near: number[] = [];
+  for (let i = from; i < from + count; i += 3) { const f = [index[i], index[i + 1], index[i + 2]]; (f.some(q => p.getY(q) < SHIN) ? near : rest).push(...f); }
+  index.set([...rest, ...near], from); return near.length;
 }
