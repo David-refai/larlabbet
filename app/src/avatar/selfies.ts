@@ -28,7 +28,7 @@ export const SELFIES: Selfie[] = [
   /* a fist held up beside the cheek, clear of the hair: the folded fingers and the thumb towards the viewer, the elbow under it and the wrist straight */
   {id: "fist", name: "Kämpar", see: .78, cx: -.05, face: {upL: .8, upR: .8, jaw: .25, upper: .4, inL: -1.2, inR: -1.2, mid: -.6, lidL: .25, lidR: .25}, plain: 1, R: {at: [-.2, .03, .16], point: [0, 1, 0], palm: [.7, 0, .7], pole: [-.4, -1, 0], grip: fist}},
   /* leaning back with the hands behind the head: both arms alike, the elbows out and up beside the ears */
-  {id: "chill", name: "Avslappnad", head: [-.08, 0, 0], see: .92, face: {...smile, upL: 1.1, lidL: .45, lidR: .45}, plain: 1, ...both({at: [.1, .2, -.05], point: [-1, .2, -.1], palm: [0, -.2, 1], pole: [1, 1.6, .5], grip: ease})},
+  {id: "chill", name: "Avslappnad", head: [-.08, 0, 0], see: .92, face: {...smile, upL: 1.1, lidL: .45, lidR: .45}, plain: 1, ...both({at: [.085, .115, -.075], point: [-1, .2, -.1], palm: [0, -.2, 1], pole: [1, .5, .1], grip: ease})},
   /* a big heart gripped from both sides: the palms against its edges, and all four fingers of each hand bent round the edge onto the front (David 2026-12-24) */
   {id: "heart", name: "Ett hjärta till dig", head: [0, 0, .12], see: .8, face: {...smile, upL: 1.1, upR: 1.1}, plain: 1, props: ["heldHeart"], ...both({at: [.105, -.1, .21], point: [-.1, .15, 1], palm: [-1, 0, 0], grip: {thumb: .5},
     set: {index: [0, 0, -1.2], middle: [0, 0, -1.3], grip: [0, 0, -1.4], little: [0, 0, -1.5], indexTip: [0, 0, -.5], middleTip: [0, 0, -.5], gripTip: [0, 0, -.5], littleTip: [0, 0, -.5]}})},
