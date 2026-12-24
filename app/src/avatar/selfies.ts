@@ -47,8 +47,5 @@ export const SELFIES: Selfie[] = [
   {id: "spa", name: "Spadag", head: [-.12, 0, 0], face: {upL: .7, upR: .7, cheekL: .4, cheekR: .4, lidL: 1.1, lidR: 1.1}, plain: 1, props: ["cucumber"]},
   {id: "puppy", name: "Valp", head: [0, 0, .12], face: {jaw: .7, upL: 1.2, upR: 1.2, cheekL: .8, cheekR: .8, inL: .6, inR: .6}, plain: 1, props: ["puppy", "tongue"]},
   {id: "idea", name: "Jag har en idé!", head: [-.06, .06, .06], room: .06, face: {upL: 1.1, upR: 1.1, jaw: .6, upper: .3, mid: 1.2, inL: 1, inR: 1, lidL: -.6, lidR: -.6}, plain: 1, props: ["bulb"], R: {at: [-.18, .03, .17], point: [0, 1, 0], palm: [.7, 0, .7], pole: [-.3, -1, .1], grip: {index: 0, middle: 1.3, grip: 1.3, little: 1.3, thumb: 2}}},
-  /* a wink and a peace sign: the palm to the viewer, the index and the middle finger straight and apart, the ring and the little finger folded flat into the palm and the thumb laid across to them */
-  {id: "peace", name: "Peace", head: [0, .1, .14], see: .78, cx: .05, face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.5, lidR: 1.1, underR: .9, inR: -1, tailR: -.9, inL: .4, tailL: .3, jaw: .4}, plain: 1, L: {at: [.19, .02, .16], point: [.05, 1, 0], palm: [-.8, 0, .6], pole: [.4, -1, 0], spread: .26, grip: {index: -.05, middle: -.05},
-    set: {thumb: [.2, -2.4, -.5], grip: [0, 0, -2.1], gripTip: [0, 0, -1.2], little: [0, 0, -2.1], littleTip: [0, 0, -1.2]}}},
 ];
 export const SELFIE = Object.fromEntries(SELFIES.map(s => [s.id, s]));
