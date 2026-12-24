@@ -21,6 +21,7 @@ import {quests, QPOOL, questDone, streak, levelOf} from "../../legacy/fun";
 import {MINE, myLook} from "../../avatar";
 import {Lead, useMine} from "../../avatar/Lead";
 import {Studio} from "../../avatar/Studio";
+import {Isle, hasIsle, isleGo, isleOn, showList} from "./isle/Isle";
 
 type Lesson = CLesson & {rooms?: unknown[]; recap?: unknown[]; parts?: unknown[]; title: unknown};
 type Prog = {stars?: number; known?: boolean; seen?: boolean; at?: number};
@@ -39,7 +40,7 @@ export const hzView = () => view;
 export const setView = (v: View) => { view = v; };
 export function go(v: View, opts: {subject?: string; chapter?: string} = {}) {
   view = v; if (opts.subject) subjNow = opts.subject; if (opts.chapter) chapNow[subjNow] = opts.chapter;
-  query = ""; repOnly = false; map();
+  query = ""; repOnly = false; if (v === "lessons" && opts.subject) isleGo(opts.subject, opts.chapter); map();
 }
 
 /* ---------- data ---------- */
@@ -274,6 +275,7 @@ function Lessons() {
         {ys.map(y => <option key={y} value={y}>Årskurs {y}</option>)}</select><Ic n="chevD" s={14} /></label>}
       <label className="hzsearch"><Ic n="search" s={17} /><input id="hzq" placeholder="Sök lektion eller moment…" defaultValue={query} onChange={e => { query = e.target.value; repOnly = false; re(); }} /></label>
       <span className="hzsp" />
+      {hasIsle() && <button className="hzchip" id="hzisle" onClick={() => { showList(false); map(); }}><Ic n="compass" s={16} />Ön</button>}
       <button className={"hzwarn" + (repOnly ? " on" : "")} id="hzrep" aria-pressed={repOnly} onClick={() => { repOnly = !repOnly; query = ""; const i = document.getElementById("hzq") as HTMLInputElement | null; if (i) i.value = ""; re(); }}><Ic n="repeat" s={16} />Behöver repetition</button>
     </div>
 
@@ -379,7 +381,7 @@ function openOld(m: string) { oldMode = m; view = "old"; openOldImpl(m); }
 
 export function showHz() {
   sync();
-  if (view === "lessons") showReact(<Lessons />);
+  if (view === "lessons") showReact(isleOn() ? <Isle list={map} english={() => openOld("gram")} /> : <Lessons />);
   else if (view === "profile") showReact(<Profile />);
   else showReact(<Home />);
 }

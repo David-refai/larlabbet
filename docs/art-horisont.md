@@ -37,3 +37,31 @@ Every piece is one file, so a new picture (for example one made in an image gene
 ## The figure on the path
 
 The figure on the current island is the picture the pupil chose (`S.hz.avatar`: Min figur in grades 2–6, Min profil in 7–9); Olle is the default. Whole-body pictures (the animals) stand on the stone; the story characters are portraits, so they show as a round pin. `IslandPath` takes it as the `figure` prop (`{src, kind: "full" | "face"}`), so a designed avatar can take the same place later. After a finished lesson the figure walks along the road to the next island and the island lights up; with reduced motion it is simply there.
+
+## The climbing islands (grade 7 first)
+
+Lektioner in a grade that has an island (`ISLES` in `app/src/ui/horisont/isle/course.ts`) shows the island from outside; a tap goes in. Inside, one road climbs from the gate at the bottom through a terrace for each subject to the grade's own building on top. Every base lesson and every test is a station. The list is one tap away ("Lista") and is remembered (`S.hzLesView`).
+
+| Part | Where |
+| --- | --- |
+| What lies on the island: subjects, chapters, lessons, tests, colours and landmarks per chapter | `isle/course.ts`, read from the course registry |
+| Where it lies: which pieces of ground, the road, the stations | `isle/plan.ts`, in metres |
+| Stations, names, signs, stars, the pupil's figure | live HTML in `isle/Isle.tsx` |
+| Ground, plants, landmarks | `body/isle/` (shared by all grades), `body/isle7/` (grade 7's own) |
+| Measures of the pictures | `isle/pieces.json`, written by `cut.py`, never by hand |
+
+**The ground is a kit.** It is drawn in pieces that fit each other in any order: the gate at the bottom, a step up to a new terrace (ramp, waterfall, first row of lessons), one more row, the back of a terrace, and the top with the building. The road crosses every seam at the same place, and the upper edge of each piece fades into the next one. So a new lesson or chapter needs no new picture, only a line in `LOOK` if it should have a landmark of its own. There are two sets: `w` for computers (four stations in a row) and `n` for phones (three).
+
+**The look** is `toon.py`: clean, saturated colours with a lighter top and a cool shadow, thick rounded shapes, soft edges, one warm sun from the upper left. All shapes are made here in code; nothing is taken from a game or another model.
+
+**The camera** has no perspective and looks from 38 degrees above inside (30 outside). One metre is 96 px in the pictures, about 57 px on a computer and 35 px on a phone. A station is a step of 0.10 m that the figure can walk over.
+
+```sh
+cd tools/blender/isle
+# baloo.ttf (the letters of the gate): see font.py
+BLENDER=/path/to/blender-4.2/blender sh run.sh /tmp/isle7                       # everything, about 35 minutes on 4 cores
+SAMPLES=16 $BLENDER -b --python inside.py -- /tmp/isle7 w row-grass-l           # one piece: 20 to 130 seconds
+python3 cut.py /tmp/isle7 ../../../app/public/body ../../../app/src/ui/horisont/isle/pieces.json   # then the pictures of the page
+```
+
+`inside.py` has the pieces and the sheet with everything that stands on the ground, `landmarks.py` the landmarks, `g7.py` the island from outside and the school. The next grade needs its own `gN.py` (outside and building), its landmarks and its line in `course.ts`; the ground is shared.

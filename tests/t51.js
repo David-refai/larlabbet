@@ -1,0 +1,94 @@
+// The island of grade 7 (David 2026-12-24): Lektioner shows the island from outside, a tap goes in, and inside the road climbs from the gate
+// at the bottom to the school on top. Every lesson and test is a station; the pupil's figure stands at the next one. The list is still there.
+const {chromium}=require(process.env.PW);
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();
+const mk=async(w,h,motion)=>{const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:motion?'no-preference':'reduce'});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+  await p.route(/fonts\.(googleapis|gstatic)|jsdelivr/,r=>r.abort());
+  await p.goto('file://'+process.cwd()+'/build/test.html');await p.waitForTimeout(600);return p};
+const join=async(p,g)=>{await p.fill('#nm','Lukas');await p.click(`#gr button[data-g="${g}"]`);await p.click('#go');await p.waitForTimeout(400)};
+const menu=async(p,v)=>{await p.click(`.hznav button[data-v="${v}"]`);await p.waitForTimeout(300)};
+/* where the figure's feet are, and the station it belongs to */
+const feet=p=>p.evaluate(()=>{const f=document.querySelector('.isl.in .ifig').getBoundingClientRect(),x=f.left+f.width/2,y=f.bottom;let k='',d=1e9;document.querySelectorAll('.ist').forEach(s=>{const r=s.querySelector('.ipl').getBoundingClientRect(),e=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y);if(e<d){d=e;k=s.dataset.l}});return{k,d}});
+/* two boxes that lie on each other */
+const clash=(p,sel)=>p.evaluate(sel=>{const B=[...document.querySelectorAll(sel)].map(e=>({t:e.textContent,r:e.getBoundingClientRect()})),out=[];B.forEach((a,i)=>B.slice(i+1).forEach(b=>{if(a.r.left<b.r.right-2&&b.r.left<a.r.right-2&&a.r.top<b.r.bottom-2&&b.r.top<a.r.bottom-2)out.push(a.t+' / '+b.t)}));return out},sel);
+const whole=async(p,w,what)=>{
+  const s=await p.evaluate(()=>{const S=[...document.querySelectorAll('.ist')].map(e=>{const r=e.querySelector('.ipl').getBoundingClientRect(),l=e.querySelector('.ilb>span'),q=l.getBoundingClientRect();return{k:e.dataset.l,x:r.left+r.width/2,y:r.top+r.height/2+scrollY,l:Math.min(r.left,q.left),r:Math.max(r.right,q.right),w:Math.max(r.width,e.getBoundingClientRect().width),h:e.getBoundingClientRect().height,f:parseFloat(getComputedStyle(l).fontSize)}});
+    const G=[...document.querySelectorAll('.igr')].map(e=>({n:e.getAttribute('src'),t:e.offsetTop,b:e.offsetTop+e.offsetHeight}));return{S,G,sw:document.documentElement.scrollWidth}});
+  ok(s.sw<=w,`${what}: nothing is wider than the screen (${s.sw})`);
+  ok(s.S.every(q=>q.l>=0&&q.r<=w),`${what}: every station and its name is on the screen`);
+  ok(s.S.every(q=>q.w>=44&&q.h>=44&&q.f>=11),`${what}: the stations are big enough to tap and to read`);
+  const ys=s.S.map(q=>q.y);ok(ys[0]>=Math.max(...ys)-20&&ys.slice(1).every((y,i)=>y<=ys[i]+30),`${what}: from station to station the road only goes up`);
+  let end=0;const gap=s.G.sort((a,b)=>a.t-b.t).some((g,i)=>{const o=i&&g.t>end+1;end=Math.max(end,g.b);return o});ok(!gap,`${what}: the pieces of ground have no gap between them (${s.G.length})`);
+  ok(!(await clash(p,'.isl .ist')).length,`${what}: no station lies on another`);
+  const c=await clash(p,'.isl .ilb,.isl .isign,.isl .isubp,.isl .iplate');ok(!c.length,`${what}: no name lies on another ${c.slice(0,4).join('; ')}`);
+};
+const p=await mk(1366,768);await join(p,7);
+
+/* outside */
+await menu(p,'lessons');
+ok(!!(await p.$('.isl.out'))&&(await p.textContent('.isoh h1'))==='Årskurs 7','Lektioner in grade 7 shows the island from outside');
+ok((await p.textContent('.isos')).includes('0/16')&&(await p.textContent('.isos')).includes('0/12'),'below it: how far the child is in each subject');
+await p.click('#isin');await p.waitForTimeout(400);
+ok(!!(await p.$('.isl.in')),'a tap on the island goes in');
+
+/* inside: everything the registry has */
+const keys=await p.$$eval('.ist.is-lesson',x=>x.map(e=>e.dataset.l));
+ok(keys.length===52&&new Set(keys).size===52,`every base lesson of the three subjects is a station (${keys.length})`);
+ok((await p.$$('.ist.is-exam')).length===12,'and every test: ten for the chapters and the Svenska year, two for whole subjects');
+ok((await p.$$eval('.isubp b',x=>x.map(e=>e.textContent).join()))==='Matematik,Svenska,Fysik','a terrace for each subject, with its sign');
+ok((await p.$$('.isign')).length===9,'a sign for each chapter of maths and Fysik');
+await whole(p,1366,'computer');
+let f=await feet(p);ok(f.k==='int7'&&f.d<26,`a new child's figure stands at the first lesson (${f.k}, ${Math.round(f.d)} px from the middle)`);
+ok(await p.evaluate(()=>{const r=document.querySelector('.isl.in .ifig').getBoundingClientRect();return r.top>80&&r.bottom<innerHeight-60}),'and the page opens where it stands');
+ok((await p.textContent('.isnow')).includes('negativa tal')&&(await p.textContent('#isgo')).includes('Starta'),'below: the next lesson, with a button');
+
+/* tests keep their lock, lessons are open */
+await p.click('.ist[data-l="prov-m7-tal"]');await p.waitForTimeout(300);
+ok(!!(await p.$('.isl.in'))&&(await p.textContent('body')).includes('Gör klart lektionerna i kapitlet först'),'a locked test says why and does not open');
+await p.click('.ist[data-l="circ7"]');await p.waitForTimeout(900);
+ok(await p.evaluate(()=>document.querySelector('.lesson')?.dataset.id==='circ7'),'a lesson further on opens with a tap');
+await p.click('#back');await p.waitForTimeout(500);
+ok(!!(await p.$('.isl.in')),'and back leads to the island');
+
+/* the figure moves on */
+await p.evaluate(()=>{S.lessons.int7={stars:3};S.hzLast='int7';save();map()});await p.waitForTimeout(500);
+f=await feet(p);ok(f.k==='pow7'&&f.d<26&&!!(await p.$('.ist.done[data-l="int7"]')),`after int7 it stands at the next lesson (${f.k}), and int7 has its star`);
+await p.evaluate(()=>{S.lessons.sv7a={stars:3};S.hzLast='sv7a';save();map()});await p.waitForTimeout(500);
+f=await feet(p);ok(f.k==='sv7b',`after a Svenska lesson it stands on the Svenska terrace (${f.k})`);
+
+/* the way to a subject, the list, English */
+await p.click('.ischap[data-c="fys7-tryck"]');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>{const c=[...document.querySelectorAll('.isign')].find(e=>e.textContent.includes('Tryck')).getBoundingClientRect();return c.top>0&&c.bottom<innerHeight}),'a chapter in the panel moves the page there');
+await menu(p,'home');await p.click('.hzsubj[data-s="fys"]');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>{const r=document.querySelector('.ist[data-l="f7m1"]')?.getBoundingClientRect();return !!r&&r.top>0&&r.bottom<innerHeight}),'Fysik on Hem leads to its terrace');
+await p.click('#islist2');await p.waitForTimeout(400);
+ok(!!(await p.$('.hzlessons'))&&await p.evaluate(()=>S.hzLesView.view==='list'),'Lista shows the list, and it is remembered');
+await menu(p,'home');await menu(p,'lessons');ok(!!(await p.$('.hzlessons')),'the list stays until the child changes it');
+await p.click('#hzisle');await p.waitForTimeout(400);ok(!!(await p.$('.isl.in')),'Ön leads back');
+await p.click('#isgram');await p.waitForTimeout(400);ok(!!(await p.$('.qtopic')),'the English booth at the gate opens the grammar');
+await menu(p,'lessons');await p.click('#isout2');await p.waitForTimeout(300);ok(!!(await p.$('.isl.out')),'Öarna leads out');
+ok(await p.evaluate(async()=>{const I=[...document.images];I.forEach(i=>i.loading='eager');await Promise.all(I.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));return I.every(i=>i.naturalWidth>0)}),'every picture outside is there');
+await p.click('#isenter');await p.waitForTimeout(300);
+const gone=await p.evaluate(async()=>{const I=[...document.images];I.forEach(i=>i.loading='eager');await Promise.all(I.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));return I.filter(i=>!i.naturalWidth).map(i=>i.src.slice(-30))});
+ok(!gone.length,'every picture inside is there '+gone.join());
+ok(p.errs.length===0,'no errors '+p.errs.join(' | '));
+
+/* phone */
+const m=await mk(390,844);await join(m,7);await menu(m,'lessons');
+ok(await m.evaluate(()=>{const r=document.querySelector('#isenter').getBoundingClientRect(),n=document.querySelector('.hznav').getBoundingClientRect();return r.bottom<n.top}),'phone: the island and its button fit over the menu');
+await m.click('#isenter');await m.waitForTimeout(400);await whole(m,390,'phone');
+f=await feet(m);ok(f.k==='int7'&&f.d<20,`phone: the figure stands at the first lesson (${Math.round(f.d)} px)`);
+await m.click('#islist');await m.waitForTimeout(300);ok(!!(await m.$('.hzlessons')),'phone: Lista');
+
+/* with motion: the figure walks to the next station and stops there */
+const w=await mk(1366,768,true);await join(w,7);await menu(w,'lessons');await w.click('#isenter');await w.waitForTimeout(1100);
+ok(!!(await w.$('.isl.in')),'with motion: the camera goes in');
+await w.evaluate(()=>{S.lessons.int7={stars:3};S.hzLast='int7';save();map()});await w.waitForTimeout(250);
+const on=await w.evaluate(()=>document.querySelector('.isl.in .ifig').getAnimations().length);await w.waitForTimeout(3800);f=await feet(w);
+ok(on>0&&f.k==='pow7'&&f.d<26&&await w.evaluate(()=>S.hzLesView.at==='pow7'),`with motion: it goes to the next station and stays (${f.k})`);
+ok(m.errs.length===0&&w.errs.length===0,'no errors on the other pages');
+
+/* the other grades keep what they have */
+const e=await mk(1366,768);await join(e,8);await menu(e,'lessons');ok(!!(await e.$('.hzlessons'))&&!(await e.$('#hzisle')),'grade 8 keeps the list until its island is made');
+await b.close()})();
