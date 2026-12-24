@@ -90,10 +90,10 @@ CROTCH = dict(straight=.628, carpenter=.626, wide=.618, flare=.626, chino=.63, l
 def worn(n, half, gap, folds=(), **kw):
     """trousers that reach the floor, as David wants all of them (2026-12-24): cut a little too long, so that the hem hangs down beside the shoe and goes up over it in an arch (slouch), straight from the waist to the thigh, and creased where a leg bends. n = its name in CROTCH, half and gap as in slouch, the gap from the hem up to where the legs meet"""
     crotch = CROTCH[n]; gap = (*gap, (crotch, .0)); c = undented(lapfront(slouch(half, gap, crotch, **{**LOOSE, "front": .014, "flush": .050, **kw}), crotch, (.735, .772))); c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return creased(c, half, gap, folds)
-def roomier(n, c, folds):
+def roomier(crotch, c, folds, top=(.735, .772)):
     """the same for trousers that end above the shoe or in a cuff: the legs part lower, the front and the seat hang straight, and the leg is creased where it bends"""
-    crotch = CROTCH[n]; x, z = c.flat[:, 0].copy(), c.v[:, 2].copy(); zc = z[np.abs(x) < .003].min(); drop = zc - crotch; inner = 1 - ss(0, .085, np.abs(x)); by = drop * inner * np.where(z > zc, 1 - ss(0, 1, (z - zc) / (.800 - zc)), 1 - ss(0, 1, (zc - z) / .24)); c.v[:, 2] -= by; c.flat[:, 2] -= by
-    c = lapfront(c, crotch, (.735, .772)); s = np.where(x >= 0, 1., -1.); X = c.v[:, 0] * s; hs = [q for q in np.arange(.10, .77, .06) if (np.abs(c.v[:, 2] - q) < .012).any()]; at = lambda f: [(q, f(X[np.abs(c.v[:, 2] - q) < .012])) for q in hs]
+    crotch = CROTCH.get(crotch, crotch); x, z = c.flat[:, 0].copy(), c.v[:, 2].copy(); zc = z[np.abs(x) < .003].min(); drop = zc - crotch; inner = 1 - ss(0, .085, np.abs(x)); by = drop * inner * np.where(z > zc, 1 - ss(0, 1, (z - zc) / (top[0] + .065 - zc)), 1 - ss(0, 1, (zc - z) / .24)); c.v[:, 2] -= by; c.flat[:, 2] -= by
+    c = lapfront(c, crotch, top); s = np.where(x >= 0, 1., -1.); X = c.v[:, 0] * s; hs = [q for q in np.arange(.10, .77, .06) if (np.abs(c.v[:, 2] - q) < .012).any()]; at = lambda f: [(q, f(X[np.abs(c.v[:, 2] - q) < .012])) for q in hs]
     c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return creased(c, at(np.max), at(np.min), folds)
 def other(folds, n):
     """the same kind of creases in other places: no two pairs bend alike"""
