@@ -6,7 +6,7 @@ import * as THREE from "three";
 type Pts = ArrayLike<number>;
 const CELL = .02, SIDE = .016, NEAR = .10, GAP = .004;
 /* which probes each point of the bag follows, worked out once per piece from its stored points */
-const near = new WeakMap<object, {i: Int32Array; w: Float32Array; at: Int32Array}>();
+const near = new WeakMap<object, {i: Int32Array; w: Float32Array; at: Int32Array; far?: Float32Array}>();
 function links(rest: Pts, probes: number[][]) {
   const n = rest.length / 3, K = 4, i = new Int32Array(n * K), w = new Float32Array(n * K), at = new Int32Array(probes.length);
   probes.forEach((p, k) => { let b = 0, d = 9; for (let j = 0; j < n; j++) { const e = (rest[j * 3] - p[0]) ** 2 + (rest[j * 3 + 1] - p[1]) ** 2 + (rest[j * 3 + 2] - p[2]) ** 2; if (e < d) { d = e; b = j; } } at[k] = b; });
@@ -18,21 +18,36 @@ function links(rest: Pts, probes: number[][]) {
   }
   return {i, w, at};
 }
+/* how far each point lies outside the bag itself (metres). The pockets, the rings and the hooks up to 4 cm from it belong to it, and then the strap takes over.
+   Without this the end of a round bag would follow the strap that is hooked on beside it, and be pulled out of shape. What goes in towards the body and round it is a strap at once.
+   size = from the piece's row: the way out from the body (x, z), the two ends along the body, the back and the top */
+function beyond(rest: Pts, [nx, nz, lo, hi, back, top]: number[]) {
+  const far = new Float32Array(rest.length / 3);
+  for (let j = 0; j < far.length; j++) { const x = rest[j * 3], z = rest[j * 3 + 2], u = x * nz - z * nx; far[j] = Math.max(0, Math.hypot(Math.max(0, rest[j * 3 + 1] - top), Math.max(0, lo - u, u - hi), 4 * Math.max(0, back - x * nx - z * nz)) - .04); }
+  return far;
+}
 /* the points of everything under the bag, sorted into cells */
 /* the sleeves are left out: a strap goes under the arm, between it and the body. A point belongs to a sleeve when it follows the arm's bones */
 type Cloth = {at: Pts; bone?: Pts; weight?: Pts};
 const onArm = (c: Cloth, i: number, arm: Set<number>) => { let w = 0; if (c.bone && c.weight) for (let q = 0; q < 4; q++) if (arm.has(c.bone[i * 4 + q])) w += c.weight[i * 4 + q]; return w > 140; };
-function cells(under: Cloth[], arm: Set<number>) {
+function cells(under: Cloth[], arm: Set<number>, size?: number[]) {
   const m = new Map<number, number[]>(), key = (x: number, y: number, z: number) => (Math.floor(x / CELL) + 512) * 1048576 + (Math.floor(y / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
   under.forEach(o => { const u = o.at; for (let i = 0; i < u.length; i += 3) { if (onArm(o, i / 3, arm)) continue; const k = key(u[i], u[i + 1], u[i + 2]); let c = m.get(k); if (!c) m.set(k, c = []); c.push(u[i], u[i + 1], u[i + 2]); } });
   return {m, key};
 }
-/* a = the bag's points as they are drawn (after the build), rest = as stored, probes = [x, y, z, out x, out y, out z, the most it may be lifted] each, under = the clothes and cloths it lies on, arm = the numbers of the arms' bones */
-export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Cloth[], arm: Set<number>) {
+/* a = the bag's points as they are drawn (after the build), rest = as stored, probes = [x, y, z, out x, out y, out z, the most it may be lifted] each, under = the clothes and cloths it lies on, arm = the numbers of the arms' bones, size = the bag without its straps (trunk) */
+export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Cloth[], arm: Set<number>, size?: number[]) {
   if (!probes?.length) return; let L = near.get(rest as object); if (!L) near.set(rest as object, L = links(rest, probes));
+  const stiff = probes.map(p => (p[6] ?? 0) > .04), way = probes.find((_, k) => stiff[k]), far = way && size?.length ? (L.far ??= beyond(rest, size)) : null;
+  /* a wider or thinner body moves every point after its place, and would bend a bag that hangs half in front of an arm. The bag keeps its shape and goes along as one thing, as far as its back does on the whole */
+  if (far) {
+    const go = [0, 0, 0]; let n = 0; probes.forEach((_, k) => { if (stiff[k]) { n++; for (let r = 0; r < 3; r++) go[r] += a[L!.at[k] * 3 + r] - rest[L!.at[k] * 3 + r]; } });
+    for (let j = 0; j < far.length; j++) if (far[j] < .12) for (let r = 0; r < 3; r++) a[j * 3 + r] += (1 - far[j] / .12) * (rest[j * 3 + r] + go[r] / n - a[j * 3 + r]);
+  }
   const {m, key} = cells(under, arm), lift = new Float32Array(probes.length), r = Math.ceil(NEAR / CELL);
+  /* below the armpit a strap goes round everything the trunk wears, however wide it is */
   probes.forEach((p, k) => {
-    const j = L!.at[k] * 3, x = a[j], y = a[j + 1], z = a[j + 2], [nx, ny, nz] = p.slice(3), most = p[6] ?? NEAR; let up = 0;
+    const j = L!.at[k] * 3, x = a[j], y = a[j + 1], z = a[j + 2], [nx, ny, nz] = p.slice(3), most = !stiff[k] && p[6] > .039 ? .09 : p[6] ?? NEAR; let up = 0;
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
     for (let i = -r; i <= r; i++) for (let jj = -r; jj <= r; jj++) for (let q = -r; q <= r; q++) {
       const c = m.get(key((cx + i) * CELL + 1e-6, (cy + jj) * CELL + 1e-6, (cz + q) * CELL + 1e-6)); if (!c) continue;
@@ -47,10 +62,11 @@ export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Cl
   for (let i = 0; i < P; i++) { let s = 0, t = 0; for (let j = 0; j < P; j++) { const e = d(i, j); if (e < .04) { const w = 1 - e / .04; s += big[j] * w; t += w; } } even[i] = Math.max(lift[i], s / t); }
   /* the bag itself is stiffer than its straps: it is moved and tilted as one thing (an even slope through what its back side would need), so that nothing that is sewn on it sinks into it.
      Its probes are those that may be lifted far; a point near the straps' ends goes softly over from the one to the other */
-  const stiff = probes.map(p => (p[6] ?? 0) > .04), T = slope(probes.map((p, k) => stiff[k] ? [a[L!.at[k] * 3], a[L!.at[k] * 3 + 1], a[L!.at[k] * 3 + 2], even[k]] : null).filter(q => q) as number[][]), way = probes.find((_, k) => stiff[k]);
+  const T = slope(probes.map((p, k) => stiff[k] ? [a[L!.at[k] * 3], a[L!.at[k] * 3 + 1], a[L!.at[k] * 3 + 2], even[k]] : null).filter(q => q) as number[][]);
   const {i: I, w: Wt} = L;
   for (let j = 0; j < a.length / 3; j++) {
     let x = 0, y = 0, z = 0, body = 0; for (let q = 0; q < 4; q++) { const k = I[j * 4 + q], v = Wt[j * 4 + q]; if (stiff[k] && T) { body += v; continue; } const w = v * even[k], p = probes[k]; x += p[3] * w; y += p[4] * w; z += p[5] * w; }
+    if (T && far && far[j] < .04) { const o = 1 - far[j] / .04; x *= 1 - o; y *= 1 - o; z *= 1 - o; body += (1 - body) * o; }
     if (body && way && T) { const h = Math.max(0, T[0] + T[1] * a[j * 3] + T[2] * a[j * 3 + 1] + T[3] * a[j * 3 + 2]) * body; x += way[3] * h; y += way[4] * h; z += way[5] * h; } a[j * 3] += x; a[j * 3 + 1] += y; a[j * 3 + 2] += z;
   }
 }
@@ -63,14 +79,14 @@ function slope(P: number[][]) {
   const t = M.map((r, i) => r[4] / r[i]); let more = 0; for (const q of P) more = Math.max(more, q[3] - t[0] - t[1] * (q[0] - c[0]) - t[2] * (q[1] - c[1]) - t[3] * (q[2] - c[2]));
   return [t[0] + more * .6 - t[1] * c[0] - t[2] * c[1] - t[3] * c[2], t[1], t[2], t[3]];
 }
-/* called from wear() after every piece has its shape: g = the bag's own copy, probes = from its row, under = the other pieces, arm = the numbers of the arms' bones.
+/* called from wear() after every piece has its shape: g = the bag's own copy, probes = from its row, under = the other pieces, arm = the numbers of the arms' bones, size = the bag without its straps.
    form() leaves the points alone when nothing about the bag itself changed, so the shape before the lift is kept and used again */
-export function liftBag(g: THREE.BufferGeometry, probes: number[][], under: THREE.BufferGeometry[], arm: Set<number>) {
+export function liftBag(g: THREE.BufferGeometry, probes: number[][], under: THREE.BufferGeometry[], arm: Set<number>, size?: number[]) {
   const rest = g.getAttribute("rest").array as Float32Array;
   if (!g.userData.key || g.getAttribute("position") === undefined) { g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(rest), 3)); g.userData.key = "[[],0]"; g.userData.fitted = ""; }
   const p = g.getAttribute("position") as THREE.BufferAttribute, a = p.array as Float32Array, b = g.userData.built as Float32Array | undefined;
   if (!b || b.length !== a.length || g.userData.fitted !== g.userData.key) g.userData.built = a.slice(); else a.set(b);
-  fitBag(a, rest, probes, under.map(u => ({at: u.getAttribute("position").array, bone: u.getAttribute("skinIndex")?.array, weight: u.getAttribute("skinWeight")?.array})), arm); g.userData.fitted = g.userData.key; p.needsUpdate = true;
+  fitBag(a, rest, probes, under.map(u => ({at: u.getAttribute("position").array, bone: u.getAttribute("skinIndex")?.array, weight: u.getAttribute("skinWeight")?.array})), arm, size); g.userData.fitted = g.userData.key; p.needsUpdate = true;
 }
 /* hair and a hanging cloth lie over a bag. Seen from a line straight up through the body, the bag reaches out so far in each direction and at each height
    (AN directions, a cell per CM metres of height). That outline is spread upwards and downwards with a slope, and evened out, so hair coming down the back
