@@ -8,7 +8,7 @@ import type {Rig, Side} from "./rig";
 /* how much of a finger's curl each joint takes: root, middle, tip. 1.3 (a fist) makes about 90, 105 and 45 degrees, so the fingertips lie tucked against the palm */
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
-const CLOSE: Record<string, number> = {index: .08, middle: -.12, grip: -.30, little: -.52};
+const CLOSE: Record<string, number> = {index: .08, middle: -.12, grip: -.30, little: -.10};
 const D = new Vector3(), AX = new Vector3(), PALM = new Vector3(), QA = new Quaternion();
 export type Grip = {index?: number; grip?: number; thumb?: number; middle?: number; little?: number};
 export type Finger = "index" | "middle" | "grip" | "little";
@@ -25,7 +25,7 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
   return true;
 }
 /* the thumb: a ball joint at its base (`across` = over the palm toward the little finger, `away` = out of the palm's plane, `turn` = round its own length, radians,
-   safe about -.3 to 1.2, -.3 to 1.2 and -.6 to .6) and one bending joint (`tip`, 0 to about 1.2, + toward the palm). These are the same turns fingers() uses for `thumb` */
+   safe about -.3 to 1.6, -.3 to 1.2 and -.6 to .6) and one bending joint (`tip`, 0 to about 1.3, + toward the palm). These are the same turns fingers() uses for `thumb` */
 export function thumbJoint(r: Rig, side: Side, {across = 0, away = 0, turn = 0, tip = 0}: {across?: number; away?: number; turn?: number; tip?: number}) {
   const s = side === "L" ? 1 : -1, t = r.b["thumbTip" + side]; r.b["thumb" + side]?.rotation.set(away, -s * across, s * turn);
   if (t) t.rotation.set(0, -s * tip, 0);
@@ -45,5 +45,5 @@ export function fingers(r: Rig, side: Side, {index = 0, grip = 0, thumb = 0, mid
     for (const i of [0, 1, 2] as const) joint(r, side, n, i, k * CURL[i], i ? 0 : toward);
   }
   const along = Math.min(1, thumb), over = Math.max(0, thumb - 1);
-  thumbJoint(r, side, {away: along * .6 + over * .2, across: over * 1.1, turn: along * .25 - over * .35, tip: along * .25 + over * .55});
+  thumbJoint(r, side, {away: along * .6 + over * .2, across: over * 1.5, turn: along * .25 - over * .35, tip: along * .25 + over * 1.1});
 }
