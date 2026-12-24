@@ -25,3 +25,28 @@ export function overShoe(a: Float32Array, h: Hem) {
     if (m < 1e-5) return; const k = 1 + m / D[t], s = l ? -1 : 1; a[i] = s * (cx + (a[i] * s - cx) * k); a[i + 1] = cy + (a[i + 1] - cy) * k; a[i + 2] = cz + (a[i + 2] - cz) * k;
   });
 }
+/* Long trousers hide the shaft of a boot. A long skirt and trousers with a cuff end above the ankle and come down over the whole boot: it says how far it reaches round the leg, height by height (`hall`, made by reach() in tools/avatar/boots.py), and where the cloth lies further in it is let out */
+export type Hall = {c: number[]; y: number[]; cols: number; rows: number; r: number[]; leg: number[]};
+export function overBoot(a: Float32Array, h: Hall) {
+  const {cols, rows, r: R} = h, [cx, cz] = h.c, [y0, y1] = h.y, n = cols * rows, list: number[] = [], U: number[] = [], V: number[] = []; let push = new Float32Array(n * 2);
+  for (let i = 0; i < a.length; i += 3) {
+    if (a[i + 1] > y1 + .07) continue; const x = Math.abs(a[i]) - cx, z = a[i + 2] - cz, d = Math.hypot(x, z), v = Math.min(rows - 1.001, Math.max(0, (a[i + 1] - y0) / (y1 - y0) * (rows - 1))), u = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * cols;
+    list.push(i); U.push(u); V.push(v); const g = Math.round(v) * cols + Math.round(u) % cols, k = (a[i] < 0 ? n : 0) + g, far = R[g] / 2000 + .004 - d; if (far > 0 && far < .045 && a[i + 1] < y1 + .01) push[k] = Math.max(push[k], far);
+  }
+  for (const widest of [true, true, false, false]) { const q = new Float32Array(n * 2);
+    for (let l = 0; l < 2; l++) for (let j = 0; j < rows; j++) for (let c = 0; c < cols; c++) { let m = 0, s = 0, w = 0; for (let e = -1; e <= 1; e++) for (let f = -1; f <= 1; f++) { const J = Math.min(rows - 1, Math.max(0, j + e)), p = push[l * n + J * cols + (c + f + cols) % cols], g = (2 - Math.abs(e)) * (2 - Math.abs(f)); m = Math.max(m, p); s += p * g; w += g; } q[l * n + j * cols + c] = widest ? m : s / w; }
+    push = q; }
+  list.forEach((i, t) => {
+    const l = a[i] < 0 ? n : 0, i0 = Math.floor(U[t]) % cols, i1 = (i0 + 1) % cols, j = Math.floor(V[t]), fu = U[t] - Math.floor(U[t]), fv = V[t] - j, at = (k: number) => push[l + k * cols + i0] * (1 - fu) + push[l + k * cols + i1] * fu, s = l ? -1 : 1, x = a[i] * s - cx, z = a[i + 2] - cz, d = Math.hypot(x, z) || 1;
+    const m = (at(j) * (1 - fv) + at(j + 1) * fv) * (1 - soft(y1, y1 + .07, a[i + 1])) * soft(0, .04, a[i] * s); if (m > 1e-5) { a[i] = s * (cx + x * (1 + m / d)); a[i + 2] = cz + z * (1 + m / d); }
+  });
+}
+/* Leggings go down into a boot. There they lie close to the leg, which has the room it needs in the shaft */
+const CLOSE = .0012;
+export function intoBoot(a: Float32Array, {c: [cx, cz], y: [y0, y1], cols, rows, leg}: Hall) {
+  for (let i = 0; i < a.length; i += 3) {
+    if (a[i + 1] > y1 + .05) continue; const s = a[i] < 0 ? -1 : 1, x = a[i] * s - cx, z = a[i + 2] - cz, d = Math.hypot(x, z) || 1, v = Math.min(rows - 1.001, Math.max(0, (a[i + 1] - y0) / (y1 - y0) * (rows - 1))), u = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * cols;
+    const i0 = Math.floor(u) % cols, i1 = (i0 + 1) % cols, j = Math.floor(v), fu = u - Math.floor(u), fv = v - j, at = (k: number) => leg[k * cols + i0] * (1 - fu) + leg[k * cols + i1] * fu, most = (at(j) * (1 - fv) + at(j + 1) * fv) / 2000 + CLOSE;
+    if (d > most) { const k = 1 + (most / d - 1) * (1 - soft(y1 - .02, y1 + .05, a[i + 1])); a[i] = s * (cx + x * k); a[i + 2] = cz + z * k; }
+  }
+}
