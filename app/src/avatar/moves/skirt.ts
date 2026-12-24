@@ -63,13 +63,15 @@ export class Skirt {
     P.needsUpdate = true; this.light(a);
   }
   /* what is inside a leg goes out to its skin, on the side where it belongs. y = how high the point is in the stance: what lies over the thighs is not led round a shin, or a short skirt would close under the knee.
-     s = how much it goes with the right leg: a short skirt is not touched by the leg it has nothing to do with there */
+     s = how much it goes with the right leg: a short skirt is not touched by the leg it has nothing to do with there. In a long one a foot may be put across, in front of the other knee: then that shin pushes
+     the cloth of the other leg out as well, as high up as it reaches, and further (`cross`), because the cloth is drawn wide there. over = how much a point belongs to the other leg. Tights that are
+     sewn into a skirt lie on their own leg and stay there */
   private out(v: Float32Array, i: number, y: number, much: number, s: number, room: number, lines: Line[]) {
     const {M, side, bend, short} = this, by = [between(bend - .10, bend - .02, y), between(bend + .06, bend - .02, y)];
     for (let l = 0; l < lines.length; l++) {
-      const mine = l > 1 ? s : 1 - s, own = much * by[l & 1] * (1 - short + short * between(0, .3, mine)); if (!own) continue;
-      const {A, d, o, l2, r} = lines[l], u = Math.max(0, Math.min(1, ((v[0] - A[0]) * d[0] + (v[1] - A[1]) * d[1] + (v[2] - A[2]) * d[2]) / l2)), k = i * 6 + (l >> 1) * 3, R = Math.min(side[k + 2], thick(r, u) + room), x = v[0] - A[0] - d[0] * u, y = v[1] - A[1] - d[1] * u, z = v[2] - A[2] - d[2] * u, far = Math.sqrt(x * x + y * y + z * z), q = (far - R) / SOFT; if (q > 5) continue;
-      const g = 1.5 * Math.max(0, R - far) * Math.min(1, 1 - short + 2 * mine), a = side[k] * g, b = side[k + 1] * g, ex = x + M[o] * a + M[o + 6] * b, ey = y + M[o + 1] * a + M[o + 7] * b, ez = z + M[o + 2] * a + M[o + 8] * b, to = (R + SOFT * Math.log(1 + Math.exp(Math.max(-30, q)))) / (Math.sqrt(ex * ex + ey * ey + ez * ez) || 1);
+      const mine = l > 1 ? s : 1 - s, over = (1 - short) * between(.9, .4, mine) * between(.02, .06, side[i * 6 + (l > 1 ? 2 : 5)] - lines[l].r[l & 1 ? 2 : 6]), cross = l & 1 ? over : 0, own = much * (by[l & 1] + (1 - by[l & 1]) * cross) * (1 - short + short * between(0, .3, mine)); if (!own) continue;
+      const {A, d, o, l2, r} = lines[l], u = Math.max(0, Math.min(1, ((v[0] - A[0]) * d[0] + (v[1] - A[1]) * d[1] + (v[2] - A[2]) * d[2]) / l2)), k = i * 6 + (l >> 1) * 3, R = Math.min(side[k + 2], thick(r, u) + room + .015 * cross), x = v[0] - A[0] - d[0] * u, y = v[1] - A[1] - d[1] * u, z = v[2] - A[2] - d[2] * u, far = Math.sqrt(x * x + y * y + z * z), q = (far - R) / SOFT; if (q > 5) continue;
+      const g = (1.5 + 2.5 * over) * Math.max(0, R - far) * Math.min(1, 1 - short + 2 * mine), a = side[k] * g, b = side[k + 1] * g, ex = x + M[o] * a + M[o + 6] * b, ey = y + M[o + 1] * a + M[o + 7] * b, ez = z + M[o + 2] * a + M[o + 8] * b, to = (R + SOFT * Math.log(1 + Math.exp(Math.max(-30, q)))) / (Math.sqrt(ex * ex + ey * ey + ez * ez) || 1);
       v[0] += (ex * to - x) * own; v[1] += (ey * to - y) * own; v[2] += (ez * to - z) * own;
     }
   }
