@@ -48,7 +48,7 @@ const old=async()=>{const p=await mk(1366,768,5);
   ok(!p.errs.length,'no page errors (old look) '+p.errs.join(';'))};
 
 const walk=async()=>{const p=await mk(1366,768,5,{motion:true});
-  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
+  await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('#avdone',{timeout:120000});/* the figure on the design page is alive here, and a busy machine draws it slowly */await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
   await p.click('.knav button[data-v="lessons"]');await p.waitForSelector('.kfig.hops .kmoves',{state:'attached',timeout:180000});ok(true,'the sheet of moving pictures is drawn in the background');
   /* the first three lessons are done and it stood on the first island: it walks right along the top row, then left on the lower one */
   await p.evaluate(()=>{const k=[...document.querySelectorAll('.kisle')].map(e=>e.dataset.k);const P=JSON.parse(localStorage.getItem('larlabbet-kids')),K=P.kids[P.cur];K.lessons={};k.slice(0,3).forEach(id=>K.lessons[id]={stars:3,seen:true});K.hzkFig={[k[0]]:k[0]};localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);
