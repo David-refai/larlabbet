@@ -73,6 +73,11 @@ def lapfront(c, crotch, top=(.815, .845)):
         e = f_ & (np.abs(np.abs(x) - w) < .011); q = np.arange(crotch, .80, .008); out = np.sign(y[e].mean() - .03); ye = np.array([np.median(y[e & (np.abs(z - h) < .012)]) for h in q]); u = np.minimum(np.abs(x) / w, 1); want = np.interp(z, q, ye) - out * deep * (1 - u ** 2) ** 2; dy += f_ * (u < 1) * ss(crotch - .004, crotch + np.where(y > .03, .020, .040), z) * (1 - ss(.74, .78, z)) * np.maximum((want - y) * out, 0) * out
     c.v[:, 1] += dy; k = fall(np.hypot(x, (z - crotch - .04) * .7), .035, .075) * (np.abs(y - .03) > .02) * (z > crotch) * np.where(y > .03, .4 * ss(crotch + .020, crotch + .045, z), 1); return smoothed(c, E, k)
 def smoothed(c, E, k, turns=14): c.v = lap(c.v, E, k * .7, turns); return c
+def fitted(c, crotch, top=(.735, .772), full=.137, leg=.110):
+    """behind, after David's words on the first ones (2026-12-24: they hung down like a farmer's trousers): the cloth lies plainly over the seat, as school trousers do, and goes in to the leg where that begins. One calm surface from side to side: only the cut of the cloth, no shape of what is under it. The folds of the leg stay. full = how far back it reaches at the fullest, leg = where the leg begins"""
+    E = edges_of(c.q); x, y, z = c.v.T.copy(); n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 30)); b = ss(.05, .55, n[:, 1]); zs = np.arange(.44, .80, .01); at = np.array([np.median(y[(np.abs(z - q) < .009) & (np.abs(x) > .045) & (np.abs(x) < .095) & (y > .04)]) for q in zs]); g = np.exp(-((zs[:, None] - zs) / .012) ** 2 / 2); at = g @ at / g.sum(1)
+    want = np.interp(zs, [crotch - .16, crotch - .035, crotch + .010, crotch + .045, .755, .80], [at[np.argmin(np.abs(zs - crotch + .16))], leg, leg + .008, full - .008, full, full]); want = g @ want / g.sum(1); on = ss(crotch - .16, crotch - .06, z) * (1 - ss(*top, z)); y = y + b * np.interp(z, zs, want - at) * on
+    w = np.interp(z, zs, [np.abs(x[np.abs(z - q) < .010]).max() for q in zs]) + .002; Y = np.interp(z, zs, want); plain = .03 + (Y + .004 - .03) * (1 - np.clip(np.abs(x) / w, 0, 1) ** 2.7) ** (1 / 2.7); k = b * ss(crotch + .002, crotch + .045, z) * (1 - ss(*top, z)); c.v[:, 1] = y + (plain - y) * k * .92; return smoothed(c, E, k * .5, 6)
 def undented(c, turns=26):
     """above the shoe the cloth may be pinched into a small, pointed dent, that looks like a hole: it is filled from its bottom, the folds round it stay"""
     E = edges_of(c.q); z = c.v[:, 2]; n = unit(lap(normals(c.v, quads2tris(c.v, c.q)), E, 1., 12)); m = ss(.100, .125, z) * (1 - ss(.186, .206, z)); far = ((lap(c.v, E, 1., 10) - c.v) * n).sum(1); k = lap(ss(.0022, .0050, far)[:, None], E, 1., 3)[:, 0]; k = np.clip(k * 3, 0, 1)
@@ -177,6 +182,23 @@ def hemmed(c, deep=.022, part=(.56, .66)):
         out.append(hemin(p, c.rim(LEGSIDE(s))[0], deep))
     return out
 
+HIGHSEAT, LOWSEAT = (.078, .789, 1.), (.077, .768, .95)      # the pockets behind: the middle of the upper edge, and their size. The same numbers as SEATS in shade.ts, which draws the stitches
+def onseat(sh, U, s, at):
+    """points on the cloth behind: U = places on a pocket (out from its middle, up from its upper edge), which leans with the yoke"""
+    cx, zt, k = at; u, v = U.T * k; X, Z = cx + u * .985 - v * .172, zt + u * .172 + v * .985; P, N, ok = Rays((sh["V"], sh["T"])).hit(np.c_[s * X, 0 * X + .6, Z], np.tile([0, -1., 0], (len(X), 1))); return P, N
+def seat_pocket(sh, s, at=LOWSEAT, lift=.0036):
+    """a patch pocket behind, sewn on: five-sided, broader above, of cloth that is folded in at its edges, so it is thick there and throws a shadow. Its upper edge is hemmed and stands a little open. Rows of points from the outline inwards, so that the edge is one clean line"""
+    w = lambda v: .0455 + .055 * v; a, b = -.096 + .40 * .0402, -.0960; o = [(-w(0), 0)] + [(-w(v), v) for v in np.linspace(0, a, 18)[1:]] + [(x, b + abs(x) * .40) for x in np.linspace(-w(a), w(a), 25)[1:-1]] + [(w(v), v) for v in np.linspace(a, 0, 18)[:-1]] + [(w(0), 0)] + [(x, 0) for x in np.linspace(w(0), -w(0), 27)[1:-1]]; o = np.array(o); n = len(o); q = o.copy()
+    for _ in range(2): q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]      # corners as cloth has them
+    o = q; mid = np.array([0, -.043]); es = np.array([0, .0001, .0007, .0018, .0034, .0062, .0095, .0140, .0200, .0275, .0340]); hs_ = np.array([-.0016, .55, .86, 1., 1., .93, .86, .84, .84, .84, .84]); d = mid - o; l = np.linalg.norm(d, axis=1); U = np.stack([o + d / l[:, None] * np.minimum(e * 1.15, l * .93)[:, None] for e in es], 1).reshape(-1, 2)
+    P0_, N = onseat(sh, U, s, at); k = len(es); E = edges_of(grid(n, k, True)); P = lap(P0_, E, 1., 8); N = unit(lap(N, E, 1., 14)); P = P + N * lap(np.maximum(((P0_ - P) * N).sum(1), 0)[:, None], E, 1., 2); h = np.tile(hs_, n); up = np.where(h > 0, h * (lift + .0016 * np.exp(U[:, 1] / .010) * np.clip(1 - (U[:, 0] / .046) ** 2, 0, 1)), h); V = P + N * up[:, None]
+    T = grid(n, k, True); V = np.r_[V, [V[k - 1::k].mean(0)]]; T = np.r_[T, np.c_[np.arange(n) * k + k - 1, (np.arange(n) + 1) % n * k + k - 1, np.full(n, n * k)]]; f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = np.where(f[:, 1:2] * np.sign(f[:, 1].sum()) > -9, T if f[:, 1].sum() > 0 else T[:, ::-1], T); return piece(V, T, uv=np.tile([1., 0], (len(V), 1)))
+def welt(sh, s, at=LOWSEAT, half=.043, h=.0052, lift=.0022):
+    """a pocket cut into the seat of cloth trousers: two narrow lips that lie against each other, and a button under them"""
+    us = np.linspace(-half, half, 34); out = []
+    for lo, hi in ((.0003, h), (-h, -.0003)):
+        vs = np.r_[lo, np.linspace(lo, hi, 7), hi]; g = np.r_[-.0010, np.sqrt(np.clip(1 - np.linspace(-1, 1, 7) ** 2 * .75, 0, 1)) * lift, -.0010]; uu, vv = np.meshgrid(us, vs, indexing="ij"); P, N = onseat(sh, np.c_[uu.ravel(), vv.ravel()], s, at); E = edges_of(grid(len(us), len(vs))); P = lap(P, E, 1., 4); N = unit(lap(N, E, 1., 8)); e = ss(0, .0016, half - np.abs(uu.ravel())); V = P + N * (np.tile(g, len(us)) * e - .0010 * (1 - e))[:, None]; T = grid(len(us), len(vs)); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); out.append(piece(V, T if f[:, 1].sum() > 0 else T[:, ::-1], uv=np.tile([1., 0], (len(V), 1))))
+    P, N = onseat(sh, np.array([[0., -.0165]]), s, at); k = button(P[0], N[0], r=.0050, h=.0018, seg=18); k["c"] = np.zeros_like(k["c"]); k["ao"] = k["ao"] * .72; return glue(*out, k)      # a button in the colour of the cloth, a little darker
 def back_pocket(sh, s, lift=.0026, over=False):
     """a patch pocket on the seat, sewn on: the same five-sided shape the denim draws its stitches round (shade.ts), raised from the cloth with a soft edge, so it throws a little shadow"""
     r = Rays((sh["V"], sh["T"])); g = .0020; xs = np.arange(.030, .114, g); zs = np.arange(.698, .788, g); X, Z = np.meshgrid(xs, zs, indexing="ij"); nu, nv = X.shape
