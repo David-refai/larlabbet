@@ -12,10 +12,10 @@ export type V3 = [number, number, number];
    point = where the fingers go there by themselves, when nothing else is said */
 type Where = {on: "head"; az: number; el: number; over?: boolean; gap?: number; point?: V3} | {on: "body"; az: number; y: number; gap?: number; point?: V3};
 export const PLACES = {
-  cheek: {on: "head", az: 46, el: -30, point: [.45, .8, -.4]}, underJaw: {on: "head", az: 38, el: -56, point: [.5, .75, -.3]}, chin: {on: "head", az: 6, el: -52}, lips: {on: "head", az: 0, el: -37}, mouth: {on: "head", az: 12, el: -36}, nose: {on: "head", az: 0, el: -14},
-  temple: {on: "head", az: 58, el: 14}, forehead: {on: "head", az: 14, el: 40}, ear: {on: "head", az: 96, el: -8, over: true}, crown: {on: "head", az: 78, el: 48, over: true, point: [-.8, .2, .2]},
+  cheek: {on: "head", az: 46, el: -30, point: [.45, .8, -.4]}, underJaw: {on: "head", az: 33, el: -51, point: [.35, .9, -.1]}, chin: {on: "head", az: 6, el: -52}, lips: {on: "head", az: 0, el: -37}, mouth: {on: "head", az: 12, el: -36}, nose: {on: "head", az: 0, el: -14},
+  temple: {on: "head", az: 58, el: 14}, forehead: {on: "head", az: 16, el: 30, point: [-1, .25, 0]}, ear: {on: "head", az: 96, el: -8, over: true}, crown: {on: "head", az: 78, el: 48, over: true, point: [-.8, .2, .2]},
   besideHead: {on: "head", az: 74, el: -22, over: true, gap: .05, point: [0, 1, 0]}, behindHead: {on: "head", az: 150, el: -8, over: true, point: [-1, .3, 0]},
-  heart: {on: "body", az: -14, y: 1.06, point: [-.9, .35, 0]}, chest: {on: "body", az: 14, y: 1.05}, belly: {on: "body", az: 10, y: .90}, shoulder: {on: "body", az: -62, y: 1.15, point: [-.8, .5, -.2]}, strap: {on: "body", az: 38, y: 1.07, point: [-.6, .75, 0]}, hip: {on: "body", az: 78, y: .87, point: [-.35, -.35, .85]},
+  heart: {on: "body", az: -14, y: 1.06, point: [-.9, .35, 0]}, chest: {on: "body", az: 14, y: 1.05}, belly: {on: "body", az: 10, y: .90}, shoulder: {on: "body", az: -48, y: 1.13, gap: .008, point: [-.85, .45, -.1]}, strap: {on: "body", az: 38, y: 1.07, point: [-.6, .75, 0]}, hip: {on: "body", az: 78, y: .87, point: [-.35, -.35, .85]},
   chestFront: {on: "body", az: 10, y: 1.05, gap: .10}, shoulderFront: {on: "body", az: 46, y: 1.14, gap: .20},
 } satisfies Record<string, Where>;
 export type Place = keyof typeof PLACES;

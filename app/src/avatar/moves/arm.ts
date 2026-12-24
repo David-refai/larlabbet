@@ -25,9 +25,8 @@ export const FINGER_LIMITS = {root: [-20, 95], middle: [0, 108], tip: [-5, 70], 
 /* how high the arm can be lifted in a direction: to the front and the side all the way, across the body less, to the back least */
 const HIGH: [number, number][] = [[-60, 100], [-30, 145], [0, 170], [100, 170], [140, 90], [180, 55]];
 export function highest(side: number) { let i = 0; while (i < HIGH.length - 2 && side > HIGH[i + 1][0]) i++; const [a, b] = [HIGH[i], HIGH[i + 1]], k = Math.max(0, Math.min(1, (side - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * k; }
+/* the arm hangs straight down */
 const NEUTRAL: ArmPose = {lift: 0, side: 90, roll: 0, elbow: 0, turn: 0, bend: 0, tilt: 0, shrug: 0};
-/* what is standing at rest, from the file: a little out, a little bent */
-export const SAY: Record<Name, string> = {lift: "the upper arm is lifted", side: "the upper arm goes to the side", roll: "the upper arm turns", elbow: "the elbow bends", turn: "the forearm turns", bend: "the wrist bends", tilt: "the wrist tilts", shrug: "the shoulder rises"};
 
 /* the hand's shapes. `fist`, `point` and `thumb` are those of hands.ts, written out joint by joint */
 export const HANDS = {
