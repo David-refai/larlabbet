@@ -30,8 +30,8 @@ def tightcurls(sk, body):
 def highpuff(sk, body):
     """combed up from all sides to one big afro puff on top (photo 9)"""
     def make(): G, c, o = pulled(sk, (180, 12), 991, n=32, thick=.012, pts=16, lift=(.0004, .0022), over=(.002, .0036)); return G + [wisps(sk, 992, 11, 4)], c, unit(o + [0, 0, .3])
-    G, c, o = lowered(make); q = c + o * .058; k = dict(squash=.72, below=9)
-    return G + [core(q, o, .104), frizz(q, o, .136, 994, n=70)], dict(scalp=[-.02, .07], tie=band(c + o * .002, o, .040, .0075), puffs=[curls(q, o, .1170, 993, n=170, r=(.0160, .0210), **k)], shine=.6, **UP)
+    G, c, o = lowered(make); q = c + o * .062; k = dict(squash=.70, below=9)
+    return G + [core(q, o, .112), frizz(q, o, .160, 994, n=80)], dict(scalp=[-.02, .07], tie=band(c + o * .002, o, .040, .0075), puffs=[curls(q, o, .1420, 993, n=230, r=(.0170, .0225), **k)], shine=.6, **UP)
 def highpuff_low(sk, body):
     """under a hat: one round puff low at the neck"""
     c = at(sk, 180, 120, 11); o = unit(np.array([0, .86, -.50])); q = c + o * .046; top = q[2] + .050
