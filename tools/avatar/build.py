@@ -29,21 +29,28 @@ def hemline(name, V, W_, kw, n=24):
     if name[:4] != "top-" and not (name[:4] == "bot-" and (kw.get("stride", 1) < 1 or V[:, 2].min() > .3)): return {}
     arm = W_[:, [IX[b + s] for b in ("arm", "fore", "hand") for s in "LR"]].sum(1); a = np.arctan2(V[:, 0], -(V[:, 1] - .026)); ok = (arm < .3) & (V[:, 2] < 1.); z = np.array([np.min(V[ok & (np.abs(np.angle(np.exp(1j * (a - t)))) < .07), 2], initial=1.) for t in np.arange(n) * 2 * np.pi / n])
     f = [-2, -1, 0, 1, 2] if z[0] - min(z[-2], z[2]) > .010 else [-1, 0, 1]; z[f] = z[f].max(); return dict(edge=[int(round(x * 1e4)) for x in z])      # between the fronts of an open jacket the shade comes from the T-shirt's hem and is even: a wedge of light there drew a shape on the trousers, which have to be plain
+def hardparts(g, order):
+    """the buttons of a piece, [first point, how many] each, as they lie in the file: a broad build moves them and does not stretch them (figure.ts)"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    T = g["T"]; n = len(g["V"]); h = np.abs(g["c"][:, 2] - .15) < .01; at = np.full(n, -1); at[order] = np.arange(len(order)); E = np.r_[T[:, :2], T[:, 1:]]; k = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]; k = np.where(h & (at >= 0), k, -1); out = []
+    for c in np.unique(k[k >= 0]): i = at[k == c]; assert np.ptp(i) == len(i) - 1; out.append([int(i.min()), len(i)])
+    return sorted(out)
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if ONLY and name not in ONLY: return
     if g is None or "of" in kw: items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); return      # the same shape as another piece, only drawn differently, or a dress that is only other pieces (`with`)
     g = g(); own = g["T"][:len(g["T"]) - g.get("thin", 0)]; a_ = beside_layers(g["V"], g["T"], g["N"], ambient(Rays((g["V"], own), under), g["V"], g["N"], far=.12, off=.002), Rays((g["V"], own))); a_ = np.where(g["ao"] < 0, -g["ao"], np.where(g["ao"] > 1, np.maximum(a_, g["ao"] - 1), np.minimum(a_, g["ao"])))
     if kw.get("worn", 1) and mat in CLOTH: low, high = hollows(g["V"], g["T"], g["N"]); k_ = kw.get("worn", 1); a_ = a_ * (1 - (.32 * low + .06 * (1 - high)) * k_)              # folds: darker in the bottom, lighter on the ridge
     W_ = follow(g["V"], P, W, g["T"], at=g.get("at")); pt = {}
+    if kw.pop("pit", 0): W_, a_ = eased(W_, a_, g["V"], g["T"])
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "wide" in g: pt["wide"] = True
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
-    kw = {**kw, **hemline(name, g["V"], W_, kw)}; pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); log(name, g["V"], g["T"])
+    kw = {**kw, **hemline(name, g["V"], W_, kw)}; knobs = kw.pop("knobs", 0); order = pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw, **(dict(knobs=hardparts(g, order)) if knobs else {})); log(name, g["V"], g["T"])
     if name[:4] in ("top-", "dres"): k = np.zeros(len(g["V"]), bool); k[np.unique(np.concatenate([g["T"][a // 3:(a + n) // 3].ravel() for q, a, n in pt.get("parts", [["", 0, len(g["T"]) * 3]]) if q != "hood"]))] = 1; WORN[name] = np.where(k[:, None], g["V"], 0), W_      # what a head cloth lies on
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003], hood=1, stuff="fleece"); wearit("top-tee", top_tee, "cloth", ["upper"], seam=[.016, .003], stuff="jersey"); wearit("top-fit", tee, "cloth", ["upper"], seam=[.016, .0125], stuff="jersey"); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003], stuff="jersey"); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003], stuff="wool"); wearit("top-blouse", top_blouse, "cloth", ["upper", "fore"], seam=[.012, .006], stuff="poplin"); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2], stuff="sweat"); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0], stride=.85); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12, stride=.55); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 # top-fit: a T-shirt that sits close, no choice of its own: dresses are sewn from it, and it is what a pinafore is worn over
-for m in ("coats", "jackets", "trousers", "firstcuts", "sets", "dresses", "bags", "formal"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
+for m in ("coats", "jackets", "trousers", "firstcuts", "sets", "dresses", "bags", "formal", "blazers"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
     if os.path.exists(os.path.join(HERE, m + ".py")):
         for n_, g_, mat_, hides_, more in __import__(m).PIECES: wearit(n_, g_, mat_, hides_, **more)
 from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)
