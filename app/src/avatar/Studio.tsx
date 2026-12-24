@@ -53,7 +53,7 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
     if (!kit || !cv.current || !box.current) return;
     const {e, d} = kit, room = box.current; let quiet = still(), ratio = Math.min(2, devicePixelRatio || 1);
     const st = e.studio(cv.current, 10, 10, ratio), f = new e.Figure3(d), step = e.podium(); st.s.add(f.root, step); let on: Look3 | null = null, seen = 0;
-    let yaw = 14, vel = 0, last = 0, raf = 0, w = 0, h = 0, down: number | null = null, dirty = true, aim: Focus = focus, y = 0, see = 0, slow = 0, life = new e.Life(0), shut = 0, ready = false, changed = 0, vt = 0, prev = 0;
+    let yaw = 14, vel = 0, last = 0, raf = 0, w = 0, h = 0, down: number | null = null, dirty = true, aim: Focus = focus, y = 0, see = 0, slow = 0, life = new e.Life(0), ready = false, changed = 0, vt = 0, prev = 0;
     /* vt: the figure's own clock in seconds. It goes on by at most 50 ms a picture, so a moment when the page is busy (small pictures, a new piece) slows a move down instead of making it jump (David 2026-12-23) */
     /* where the viewer is, seen from the figure (radians, as the moves want it) */
     const you = () => -(((yaw % 360) + 540) % 360 - 180) * Math.PI / 180;
@@ -67,15 +67,15 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
       /* a figure that only breathes needs half the pictures, and none at all while the small pictures are being drawn */
       const dt = now - last, calm = !dirty && !gone, alive = !quiet && life.busy(vt);
       /* the blink and the gestures go on while the small pictures are drawn, but the figure that only breathes waits for them */
-      if (quiet ? calm : down === null && !vel && calm && !alive && (waiting > 0 || dt < 30)) { if (!quiet && !ready && !waiting && vt - changed > .5) { ready = f.readyBlink(); last = 0; /* that took a while: not a sign of a slow device */ } return; }
+      if (quiet ? calm : down === null && !vel && calm && !alive && (waiting > 0 || dt < 30)) { if (!quiet && !ready && !waiting && vt - changed > .5) { ready = f.readyFace(); last = 0; /* that took a while: not a sign of a slow device */ } return; }
       /* a device that can't keep up gets a coarser picture instead of a jerky one, and if that doesn't help a figure that only moves when something is changed */
       if (!quiet && last && !waiting) { slow = slow * .9 + Math.min(dt, 400) * .1; if (slow > 52 && ratio > .75) { ratio = Math.max(.75, ratio * .75); st.r.setPixelRatio(ratio); st.r.setSize(w, h, false); slow = 0; } else if (slow > 120) quiet = true; }
       last = now; dirty = false; vt += (prev ? Math.min(now - prev, 50) : 16) / 1000; prev = now;
       if (down === null) { yaw += vel; vel *= .93; if (Math.abs(vel) < .02) vel = 0; }
       const g = !see || quiet ? 1 : 1 - Math.exp(-Math.min(dt, 60) * .0075); y += (gy - y) * g; see = see ? see + (gs - see) * g : gs;
       /* the moves are in moves/: life.ts chooses blinks and gestures (looking at the pupil, holding out a hand, nodding) */
-      const now3 = quiet ? null : life.frame(vt, you(), !waiting); f.pose("idle", quiet ? 0 : vt, now3?.layers, you()); const lid = now3 && ready ? now3.lid : 0; if (lid !== shut) { f.blink(lid); shut = lid; }
-      e.aim(st, f, y, see, yaw, w / h); st.r.render(st.s, st.cam); seen ||= now;
+      const now3 = quiet ? null : life.frame(vt, you(), !waiting); f.pose("idle", quiet ? 0 : vt, now3?.layers, you());
+      e.aim(st, f, y, see, yaw, w / h); if (now3) f.live(st.cam.position, now3.lid, ...now3.eye); else f.face(null); st.r.render(st.s, st.cam); seen ||= now;
     };
     const el = cv.current;
     const pd = (v: PointerEvent) => { down = v.clientX; vel = 0; el.setPointerCapture(v.pointerId); }, pm = (v: PointerEvent) => { if (down === null) return; vel = (v.clientX - down) * .55; yaw += vel; down = v.clientX; dirty = true; }, pu = () => { down = null; };
@@ -86,7 +86,7 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
     const wear = async (l: Look3, react = false, again = false) => {
       next = l; const more = e.need(d, l), late = () => off || next !== l;
       if (more) try { if (!again) setWait("Hämtar …"); await more; } catch { if (late()) return; if (!dressed) return fail(); setWait("Det gick inte att hämta valet. Kontrollera att du är uppkopplad."); setTimeout(() => late() || wear(l, react, true), AGAIN); return; }
-      if (late()) return; setWait(""); f.wear(l); on = l; seen = 0; ears(f.earless); shut = 0; ready = false; changed = vt; if (react && !quiet) life.react(vt); dirty = true; if (!dressed) { dressed = true; show(); }
+      if (late()) return; setWait(""); f.wear(l); on = l; seen = 0; ears(f.earless); ready = false; changed = vt; if (react && !quiet) life.react(vt); dirty = true; if (!dressed) { dressed = true; show(); }
     };
     live.current = {wear, move(m) { if (!quiet) { if (m === "hello") life.hello(vt); else life.start(m, vt); } dirty = true; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
     /* the graphics card gets its programs ready in the background, so the page never stops */
