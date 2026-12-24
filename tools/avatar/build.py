@@ -1,6 +1,6 @@
 """Builds the figure's files.  python3 build.py                       everything -> app/public/body/avatar/ (one file for each piece) and body/avatar/
                              python3 build.py part.bin hair-long,top-tee   only these pieces in one file, to look at them with view.mjs"""
-import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts, morecuts
+import sys, time; from shoes import *; from hair import *; from faces import *; from pack import Pack; import cuts, morecuts, boys, girls, coils
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app", "public", "body", "avatar"); ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 T1 = time.time(); pk = Pack(); items, WORN = {}, {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
