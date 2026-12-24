@@ -29,8 +29,10 @@ void place(){ arm = vTint.a > .25 && vTint.a < .8; vec3 q = vec3(abs(vRest.x), v
 `;
 /* the same on a skirt: metres round the whole of it, where it is as wide as it is cut */
 /* what hangs over a piece shades it: a jumper the skirt under it, a skirt the legs. `edge` = how high the hem of the upper one is, in 24 directions round the body (build.py), edgeK = how dark it gets under it and over how many metres that fades. Without it a skirt looks put on from outside */
-const UNDER = `uniform float edge[24]; uniform vec2 edgeK; varying vec3 vPlace;
-float under(){ if (edgeK.x <= 0.) return 1.; float a = fract(atan(vPlace.x, vPlace.z + .026) / 6.28318 + 1.) * 24.; int i = int(a) % 24; float d = mix(edge[i], edge[(i + 1) % 24], fract(a)) - vPlace.y; if (d < -.12) return 1.; d = max(d, 0.); return 1. - edgeK.x * (.62 * exp(-d / (edgeK.y * .42)) + .38 * exp(-d / (edgeK.y * 1.5))); }
+const HEM = `uniform float edge[24]; uniform vec2 edgeK;
+float below(vec3 p){ float a = fract(atan(p.x, p.z + .026) / 6.28318 + 1.) * 24.; int i = int(a) % 24; return mix(edge[i], edge[(i + 1) % 24], fract(a)) - p.y; }`;
+const UNDER = HEM + `varying vec3 vPlace;
+float under(){ if (edgeK.x <= 0.) return 1.; float d = below(vPlace); if (d < -.12) return 1.; d = max(d, 0.); return 1. - edgeK.x * (.62 * exp(-d / (edgeK.y * .42)) + .38 * exp(-d / (edgeK.y * 1.5))); }
 `;
 /* a skirt is sewn: small gathers under the waist and under each tier (seam.y = -1 or the print 6), and a hem that puckers a little along its stitches */
 const SEWN = `{ float V = vRest.y, hm = vUvH.x * .06, fu = fwidth(wuv.x), clear_ = clamp(1.5 - fu * 210., 0., 1.), gt = smoothstep(.18, .82, n2(vec2(wuv.x * 120. + n2(vec2(wuv.x * 22., V * 12.)) * 1.2, V * 7.))), tiers = step(abs(seam.y + 1.), .5) + step(abs(seam.y - 6.), .5), g = GATHER * exp(-max(.785 - V, 0.) / .055); if (tiers > .5) for (int i = 0; i < 3; i++) { float d = (i == 0 ? .625 : i == 1 ? .455 : .285) - V; g = max(g, d > 0. ? exp(-d / .030) * smoothstep(0., .004, d) : .30 * exp(d / .008)); diffuseColor.rgb *= 1. - .24 * smoothstep(.0014 + fwidth(V) * 2.2, 0., abs(d)); hc -= .0006 * smoothstep(.0040, .0, abs(d)); }
@@ -163,6 +165,9 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       .replace("vUvH = huv;", `vUvH = huv; float up = cut.x > 0. ? air.x : air.y;
       if (up > 0.) { vec3 q = vec3(abs(cut.x), cut.yz) - vec3(.150, 1.12, -.037), d = vec3(.055, -.28, 0.); vTint.r = mix(vTint.r, 1., up * .8 * smoothstep(.12, .045, length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)))); }`)
       .replace("#include <shadowmap_vertex>", THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g, "shadowNormalBias * .35"));      // so that a fold throws its shadow on the cloth beside it
+    /* what lies above the hem of the piece worn over it is never seen: it is drawn a little further back than it is, so that a pocket or a fold that stands out can't show through a coat, whatever the build and the move */
+    if (cloth) s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + HEM).replace("#include <project_vertex>", `#include <project_vertex>
+      if (edgeK.x > 0.) { float far = mvPosition.z - .07 * smoothstep(.000, -.008, below(position)); gl_Position.z = (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w; }`);
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
       head += "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl;\n" + BRISTLES;
