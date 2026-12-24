@@ -40,5 +40,5 @@ PIECES = [("top-track", top_track, "track", ["upper", "fore"], dict(seam=[.006, 
           ("bot-track3", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", stuff="fleece", seam=[0, 0, 3])),
           ("top-tracksweat", None, "track", ["upper", "fore"], dict(of="top-knit", stuff="fleece", seam=[.010, .003, 4])),                         # plain sweat set
           ("bot-tracksweat", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", stuff="fleece", seam=[0, 0, 4])),
-          ("top-kit", None, "track", ["upper"], dict(of="top-tee", stuff="jersey", seam=[.016, .0125, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
+          ("top-kit", None, "track", ["upper"], dict(of="top-tee", stuff="jersey", seam=[.016, .003, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
           ("bot-kit", None, "track", [], dict(of="bot-shorts", seam=[.020, 0, 1]))]
