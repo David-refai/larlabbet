@@ -1,10 +1,15 @@
 /* The way in to the design page, and a small hook that gives the pictures of the pupil's own figure when they are ready. */
 import {useEffect, useState} from "react";
-import {can3D, moves, movesNow, myLook, pics, picsNow, usesMine, type Pics} from "./index";
+import {can3D, high, highNow, moves, movesNow, myLook, pics, picsNow, usesMine, type Pics} from "./index";
 
-export function useMine(): Pics | null {
+/* late = the pictures of it that move, which come last, on their own: `moves` for the path of islands, `high` for a climbing island, or none */
+export function useMine(late: "moves" | "high" | "" = "moves"): Pics | null {
   const look = usesMine() ? myLook() : null, k = JSON.stringify(look), [, upd] = useState(0);
-  useEffect(() => { let on = true; if (look && can3D()) { if (!picsNow(look)) pics(look).then(() => on && upd(x => x + 1)).catch(() => {}); if (!movesNow(look) && !matchMedia("(prefers-reduced-motion: reduce)").matches) moves(look).then(() => on && upd(x => x + 1)).catch(() => {}); } return () => { on = false; }; }, [k]); /* the moving pictures come last, on their own */
+  useEffect(() => {
+    let on = true; const then = (p: Promise<unknown>) => { p.then(() => on && upd(x => x + 1)).catch(() => {}); };
+    if (look && can3D()) { if (!picsNow(look)) then(pics(look)); if (late && !(late === "high" ? highNow : movesNow)(look) && !matchMedia("(prefers-reduced-motion: reduce)").matches) then((late === "high" ? high : moves)(look)); }
+    return () => { on = false; };
+  }, [k, late]);
   return picsNow(look);
 }
 export function Lead({open}: {open: () => void}) {

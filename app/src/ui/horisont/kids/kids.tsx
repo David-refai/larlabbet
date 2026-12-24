@@ -13,6 +13,7 @@ import {flushSync} from "react-dom";
 import "./kids.css";
 import {Ic, Logo} from "../icons";
 import {hzSet} from "../hz";
+import {Isle, hasIsle, isleGo, isleOn, showList} from "../isle/Isle";
 import {showReact} from "../../mount";
 import {
   S, L, TERMS, LESSONS, save, saveLocal, toast, map, lesson, drill, badges, parents, explorer, who, welcome, setPicked, shop,
@@ -41,6 +42,7 @@ let view: View = "home";
 let subjNow = "math", chapNow: Record<string, string> = {};
 function go(v: View, opts: {subject?: string; chapter?: string} = {}) {
   view = v; if (opts.subject) subjNow = opts.subject; if (opts.chapter) chapNow[subjNow] = opts.chapter;
+  if (v === "lessons" && opts.subject) isleGo(opts.subject, opts.chapter);
   map();
 }
 
@@ -226,9 +228,10 @@ type Node = {kind: "lesson"; l: Lesson; n: number} | {kind: "exam"; e: Exam};
 /* the figure on the island path: the picture the pupil chose (Min figur here, Min profil in grades 7-9), Olle if none.
    The figure the pupil designed (app/src/avatar) comes first; the story characters and the animals are whole pictures too. */
 const myPic = () => String((S.hz && S.hz.avatar) || "");
-function useFigure(): Figure {
-  const mine = useMine(), a = myPic();
-  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, moves: mine.moves?.src};
+/* climbs: for a climbing island (isle/Isle.tsx), where it is seen from higher up */
+export function useFigure(climbs = false): Figure {
+  const mine = useMine(climbs ? "high" : "moves"), a = myPic();
+  if (usesMine() && mine) return {src: mine.body, kind: "full", person: true, own: true, moves: climbs ? mine.high : mine.moves?.src};
   if (!a || a === "owl-olle" || a === MINE) return OLLE;
   return a.startsWith("av-") ? {src: `body/fig-${a.slice(3)}.webp`, kind: "full", person: true} : {src: `body/${a}.webp`, kind: "full"};
 }
@@ -265,6 +268,7 @@ function Lessons() {
     <div className="kcard kcrumb">
       <div className="ksubtabs" role="tablist" aria-label="Ämne">{avail.map(x =>
         <button key={x.id} role="tab" aria-selected={x.id === s} data-s={x.id} onClick={() => { subjNow = x.id; re(); }}>{x.name}</button>)}</div>
+      {hasIsle() && <button className="kchip" id="hzisle" onClick={() => { showList(false); map(); }}><Ic n="compass" s={16} />Ön</button>}
       <span className="ksp" />
       {cs.length > 1 && <button className="kround" aria-label="Förra kapitlet" disabled={k <= 0} onClick={() => pick(cs[k - 1])}><Ic n="back" s={16} /></button>}
       {cs.length > 1 && <label className="ksel"><span className="ksr">Kapitel</span><select id="hzkchap" value={cur ? cur.id : ""} onChange={e => { const c = cs.find(x => x.id === e.target.value); if (c) pick(c); }}>
@@ -363,7 +367,7 @@ export const kidsOld = () => view === "old" ? oldMode : "";
 export function showKids() {
   sync();
   if (view === "old") { openOldImpl(oldMode); return; }
-  if (view === "lessons") showReact(<Lessons />);
+  if (view === "lessons") showReact(isleOn() ? <Isle list={map} english={() => openOld("gram")} /> : <Lessons />);
   else if (view === "practice") showReact(<Practice />);
   else if (view === "me") showReact(<Me />);
   else showReact(<Home />);

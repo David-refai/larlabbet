@@ -3,13 +3,13 @@
    and a line in gestures.ts; nothing else has to change, because clothes, hair and everything worn follow the joints, and a beard or a head cloth the face (mimic.ts). */
 import type {Move} from "./rig";
 import {idle} from "./idle";
-import {run, start, stop, walk} from "./gait";
+import {arrive, arriveTwin, run, start, startTwin, stop, stroll, strollTwin, walk} from "./gait";
 import {glance} from "./glance";
 import {RECORDED} from "./gestures";
 import {SELFIE} from "./selfie";
 
 export const BASES = {idle, walk, run} satisfies Record<string, Move>;
-export const GESTURES = {...RECORDED, glance, start, stop,
+export const GESTURES = {...RECORDED, glance, start, stop, startTwin, stroll, strollTwin, arrive, arriveTwin,
   ...SELFIE,
 } satisfies Record<string, Move>;
 export type Base = keyof typeof BASES;
@@ -23,6 +23,8 @@ export {ROUND} from "./gait";
 export {AWAY, PLAIN, LAST, feeling, winks} from "./gestures";
 export {swell} from "./rig";
 export {reach, stance, stands} from "./legs";
+export {onRoad, type Asks, type Foot, type Under} from "./road";
+export {Skirt} from "./skirt";
 export {HALF, MORE, along, lifted, twist} from "./twist";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
