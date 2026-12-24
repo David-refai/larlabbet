@@ -226,6 +226,19 @@ def fist(P, W, T, IX, S):
             lev = _finger(f, sg)[0]; own = np.zeros(len(P0)); own[list(lev)] = 1; part[(S @ own) > .5] = g + 1
             if f == "little": l0 = np.zeros(len(P0)); l0[list(lev)] = list(lev.values()); ring_l = S @ l0; own_l = S @ own
         Y = X.copy()
+        # 0) each finger keeps one width where it leaves the knuckle (David 17:12: in the fist they started thinner and looked rolled): the first part's
+        #    cross-section near the root is widened, angle by angle, to what it is in the middle of that part
+        for g, f in enumerate(("index", "middle", "grip", "little")):
+            J0, J1 = (np.array(JT[f][k]) * [sg, 1, 1] for k in (0, 1)); a = J1 - J0; R0, at0, _ = pose[f + q]; a2 = R0 @ a
+            me = np.flatnonzero(part == g + 1); t = (P[me] - J0) @ a / (a @ a); me, t = me[(t > -.15) & (t < .9)], t[(t > -.15) & (t < .9)]
+            e1 = unit(np.cross(a, [1., 0, 0])); e2 = unit(np.cross(a, e1)); r0 = P[me] - J0 - t[:, None] * a
+            pal = (r0 @ [-sg, 0, 0]) / np.maximum(np.linalg.norm(r0, axis=1), 1e-6); ang = np.arctan2(r0 @ e2, r0 @ e1); sec = ((ang + np.pi) / (2 * np.pi) * 12).astype(int) % 12
+            tp = (Y[me] - at0) @ a2 / (a2 @ a2); rp = Y[me] - at0 - tp[:, None] * a2; rad = np.linalg.norm(rp, axis=1)
+            for k_ in range(12):
+                c = sec == k_; ref = c & (t > .4) & (t < .7)
+                if ref.sum() < 3: continue
+                want = np.median(rad[ref]); sc = np.clip(want / np.maximum(rad[c], 1e-5), 1, 1.4); sc = 1 + (sc - 1) * ss(-.15, .05, t[c]) * ss(.6, .35, t[c]) * ss(.4, .1, pal[c])     # not on the palm side, which folds into the fist
+                Y[me[c]] = at0 + tp[c, None] * a2 + rp[c] * sc[:, None]
         # 1) the fingers pressed together: where the skin of one part of the hand faces another part across a small gap, both go halfway towards each other
         from geom import normals as _nm
         H = np.flatnonzero(hand); Nn = _nm(Y, T)[H]; mv = np.zeros((n, 3))
@@ -240,8 +253,8 @@ def fist(P, W, T, IX, S):
         Y = Y + Nn2 * fl[:, None]
         # 3) the knuckles in the fist (David 16:53): four soft humps on the back over the root joints, a shallow hollow between each two
         Nn3 = _nm(Y, T); back = (P[:, 0] - roots[:, 0].mean()) * sg; on = ss(-.002, .006, back) * hand * (1 - ss(.3, .9, tips))
-        kn = roots + [sg * .009, 0, 0]; hump = sum(np.exp(-(np.linalg.norm(P - r_, axis=1) / .0070) ** 2) for r_ in kn) * .0038
-        dip = sum(np.exp(-(np.linalg.norm(P - (a_ + b_) / 2, axis=1) / .0050) ** 2) for a_, b_ in zip(kn[:-1], kn[1:])) * .0014
+        kn = roots + [sg * .010, 0, .002]; hump = sum(np.exp(-(((P - r_) / [.0050, .0036, .0062]) ** 2).sum(1)) for r_ in kn) * .0040   # bones: narrow across the hand, longer along it
+        dip = sum(np.exp(-(np.linalg.norm(P - (a_ + b_) / 2 - [0, 0, -.006], axis=1) / .0045) ** 2) for a_, b_ in zip(kn[:-1], kn[1:])) * .0016  # between the bones, on the back of the hand, not between the fingers
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
