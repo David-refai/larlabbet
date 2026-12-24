@@ -193,7 +193,7 @@ float hln(float t, float w) { return exp(-t * t / (w * w)); }
 float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
   vec3 r = p - c; float t = dot(r, d); vec3 rp = r - t * d; float rl = length(rp); if (rl > R || abs(t) > .006) return 0.;
   vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x); float cs = dot(rp, bk) / max(rl, 1e-5), palm = smoothstep(-.15, -.55, cs), back = smoothstep(.40, .85, cs), side = 1. - smoothstep(.75, 1., abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
-  if (k == 0) return hln(t, .0010) * palm * .8;
+  if (k == 0) return 0.;                                                    /* no fold where a finger leaves the palm: it read as a step there (David 21:37); his reference has two creases on each finger, at its joints */
   float mid = 1. - smoothstep(.45, .85, abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
   if (k == 1) return hln(t, .0011) * palm * mid;
   return hln(t, .0009) * palm * mid * .6;
