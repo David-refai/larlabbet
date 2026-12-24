@@ -24,6 +24,12 @@ CLOTH = ("cloth", "stripe", "denim", "print", "knit", "jacket", "track", "check"
 def laid(V, F):
     """where a hem, a pocket or a collar lay before the cloth fell: it goes along with the nearest cloth, and what is further than 5 cm from it stays where it is"""
     k = ~np.isnan(F[:, 0]); d, j = cKDTree(V[k]).query(V[~k]); F = F.copy(); F[~k] = V[~k] + (F[k] - V[k])[j] * fall(d, .012, .05)[:, None]; return F
+def hardparts(g, order):
+    """the buttons of a piece, [first point, how many] each, as they lie in the file: a broad build moves them and does not stretch them (figure.ts)"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    T = g["T"]; n = len(g["V"]); h = np.abs(g["c"][:, 2] - .15) < .01; at = np.full(n, -1); at[order] = np.arange(len(order)); E = np.r_[T[:, :2], T[:, 1:]]; k = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]; k = np.where(h & (at >= 0), k, -1); out = []
+    for c in np.unique(k[k >= 0]): i = at[k == c]; assert np.ptp(i) == len(i) - 1; out.append([int(i.min()), len(i)])
+    return sorted(out)
 def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if ONLY and name not in ONLY: return
     if g is None or "of" in kw: items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); return      # the same shape as another piece, only drawn differently, or a dress that is only other pieces (`with`)
@@ -33,10 +39,10 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
-    pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); log(name, g["V"], g["T"])
+    knobs = kw.pop("knobs", 0); order = pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw, **(dict(knobs=hardparts(g, order)) if knobs else {})); log(name, g["V"], g["T"])
 wearit("top-hoodie", top_hoodie, "cloth", ["upper", "fore", "yoke"], seam=[.007, .003], hood=1, stuff="fleece"); wearit("top-tee", top_tee, "cloth", ["upper"], seam=[.016, .003], stuff="jersey"); wearit("top-fit", tee, "cloth", ["upper"], seam=[.016, .0125], stuff="jersey"); wearit("top-stripe", top_stripe, "stripe", ["upper", "fore"], seam=[.012, .003], stuff="jersey"); wearit("top-knit", top_knit, "knit", ["upper", "fore"]); wearit("top-jacket", top_jacket, "jacket", ["upper", "fore"], seam=[.006, .003], stuff="wool"); wearit("top-blouse", top_blouse, "cloth", ["upper", "fore"], seam=[.012, .006], stuff="poplin"); wearit("bot-jog", bot_jog, "cloth", ["legs", "tongue", "bow"], seam=[0, 0, 2], stuff="fleece"); wearit("bot-skirt", bot_skirt, "cloth", ["legs", "sock"], hang=.10, seam=[.012, 0], stride=.85); wearit("bot-maxi", bot_maxi, "cloth", ["legs"], hang=.12, stride=.55); wearit("bot-shorts", bot_shorts, "cloth", [], seam=[.020, 0, 1]); wearit("bot-jeans", jeans, "denim", ["legs", "shaft", "sock", "tongue", "bow"]); wearit("shoe-sneak", sneaker, "shoe", ["feet"]); wearit("shoe-high", hightop, "shoe", ["feet", "ankle"])
 # top-fit: a T-shirt that sits close, no choice of its own: dresses are sewn from it, and it is what a pinafore is worn over
-for m in ("coats", "trousers", "sets", "dresses", "bags", "formal"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
+for m in ("coats", "trousers", "sets", "dresses", "bags", "formal", "blazers"):                                              # more clothes, one file for each kind: PIECES = [(name, function, material, what it hides, {more for wearit or for the piece's row})]
     if os.path.exists(os.path.join(HERE, m + ".py")):
         for n_, g_, mat_, hides_, more in __import__(m).PIECES: wearit(n_, g_, mat_, hides_, **more)
 from specs import add_specs; add_specs(pk, items, FM, [KINDS[1], KINDS[9]], ONLY, log)               # glasses, headphones and earrings (specs.py)

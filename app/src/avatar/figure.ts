@@ -20,7 +20,7 @@ export {Life} from "./moves";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number};
-type Item = {slot: string; mat: string; stuff?: Stuff; probes?: number[][]; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?, Stuff?][]};
+type Item = {slot: string; mat: string; stuff?: Stuff; probes?: number[][]; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; knobs?: [number, number][]; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?, Stuff?][]};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull; files?: Record<string, [string, number[]]>; size?: number; in?: Record<string, string>};
@@ -197,6 +197,10 @@ function build(p: Float32Array | number[], B: Build, over = 0) {
     p[i] = s * (x + dx); p[i + 1] = y + dy; p[i + 2] = z + dz;
   }
 }
+/* a button (n points from `at`) goes along with the cloth under it, but it is hard: it keeps the shape it had */
+function stiff(a: Float32Array, rest: Float32Array, at: number, n: number) {
+  for (let k = 0; k < 3; k++) { let d = 0; for (let i = at; i < at + n; i++) d += a[i * 3 + k] - rest[i * 3 + k]; d /= n; for (let i = at; i < at + n; i++) a[i * 3 + k] = rest[i * 3 + k] + d; }
+}
 /* the cut of the clothes in grades 7-9. A girl's T-shirt has shorter sleeves, a little wider at the hem, and lies closer at the sides; its hem stays, or a gap would show when the arms go up. A boy's is looser and longer,
    and his jeans are wider from the knee down, outwards and backwards. Hems are drawn from the stored points, so the last 3 cm of a sleeve and the turned-up cuff of the jeans move in one piece */
 function cut(a: Float32Array, name: string, girl: boolean) {
@@ -352,7 +356,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks ? m.locks.map(c => ({m: c.m, n: c.n, k: c.c ? 0 : c.k})) : plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
   if (B >= BODIES) cut(a, shapeOf(d.h, name), B < 2 * BODIES);
-  if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
+  if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); for (const [at, n] of d.h.items[name]?.knobs || []) stiff(a, rest, at, n); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
@@ -381,9 +385,9 @@ const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = Base | Gesture;
 /* the pieces of a look. A head cloth hides the hairstyle, which stays in the look; hair that is put up high has no room in a closed hat: there it is another piece, put up low at the neck
    (its name ends in "-hat"); a dress takes the place of top and bottom, which stay in the look too, and can be
-   sewn from other pieces (`with`): [piece, material, colour, cloth], where nothing said means the dress's own (with a material of its own a piece keeps its own cloth) */
+   sewn from other pieces (`with`): [piece, material, colour, cloth], where nothing said means the dress's own (with a material of its own a piece keeps its own cloth). A jacket too can be worn with a tie or a jumper of its own */
 function chosen({items, meshes}: Head, l: Look3) {
-  const has = (kind: string, id: string) => id && items[kind + id] ? kind + id : "", cover = has("cover-", COVER_PIECE[l.cover] || l.cover), hat = cover ? "" : has("hat-", l.hat), hair = hat && items[hat].fit?.[2] == null && items["hair-" + l.hair + "-hat"] ? l.hair + "-hat" : l.hair, dress = has("dress-", l.dress), sewn = items[dress]?.with || [],
+  const has = (kind: string, id: string) => id && items[kind + id] ? kind + id : "", cover = has("cover-", COVER_PIECE[l.cover] || l.cover), hat = cover ? "" : has("hat-", l.hat), hair = hat && items[hat].fit?.[2] == null && items["hair-" + l.hair + "-hat"] ? l.hair + "-hat" : l.hair, dress = has("dress-", l.dress), sewn = items[dress || has("top-", l.top)]?.with || [],
     onHead = cover ? [] : ["hair-" + hair, "cap-" + hair].filter(n => meshes[n]), top = dress ? "" : has("top-", l.top), bottom = dress ? "" : has("bot-", l.bottom);
   return {cover, hat, hair, onHead, dress, sewn, top, bottom, on: ["skin", cover, hat, ...onHead, dress, ...sewn.map(q => q[0]), top, bottom, has("shoe-", l.shoes), has("bag-", l.bag), has("glass-", l.glass), has("rings-", l.rings), has("phones-", l.phones), has("beard-", BEARD_IDS[l.beard])].filter(Boolean)};
 }
@@ -455,7 +459,7 @@ export class Figure3 {
     const use = (id: string, colour: string, mat = items[id]?.mat, stuff = items[id]?.stuff) => { const it = items[id]; if (!it) return; made[id] = mat; cloths[id] = stuff; (it.hides || []).forEach(h => hide.add(h));
       want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial;
         if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") setCol(mt, "#fbf6f0", "#c4605f"); else if (mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (mat === "lash") setCol(mt, inkOf(skin.c)); else { const [b, c] = DYE[mat]?.(colour === "white") || []; setCol(mt, k.c, b || k.b || shade(k.c, .28), c || (it.slot === "bot" ? "#2b2d38" : "#f7f6f3")); } }; };
-    use(dress, l.dressC); for (const [n, mat, colour, stuff] of sewn) use(n, colour || l.dressC, mat || items[dress].mat, stuff || items[mat ? n : dress]?.stuff); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && Object.keys(want).some(n => shapeOf(this.d.h, n) === "top-tee")) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
+    use(dress, l.dressC); for (const [n, mat, colour, stuff] of sewn) use(n, colour || (dress ? l.dressC : l.topC), mat || items[dress || top].mat, stuff || items[mat ? n : dress || top]?.stuff); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && Object.keys(want).some(n => shapeOf(this.d.h, n) === "top-tee")) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC);
     if (l.bag) use("bag-" + l.bag, l.bagC);
     if (cover) use(cover, l.coverC); else if (hair) { for (const n of onHead) use(n, ""); if (items["tie-" + hair]) use("tie-" + hair, items["tie-" + hair].tint || l.scarfC); }
     if (l.lash) use("lash", ""); if (l.mouth === 1) use("teeth", "");

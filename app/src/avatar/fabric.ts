@@ -3,7 +3,7 @@
      wuv = metres round and along the body or the sleeve, vRest = the place in space, both on the garment as it was cut, so the threads follow the folds; px = metres to a pixel;
      hb = height of threads (fades out where they are thinner than the pixels), hc = height of small creases of about 2 cm (seen from further off), F(d) = how well a detail of d metres can be seen, R(d) = the same for rows that repeat every d metres: they must go sooner, or they turn into rings like the grain of wood.
    rough, sheen, fuzz, nap = how the light falls on it: dull or shiny, and the soft light edge that woollen and brushed cloth has */
-export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet" | "viscose" | "suiting";
+export type Stuff = "jersey" | "fleece" | "twill" | "denim" | "poplin" | "wool" | "nylon" | "satin" | "knit" | "cord" | "velvet" | "viscose" | "suiting" | "suitcheck" | "silk" | "merino";
 type Cloth = {rough: number; sheen: number; fuzz: number; nap: number; code: string};
 
 /* creases: n = how many to a metre, h = how high. Soft ones are waves, sharp ones have a ridge, as in crisp or thin cloth */
@@ -13,6 +13,12 @@ float R(float d){ return clamp(1.9 - px / d * 4.5, 0., 1.); }
 float soft_(vec3 p, float n){ return n3(p * vec3(n, n * 1.5, n)) * .65 + n3(p * vec3(n * 2.1, n * 2.7, n * 2.1) + 7.) * .35; }
 float ridge_(vec3 p, float n){ vec3 q = p * vec3(n, n * 1.5, n); q += (n3(q * .5 + 3.) - .5) * 1.2; float a = 1. - abs(2. * n3(q) - 1.), b = 1. - abs(2. * n3(q * 2.1 + 5.) - 1.); return a * a * .7 + b * b * .3; }
 `;
+/* more of the light from the side for dark cloth (dk = how dark it is) */
+const FORM = `float form = mix(1., mix(.66, 1.30, smoothstep(-.35, .92, dot(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), vec3(-.76, .38, .53)))), dk * .85); diffuseColor.rgb *= form; bare *= form;`;
+/* the wool of the blazers, see `suiting` */
+const SUIT = `{ float lm = dot(diffuseColor.rgb, vec3(.34)), dk = 1. - smoothstep(.04, .42, lm), a = n2(wuv * vec2(1000., 210.)), b = n2(wuv * vec2(430., 62.) + 5.), c = n3(vRest * 950.), hx = wuv.x / .0072, k = (wuv.y + abs(fract(hx) - .5) * .0072) / .0021, hb_ = (abs(fract(k) - .5) * 4. - 1.) * R(.0021) * clamp(1.5 - fwidth(hx) * 6., 0., 1.);
+    diffuseColor.rgb *= 1. + (a - .5) * mix(.20, .34, dk) * F(.0016) + (b - .5) * mix(.09, .14, dk) * F(.0040) + (c - .5) * .12 * F(.0013) + hb_ * mix(.045, .10, dk);
+    ${FORM} hb = a * .00016 + c * .00008 + hb_ * .00006; hc = soft_(vRest, 20.) * .0009; }`;
 export const FABRICS: Record<Stuff, Cloth> = {
   /* T-shirts: rows of fine loops that run down the cloth */
   jersey: {rough: .9, sheen: .5, fuzz: .22, nap: .55, code: `{ vec2 k = wuv / vec2(.00130, .0017); float c = abs(fract(k.x) - .5) * 2., v = abs(fract(k.y + c * .5) - .5) * 2., y = mix(.6, (1. - c * c * .8) * mix(.72, 1., v), R(.0013)), h = mix(.5, n3(vRest * 420.) * .5 + n3(vRest * 1100.) * .5, F(.0016)), m = n3(vRest * vec3(150., 90., 150.));
@@ -33,6 +39,10 @@ export const FABRICS: Record<Stuff, Cloth> = {
   nylon: {rough: .58, sheen: 0, fuzz: 0, nap: .5, code: `{ vec2 k = wuv / .0046, e = fwidth(k); vec2 g = smoothstep(.07 + e, .04 - e * .5, abs(fract(k) - .5)); float n = max(g.x, g.y) * clamp(1.5 - max(e.x, e.y) * 3.2, 0., 1.); diffuseColor.rgb *= 1. - .07 * n; hb = n * .00010; hc = ridge_(vRest, 34.) * .0007; }`},
   /* party clothes: smooth, the light glides over it */
   satin: {rough: .36, sheen: .6, fuzz: .30, nap: .3, code: `{ float t = n2(vec2(wuv.x * 900., wuv.y * 60.)); diffuseColor.rgb *= mix(.98, 1.02, mix(.5, t, F(.0012))); hb = t * .00003; hc = soft_(vRest, 16.) * .0007; }`},
+  /* ties and the lapels of a dinner jacket: heavy silk with fine slanting ribs, a soft and broad light, no gloss */
+  silk: {rough: .60, sheen: .5, fuzz: .22, nap: .35, code: `{ float k = (wuv.x * .8 + wuv.y) / .0016, tw = sin(k * 6.2832) * clamp(1.5 - fwidth(k) * 3.2, 0., 1.), t = n2(wuv * vec2(700., 700.)); diffuseColor.rgb *= (1. + .09 * tw) * mix(.96, 1.04, mix(.5, t, F(.0014))); hb = tw * .00006; hc = soft_(vRest, 16.) * .0004; }`},
+  /* a thin polo neck: fine ribs that run down the knit, soft wool */
+  merino: {rough: .96, sheen: .8, fuzz: .32, nap: .5, code: `{ float dk = 1. - smoothstep(.04, .42, dot(diffuseColor.rgb, vec3(.34))), k = wuv.x / .0034, fd = clamp(1.6 - fwidth(k) * 2.4, 0., 1.), r = cos(k * 6.2832) * fd, y = n2(wuv * vec2(900., 420.)), m = n3(vRest * 240.); diffuseColor.rgb *= (1. + .20 * r) * (1. + (y - .5) * .26 * F(.0016) + (m - .5) * .14 * F(.0050)); ${FORM} hb = r * .00030 + y * .00012; hc = soft_(vRest, 20.) * .0009; }`},
   /* summer dresses: soft, falls well, a faint sheen */
   viscose: {rough: .72, sheen: .5, fuzz: .22, nap: .42, code: `{ float t = mix(.5, n2(vec2(wuv.x * 1100., wuv.y * 240.)) * .6 + n3(vRest * 700.) * .4, F(.0013)); diffuseColor.rgb *= mix(.965, 1.03, t); hb = t * .00006; hc = soft_(vRest, 22.) * .0006; }`},
   /* jumpers: the stitches are drawn in shade.ts. Wool that stands out a little round them */
@@ -41,9 +51,11 @@ export const FABRICS: Record<Stuff, Cloth> = {
   velvet: {rough: 1., sheen: 1., fuzz: .5, nap: .32, code: `{ float fr = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), w = n3(vRest * 2400.) * .5 + n3(vRest * 1000.) * .5; diffuseColor.rgb *= mix(.68, 1.22, pow(fr, 1.4)) * mix(.96, 1.04, mix(.5, w, F(.0012))); hb = w * .00006; hc = soft_(vRest, 18.) * .0007; }`},
   cord: {rough: .95, sheen: .8, fuzz: .32, nap: .5, code: `{ float h = n3(vRest * 700.); diffuseColor.rgb *= 1. + (h - .5) * .10 * F(.0014); hc = soft_(vRest, 22.) * .0008; }`},
   /* blazers: fine worsted wool. Light and dark yarns that run down the cloth, close up a narrow herringbone, a soft edge. Dark cloth gets more of the light from the side, or its folds and its cut can't be seen */
-  suiting: {rough: .94, sheen: .8, fuzz: .30, nap: .5, code: `{ float lm = dot(diffuseColor.rgb, vec3(.34)), dk = 1. - smoothstep(.04, .42, lm), a = n2(wuv * vec2(1000., 210.)), b = n2(wuv * vec2(430., 62.) + 5.), c = n3(vRest * 950.), hx = wuv.x / .0072, k = (wuv.y + abs(fract(hx) - .5) * .0072) / .0021, hb_ = (abs(fract(k) - .5) * 4. - 1.) * R(.0021) * clamp(1.5 - fwidth(hx) * 6., 0., 1.);
-    diffuseColor.rgb *= 1. + (a - .5) * mix(.20, .34, dk) * F(.0016) + (b - .5) * mix(.09, .14, dk) * F(.0040) + (c - .5) * .12 * F(.0013) + hb_ * mix(.045, .10, dk);
-    float form = mix(1., mix(.66, 1.30, smoothstep(-.35, .92, dot(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), vec3(-.76, .38, .53)))), dk * .85); diffuseColor.rgb *= form; bare *= form; hb = a * .00016 + c * .00008 + hb_ * .00006; hc = soft_(vRest, 20.) * .0009; }`},
+  suiting: {rough: .94, sheen: .8, fuzz: .30, nap: .5, code: SUIT},
+  /* the same wool in a glen check: narrow dark lines in groups, woven across and along, and a light one between them */
+  suitcheck: {rough: .94, sheen: .8, fuzz: .30, nap: .5, code: `{ float U = arm ? wuv.x : atan(vRest.x, vRest.z + .025) * .135, V = wuv.y, S = .046, tw = mix(1., smoothstep(.2, .8, abs(fract((wuv.x + wuv.y) / .0018) - .5) * 2.), R(.0018)); vec3 k = vec3(1.);
+    for (int i = 0; i < 2; i++) { float x = i < 1 ? U : V, e = fwidth(x) * .7, p = (fract(x / S) - .5) * S, a = 0., b = 0.; for (int j = -2; j < 3; j++) a = max(a, smoothstep(.0011 + e, .0011 - e, abs(p - float(j) * .0044)) * (j == 0 ? 1. : .72)); a = max(a, smoothstep(.0125 + e, .0125 - e, abs(p)) * .30); b = smoothstep(.0009 + e, .0009 - e, abs(abs(p) - S * .5 + .0012)); k *= mix(vec3(1.), vec3(.40, .37, .36), a * mix(.55, .85, tw)); k *= 1. + .30 * b * tw; }
+    diffuseColor.rgb *= k; bare *= k; }` + SUIT},
 };
 /* the light on cloth. The lamps of the stage stand rather far in front, which suits a face, but cloth looked like dough in one flat colour. So it is lit as from one large window at the side (`normal` is
    in the camera's space): a light side and a cooler, shaded one, on the whole figure and in every fold and crease, and the light from all round fades in the folds and under edges */
