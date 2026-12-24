@@ -125,7 +125,11 @@ const covers=async()=>{const p=await mk(1366,768,8);await p.click('#hzme, .hzme,
 const phone=async()=>{const p=await mk(390,844,4);await p.click('#hzkme');await p.click('#avopen');await ready(p);await p.click('[data-t="hair"]');await p.waitForTimeout(400);
   ok(await p.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return document.documentElement.scrollWidth<=390&&r('#avdone').right<=390&&r('.avstage').height>=200}),'phone: figure and choices fit the width');
   ok(await p.evaluate(()=>[...document.querySelectorAll('.avend button,.avtabs button')].every(b=>b.getBoundingClientRect().height>=44)),'phone: buttons are easy to tap');
-  if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'))};
+  if(process.env.SHOTS)await p.waitForTimeout(6000);await shot(p,'design-mobil');ok(!p.errs.length,'no page errors (phone) '+p.errs.join(';'));
+  /* as low as the bars of a phone's browser leave it: the design page fills the screen */
+  const q=await mk(390,664,5);await q.click('#hzkme');await q.click('#avopen');await ready(q);await q.click('[data-t="wear"]');await q.waitForTimeout(400);
+  ok(await q.evaluate(()=>{const r=e=>e.getBoundingClientRect(),s=r(document.querySelector('.avpanel')),d=r(document.querySelector('#avdone')),on=document.elementFromPoint(d.left+d.width/2,d.bottom-4);return [...document.querySelectorAll('.avopt .avname')].some(n=>r(n).bottom<=s.bottom)&&!!on&&on.id==='avdone'}),'low phone: a whole row of clothes shows and nothing lies over the buttons');
+  await q.click('#avback');await q.waitForTimeout(300);ok(await q.isVisible('#hzkbar')&&await q.evaluate(()=>getComputedStyle(document.body).overflowY!=='hidden'),'low phone: the app is back after Avbryt');ok(!q.errs.length,'no page errors (low phone) '+q.errs.join(';'))};
 
 /* every piece is a file of its own. Only what is shown is fetched; without a connection the figure keeps what it has on and says so, and the choice comes when it can */
 const parts=async()=>{const p=await mk(1366,768,5),got=[],files=fs.readdirSync(path.join(root,'body/avatar')).filter(f=>/\.bin$/.test(f)).length;p.on('request',r=>{const m=/body\/avatar\/(.+)\.bin\?\w+$/.exec(r.url());if(m)got.push(m[1])});
