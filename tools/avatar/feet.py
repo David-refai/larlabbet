@@ -1,7 +1,7 @@
 """The toes (David 2026-12-24: in a sandal or a slide the toes were not formed right, not apart from each other).
 In the body's mesh a toe is a stub of 48 quads, and each is wider than the room it has, so the five lay in each other and looked like one lump with a ragged edge.
-Here they get one more round of points (`FINE`, for `fine` in build.py) and a shape of their own: five toes beside each other with a little room between them, natural lengths, a big toe that differs,
-round tips and a nail on each. Every toe stays inside the outline it had, so shoes, socks and hems that were fitted to the old foot still fit."""
+Here they get one more round of points (`FINE`, for `fine` in build.py) and a shape of their own: five toes that lie against each other (David: no empty room between them, yet each one its own), natural lengths, a big toe that differs,
+round tips and a nail on each. Each toe is a little wider than its room, so two neighbours meet in a crease, and the stored light makes that crease a thin dark line in the skin's own tone. Every toe stays inside the outline it had, so shoes, socks and hems that were fitted to the old foot still fit."""
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
@@ -11,14 +11,15 @@ from geom import ss, unit
 TOES = np.isin(FS, np.arange(318, 323))                 # the quads of the toes, big toe first
 def _beside(): v = np.zeros(len(P0), bool); v[np.unique(Q[TOES])] = True; return v[Q].any(1)
 FINE = _beside()                                        # the toes and the quads round their roots: these get the extra points
+# The widths are the toes' rooms plus 2 mm: each toe reaches 1 mm into the next, also where it is thinnest, so there is never a gap to see the sole through.
 # for each toe, from the big one: how far its middle moves outwards (m), its width, its height, its length from the middle of its root, how high its underside lies, half the angle its nail takes up (degrees)
-SHAPE = [(-.0046, .0258, .0190, .0396, .0020, 50.), (-.0013, .0206, .0155, .0336, .0035, 46.), (-.0020, .0182, .0145, .0291, .0050, 45.), (-.0013, .0158, .0130, .0245, .0075, 44.), (.0014, .0134, .0115, .0207, .0085, 43.)]
+SHAPE = [(-.0036, .0290, .0190, .0396, .0020, 42.), (-.0010, .0245, .0155, .0336, .0035, 40.), (-.0017, .0220, .0145, .0291, .0050, 39.), (-.0012, .0194, .0130, .0245, .0075, 38.), (.0007, .0156, .0115, .0207, .0085, 38.)]
 UC, SC = .72, 4 / 6                                     # where the round tip begins: along the toe, and in rings of the mesh (the last two rings and the point are the tip)
 S1 = .17                                                # from this ring on a toe has its own shape; before it the skin runs smoothly from the foot into the toe
 NAIL = (.745, .150)                                     # the middle of the nail along the toe and half its length, as parts of the toe's length
 
 # David 2026-12-24: more contrast under the toes and between them, so that they look round. The stored light of the skin knows where a toe has another toe beside it, but not that it lies on a sole:
-LOW, BESIDE, DEEP = .60, .30, .8                          # how much light the lower half of a toe loses, how much the side towards the next toe, and how much deeper the stored shade between the toes gets (as a power)
+LOW, BESIDE, DEEP = .60, .26, 1.                          # how much light the lower half of a toe loses, how much the side towards the next toe, and how much deeper the stored shade between the toes gets (as a power)
 
 def _axis():
     """the direction the left foot points in and the one out to its side, both level"""
@@ -42,7 +43,7 @@ def toes(P, S, T, reach=.009, rounds=40):
             cen = np.array([X0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)]); d = unit(cen[-1] - cen[0]); side = unit(la - (la @ d) * d); over = np.cross(d, side); over = over * np.sign(over[2])
             sc = s[set_]; r = X[set_] - np.stack([np.interp(sc * top, np.arange(top + 1), cen[:, i]) for i in range(3)], 1); th = np.arctan2(r @ over, r @ side)
             # the new toe: straight along the foot, a little thinner behind its pad, with a round tip
-            a = np.clip((sc - SC) / (1 - SC), 0, 1) * np.pi / 2; u = np.where(sc < SC, UC * sc / SC, UC + (1 - UC) * np.sin(a)); rho = np.cos(a) ** .60; waist = np.exp(-((u - .30) / .22) ** 2); pad = np.exp(-((u - .70) / .20) ** 2); wide, high = 1 - .13 * waist + .07 * pad, 1 - .10 * waist + .04 * pad
+            a = np.clip((sc - SC) / (1 - SC), 0, 1) * np.pi / 2; u = np.where(sc < SC, UC * sc / SC, UC + (1 - UC) * np.sin(a)); rho = np.cos(a) ** .60; waist = np.exp(-((u - .30) / .22) ** 2); pad = np.exp(-((u - .70) / .20) ** 2); wide, high = 1 - .05 * waist + .03 * pad, 1 - .10 * waist + .04 * pad
             hw, hh = w / 2 * wide * rho, h / 2 * high * rho; co, si = np.cos(th), np.sin(th); x = hw * np.sign(co) * np.abs(co) ** .8; z = hh * np.where(si > 0, si ** .95, -np.abs(si) ** .72)
             # the nail: on top of the last part, its edge where the value is .5; the toe is a little flatter under it
             g = 1 - (np.abs((np.degrees(th) - 90) / nw) ** 3 + np.abs((u - NAIL[0]) / NAIL[1]) ** 3) ** (1 / 3); z = z - hh * .07 * ss(-.15, .25, g) * (si > 0)
