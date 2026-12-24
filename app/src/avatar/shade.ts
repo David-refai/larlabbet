@@ -4,6 +4,7 @@ import * as THREE from "three";
 import {BAG_HEAD, BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL, BAG_LIGHT} from "./bagshade";
 import {SEWN as JACKETS} from "./sewn";
 import {LEATHER_HEAD, LEATHER_COL, LEATHER_NRM, LEATHER_ROUGH, LEATHER_LIGHT} from "./leather";
+import {LINING, VEIL, noVeil, through} from "./veil";
 import {COTTON, MATT, NAP, TWILL, FABRICS, FABRIC_HEAD, SIDELIGHT, sidelight, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
@@ -142,7 +143,7 @@ vec3 bristles(vec2 p, float k, float px){ vec3 o = vec3(1., .5, 0.); float S = 1
         float cov = max(0., min(f + px * .5, rad) - max(f - px * .5, -rad)) / px * mix(.45, 1., fract(tone * 5.3)); o.x *= 1. - cov; o.y = mix(o.y, tone, cov); o.z = max(o.z, max(0., rad - f * f / rad)); } } }
   o.x = 1. - o.x; return o; }
 `;
-type U = Record<string, THREE.IUniform>;
+export type Uniforms = Record<string, THREE.IUniform>; type U = Uniforms;
 const mats = new WeakMap<THREE.Material, U>();
 export const uni = (m: THREE.Material) => mats.get(m)!;
 const DIRECT = "vec3 irradiance = dotNL * directLight.color;", SPEC = "reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );";
@@ -184,7 +185,7 @@ function strandPicture() {
 }
 export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
-  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}};
+  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}, ...noVeil()};
   if (kind === "skin") { u.line.value = new THREE.DataTexture(new Uint8Array(128), 128, 1, THREE.RedFormat); u.dim.value = new THREE.DataTexture(new Uint8Array(128 * 48), 128, 48, THREE.RedFormat); u.dim.value.wrapS = THREE.RepeatWrapping; for (const t of [u.line.value, u.dim.value]) { t.magFilter = t.minFilter = THREE.LinearFilter; m.addEventListener("dispose", () => t.dispose()); } m.roughness = .52; m.sheen = .35; m.sheenRoughness = .5; m.sheenColor.set("#ff9d7a"); }
   if (kind === "hair") { m.roughness = .85; m.specularIntensity = .5; m.side = THREE.DoubleSide; u.strand = {value: strandPicture()}; }
   const cloth = CLOTHS.includes(kind), stuff = stuffOf(kind, made), fab = FABRICS[stuff], sz = seam?.[2] || 0, skirt = sz === (kind === "cloth" ? 4 : 2) && ["cloth", "denim", "print", "cord"].includes(kind), more = kind === "denim" ? JEANS_MORE[sz] || "" : "", baggy = kind === "denim" && sz > 7 || kind === "print" && seam?.[1] === 3;
@@ -202,8 +203,8 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
   mats.set(m, u);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH; varying vec3 vPlace;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position; vRest = rest; vTint = tint; vUvH = huv;");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH; varying vec3 vPlace; attribute float lining;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position; vRest = rest; vTint = tint; vUvH = huv;").replace("#include <project_vertex>", "#include <project_vertex>\n" + LINING);
     if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line;").replace("vUvH = huv;", `vUvH = huv;
       if (buzz * grow.w > 0. && rest.y > 1.34) { vec3 q = rest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(mix(.12, grow.y, smoothstep(.22, .33, az)), min(grow.y, .62), smoothstep(.55, .74, az)), hg); }   // hair cut to a few millimetres has a thickness`);
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 along; varying vec4 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 hairWay = along.xyz;\n#ifdef USE_SKINNING\nhairWay = mat3(bindMatrixInverse) * mat3(skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW) * hairWay;\n#endif\nvAlong = vec4(mat3(modelViewMatrix) * hairWay, along.w);");
@@ -493,6 +494,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           float k1 = pow(sqrt(max(0., 1. - a1 * a1)), 26.), k2 = pow(sqrt(max(0., 1. - a2 * a2)), 7.), lit = smoothstep(-.12, .60, dot(geometryNormal, directLight.direction)) * smoothstep(.15, .95, hAo) * hs.a;
           reflectedLight.directSpecular += gloss * lit * directLight.color * (k1 * .085 * (.1 + 1.6 * hs.r) * (vec3(.36, .335, .32) + hTip) + k2 * .14 * (.4 + 1.2 * hs.r) * hTip);`)));
     }
+    if (cloth || kind === "skin") { head += VEIL; f = f.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n" + through(cloth ? "tights" : "skin")); }      /* a leg that has come out through a skirt is not drawn (veil.ts) */
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
     if (cloth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + SIDELIGHT).replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif (hard > .5) { material.specularColor = vec3(.045); material.specularF90 = 1.; }\n#ifdef USE_SHEEN\n" + NAP + "\n#endif");
     const beside: Record<string, number> = {hat: .6, scarf: .6, shoe: .7};
