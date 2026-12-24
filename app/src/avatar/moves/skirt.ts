@@ -32,7 +32,7 @@ const thick = (r: Float32Array, u: number) => { const f = u * (PLACES - 1), j = 
 
 /* the skirt as it hangs in one moment: a mesh of its own beside the real one. `lay` moves it to where the joints are now and gives it new light */
 export class Skirt {
-  mesh: Mesh; private limbs: Limb[]; private leg: number[]; private legs: Float32Array; private side: Float32Array; private M: Float32Array; private m = new Matrix4(); private index: ArrayLike<number>; private bend: number; readonly short: number; readonly hem: number;
+  mesh: Mesh; private limbs: Limb[]; private leg: number[]; private legs: Float32Array; private side: Float32Array; private M: Float32Array; private m = new Matrix4(); private index: ArrayLike<number>; private bend: number; private hips: number[]; readonly short: number; readonly hem: number;
   /* ends = how high the hip, the knee and the ankle are in the stance of the file. tights = the corners of the tights that are sewn into a skirt, [the first, how many]: they are no cloth that hangs, they go with their legs */
   constructor(readonly of: SkinnedMesh, skin: BufferGeometry, ends: number[], tights: number[][] = []) {
     const was = of.geometry, g = new BufferGeometry(), p = was.getAttribute("position"), n = p.count, names = of.skeleton.bones.map(b => b.name), si = was.getAttribute("skinIndex").array, sw = was.getAttribute("skinWeight").array, all = sw instanceof Uint8Array ? 255 : 1;
@@ -46,7 +46,7 @@ export class Skirt {
     /* on which side of each leg a point lies in the stance (x and z, one long), and how far from its middle */
     this.limbs = limbs(skin, names, ends); this.side = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) for (const k of [0, 1]) { const y = p.getY(i), l = this.limbs[k * 2 + (y < ends[1] ? 1 : 0)], u = Math.max(0, Math.min(1, (l.from[1] - y) / (l.from[1] - l.to[1]))), x = p.getX(i) - l.from[0] - (l.to[0] - l.from[0]) * u, z = p.getZ(i) - l.from[2] - (l.to[2] - l.from[2]) * u, r = Math.hypot(x, z) || 1; this.side.set([x / r, z / r, r], i * 6 + k * 3); }
-    this.M = new Float32Array(names.length * 12); this.mesh = new Mesh(g, of.material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
+    this.hips = [names.indexOf("hips") * 12, ends[0]]; this.M = new Float32Array(names.length * 12); this.mesh = new Mesh(g, of.material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
   lay() {
     const {of, M, m, leg, legs} = this, {bones, boneInverses} = of.skeleton, g = of.geometry, p = g.getAttribute("position").array, si = g.getAttribute("skinIndex").array, sw = g.getAttribute("skinWeight").array, all = sw instanceof Uint8Array ? 1 / 255 : 1, P = this.mesh.geometry.getAttribute("position"), a = P.array as Float32Array, n = a.length / 3;
@@ -61,7 +61,8 @@ export class Skirt {
       for (let k = 0; k < 3; k++) v[k] += L[k] * a1 + R[k] * a2;
       if (l + r > .01) this.out(v, i, y, Math.min(1, (l + r) / .12), s, 4 * l * r * wide, lines); a[i * 3] = v[0]; a[i * 3 + 1] = v[1]; a[i * 3 + 2] = v[2];
     }
-    P.needsUpdate = true; this.light(a);
+    /* the shade under a top's hem goes by how high a point is on the body (`below` in shade.ts), so in a jump or a crouch the mesh moves with the hips and not its points */
+    const [h, y] = this.hips, lift = M[h + 4] * y + M[h + 10] - y; for (let i = 1; i < a.length; i += 3) a[i] -= lift; this.mesh.position.y = lift; P.needsUpdate = true; this.light(a);
   }
   /* what is inside a leg goes out to its skin, on the side where it belongs. y = how high the point is in the stance: what lies over the thighs is not led round a shin, or a short skirt would close under the knee.
      s = how much it goes with the right leg. The other leg leaves it alone, or the cloth folds where one leg passes the other (veil.ts keeps that leg out of the picture) */
