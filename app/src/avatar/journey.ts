@@ -37,6 +37,8 @@ const HEIGHT = TALL / Math.cos(ABOVE * RAD);
 const WAIT = .30, QUICK = {walk: 1.16, start: 1.1, arrive: 1.2};
 /* up to so many metres it walks */
 const WALKS = 4.8;
+/* a long way, as up a ramp to the next subject, would take a child too long at that pace. Between FAR[0] and FAR[1] metres it runs faster and faster, up to so much quicker and so much longer steps. In a skirt that keeps the steps short they come quicker, but nobody takes more than about four and a half in a second (MOST). It gets up to that speed in GATHER seconds, and slows down again in as many before it brakes */
+const FAR = [11, 22], SPRINT = {quick: 1.45, long: 1.25}, MOST = 1.6, GATHER = .6;
 
 const secs = (c: Clip) => (c.loop ? c.n : c.n - 1) / c.fps, wrap = (d: number) => d - 360 * Math.round(d / 360), mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /* the number that belongs to a time in a recording, on the same soft curve through the keys as the joints (clip.ts), so that the feet and the road keep together */
@@ -45,7 +47,9 @@ const along = (v: number[], c: Clip, t: number) => {
   return q + .5 * u * (r - p + u * (2 * p - 5 * q + 4 * r - s + u * (3 * (q - r) + s - p)));
 };
 /* a soft limit */
-const held = (x: number, m: number) => m * Math.tanh(x / m);
+const held = (x: number, m: number) => m * Math.tanh(x / m), part = (x: number) => Math.max(0, Math.min(1, x));
+/* how much of its highest speed it has after `x` of `all` seconds of running (0 .. 1), and the sum of that until then */
+const quickly = (x: number, all: number) => Math.min(soft(0, GATHER, x), soft(0, GATHER, all - x)), sum = (x: number) => { const k = part(x / GATHER); return GATHER * k ** 3 * (1 - k / 2) + Math.max(0, x - GATHER); }, summed = (x: number, all: number) => sum(x) - sum(x - all + GATHER);
 
 /* standing at a station: the moment before a journey begins and after it has ended */
 export const still = (at: Pt = {x: 0, y: 0}): Now => ({x: at.x, y: at.y, on: [0, 0], d: 0, to: 0, mv: "stroll", t: 0, w: 0, yaw: STAND, lean: 0, head: heads(-STAND), nod: UPWARD, k: 1, high: 1});
@@ -76,18 +80,18 @@ function measure({road, metre, stops = []}: Road): Line {
   return {n, all, x, y, flat, way, high, tops};
 }
 
-/* a piece of a recording: from .. to (s), as recorded or as its mirror image */
-type Part = {mv: "stroll" | "start" | "run" | "arrive"; from: number; to: number; twin: boolean};
-const clips = {stroll, start, run, arrive}, gone = (p: Part, t: number) => p.mv === "run" ? run.way![0] * t / secs(run) : along(clips[p.mv].way!, clips[p.mv], t), length = (p: Part) => gone(p, p.to) - gone(p, p.from);
+/* a piece of a recording: from .. to (s), as recorded or as its mirror image. long = how much longer its steps become than recorded */
+type Part = {mv: "stroll" | "start" | "run" | "arrive"; from: number; to: number; twin: boolean; long?: number};
+const clips = {stroll, start, run, arrive}, more = (p: Part) => (p.long || 1) - 1, gone = (p: Part, t: number) => p.mv === "run" ? run.way![0] * (t + more(p) * summed(t - p.from, p.to - p.from)) / secs(run) : along(clips[p.mv].way!, clips[p.mv], t), length = (p: Part) => gone(p, p.to) - gone(p, p.from);
 /* which pieces fit a way of `m` metres best: children rather take one step more than a long one (`like` = how long the steps are best). twin = whether the turn at the end goes to the figure's left. Both the walk and the run may be half a round longer: then the other foot goes first */
-function pieces(m: number, walks: boolean, twin: boolean): Part[] {
+function pieces(m: number, walks: boolean, twin: boolean, long: number): Part[] {
   const tries: Part[][] = [], like = walks ? .9 : 1;
   if (walks) {
     const [a, b] = stroll.round!.map(k => k / stroll.fps), mid = (a + b) / 2, last = secs(stroll);
     for (let h = 0; h < 12; h++) { const first = h % 2 ? !twin : twin; tries.push([{mv: "stroll", from: 0, to: a, twin: first}, ...Array.from({length: h >> 1}, (): Part => ({mv: "stroll", from: a, to: b, twin: first})), ...(h % 2 ? [{mv: "stroll", from: a, to: mid, twin: first} as Part] : []), {mv: "stroll", from: b, to: last, twin}]); }
   } else {
     const round = secs(run), off = (((arrive.on! - start.on!) % 1) + 1) % 1;
-    for (let h = 0; h < 60; h++) { const rounds = off % .5 + h / 2, first = Math.abs(rounds % 1 - off) < .01 ? twin : !twin, from = (start.on! + (first ? .5 : 0)) * round; tries.push([{mv: "start", from: 0, to: secs(start), twin: first}, {mv: "run", from, to: from + rounds * round, twin: false}, {mv: "arrive", from: 0, to: secs(arrive), twin}]); }
+    for (let h = 0; h < 60; h++) { const rounds = off % .5 + h / 2, first = Math.abs(rounds % 1 - off) < .01 ? twin : !twin, from = (start.on! + (first ? .5 : 0)) * round; tries.push([{mv: "start", from: 0, to: secs(start), twin: first}, {mv: "run", from, to: from + rounds * round, twin: false, long: rounds * round < 2 * GATHER ? 1 : long}, {mv: "arrive", from: 0, to: secs(arrive), twin}]); }
   }
   const off = (p: Part[]) => Math.abs(Math.log(m / like / p.reduce((a, q) => a + length(q), 0))); return tries.reduce((a, b) => off(b) < off(a) ? b : a);
 }
@@ -97,14 +101,14 @@ export function journey(o: Road): Journey {
   /* a road that begins straight into the picture is turned to over the side that it goes on to. On the screen the figure is turned a little less than the road, so that its face is seen */
   const over = Math.abs(way[0]) > 150 ? (px(x, 1.5) < x[0] ? -1 : 1) : 0, whole = over && Math.sign(way[0]) !== over ? 360 * over : 0, road = (d: number) => { const h = px(way, d) + whole; return h - 16 * Math.sin(h * RAD); };
   /* it stands at the end as at the beginning, and gets there the shortest way round */
-  const part = (x: number) => Math.max(0, Math.min(1, x)), turns = Math.abs(road(0) - STAND), wait = WAIT + .12 * part((turns - 90) / 90), last = road(all), end = STAND + 360 * Math.round((last - STAND) / 360), walks = all / step < WALKS, parts = pieces(all / step, walks, end > last), k = all / step / parts.reduce((a, p) => a + length(p), 0);
+  const far = part((all / step - FAR[0]) / (FAR[1] - FAR[0])), fast = {quick: Math.min(MOST, mix(1, SPRINT.quick, far) * (o.stride ?? 1) ** -.35), long: mix(1, SPRINT.long, far)}, turns = Math.abs(road(0) - STAND), wait = WAIT + .12 * part((turns - 90) / 90), last = road(all), end = STAND + 360 * Math.round((last - STAND) / 360), walks = all / step < WALKS, parts = pieces(all / step, walks, end > last, fast.long), k = all / step / parts.reduce((a, p) => a + length(p), 0);
   const from = [0], gone0 = [0]; for (const p of parts) { from.push(from[from.length - 1] + p.to - p.from); gone0.push(gone0[gone0.length - 1] + length(p)); }
   /* the piece that is on after `u` seconds of recordings, its own time, and how far the figure has come (m) */
   const U = from[parts.length], find = (u: number) => { let i = 0; while (i < parts.length - 1 && u >= from[i + 1]) i++; const p = parts[i], t = Math.min(p.to, p.from + u - from[i]); return {i, p, t, d: Math.min(all, (gone0[i] + gone(p, t) - gone(p, p.from)) * k * step)}; };
   /* how fast the recordings go by depends on where the figure is, so that is counted out in small steps */
   const DT = 1 / 120, u = [0]; while (u[u.length - 1] < U) {
     const {p, t, d} = find(u[u.length - 1]), bend = Math.abs(px(way, d + .5) - px(way, d - .5)) * RAD, slow = 1 - .16 * Math.min(1, bend / .9);
-    const quick = p.mv === "stroll" ? QUICK.walk : p.mv === "start" ? mix(QUICK.start, 1, ease(1 - (p.to - t) / .4)) : p.mv === "arrive" ? mix(1, QUICK.arrive, ease(t / .4)) : 1; u.push(u[u.length - 1] + DT * quick * slow * Math.sqrt(Math.max(1, k)));
+    const quick = p.mv === "stroll" ? QUICK.walk : p.mv === "start" ? mix(QUICK.start, 1, ease(1 - (p.to - t) / .4)) : p.mv === "arrive" ? mix(1, QUICK.arrive, ease(t / .4)) : mix(1, fast.quick, quickly(t - p.from, p.to - p.from)); u.push(u[u.length - 1] + DT * quick * slow * Math.sqrt(Math.max(1, k)));
   }
   const N = u.length - 1, D = u.map(v => find(v).d), at = (v: number[], i: number) => v[Math.max(0, Math.min(N, i))];
   /* how it leans: as much as the bend and its speed ask for, but never so much that it looks as if it falls */
@@ -116,6 +120,6 @@ export function journey(o: Road): Journey {
     const go = ease((time - .08) / ((walks ? .5 : .4) + .2 * part((turns - 60) / 120))), rec = walks ? stroll : arrive, back = ends ? along(rec.yaw!, rec, t) / rec.yaw![rec.n - 1] : 0, yaw = mix(STAND, road(d), go) + (end - last) * back;
     const off = ease(time / .36), home = ends ? ease((1.35 - left) / .7) : 0, to = mix(mix(0, road(Math.min(all, d + 1.2)), off), end - STAND, home);
     const w = Math.min(begins ? ease(t / .3) : 1, ends ? ease(left / .45) : 1);
-    return {x: px(x, d), y: px(y, d), on: [px(x, d) / o.metre, px(flat, d)], d, to: px(way, d) + whole, mv: (p.mv + (p.twin ? "Twin" : "")) as Now["mv"], t, w, yaw, lean: mix(at(lean, j), at(lean, j + 1), f - j), head: heads(to - yaw), nod: mix(-2, UPWARD, Math.max(1 - off, home)), k: 1 + (k * stride - 1) * w, high: 1 + (stride - 1) * w};
+    return {x: px(x, d), y: px(y, d), on: [px(x, d) / o.metre, px(flat, d)], d, to: px(way, d) + whole, mv: (p.mv + (p.twin ? "Twin" : "")) as Now["mv"], t, w, yaw, lean: mix(at(lean, j), at(lean, j + 1), f - j), head: heads(to - yaw), nod: mix(-2, UPWARD, Math.max(1 - off, home)), k: 1 + (k * stride * (p.mv === "run" ? 1 + more(p) * quickly(t - p.from, p.to - p.from) : 1) - 1) * w, high: 1 + (stride - 1) * w};
   }};
 }
