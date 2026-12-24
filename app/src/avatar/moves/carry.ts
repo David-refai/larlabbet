@@ -7,7 +7,7 @@ import type {Rig} from "./rig";
 
 const ARM = ["shoulderL", "armL", "foreL", "handL"], q = new Quaternion(), v = new Vector3(), UP = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 /* how much of the way back the arm goes. In a walk and a run it keeps a part of its swing; where both hands have a part of their own (the hand under the elbow, both hands to the face) it stays down */
-const BACK: Record<string, number> = {run: .62, walk: .55, start: .62, stop: .62, ponder: 1, wow: 1}, MOST = .85;
+const BACK: Record<string, number> = {run: .62, walk: .55, start: .62, stop: .62, startTwin: .62, stroll: .55, strollTwin: .55, arrive: .62, arriveTwin: .62, ponder: 1, wow: 1}, MOST = .85;
 /* grip = the place on the bag that the hand holds, from = the same place seen from the joint of the hand, stance = how the arm hangs when the figure stands */
 export type Hold = {grip: Vector3; from: Vector3; stance: Quaternion[]};
 /* asked for before the move, because it uses the joints */
