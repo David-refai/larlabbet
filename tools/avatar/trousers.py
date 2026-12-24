@@ -82,18 +82,19 @@ def plain(n):
     c = shell(n); w = c.rim(lambda q: q[:, 2] > .8)[0]; out = hemmed(c); return glue(*out, waistup(out[0], w), *pockets(out[0]))
 def bot_chino(): return plain("chino")
 def bot_linen(): return plain("linen")
-def onside(r, s, y, z, R=.092):
-    """the cloth on the outside of a leg: y = how far round it to go, as a length on a leg of the radius R. Met by rays towards the middle of the leg, so that something wide lies round it: places and the way out from there"""
+def onside(r, s, y, z, R=.092, flat=False):
+    """the cloth on the outside of a leg: y = how far round it to go, as a length on a leg of the radius R. Met by rays towards the middle of the leg, so that something wide lies round it (flat = straight from the side, for a skirt): places and the way out from there"""
+    if flat: P, N, _ = r.hit(np.c_[np.full(y.size, .5 * s), y.ravel(), z.ravel()], np.tile([-s, 0, 0.], (y.size, 1))); return P, N
     hs, C = tailor.legline(); y, z = y.ravel(), z.ravel(); m = np.c_[np.interp(z, hs, C[:, 0]) * s, np.interp(z, hs, C[:, 1])]; a = y / R; d = np.c_[np.cos(a) * s, np.sin(a), 0 * a]; o = np.c_[m, z] + d * .4; P, N, ok = r.hit(o, -d); far = ((P - np.c_[m, z]) * d).sum(1); ok = ok & (far > .03)
     if not ok.all(): j = np.where(ok)[0][cKDTree(np.c_[y, z][ok]).query(np.c_[y, z][~ok])[1]]; N[~ok] = N[j]; P[~ok] = np.c_[m, z][~ok] + d[~ok] * far[j][:, None]
     return P, N
-def side_pocket(sh, s, z0=.468, z1=.602, y0=-.064, y1=.030, flap=.036):
+def side_pocket(sh, s, z0=.468, z1=.602, y0=-.064, y1=.030, flap=.036, flat=False):
     """a cargo pocket on the outside of the thigh: a bag with steep sides and a pleat down its middle that lets it open, and over it a flap with cut corners and two buttons"""
     r = Rays((sh["V"], sh["T"])); near = np.r_[0, .0012, .0030, .0060]; out = []; m = (y0 + y1) / 2
     for kind, a, b, lift, wide in (("bag", z0, z1 - .004, .0075, 0.), ("flap", z1 - flap, z1 + .004, .0115, .0030)):
         w = (y1 - y0) / 2 + wide; us = np.r_[-w + near, np.linspace(-w + .010, w - .010, 26), w - near[::-1]]; vs = np.r_[a + near, np.linspace(a + .010, b - .008, 24 if kind == "bag" else 8), b - near[::-1]]; nu, nv = len(us), len(vs); u, v = np.meshgrid(us, vs, indexing="ij"); E = edges_of(grid(nu, nv))
         if kind == "flap": cut = .012 * np.clip((np.abs(u) - (w - .014)) / .014, 0, 1); v = np.maximum(v, a + cut + (v - a) * (1 - cut / (b - a)))
-        P, N = onside(r, s, m + u, v); q = lap(P, E, 1., 60); N = unit(lap(N, E, 1., 60)); P = q + N * np.percentile(((P - q) * N).sum(1), 85); e = np.minimum(np.minimum(u + w, w - u), np.minimum(v - a, b - v) if kind == "bag" else np.where(v > b - .02, b - v, v - a - (cut if kind == "flap" else 0))).ravel(); e = np.maximum(e, 0)
+        P, N = onside(r, s, m + u, v, flat=flat); q = lap(P, E, 1., 60); N = unit(lap(N, E, 1., 60)); P = q + N * np.percentile(((P - q) * N).sum(1), 85); e = np.minimum(np.minimum(u + w, w - u), np.minimum(v - a, b - v) if kind == "bag" else np.where(v > b - .02, b - v, v - a - (cut if kind == "flap" else 0))).ravel(); e = np.maximum(e, 0)
         up = -.0012 + (lift + .0012) * np.minimum(ss(-.0002, .0030, e) + 0, 1); U = u.ravel()
         if kind == "bag": up = up - .0045 * ss(.0085, .0060, np.abs(np.abs(U) - .011) + .0040) * ss(0, .006, e)      # the pleat: two folds beside the middle
         else: up = up - (1 - ss(b - .010, b - .001, v.ravel())) * 0

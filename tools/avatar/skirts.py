@@ -174,7 +174,7 @@ def bot_wrap():
     c, p = sewn_("straight"); at = round_(p); zs = np.linspace(.862, c.v[c.rim(LOW)[0], 2].max() + .001, 96); return glue(p, overlap(at, .50 + .10 * ss(.40, .80, zs), zs, -1, 1.2), *strap(at, .56, .738, lo=-.20, hi=.26, buckle=.04, w=.0095, same=True))
 def bot_cargoskirt():
     from trousers import side_pocket, pockets
-    c, p = sewn_("straight"); return glue(p, *[side_pocket(p, s, z0=.470, z1=.612) for s in (1, -1)], *pockets(p))
+    c, p = sewn_("straight"); return glue(p, *[side_pocket(p, s, z0=.470, z1=.612, y0=-.062, y1=.032, flat=True) for s in (1, -1)], *pockets(p))
 def bot_chinoskirt():
     from trousers import pockets
     c, p = sewn_("knee"); return glue(p, *pockets(p))
