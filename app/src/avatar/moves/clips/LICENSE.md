@@ -16,8 +16,8 @@ From the Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Micros
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## CMU Graphics Lab Motion Capture Database: `run`, `start`, `stop`, `walk`, `hop`, and the jump in `cheer`
+## CMU Graphics Lab Motion Capture Database: `run`, `start`, `stop`, `walk`, `stroll`, `arrive`, `hop`, and the jump in `cheer`
 
-http://mocap.cs.cmu.edu (recordings 09_01, 143_03, 16_08, 02_01, 13_39, with 16_03 and 13_42 for how these people stand). Free to use, also in products that are sold; the motion data itself may not be sold, not even converted to another format.
+http://mocap.cs.cmu.edu (recordings 09_01, 143_03, 16_08, 02_01, 142_08, 13_39, with 16_03 and 13_42 for how these people stand). Free to use, also in products that are sold; the motion data itself may not be sold, not even converted to another format.
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

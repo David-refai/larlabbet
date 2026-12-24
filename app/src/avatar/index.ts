@@ -8,6 +8,8 @@ import {bytes} from "../packs";
 import {READY, clean, type Look3, type Turn} from "./look";
 import type {Data} from "./figure";
 import {ACROSS, CELLS, COLS, DOWN, shots} from "./trip";
+import type {Road} from "./journey";
+import type {Along} from "./walker";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
 const WITH3D = import.meta.env.VITE_WITH3D !== "0";
@@ -32,10 +34,11 @@ export function meshes(): Promise<Data> {
 }
 
 /* ---------- pictures of a look ---------- */
-/* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`) */
-export type Pics = {face: string; body: string; moves?: {to: number; src: string}};
+/* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`); high: the ones for a climbing island */
+export type Pics = {face: string; body: string; moves?: {to: number; src: string}; high?: string};
+const bare = ({face, body}: Pics): Pics => ({face, body});
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
-const KEY = "horisont-figpics", VER = 36, KEEP = 4;
+const KEY = "horisont-figpics", VER = 39, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
@@ -54,27 +57,44 @@ export function pics(l: Look3): Promise<Pics> {
       if (!can3D()) throw new Error("no 3D");
       const [e, d] = await Promise.all([engine(), meshes()]), p = await e.shoot(d, l);
       mem.set(k, p);
-      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: {...x.p, moves: undefined}}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
+      try { localStorage.setItem(KEY, JSON.stringify([{k, p}, ...stored().filter(x => x.k !== k).map(x => ({k: x.k, p: bare(x.p)}))].slice(0, KEEP))); } catch { /* full: the pictures are made again next time */ }
       return p;
     })();
     busy.set(k, b); b.catch(() => {}).finally(() => busy.delete(k));
   }
   return b;
 }
-/* the moving pictures are drawn after the others and on their own, so the islands and "Klar" never wait for them. Only the newest look keeps them
-   on the device (they are the biggest picture, and the storage is small on some phones) */
-export const movesNow = (l: Look3 | null) => { const m = picsNow(l)?.moves; return m && m.to === facing() ? m.src : undefined; };
-const moving = new Map<string, Promise<string>>();
-export function moves(l: Look3): Promise<string> {
-  const to = facing(), k = keyOf(l), id = to + k, have = movesNow(l); if (have) return Promise.resolve(have);
-  let b = moving.get(id);
+/* Pictures of the figure that moves, for the islands: `moves` for the path of islands, `high` for a climbing island. They are drawn after the others and on their own, so the islands and "Klar" never wait for them.
+   Only the newest look keeps them on the device (they are the biggest pictures, and the storage is small on some phones) */
+const later = new Map<string, Promise<string>>();
+function after(l: Look3, what: string, have: string | undefined, draw: (d: Data, p: Pics) => Promise<string>): Promise<string> {
+  const k = keyOf(l), id = what + k; if (have) return Promise.resolve(have);
+  let b = later.get(id);
   if (!b) {
     b = (async () => {
-      const p = await pics(l), [e, d] = await Promise.all([engine(), meshes()]), src = await e.shootMoves(d, l, shots(to), COLS); p.moves = {to, src};
-      try { const all = stored(); localStorage.setItem(KEY, JSON.stringify(all.map(x => x.k === k ? {k, p} : {k: x.k, p: {...x.p, moves: undefined}}))); } catch { /* full: drawn again next time */ }
+      const p = await pics(l), src = await draw(await meshes(), p);
+      try { localStorage.setItem(KEY, JSON.stringify(stored().map(x => x.k === k ? {k, p} : {k: x.k, p: bare(x.p)}))); } catch { /* full: drawn again next time */ }
       return src;
     })();
-    moving.set(id, b); b.catch(() => {}).finally(() => moving.delete(id));
+    later.set(id, b); b.catch(() => {}).finally(() => later.delete(id));
   }
   return b;
+}
+export const movesNow = (l: Look3 | null) => { const m = picsNow(l)?.moves; return m && m.to === facing() ? m.src : undefined; };
+export function moves(l: Look3) { const to = facing(); return after(l, "moves" + to, movesNow(l), async (d, p) => { const src = await (await engine()).shootMoves(d, l, shots(to), COLS); p.moves = {to, src}; return src; }); }
+
+/* ---------- on the climbing islands ---------- */
+const walker = () => WITH3D ? import("./walker") : Promise.reject(new Error("no 3D"));
+/* the figure at a station: the first row of `moves`, where it stands and jumps, but seen a little from above and with its shadow. Each picture is 2.22 m from top to bottom, and the middle of the feet lies .20 m above the lower edge. A walk begins and ends with the first one */
+export const highNow = (l: Look3 | null) => picsNow(l)?.high;
+export const high = (l: Look3) => after(l, "high", highNow(l), async (d, p) => p.high = await (await walker()).shootHigh(d, l, shots(ACROSS).slice(0, COLS)));
+/* gets the 3D figure ready for a walk, so that it can begin at once: when the pupil opens an island, or while a lesson ends */
+export async function readyToWalk(l = myLook()) { if (!l || !can3D()) throw new Error("no 3D"); const [w, d] = await Promise.all([walker(), meshes()]); await w.ready(d, l); return w; }
+/* The pupil's own figure walks or runs along a road, live in 3D. into = the layer of the scene that it goes in (positioned); the road is in px in that layer (journey.ts).
+   `begun` is called when it is there, standing where the still picture stood, so that that one can be hidden, and `moved` for every picture, with how much of the time has gone (0 .. 1), so that the page can go along.
+   Settles when it stands at the end: show the still picture there then. Fails when there is no 3D here, or when it isn't ready in time: then the still picture goes to the end by itself */
+const LATE = 8;
+export async function walk(into: HTMLElement, road: Omit<Road, "size" | "stride">, along?: Along): Promise<void> {
+  const l = myLook(), w = await Promise.race([readyToWalk(l), new Promise<never>((_, no) => setTimeout(() => no(new Error("too late")), LATE * 1000))]);
+  return w.walkOn(await meshes(), l!, into, road, along);
 }

@@ -4,7 +4,7 @@ import * as THREE from "three";
    A thick top or a jacket hangs outside as it always did, and presses the waistband flat instead (the move `under` in the trousers' file) */
 export type Rise = {top: number; at: number[]; r: number[]};
 /* the tops that are thin enough to be tucked in */
-export const THIN = ["top-tee", "top-fit", "top-stripe", "top-blouse", "top-polo", "top-shirt", "top-turtle"];
+export const THIN = ["top-tee", "top-fit", "top-stripe", "top-blouse", "top-bowblouse", "top-polo", "top-shirt", "top-turtle"];
 /* the cloth lies this far inside the edge of the waistband, and swells out again to its own width above it: SWELL = how fast (metres). GATHER = how deep its small folds are there, FADE = how far up they run */
 const INSIDE = .0075, SWELL = .013, GATHER = .0062, FADE = .052;
 /* small, uneven gathers all the way round: how far out they stand (-1 to 1) at an angle. Fewer of them higher up */

@@ -14,8 +14,9 @@ export type Stop = {
 };
 /* who stands on the current island. "full" is a whole figure standing on the stone, "face" a round portrait on a pin.
    Olle is the default; the picture the pupil chose, or the avatar they designed, takes his place.
-   person: a standing human, drawn taller than the animals. moves: a sheet with pictures of the figure that runs and jumps (avatar/trip.ts); without it the figure hops along as it is. */
-export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; moves?: string};
+   person: a standing human, drawn taller than the animals. moves: a sheet with pictures of the figure that runs and jumps (avatar/trip.ts); without it the figure hops along as it is.
+   own: the figure that the pupil designed, which walks live in 3D on a climbing island (avatar/walker.ts). */
+export type Figure = {src: string; kind: "full" | "face"; cap?: boolean; person?: boolean; moves?: string; own?: boolean};
 export const OLLE: Figure = {src: "body/owl-olle-point.webp", kind: "full", cap: true};
 const IMG = (n: string) => `body/hz-${n}.webp`;
 /* where the middle of the island's top sits in its picture (fractions of the picture) */
