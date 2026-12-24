@@ -196,7 +196,7 @@ export function clean(l: Partial<Look3>): Look3 {
     freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),
   };
 }
-/* Freckles, lashes and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.
+/* Freckles and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.
    Freckles, beauty marks and lashes are for everybody; blush, contour, eyeshadow and lipstick are shown on the design page from grade 7 (MAKEUP_OLDER). 0 means none in every list but FRECKS */
 export const MAKEUP_OLDER = true;
 /* beauty marks, several at a time: bit i of `mole` = place i. New places go last (at most 30) */
@@ -204,8 +204,8 @@ export const MOLES = ["Över läppen", "Under ögat", "På kinden", "Vid ögonvr
 export const MOLE_SIZES = ["Små", "Mellan", "Stora"], MOLE_COLOURS = [{c: "#6b3a22", name: "Brun"}, {c: "#1b1615", name: "Mattsvart"}];
 /* freck switches freckles on, freckK says which kind */
 export const FRECKS = ["Strödda", "Över näsan", "Många", "Få", "Kinderna"];
-/* 0 = none, 5 = fine painted lashes without the dark band (lash is false then) */
-export const LASHES = ["Inga", "Naturliga", "Långa", "Fylliga", "Med underfransar", "Lätta"];
+/* 0 = none, 1 = only the dark line along the lid, the others are single hairs (lashes.ts), 5 = a few at the outer corner (lash is false then, as in looks that are saved already). LASH_ORDER = how they lie on the page; new ones go last here */
+export const LASHES = ["Inga", "Linje", "Långa", "Fylliga", "Med underfransar", "Lätta", "Svepande", "Ytterst"], LASH_ORDER = [0, 2, 3, 6, 1, 7, 5, 4];
 export const lashBand = (k: number) => k > 0 && k !== 5;
 export const ROUGES: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#ee8aa0"}, {name: "Persika", c: "#f39c7c"}, {name: "Korall", c: "#ee7a6a"}, {name: "Bär", c: "#c9566f"}, {name: "Solkysst", c: "#e88a66"}];
 export const CONTOURS = ["Ingen", "Kindben", "Kindben och käke", "Lyster", "Kontur och lyster"];
