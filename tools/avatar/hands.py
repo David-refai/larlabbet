@@ -15,12 +15,12 @@ HAND = np.isin(FS, [f for v in FINGER.values() for f in v] + [PALM, BALL])
 FINE = HAND.copy()                                     # the hand gets the extra points
 # for each finger: its width at the root and at the tip (m), depth as part of the width, how far the knuckles stand out on the back,
 # the pads on the palm side, and half the angle the nail takes up (degrees)
-SHAPE = {"index": (.0204, .0198, .86, .0003, .0002, 54.), "middle": (.0210, .0204, .86, .0003, .0002, 54.), "grip": (.0200, .0194, .86, .0003, .0002, 54.),
-         "little": (.0174, .0169, .87, .0003, .0002, 52.), "thumb": (.0214, .0207, .84, .0004, .0003, 56.)}   # David 16:53: slimmer, round in section, a round tip; still one width (16:17)
+SHAPE = {"index": (.0204, .0188, .86, .0003, .0002, 54.), "middle": (.0210, .0193, .86, .0003, .0002, 54.), "grip": (.0200, .0184, .86, .0003, .0002, 54.),
+         "little": (.0172, .0156, .87, .0003, .0002, 52.), "thumb": (.0238, .0226, .86, .0004, .0003, 56.)}   # David 21:16 (his reference sheet): round, slightly tapered fingers, the little one thinnest; the thumb shorter and thicker than all of them
 LOW, BESIDE, DEEP = .60, .22, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
-LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
+LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": .95}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
 
@@ -115,6 +115,15 @@ def shape(P, S, T):
             w_ = np.array([j[0], -.030, .830]); ax = unit(w_ - j); t_ = r @ ax; lat = np.linalg.norm(r - np.outer(t_, ax), axis=1); on = ss(-.004, .004, t_) * ss(.050, .015, t_) * ss(0., .006, back)
             P[palm, 0] += sg * .0005 * np.exp(-(lat / .0032) ** 2) * on; shade[palm, 1] *= 1 - .06 * np.exp(-((lat - .0060) / .0025) ** 2) * on
             shade[palm, 1] *= 1 - .25 * np.exp(-(np.linalg.norm(r[:, 1:], axis=1) / .006) ** 2) * ss(.004, -.004, back) * ss(-.004, .004, r[:, 2] * -1)
+    # the palm soft and puffy, with the thenar mound at the thumb's base (David 21:16, his reference sheet): a broad swelling on the palm side, round between the
+    # thumb's root and the middle of the palm, and the whole palm a little fuller
+    JT = globals()["joints"]()                                                                        # (joints is also a name inside the loop above)
+    for sg in (1., -1.):
+        r0 = np.array(JT["thumb"][0]) * [sg, 1, 1]; mid = np.mean([np.array(JT[f][0]) * [sg, 1, 1] for f in ("index", "middle", "grip", "little")], 0) + [0, 0, .035]
+        c = r0 + (mid - r0) * .40 + [-sg * .004, 0, -.004]; side = HANDP & (P[:, 0] * sg > .25)
+        pal = ss(.000, -.010, (P[:, 0] - mid[0]) * sg) * side                                                # the palm side only
+        mound = np.exp(-((np.linalg.norm(P - c, axis=1)) / .015) ** 2) * .0040 + np.exp(-((np.linalg.norm(P - mid, axis=1)) / .022) ** 2) * .0012
+        P[:, 0] -= sg * mound * pal
     # the webs between the fingers: the skin round the roots is drawn smooth, so the gap between two fingers ends in a soft saddle and not in a cut
     from scipy.sparse import coo_matrix; from scipy.spatial import cKDTree
     E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
