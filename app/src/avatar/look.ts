@@ -63,7 +63,7 @@ export const START: Look3 = {
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
 /* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
-export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet", "bot-baggy", "bot-ripbaggy", "bot-leopard"]; /* the last three: the first baggy cut, whose cloth has gone through itself at the calf; it comes back in its new cut */
+export const WAITING = ["dress-fest", "dress-velvet", "bot-baggy", "bot-ripbaggy", "bot-leopard"]; /* the last three: the first baggy cut, whose cloth has gone through itself at the calf; it comes back in its new cut */
 const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
@@ -105,7 +105,7 @@ export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "L
 /* The colour a piece has when it is put on. It is also the one on its card (tools/avatar/cards.mjs): the colour David saw when he said yes to the piece. A new piece needs its line here, and dresses have theirs in DRESS_START */
 export const TOP_START: Record<string, string> = {
   hoodie: "grey", tee: "red", stripe: "navy", knit: "oat", blouse: "white", ziphood: "charcoal", turtle: "cream", sweat: "sage", polo: "blue", cardigan: "mocha",
-  shirt: "sky", knitvest: "forest", blazer: "ink", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
+  shirt: "sky", knitvest: "forest", blazer: "ink", velvetblazer: "plum", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
   jacket: "burgundy", puffer: "navy", vest: "orange", bomber: "black", parka: "olive", coat: "camel", denim: "denim", jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite",
   track: "navy", trackhood: "black", tracksweat: "grey", kit: "red", retro: "navy",
 };
