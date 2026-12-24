@@ -28,12 +28,12 @@ const kid=async()=>{const p=await mk(1366,768,5);
   await p.click('#avopen');await ready(p);await p.waitForTimeout(500);ok(!(await p.$('.avask')),'no question girl or boy in grades 2-6');
   const share=await drawn(p);ok(share>.05&&share<.6,'the figure is drawn in 3D ('+share.toFixed(2)+')');
   ok((await p.$$eval('.avtabs button',e=>e.map(x=>x.textContent).join('|')))==='Förslag|Ansikte|Hår|Kropp|Kläder|Tillbehör','six tabs in Swedish');
-  ok(new Set(await cards(p)).size===8,'eight different figures to start from');
+  ok(new Set(await cards(p)).size===12,'twelve different figures to start from');
   const s0=await sum(p);await p.focus('.avstage canvas');for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');await p.waitForTimeout(400);ok(s0!==await sum(p),'the figure turns');
   await p.click('.avopt[data-o="ready6"]');ok(await p.getAttribute('.avopt[data-o="ready6"]','aria-pressed')==='true','a ready figure can be chosen');
   await p.click('[data-t="face"]');ok(!(await p.$('[data-p="beard"]')),'no beard in grades 2-6');await p.click('[data-p="mouth"]');await p.click('.avopt[data-o="mouth1"]');
   await p.click('[data-t="hair"]');await p.click('.avopt[data-o="curly"]');await p.click('[data-c="0"]');
-  await p.click('[data-t="wear"]');await p.click('.avopt[data-o="stripe"]');await p.click('[data-c="red"]');
+  await p.click('[data-t="wear"]');await p.click('[data-p="top"]');await p.click('.avopt[data-o="stripe"]');await p.click('[data-c="red"]');
   await p.click('[data-p="bottom"]');await p.click('.avopt[data-o="shorts"]');await p.click('[data-c="navy"]');
   ok(!(await look(p)).fig,'nothing is saved before Spara');await shot(p,'design-dator');
   await p.click('#avdone');await p.waitForSelector('.avstudio',{state:'detached',timeout:60000});
@@ -81,9 +81,14 @@ const kind=async()=>{const p=await mk(1366,768,8),open=async()=>{await p.click('
   await open();ok(await p.isVisible('.avask')&&!(await p.$('.avtabs'))&&(await p.$$eval('.avask .avopt',e=>e.map(x=>x.textContent).join('|')))==='Tjej|Kille','grade 8: girl or boy is the first question');
   ok(new Set(await cards(p)).size===2,'with a picture of each');await shot(p,'fraga-ak8');const s0=await sum(p);
   await p.click('.avopt[data-o="boy"]');for(let i=0;i<20&&s0===await sum(p);i++)await p.waitForTimeout(250);ok(s0!==await sum(p)&&!(await p.$('.avask'))&&(await p.$$eval('.avopt',e=>e.slice(0,2).map(x=>x.dataset.o).join()))==='ready1,ready3','the answer changes the figure, and the suggestions that suit it come first');
+  /* David 2026-12-24: he had chosen the girl and saw no girls' clothes, only the boys' */
+  const wear=async()=>{await p.click('[data-t="wear"]');await p.waitForTimeout(200);return p.evaluate(()=>({on:document.querySelector('.avchips [aria-pressed=true]').dataset.p,row:[...document.querySelectorAll('.avchips button')].map(x=>x.dataset.p).join(),n:document.querySelectorAll('.avpanel .avopt').length}))},his=await wear();
+  ok(his.on==='top'&&/^coat,top.*skirt,dress$/.test(his.row),'the clothes open on his jumpers, and dresses and skirts lie last: '+his.row);
   await p.click('#avrand');await p.click('[data-t="body"]');ok(await now()==='Kille','a figure by chance keeps the answer');await shot(p,'kropp-ak8');
   await p.click('.avopt[data-o="body4"]');const a=await save();ok(a.kind==='boy'&&a.body===4,'boy is saved with the figure');ok(!['long','wavy','pony','braids','bun','bob','wavyfringe','shoulder','spacebuns','sidebraid','updo','layers','curly'].includes(a.hair)&&a.top!=='blouse'&&a.glass!=='cat'&&!a.lash&&!a.rings,'and by chance he looks like one: '+a.hair);
-  await open();ok(!(await p.$('.avask')),'the question is asked only once');await p.click('[data-t="body"]');const s1=await sum(p);await p.click('.avwords button:text-is("Tjej")');await p.waitForTimeout(400);ok(s1!==await sum(p)&&await now()==='Tjej','it can be changed under Kropp');ok((await save()).kind==='girl','girl is saved');
+  await open();ok(!(await p.$('.avask')),'the question is asked only once');await p.click('[data-t="body"]');const s1=await sum(p);await p.click('.avwords button:text-is("Tjej")');await p.waitForTimeout(400);ok(s1!==await sum(p)&&await now()==='Tjej','it can be changed under Kropp');
+  const her=await wear();ok(her.on==='dress'&&/^dress,skirt,top/.test(her.row)&&her.n>20,`for a girl the clothes open on ${her.n-1} dresses, and skirts are next`);
+  await p.click('[data-p="top"]');const t1=await p.$eval('.avpanel .avopt',e=>e.dataset.o);await p.click('[data-p="bag"]');const t2=await p.$$eval('.avpanel .avopt',e=>e[1].dataset.o);ok(t1==='blouse'&&t2==='heart','and in the other lists what is hers lies first: '+t1+', '+t2);ok((await save()).kind==='girl','girl is saved');
   /* a figure made before the question was there */
   await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('larlabbet-kids'));delete P.kids[P.cur].hz.fig.kind;localStorage.setItem('larlabbet-kids',JSON.stringify(P))});await p.reload();await p.waitForTimeout(500);const old=(await look(p)).fig;await open();ok(await p.isVisible('.avask'),'a figure from before the question is asked once');
   await p.click('#avskip');await p.click('[data-t="body"]');ok(await now()==='','skipping leaves the figure as it was');const b=await save();ok(b.kind===''&&JSON.stringify({...b,kind:undefined})===JSON.stringify(old),'and everything else in it is the same');await open();ok(!(await p.$('.avask')),'and it is not asked again');await p.click('#avback');

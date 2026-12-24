@@ -3,7 +3,7 @@ import * as THREE from "three";
 /* How much further out each arm has to hang so that the hand goes clear of what is worn beside it: a wide coat, a full skirt, loose jeans, on every build.
    Seen from above, the clothes are written into a map: for each centimetre of height and each four degrees round the body, how far out the cloth lies. The points of the hand are held against that map. The answer is in radians, for the left and the right arm; 0 when the hand is clear already. The figure must stand in the pose it is to be measured in */
 const LOW = .5, ROWS = 30, STEP = Math.PI / 45, ACROSS = 48, BACK = .026, GAP = .003, SHOULDER = 1.185, MOST = .16;
-const HAND = /^(hand|index|grip|thumb)/, ARM = /^(arm|turn|fore|roll|hand)/;
+const HAND = /^(hand|index|middle|grip|little|thumb)/, ARM = /^(arm|turn|bend|fore|roll|hand)/;
 const palms = new WeakMap<string[], number[][]>();
 
 /* how much of a point follows the joints that `on` picks */
