@@ -39,6 +39,8 @@ function cells(under: Cloth[], arm: Set<number>, size?: number[]) {
 export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Cloth[], arm: Set<number>, size?: number[]) {
   if (!probes?.length) return; let L = near.get(rest as object); if (!L) near.set(rest as object, L = links(rest, probes));
   const stiff = probes.map(p => (p[6] ?? 0) > .04), way = probes.find((_, k) => stiff[k]), far = way && size?.length ? (L.far ??= beyond(rest, size)) : null;
+  /* a bag on the back rests against it, so it also comes in to the clothes. A bag on the round hip hangs from its strap and is only lifted out */
+  const rests = !!way && way[5] < -.9;
   /* a wider or thinner body moves every point after its place, and would bend a bag that hangs half in front of an arm. The bag keeps its shape and goes along as one thing, as far as its back does on the whole */
   if (far) {
     const go = [0, 0, 0]; let n = 0; probes.forEach((_, k) => { if (stiff[k]) { n++; for (let r = 0; r < 3; r++) go[r] += a[L!.at[k] * 3 + r] - rest[L!.at[k] * 3 + r]; } });
@@ -47,37 +49,40 @@ export function fitBag(a: Float32Array, rest: Pts, probes: number[][], under: Cl
   const {m, key} = cells(under, arm), lift = new Float32Array(probes.length), r = Math.ceil(NEAR / CELL);
   /* below the armpit a strap goes round everything the trunk wears, however wide it is */
   probes.forEach((p, k) => {
-    const j = L!.at[k] * 3, x = a[j], y = a[j + 1], z = a[j + 2], [nx, ny, nz] = p.slice(3), most = !stiff[k] && p[6] > .039 ? .09 : p[6] ?? NEAR; let up = 0;
+    const j = L!.at[k] * 3, x = a[j], y = a[j + 1], z = a[j + 2], [nx, ny, nz] = p.slice(3), most = !stiff[k] && p[6] > .039 ? .09 : p[6] ?? NEAR, close = stiff[k] && rests, deep = close ? -.06 : -.03; let up = close ? -9 : 0;
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
     for (let i = -r; i <= r; i++) for (let jj = -r; jj <= r; jj++) for (let q = -r; q <= r; q++) {
       const c = m.get(key((cx + i) * CELL + 1e-6, (cy + jj) * CELL + 1e-6, (cz + q) * CELL + 1e-6)); if (!c) continue;
-      for (let t = 0; t < c.length; t += 3) { const dx = c[t] - x, dy = c[t + 1] - y, dz = c[t + 2] - z, h = dx * nx + dy * ny + dz * nz; if (h < -.03 || h > most || h + GAP <= up) continue; const sx = dx - h * nx, sy = dy - h * ny, sz = dz - h * nz; if (sx * sx + sy * sy + sz * sz < SIDE * SIDE) up = h + GAP; }
+      for (let t = 0; t < c.length; t += 3) { const dx = c[t] - x, dy = c[t + 1] - y, dz = c[t + 2] - z, h = dx * nx + dy * ny + dz * nz; if (h < deep || h > most || h + GAP <= up) continue; const sx = dx - h * nx, sy = dy - h * ny, sz = dz - h * nz; if (sx * sx + sy * sy + sz * sz < SIDE * SIDE) up = h + GAP; }
     }
     lift[k] = up;
   });
-  /* a lift reaches its neighbours: first the most within 2.5 cm, then evened out over 4 cm */
+  /* a strap's lift reaches its neighbours: first the most within 2.5 cm, then evened out over 4 cm. On the back the bag's own probes also say how far in the clothes lie (below zero), or -9 where there are none */
   const P = probes.length, d = (i: number, j: number) => Math.hypot(a[L!.at[i] * 3] - a[L!.at[j] * 3], a[L!.at[i] * 3 + 1] - a[L!.at[j] * 3 + 1], a[L!.at[i] * 3 + 2] - a[L!.at[j] * 3 + 2]);
   const big = new Float32Array(P), even = new Float32Array(P);
-  for (let i = 0; i < P; i++) { let b = lift[i]; for (let j = 0; j < P; j++) if (lift[j] > b && d(i, j) < .025) b = lift[j]; big[i] = b; }
-  for (let i = 0; i < P; i++) { let s = 0, t = 0; for (let j = 0; j < P; j++) { const e = d(i, j); if (e < .04) { const w = 1 - e / .04; s += big[j] * w; t += w; } } even[i] = Math.max(lift[i], s / t); }
+  for (let i = 0; i < P; i++) { let b = Math.max(0, lift[i]); for (let j = 0; j < P; j++) if (lift[j] > b && d(i, j) < .025) b = lift[j]; big[i] = b; }
+  for (let i = 0; i < P; i++) { let s = 0, t = 0; for (let j = 0; j < P; j++) { const e = d(i, j); if (e < .04) { const w = 1 - e / .04; s += big[j] * w; t += w; } } even[i] = stiff[i] && rests ? lift[i] : Math.max(lift[i], s / t); }
   /* the bag itself is stiffer than its straps: it is moved and tilted as one thing (an even slope through what its back side would need), so that nothing that is sewn on it sinks into it.
      Its probes are those that may be lifted far; a point near the straps' ends goes softly over from the one to the other */
-  const T = slope(probes.map((p, k) => stiff[k] ? [a[L!.at[k] * 3], a[L!.at[k] * 3 + 1], a[L!.at[k] * 3 + 2], even[k]] : null).filter(q => q) as number[][]);
+  const T = slope(probes.map((p, k) => stiff[k] && lift[k] > -1 ? [a[L!.at[k] * 3], a[L!.at[k] * 3 + 1], a[L!.at[k] * 3 + 2], even[k]] : null).filter(q => q) as number[][], rests ? .35 : .6);
   const {i: I, w: Wt} = L;
   for (let j = 0; j < a.length / 3; j++) {
-    let x = 0, y = 0, z = 0, body = 0; for (let q = 0; q < 4; q++) { const k = I[j * 4 + q], v = Wt[j * 4 + q]; if (stiff[k] && T) { body += v; continue; } const w = v * even[k], p = probes[k]; x += p[3] * w; y += p[4] * w; z += p[5] * w; }
-    if (T && far && far[j] < .04) { const o = 1 - far[j] / .04; x *= 1 - o; y *= 1 - o; z *= 1 - o; body += (1 - body) * o; }
-    if (body && way && T) { const h = Math.max(0, T[0] + T[1] * a[j * 3] + T[2] * a[j * 3 + 1] + T[3] * a[j * 3 + 2]) * body; x += way[3] * h; y += way[4] * h; z += way[5] * h; } a[j * 3] += x; a[j * 3 + 1] += y; a[j * 3 + 2] += z;
+    let x = 0, y = 0, z = 0, body = 0; const o = far && far[j] < .04 ? 1 - far[j] / .04 : 0;
+    for (let q = 0; q < 4; q++) { const k = I[j * 4 + q], v = Wt[j * 4 + q]; if (stiff[k] && T) { body += v; continue; } const w = v * even[k], p = probes[k]; x += p[3] * w; y += p[4] * w; z += p[5] * w; }
+    if (T && way) {
+      /* a strap beside the bag is never pushed in */
+      x *= 1 - o; y *= 1 - o; z *= 1 - o; body += (1 - body) * o; const t = T[0] + T[1] * a[j * 3] + T[2] * a[j * 3 + 1] + T[3] * a[j * 3 + 2], h = t * (t > 0 ? body : rests ? o : 0); x += way[3] * h; y += way[4] * h; z += way[5] * h;
+    } a[j * 3] += x; a[j * 3 + 1] += y; a[j * 3 + 2] += z;
   }
 }
-/* the even slope h = t0 + t1 x + t2 y + t3 z nearest to the points [x, y, z, h], raised by most of what it leaves out */
-function slope(P: number[][]) {
+/* the even slope h = t0 + t1 x + t2 y + t3 z nearest to the points [x, y, z, h], raised by a part of what it leaves out (press): a bag may press a little into soft clothes, which nobody sees behind it */
+function slope(P: number[][], press: number) {
   if (P.length < 4) return null; const c = [0, 1, 2].map(i => P.reduce((s, q) => s + q[i], 0) / P.length), M = Array.from({length: 4}, () => new Float64Array(5));
   for (const q of P) { const f = [1, q[0] - c[0], q[1] - c[1], q[2] - c[2]]; for (let i = 0; i < 4; i++) { for (let j = 0; j < 4; j++) M[i][j] += f[i] * f[j]; M[i][4] += f[i] * q[3]; } }
   for (let i = 1; i < 4; i++) M[i][i] += P.length * .0004;                              // holds the tilt back where the points say little about it
   for (let i = 0; i < 4; i++) for (let r = 0; r < 4; r++) if (r !== i) { const k = M[r][i] / M[i][i]; for (let j = i; j < 5; j++) M[r][j] -= k * M[i][j]; }
   const t = M.map((r, i) => r[4] / r[i]); let more = 0; for (const q of P) more = Math.max(more, q[3] - t[0] - t[1] * (q[0] - c[0]) - t[2] * (q[1] - c[1]) - t[3] * (q[2] - c[2]));
-  return [t[0] + more * .6 - t[1] * c[0] - t[2] * c[1] - t[3] * c[2], t[1], t[2], t[3]];
+  return [t[0] + more * press - t[1] * c[0] - t[2] * c[1] - t[3] * c[2], t[1], t[2], t[3]];
 }
 /* called from wear() after every piece has its shape: g = the bag's own copy, probes = from its row, under = the other pieces, arm = the numbers of the arms' bones, size = the bag without its straps.
    form() leaves the points alone when nothing about the bag itself changed, so the shape before the lift is kept and used again */
