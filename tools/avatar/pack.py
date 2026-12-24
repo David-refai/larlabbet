@@ -7,6 +7,12 @@ class At(int): pass                                                    # a place
 def places(q): return [q] if isinstance(q, At) else [p for r in (q.values() if isinstance(q, dict) else q) for p in places(r)] if isinstance(q, (dict, list, tuple)) else []
 TOGETHER = {"cap": "hair", "tie": "hair", "lens": "glass", "hatlogo": "hat"}                   # these lie in the file of the piece they are worn with, as does what every figure has (lash, teeth) in the skin's
 def fileof(name): k, _, rest = name.partition("-"); return "skin" if name in ("lash", "teeth") else TOGETHER.get(k, k) + "-" + rest if rest else name
+EVERY = {"flat", "shut0", "mouth1"}                                     # the moves of the skin that every figure needs: flat ears, the start eye shut, and the laugh (mimic.ts finds the line between the lips with it)
+def owners(name, info):
+    """which file each array of a piece lies in. The moves of the skin that only some faces have lie in files of their own, skin-nose3 ..., and an eye's with the same eye shut: they are four fifths of the skin, and a figure needs a handful of them"""
+    for k, v in info.items():
+        for m, q in v.items() if k == "mo" and fileof(name) == "skin" else [(None, v)]:
+            for p in places(q): yield int(p), fileof(name) if m is None or m in EVERY else "skin-" + m.replace("shut", "eye")
 def zipped(path, *parts):
     with open(path, "wb") as o, gzip.GzipFile("", "wb", 9, o, mtime=0) as f:
         for p in parts: f.write(p)
@@ -66,7 +72,7 @@ class Pack:
         at = {o: len(b) for o, b in zip(np.cumsum([0] + [len(b) for b in s.buf]).tolist(), s.buf)}; use = {}
         for q in (s.meshes, extra["items"]):
             for name, info in q.items():
-                for p in places(info): use.setdefault(int(p), set()).add(fileof(name))
+                for p, f in owners(name, info): use.setdefault(p, set()).add(f)
         lost = [o for o in at if len(use.get(o, ())) != 1]; assert not lost, f"{len(lost)} arrays belong to no piece, or to two files: {[(o, use.get(o)) for o in lost[:4]]}"
         os.makedirs(path, exist_ok=True); files = {}
         for f in sorted({f for q in use.values() for f in q}):

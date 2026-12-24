@@ -9,7 +9,9 @@ const get=async f=>{(window as any).asked.push(f);const r=await fetch('/'+f+'.bi
 /* one figure for each choice, with nothing fetched before */
 export async function every(){const w=window as any;w.asked=[];const first=await get('index'),out:any[]=[];
   const looks:[string,any][]=[['start',{}],...(['TOPS','BOTTOMS','SHOES','DRESSES','BAGS','HAIRS','HATS','COVERS','GLASSES','RINGS'] as const).flatMap((k,i)=>(L[k] as any[]).filter(o=>o.id&&!(k==='HAIRS'&&o.id==='hijab')).map(o=>[o.id,{[['top','bottom','shoes','dress','bag','hair','hat','cover','glass','rings'][i]]:o.id}] as [string,any])),
-    ['phones',{phones:'over'}],...L.BEARD_IDS.map((b,i)=>['beard '+b,{beard:i}] as [string,any]).slice(2),...L.HAIRS.filter(h=>h.id&&h.id!=='hijab').map(h=>[h.id+' under a cap',{hair:h.id,hat:'cap'}] as [string,any])];
+    ['phones',{phones:'over'}],...L.BEARD_IDS.map((b,i)=>['beard '+b,{beard:i}] as [string,any]).slice(2),...L.HAIRS.filter(h=>h.id&&h.id!=='hijab').map(h=>[h.id+' under a cap',{hair:h.id,hat:'cap'}] as [string,any]),
+    /* what only some faces have is fetched with them (pack.py, owners) */
+    ...([['eye',L.EYES],['nose',L.NOSES],['lips',L.LIPS],['mouth',L.MOUTHS],['face',L.FACES],['chin',L.CHINS],['bone',L.BONES],['jaw',L.JAWS]] as [string,string[]][]).flatMap(([k,l])=>l.slice(1).map((_,i)=>[k+' '+(i+1),{[k]:i+1}] as [string,any])),['dimples',{dimple:true}]];
   for(const [n,p] of looks){w.asked=[];const d=await unpack(first,get),l={...L.START,...p};let e='';try{await need(d,l);const f=new Figure3(d);f.wear(l);const on=Object.keys((f as any).mesh),again=need(d,l);if(again)e='something is still missing';const f0=Object.keys(p)[0],v=p[f0];
       /* very short hair is only painted on the skin */
       const own=(x:string)=>x.endsWith('-'+(f0==='cover'&&L.COVER_PIECE[v]||v))||x.endsWith('-'+v+'-hat');if(typeof v==='string'&&!on.some(own)&&(f0!=='hair'||Object.keys(d.h.meshes).some(own)))e='not on: '+on.join();f.dispose()}catch(q){e=String((q as Error).message)}out.push([n,e,w.asked.length,w.asked.join()])}
@@ -21,5 +23,5 @@ await new Promise(q=>srv.listen(0,'127.0.0.1',q));const b=await chromium.launch(
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);await p.addScriptTag({content:js});
 const all=await p.evaluate(()=>P.every()),bad=all.filter(q=>q[1]);ok(!bad.length,`every one of ${all.length} looks has all its pieces `+bad.map(q=>q[0]+': '+q[1]).slice(0,6).join('; '));
 const files=fs.readdirSync(dir).filter(f=>/\.bin$/.test(f)).map(f=>f.replace('.bin','')),used=new Set(all.flatMap(q=>q[3].split(',')));used.add('index');for(const f of await p.evaluate(()=>P.WAITING))used.add(f); /* made, but not shown yet */ const never=files.filter(f=>!used.has(f));ok(!never.length,'every file belongs to a choice '+never.join());
-const start=all[0][3].split(','),most=start.reduce((a,f)=>a+kb(f),kb('index'));ok(most<3000,`the first figure is ${Math.round(most)} KB in ${start.length+1} files, of ${Math.round(files.reduce((a,f)=>a+kb(f),0))} KB in ${files.length}`);
+const start=all[0][3].split(','),most=start.reduce((a,f)=>a+kb(f),kb('index'));ok(most<1800,`the first figure is ${Math.round(most)} KB in ${start.length+1} files, of ${Math.round(files.reduce((a,f)=>a+kb(f),0))} KB in ${files.length}`);
 await b.close();srv.close()})();
