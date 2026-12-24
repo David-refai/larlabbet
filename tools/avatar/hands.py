@@ -18,7 +18,7 @@ FINE = HAND.copy()                                     # the hand gets the extra
 SHAPE = {"index": (.0232, .0205, .82, .0010, .0008, 54.), "middle": (.0240, .0212, .82, .0010, .0008, 54.), "grip": (.0228, .0201, .82, .0009, .0008, 54.),
          "little": (.0198, .0176, .83, .0008, .0007, 52.), "thumb": (.0240, .0212, .80, .0011, .0010, 56.)}
 LOW, BESIDE, DEEP = .60, .35, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
-KNUCKLE = .0016                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
 
@@ -46,7 +46,8 @@ def _back(sg):
 
 def shape(P, S, T):
     """P, T = the skin (P = S @ P0, with FINE among the quads that got extra points). Returns the points with the fingers shaped, and for every point how much of it is nail (above .5 = nail)"""
-    P = P.copy(); n = len(P); nail = np.zeros(n); shade = np.ones((n, 2))
+    P = P.copy(); n = len(P); nail = np.zeros(n); shade = np.ones((n, 2)); HANDP = (S @ np.isin(np.arange(len(P0)), Q[HAND].ravel()).astype(float)) > .999
+    roots = []
     for sg in (1., -1.):
         for name, (w0, w1, dep, knk, pad, nw) in SHAPE.items():
             lev, top, joints = _finger(name, sg); l0 = np.zeros(len(P0)); own = np.zeros(len(P0)); l0[list(lev)] = list(lev.values()); own[list(lev)] = 1
@@ -66,7 +67,7 @@ def shape(P, S, T):
             Aj = [np.interp(j, np.arange(top + 1), A) for j in joints]; up = np.clip(np.sin(th), 0, 1) ** 2; dn = np.clip(-np.sin(th), 0, 1) ** 1.5
             bump = sum(knk * np.exp(-((a - x) / .0042) ** 2) for x in Aj) * up
             mids = [(x + y) / 2 for x, y in zip([0] + Aj, Aj + [At])]; bump += sum(pad * np.exp(-((a - x) / .0055) ** 2) for x in mids) * dn
-            bump -= sum(.0006 * np.exp(-((a - x) / .0022) ** 2) for x in Aj) * dn                         # the creases on the palm side
+            bump -= sum(.0003 * np.exp(-((a - x) / .0030) ** 2) for x in Aj) * dn                         # soft, shallow folds on the palm side
             # the round tip
             tip = a > At; ang = np.clip((a - At) / max(R, 1e-6), 0, 1) * np.pi / 2; rho = np.where(tip, np.cos(ang) ** .8, 1.)
             along = np.where(tip, At + R * np.sin(ang), a)
@@ -81,8 +82,9 @@ def shape(P, S, T):
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
-            kk = k[:, 0]; fac = 1 - (1 - LOW) * dn - BESIDE * np.abs(co) ** 3 * (np.abs(si) < .7) - sum(.38 * np.exp(-((a - x) / .0018) ** 2) for x in Aj) * dn ** .7
+            kk = k[:, 0]; fac = 1 - (1 - LOW) * dn - BESIDE * np.abs(co) ** 3 * (np.abs(si) < .7) - sum(.16 * np.exp(-((a - x) / .0028) ** 2) for x in Aj) * dn ** .7
             fac = np.clip(fac, .35, 1); shade[ix, 0] = 1 + (DEEP - 1) * kk; shade[ix, 1] = 1 + (fac - 1) * kk
+            roots.append(np.flatnonzero((S @ own > 1e-6) & (S @ l0 < .35)))
             P[ix] = P[ix] + (q - P[ix]) * k; nail[ix] = np.maximum(nail[ix], np.clip(.5 + g * .8, 0, 1) * (v_ > .3))
         # the knuckles at the roots of the fingers: round bumps on the back of the hand, over where each finger's first joint lies inside
         palm = np.flatnonzero((S @ np.isin(np.arange(len(P0)), Q[(FS == PALM) & ((P0[Q][:, :, 0] * sg).min(1) > 0)].ravel()).astype(float)) > .999)
@@ -90,7 +92,15 @@ def shape(P, S, T):
             lev, top, js = _finger(name, sg); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(2)]); j = cen[0] + (cen[0] - cen[1]) * .9
             r = P[palm] - j; back = r[:, 0] * sg; k = np.exp(-(np.linalg.norm(r[:, 1:], axis=1) / .0075) ** 2) * ss(-.002, .006, back)
             P[palm, 0] += sg * KNUCKLE * k * (1. if name != "little" else .7)
+            # a tendon from each knuckle towards the middle of the wrist: a faint ridge, with a little shade beside it
+            w_ = np.array([j[0], -.030, .830]); ax = unit(w_ - j); t_ = r @ ax; lat = np.linalg.norm(r - np.outer(t_, ax), axis=1); on = ss(-.004, .004, t_) * ss(.050, .015, t_) * ss(0., .006, back)
+            P[palm, 0] += sg * .0005 * np.exp(-(lat / .0032) ** 2) * on; shade[palm, 1] *= 1 - .06 * np.exp(-((lat - .0060) / .0025) ** 2) * on
             shade[palm, 1] *= 1 - .25 * np.exp(-(np.linalg.norm(r[:, 1:], axis=1) / .006) ** 2) * ss(.004, -.004, back) * ss(-.004, .004, r[:, 2] * -1)
+    # the webs between the fingers: the skin round the roots is drawn smooth, so the gap between two fingers ends in a soft saddle and not in a cut
+    from scipy.sparse import coo_matrix; from scipy.spatial import cKDTree
+    E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
+    rt = np.concatenate(roots); d = cKDTree(P[rt]).query(P)[0]; k = (1 - ss(.0015, .0065, d)) * HANDP; i = np.flatnonzero(k > 0); Ai = A_[i]; ki = k[i, None] * .5
+    for _ in range(14): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki
     return P, nail, shade
 
 
