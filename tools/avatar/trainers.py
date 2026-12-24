@@ -124,6 +124,6 @@ def dot(p, n, r, slot, m=8):
     e = unit(np.cross(n, [0, 1., .3])); g = np.cross(n, e); q = np.arange(m) * 2 * np.pi / m; V = p + np.r_[[np.zeros(3)], np.outer(np.cos(q) * r, e) + np.outer(np.sin(q) * r, g)]; T = np.array([(0, i + 1, (i + 1) % m + 1) for i in range(m)]); return dress(piece(V, T if np.cross(e, g) @ n > 0 else T[:, ::-1], N=np.tile(n, (m + 1, 1)), ao=.35), slot, "lining")
 def socked(b, k, opening, room=.0068, top=.150, slot=3):
     """the shoe with a sock and a foot in it; slot = the place of the sock's colour in the palette"""
-    A = np.repeat(np.linspace(-.5, .5, 240, endpoint=False), 26); T = np.tile(np.linspace(0, 1, 26), 240) * opening(A); return footed(b, anklet(top, (k.at(A, T), k.normal(A, T), k.at(A, opening(A))[:, 2], room), slot))
+    A = np.repeat(np.linspace(-.5, .5, 240, endpoint=False), 26); T = np.tile(np.linspace(0, 1, 26), 240) * opening(A); return footed(b, anklet(top, (k.at(A, T), k.normal(A, T), k.at(A, opening(A))[:, 2], room), slot), getattr(k, "loose", ()))
 def shoe1(): return socked(court(), skin1(), opening)
 PIECES = [("shoe-court", shoe1, "leather", ["feet"], dict(pal=["c", "#e6ebef", "#a3a7ad", "sock", "#5d5a58", "#c4bca7", "#e8ebe8", "#dee1dc"]))]

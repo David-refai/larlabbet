@@ -6,7 +6,7 @@ The left foot; x = the figure's left (the outer side), -y = forwards, z = up, me
 tint: light; metres from the edge of the part / .012; colour + seam (slot * 4 + seam + .5) / 32; what it is made of (index in STUFF + .5) / 16. uv: metres along the edge and metres in from it. Drawn by app/src/avatar/leather.ts."""
 from clothes import *
 from scipy.interpolate import CubicSpline, RBFInterpolator
-STUFF = {k: i for i, k in enumerate(["polish", "rubber", "lining", "sock", "thread", "waxed", "metal", "calf", "mesh"])}
+STUFF = {k: i for i, k in enumerate(["polish", "rubber", "lining", "sock", "thread", "waxed", "metal", "calf", "mesh", "canvas", "nubuck", "gloss", "knit", "nylon", "check", "burnished"])}
 def dress(p, slot, stuff, seam=0, edge=1.):
     """gives a part its colour, stuff and seam (0 none, 1 a row of stitches along the edge, 2 gathered at the edge, as round the toes of a moccasin)"""
     n = len(p["V"]); p["c"] = np.c_[np.broadcast_to(edge, n), np.full(n, (slot * 4 + seam + .5) / 32), np.full(n, (STUFF[stuff] + .5) / 16)]; return p
@@ -153,9 +153,9 @@ def hemroom(shoe, c=(.113, .030, .030), cols=40, rows=19, lo=-30.):
     R = np.max(fine, 0); st = (90 - lo) / (rows - 1); S = R.copy()
     for k in range(1, rows): S[k] = np.maximum(R[k], S[k - 1] - .0010 * st)
     S = np.maximum.reduce([S, np.roll(S, 1, 1) - .003, np.roll(S, -1, 1) - .003]); return dict(c=[round(float(c[0]), 4), round(float(c[2]), 4), round(float(-c[1]), 4)], cols=cols, rows=rows, lo=lo, r=np.round(np.maximum(S, 0) * 2000).astype(int).ravel().tolist())
-def footed(b, s):
-    """a shoe b with its sock s. Trousers hide the sock and its cuff, but where they end above the shoe one still sees a foot in it. Tights hide only the cuff: the rest is their foot (figure.ts)"""
+def footed(b, s, loose=()):
+    """a shoe b with its sock s. Trousers hide the sock and its cuff, but where they end above the shoe one still sees a foot in it. Tights hide only the cuff: the rest is their foot (figure.ts). loose = what stands out at the heel and all trousers hide (`bow`)"""
     z = s["V"][s["T"]][:, :, 2]; low, cuff = z.max(1) < .1045, z.min(1) > .122; f = only(s, low)
-    return dict(parted(("shoe", mirrored(b)), ("foot", mirrored(f)), ("sock", mirrored(only(s, ~low & ~cuff))), ("cuff", mirrored(only(s, cuff)))), wide=True, hem=hemroom(glue(b, f)))
+    return dict(parted(("shoe", mirrored(b)), ("foot", mirrored(f)), ("sock", mirrored(only(s, ~low & ~cuff))), ("cuff", mirrored(only(s, cuff))), *([("bow", mirrored(glue(*loose)))] if loose else [])), wide=True, twin=True, hem=hemroom(glue(b, f)))
 def shoe17(): return footed(loafer(), anklet())
 PIECES = [("shoe-loafer", shoe17, "leather", ["feet"], dict(pal=["c", "#1f2226", "#0c0c0d", "sock", "c", "c", "c", "c"]))]

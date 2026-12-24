@@ -143,13 +143,13 @@ def rocketbox(name):
         for i in range(1, 5): a, b, d, e = [p(f"Finger{i}{k}") for k in ("", 1, 2, "Nub")]; f.append(ang(a - p("Hand"), b - a) + ang(b - a, d - b) + ang(d - b, e - d))
         th = ang(p("Finger0Nub") - p("Finger01"), p("Finger1") - p("Hand")); g = ((f[1] + f[2] + f[3]) / 3 - .45) / 2.6; g = g.clip(0, 1.3); G[q] = np.stack([((f[0] - .35) / 2.6).clip(0, 1.3), g, ((.55 - th) * .6).clip(-.2, .3) + .7 * ((g - .5) / .8).clip(0, 1)], -1)
     k = (REST["legL"] - REST["footL"])[1] / (P("L Thigh") - P("L Foot"))[0, 1]; return Take(W, (P("Pelvis") - P("Pelvis")[:1]) * k, {q: REST["foot" + q] + (P(q + " Foot") - P(q + " Foot")[:1]) * k for q in "LR"}, G, c.fps, face(c, name))
-def cmu(name, stand, at=0., span=None):
-    """CMU: joints that are not turned in a T-pose. Which way the back and the head point when this person simply stands is read from another recording (`stand`, second `at`). `span` = the seconds that are wanted: there the person is turned to the front"""
+def cmu(name, stand, at=0., span=None, front=None):
+    """CMU: joints that are not turned in a T-pose. Which way the back and the head point when this person simply stands is read from another recording (`stand`, second `at`). `span` = the seconds that are wanted: there the person is turned to the front, or in the seconds `front`, if they turn round at the end"""
     get = lambda n: Glb(fetch(f"cmu-mocap-glb/resolve/main/skeleton/{n}/{n}_skeleton.glb", f"cmu/{n}.glb")); c, o = get(name), get(stand); i = int(at * o.fps)
     def ahead(g, a):
         """the turn round the up axis that brings the way the hips look to the front"""
         f = rot(g.turns("root")[a], Z); return turn(Y, -np.arctan2(f[..., 0], f[..., 2]))
-    a, b = span or (0, c.T / c.fps); part = slice(int(round(a * c.fps)), int(round(b * c.fps)) + 1); H = unit(same(ahead(c, part)).mean(0))[None]; H0 = ahead(o, slice(i, i + 1)); R = lambda n: mul(H, c.turns(n)); R0 = lambda n: mul(H0, o.turns(n)[i:i + 1]); P = lambda n: rot(H, c.at(n)); d0 = lambda n: mul(R(n), inv(R0(n)))
+    cut = lambda a, b: slice(int(round(a * c.fps)), int(round(b * c.fps)) + 1); part = cut(*(span or (0, c.T / c.fps))); H = unit(same(ahead(c, cut(*front) if front else part)).mean(0))[None]; H0 = ahead(o, slice(i, i + 1)); R = lambda n: mul(H, c.turns(n)); R0 = lambda n: mul(H0, o.turns(n)[i:i + 1]); P = lambda n: rot(H, c.at(n)); d0 = lambda n: mul(R(n), inv(R0(n)))
     W = {"hips": d0("root"), "spine": d0("upperback"), "chest": d0("thorax"), "neck": d0("lowerneck"), "head": d0("head")}; G = {}
     for s, q, l in ((1, "L", "l"), (-1, "R", "r")):
         on = lambda n, d, h: mul(frame(rot(R(l + n), np.array(d, float)), rot(R(l + n), np.array(h, float))), inv(F0[{"humerus": "arm", "radius": "fore", "femur": "leg", "tibia": "shin"}[n] + q]))
@@ -180,6 +180,9 @@ def lean(t, ang, **part):
     L = t.local()
     for n, v in part.items(): L[n] = mul(turn(X, np.zeros(len(t)) + ang * v), L[n])
     return join(t, L)
+def spun(t, q):
+    """the whole take turned round the up axis through the middle of the room, with a turn for each picture"""
+    H = REST["hips"]; t.W = {k: mul(q, v) for k, v in t.W.items()}; t.hip = rot(q, t.hip + H) - H; t.foot = {k: rot(q, v) for k, v in t.foot.items()}; return t
 def inplace(t):
     """it goes on the spot: the way is taken off the hips and the feet"""
     n = np.arange(len(t)) / (len(t) - 1); v = t.hip[-1] - t.hip[0]; mid = t.hip.mean(0); off = np.outer(n - .5, v) + mid; off[:, 1] = 0; t.hip = t.hip - off; t.foot = {q: f - off for q, f in t.foot.items()}; return t
@@ -323,7 +326,7 @@ def pack(t, out=15., legs=False, loop=False):
     A = np.concatenate(C, 1); assert np.abs(A).max() < 32768; A = A.astype(np.int16); D = A.copy(); D[1:] = A[1:] - A[:-1]
     way = getattr(t, "way", None)   # metres over the ground at each key (of a round: for the whole of it)
     E, winks = feelings(t); E = {"e": base64.b64encode(np.round((E[i] * (1 - w) + E[j] * w) * SCALE).clip(-127, 127).astype(np.int8).T.tobytes()).decode()} if E.any() else {}
-    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), **({} if way is None else {"way": np.round(way if loop else np.interp(at, np.arange(T), way), 3).tolist()}), **({"on": t.on} if hasattr(t, "on") else {}), **({"b": winks} if winks else {}), **E, "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
+    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), **({} if way is None else {"way": np.round(way if loop else np.interp(at, np.arange(T), way), 3).tolist()}), **({"yaw": np.round(np.degrees(np.interp(at, np.arange(T), t.yaw)), 1).tolist()} if hasattr(t, "yaw") else {}), **({"on": t.on} if hasattr(t, "on") else {}), **({"round": t.round} if hasattr(t, "round") else {}), **({"b": winks} if winks else {}), **E, "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
 
 # ---- the clips ------------------------------------------------------------------------------------------------------------------------------
 def run():
@@ -336,7 +339,8 @@ def start():
     """from standing into the run: down and forward, one leg pushes off, the first short steps. Its end is a place in the round of running (`on`)"""
     t, way = onspot(mirror(cmu("143_03-start-to-run", "16_03-high-jump", 0, (0, 2.0)))); a, b, on = 28, 48, 9 / ROUNDS; t = t.map(lambda x: x[a:b + 1]); x = (np.arange(len(t)) - (b - a)) / t.fps
     for s, q in ((1, "L"), (-1, "R")): t = swing(t, q, Y, np.full(len(t), s * .12))
-    r = run(); w = step(-.24, 0, x); t = into(legs(gaze(t, .85)), within(r, on + x * r.fps / len(r)), w); t.way, t.on = paced(way[a:b + 1], w, r), on; return t
+    r = run(); w = step(-.24, 0, x); t = into(legs(gaze(t, .85)), within(r, on + x * r.fps / len(r)), w); t.way = paced(way[a:b + 1], w, r)
+    t.on = round(on - (b - a) / t.fps % (1 / KEYS["start"]) * r.fps / len(r), 4); return t   # its last key comes a little before its last picture
 def stop():
     """from the run to standing: shorter steps, one leg brakes in front with the body behind it, the other comes up beside it. Its beginning is a place in the round of running (`on`)"""
     t, way = onspot(cmu("16_08-run-jog-sudden-stop", "16_03-high-jump", 0, (0, 2.0))); a, b, on = 6, 44, 5 / ROUNDS; t = t.map(lambda x: x[a:b + 1]); x = np.arange(len(t)) / t.fps
@@ -347,6 +351,27 @@ def walk():
     t = even(loop(cmu("02_01-walk", "16_03-high-jump", 0, (1.1, 2.2)))); t = more(t, hips=1.3, spine=1.5, chest=1.4, arm=1.25, shoulder=1.4)
     for q in "LR": t = grip(t, q, .3, .42, .1, np.ones(len(t)))
     return legs(gaze(t, .85))
+def stroll():
+    """a happy walk, all of it as that person did it: from standing, the left foot first, to standing again, and round to the right in the last step, towards the one who looks. How far round is kept by itself (`yaw`), so that it can be made to fit.
+    One round of it, two steps (`round`, the keys it lies between), looks the same where it begins and where it ends, and in the middle it is the mirror image of that. So a step can be left out or added there and the walk goes on as its mirror image: that makes the way longer or shorter"""
+    a, b, A, pair = 13.05, 17.4, 26, 16; t, way = onspot(cmu("142_08-happy", "142_08-happy", .5, (a, b), (14.2, 16.2))); f = t.fps; v = np.gradient(way)[:, None]; at = [int(round(k / 15 * f)) for k in (A, A + pair // 2, A + pair)]; n = np.arange(len(t)); m = mirror(t)
+    near = [step(.26 * f, 0, np.abs(n - i))[:, None] for i in at]; side = (t, m, t); three = lambda get: [get(s)[i] for s, i in zip(side, at)]
+    def turns(k):
+        q = t.W[k]; S = [unit(sum(x * np.sign((x * y[0]).sum()) for x in y)) for y in (three(lambda s: s.W[k]), three(lambda s: (m if s is t else t).W[k]))]
+        for w, i, to in zip(near, at, (S[0], S[1], S[0])): d = mul(to, inv(q[i])); q = mul(slerp(np.repeat(ONE[None], len(q), 0), np.repeat((d * np.sign(d[3]))[None], len(q), 0), w), q)
+        return q
+    def nums(get):
+        x = get(t); S = [sum(y) / 3 for y in (three(get), three(lambda s: get(m if s is t else t)))]
+        return x + sum(w * (to - x[i]) for w, i, to in zip(near, at, (S[0], S[1], S[0])))
+    W = {k: turns(k) for k in t.W}; hip, foot, G = nums(lambda s: s.hip), {q: nums(lambda s: s.foot[q]) for q in "LR"}, {q: nums(lambda s: s.G[q]) for q in "LR"}; v = nums(lambda s: v)[:, 0]; t = Take(W, hip, foot, G, f)
+    sec = n / f + a; h = rot(t.W["hips"], Z); yaw = soft((np.unwrap(np.arctan2(h[:, 0], h[:, 2])) * step(16.35, 16.75, sec))[:, None], .06 * f)[:, 0]; t = spun(t, turn(Y, -yaw))
+    # that person goes on turning; ours stays there, so the end goes slower and slower until just before the other foot would lift
+    n = (sec <= 17.1).sum(); pace = 1 - .72 * step(16.7, 17.1, sec[:n]); on = np.concatenate([[0], np.cumsum(1 / pace[:-1])]); k = np.arange(int(on[-1]) + 1); t = retime(t.map(lambda x: x[:n]), pace); rest = step(0, .5, (k[-1] - k) / f / .5); v = np.interp(k, on, v[:n] * pace) * rest
+    t = legs(gaze(t, .35)); t.way, t.yaw, t.round = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)]), np.concatenate([[0], np.cumsum(np.diff(np.interp(k, on, yaw[:n])) * rest[1:])]), [A, A + pair]; return t
+def arrive():
+    """from the run to standing, as one who gets there: shorter steps, one leg brakes in front, and round to the right in the last step, towards the one who looks (`yaw`, as in the short walk). It begins as `stop` and goes over into the end of `stroll`, where the same foot stands in both, the knees are bent as much and both go equally fast. Its beginning is a place in the round of running (`on`)"""
+    a, b, i, j, w = stop(), stroll(), 27, 108, 6; n = np.arange(i + len(b) - j); k = step(i - w, i + w, n); c, d = n.clip(0, len(a) - 1), n + j - i; v = np.gradient(a.way)[c] * (1 - k) + np.gradient(b.way)[d] * k
+    t = into(a.map(lambda x: x[c]), b.map(lambda x: x[d]), k); t.way, t.yaw, t.on = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)]), b.yaw[d] * k, a.on; return t
 def leaped():
     """down in the knees with the arms back (that person waits there a while, so it goes faster), up with the whole body and the arms out, a soft landing"""
     t = cmu("13_39-jump", "13_42-jump", 0, (0, 2.95)); x = np.arange(len(t)) / t.fps; return leap(retime(t, 1 + 2.2 * step(.3, .5, x) * step(1.0, .85, x)), .18)
@@ -414,8 +439,8 @@ def look2():
 def idle():
     """standing: breathes, shifts its weight a little and moves its head, as people do who wait. Only what is new since the first picture, to be added to the stance in idle.ts"""
     t = turned(rocketbox("f-idle-neutral-02"), .45, .7); x = np.arange(len(t)) / t.fps; w = (step(0, 1.2, x) * step(x[-1], x[-1] - 1.2, x))[:, None]; t.hip = t.hip * w; return join(t, {k: power(mul(q, inv(q[:1])), w) for k, q in t.local().items()})
-CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, laugh, giggle, sad, wow, cheer, hop, run, start, stop, walk, idle]
-LEGGED, ROUND = {"run", "walk", "start", "stop"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "start": 20, "stop": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12, "laugh": 12, "giggle": 10, "sad": 10, "wow": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
+CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, laugh, giggle, sad, wow, cheer, hop, run, start, stop, walk, stroll, arrive, idle]
+LEGGED, ROUND = {"run", "walk", "start", "stop", "stroll", "arrive"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "start": 20, "stop": 20, "arrive": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12, "laugh": 12, "giggle": 10, "sad": 10, "wow": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
 
 def write(name, folder=None):
     f = globals()[name]; t = f(); t.E *= name not in ROUND; c = pack(t, KEYS.get(name, 15), name in LEGGED, name in ROUND); note = re.sub(r"\s+", " ", f.__doc__).strip()

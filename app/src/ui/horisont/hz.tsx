@@ -119,7 +119,7 @@ function applyLook() {
   if (art.dataset.t !== th.id) { art.dataset.t = th.id; art.innerHTML = th.pics.map((n, i) => `<img class="a${i}" src="${pic(n)}" alt="">`).join(""); }
 }
 export function Avatar({s = 38}: {s?: number}) {
-  const mine = useMine(), a0 = look().avatar, a = a0 === MINE && !mine ? "" : a0, name = String(S.name || "?");
+  const mine = useMine(hasIsle() ? "high" : ""), a0 = look().avatar, a = a0 === MINE && !mine ? "" : a0, name = String(S.name || "?");
   return <span className={"hzav" + (a ? " pic" : "") + (a === MINE ? " fig" : "")} style={{width: s, height: s, fontSize: s * .42}}>{a ? <img src={a === MINE && mine ? mine.face : pic(a)} alt="" /> : name.slice(0, 1).toUpperCase()}</span>;
 }
 
@@ -319,7 +319,7 @@ function Profile() {
   const lk = look(), lv = levelOf(S.xp), st = streak();
   const done = Object.keys(S.lessons as Record<string, Prog>).filter(isDone).length, nB = Object.keys(S.badges || {}).length;
   const pick = (p: Partial<Look>) => { setLook(p); re(); };
-  const mine = useMine(), [edit, setEdit] = useState(false);
+  const mine = useMine(""), [edit, setEdit] = useState(false);
   const Pic = ({id, label, src}: {id: string; label: string; src?: string}) => <button className={"hzpick" + (lk.avatar === id ? " on" : "")} data-a={id || "init"} aria-pressed={lk.avatar === id} title={label} onClick={() => pick({avatar: id})}>
     {id ? <img src={src || pic(id)} alt={label} /> : <b>{String(S.name || "?").slice(0, 1).toUpperCase()}</b>}</button>;
   if (edit) return <div className="hzpage"><Studio older onDone={() => { setEdit(false); re(); }} /></div>;

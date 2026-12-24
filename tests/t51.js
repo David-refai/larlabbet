@@ -99,14 +99,7 @@ await w.click('#isout2');await w.waitForTimeout(150);const back=await w.evaluate
 ok(back&&await w.evaluate(()=>!!document.querySelector('.isl.out:not(.coming)')&&!document.querySelector('.imist')&&scrollY<2&&document.documentElement.scrollWidth<=innerWidth),'with motion: out again the same way');
 ok(m.errs.length===0&&w.errs.length===0,'no errors on the other pages');
 
-/* the figure faces the way it goes: on every way from one station to the next, both ways, no picture that goes clearly to one side looks to the other (David 2026-12-24) */
-const {build}=await import('vite'),fs=require('fs'),path=require('path'),H=n=>JSON.stringify(path.resolve('app/src/'+n));
-fs.writeFileSync('build/t51.ts',`export {plan,between,leaning} from ${H('ui/horisont/isle/plan.ts')};export {trip,shots,ACROSS,DOWN} from ${H('avatar/trip.ts')};`);
-const r=await build({root:process.cwd(),configFile:false,logLevel:'error',build:{write:false,minify:false,target:'es2022',lib:{entry:path.resolve('build/t51.ts'),formats:['iife'],name:'P'}}}),P=new Function((Array.isArray(r)?r[0]:r).output[0].code+';return P')();
-const T=['grass','grass2','grass3'].map((ground,i)=>({id:'t'+i,ground,chaps:[5,4,3,6].map((n,j)=>({id:`c${i}${j}`,title:'x',marks:[],small:[],stops:Array.from({length:n},(_,k)=>`s${i}${j}${k}`)}))}));
-for(const phone of [false,true]){const u=phone?34.5:57,q=P.plan(T,['g1','g2'],phone),S=P.shots(phone?P.DOWN:P.ACROSS);let wrong=0,all=0;
-  const go=(a,b)=>{const t=P.trip(P.leaning(P.between(q,a,b).map(v=>({x:v.x*u,y:(q.top-v.u)*u}))),1.95*u/2.06);for(let k=1;k<t.length-1;k++){const dx=t[k+1].x-t[k].x,l=Math.hypot(dx,t[k+1].y-t[k].y),yaw=S[t[k].cell].yaw;if(l<.3)continue;all++;if(Math.abs(dx)>.5*l&&dx*yaw<0&&Math.abs(yaw)>20)wrong++}};
-  q.spots.slice(1).forEach((s,i)=>{go(q.spots[i].key,s.key);go(s.key,q.spots[i].key)});ok(all>1000&&wrong/all<.03,`${phone?'phone':'computer'}: the figure looks where it runs (${wrong} of ${all} pictures are in the middle of a turn)`)}
+/* how the figure that the pupil designed goes along the road, and that it looks where it goes, is tested in t52 */
 
 /* every grade with an island has its own: outside, gate, building and ground, a station for each lesson and test, and nothing that is missing */
 for(const g of [8]){const e=await mk(1366,768);const lost=[];e.on('requestfailed',r=>/body\/isle/.test(r.url())&&lost.push(r.url()));await join(e,g);await menu(e,'lessons');ok(await e.evaluate(g=>document.body.classList.contains('isle-'+g)&&new RegExp('isle'+g+'/out').test(document.querySelector('.isoi .isle').src),g),`grade ${g}: its own island from outside`);

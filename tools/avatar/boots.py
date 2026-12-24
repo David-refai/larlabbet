@@ -83,15 +83,15 @@ def lacedboot():
             t = v[i] + (v[i + 1] - v[i]) * (.5 + .5 * q * sg) if sg else np.full(21, v[0]); d = q * (np.interp(t, v, D) - .0004); a = k.across(d, t); h = .0046 + (.0013 * sg if i < n - 1 else 0) * (1 - q ** 2) - .0046 * np.abs(q) ** 9; P = k.at(a, t) + k.normal(a, t) * h[:, None]; out.append(cord(P, .0021, 5))
     E = k.at([.5], [TOP])[0]; out.append(loopstrap(E + [0, .0090, -.001], [0, 1., 0]))
     O = k.at(np.linspace(0, 1, 400, endpoint=False), 0.); sole = lugsole(O[:, :2], lambda y: THICK(y) + BENT(y) + .0010, BENT); return glue(sole, *out)
-def cutat(p, z):
-    """a boot in two parts: what trousers hide of it (`shaft`) and what is always seen"""
-    q = p["V"][p["T"]][:, :, 2]; k = (q.min(1) < z) & (q.max(1) < z + .008); return only(p, k), only(p, ~k)
+def cutat(p, z, back=0.):
+    """a boot in two parts: what trousers hide of it (`shaft`) and what is always seen. back = how much lower the cut runs at the heel, where the cloth creases in towards the leg"""
+    y = p["V"][p["T"]][:, :, 1].mean(1); z = z - back * ss(-.020, .060, y); q = p["V"][p["T"]][:, :, 2]; k = (q.min(1) < z) & (q.max(1) < z + .008); return only(p, k), only(p, ~k)
 def reach(b, z0=.105, cols=32, rows=9, c=(.110, .055)):
     """how far a boot reaches round the leg, height by height: a skirt that comes down over it is moved out to that. leg = how far the leg itself reaches: leggings are drawn in to it (overBoot and intoBoot in app/src/avatar/hems.ts)"""
     zs = np.linspace(z0, b["V"][:, 2].max(), rows); a = np.arange(cols) * 2 * np.pi / cols; d = np.c_[np.sin(a), -np.cos(a), 0 * a]; W = Rays((b["V"], b["T"])); F = np.r_[Q[:, :3], Q[:, [0, 2, 3]]]; S = Rays((P0, F[P0[F][:, :, 0].min(1) > 0])); r = []; leg = []
     for z in zs: o = np.c_[np.tile(c, (cols, 1)), np.full(cols, z)]; q, _, ok = W.hit(o + d * .2, -d); r.append(np.where(ok, ((q - o) * d).sum(1), 0)); q, _, ok = S.hit(o, d); leg.append(np.where(ok, ((q - o) * d).sum(1), .06))
     r = np.maximum(np.array(r), 0); r[-1] = np.maximum(r[-1], r[-2]); return dict(c=[c[0], -c[1]], y=[round(float(zs[0]), 4), round(float(zs[-1]), 4)], cols=cols, rows=rows, r=np.round(r * 2000).astype(int).ravel().tolist(), leg=np.round(np.array(leg) * 2000).astype(int).ravel().tolist())
-def shafted(b, loose=(), z=.118):
+def shafted(b, loose=(), z=.118, back=0.):
     """a boot in parts, as long trousers hide its shaft; loose = what hangs on the outside of it and all trousers hide (`bow`)"""
-    lo, hi = cutat(b, z); return dict(parted(("shoe", mirrored(lo)), ("shaft", mirrored(hi)), *([("bow", mirrored(glue(*loose)))] if loose else [])), wide=True, hem=hemroom(lo), hall=reach(b))
+    lo, hi = cutat(b, z, back); return dict(parted(("shoe", mirrored(lo)), ("shaft", mirrored(hi)), *([("bow", mirrored(glue(*loose)))] if loose else [])), wide=True, twin=True, hem=hemroom(lo), hall=reach(b))
 PIECES = [("shoe-laceboot", lambda: shafted(lacedboot()), "leather", ["feet", "ankle"], dict(pal=["c", "#1f2226", "#0c0c0d", "sock", "#3a3b3e", "#141416", "c", "c"]))]
