@@ -97,9 +97,23 @@ function sleeves(g: BufferGeometry, arm: Set<number>) {
 }
 
 /* ---- a strap on this figure ---- */
+/* a collar that stands up from the shoulder is a wall (HIGH metres or more within two steps across the strap). The strap of a bag that is worn across the body lies beside it, not on it: on the shoulder the line goes out from the neck until nothing stands up under it, and comes softly back on both sides.
+   Over a lapel, a collar that lies down, or one that only its edge touches, the strap goes straight on */
+const HIGH = .026, WALL = .014, STEP = .004;
+function aside(l: Line, C: Float32Array, O: Float32Array, D: Float32Array, r0: Float32Array, cloth: Cloth) {
+  const {S, L} = l, {B} = frames(C, D, S), by = new Float32Array(S), half = l.hw.slice(); let any = false;
+  for (let v = 0; v < l.n; v++) { const i = Math.round(l.s[v]); if (l.h[v] < .02) half[i] = Math.max(half[i], Math.abs(l.u[v])); }      /* a pad on the strap is wider than the strap */
+  for (let i = 0; i < S; i++) {
+    if (D[i * 3 + 1] < .3) continue; const k = i * 3, out = B[k] * Math.sign(C[k]) > 0 ? 1 : -1, n = Math.ceil(half[i] / STEP), high: number[] = [], own = Math.round(l.hw[i] * TRACK / STEP);
+    const wall = (from: number, first: number, least: number) => { for (let j = from - first; j < from + n; j++) { for (const q of [j, j + 2]) high[q + 99] ??= cloth.ray(O[k] + B[k] * out * q * STEP, O[k + 1] + B[k + 1] * out * q * STEP, O[k + 2] + B[k + 2] * out * q * STEP, D[k], D[k + 1], D[k + 2], r0[i] + FAR).t; if (high[j + 101] >= 0 && high[j + 99] - high[j + 101] > least) return true; } return false; };
+    let m = 0; if (wall(0, own, HIGH)) while (m < 11 && wall(m, n + 1, WALL)) m++; if (m) { by[i] = m * STEP; any = true; }
+  }
+  if (!any) return; const go = by.map((_, i) => { let m = 0; for (let j = 0; j < S; j++) m = Math.max(m, by[j] * soft(.12, .01, Math.abs(L[i] - L[j]))); return m; });
+  for (let i = 0; i < S; i++) { const k = i * 3, out = B[k] * Math.sign(C[k]) > 0 ? 1 : -1; for (let r = 0; r < 3; r++) { const d = B[k + r] * out * go[i]; C[k + r] += d; O[k + r] += d; } }
+}
 /* a = the bag's points as they are now (the bag itself is in its place), shape = the build of this body, for points that are not in any piece. Returns the strap's new line with what the cloth has to do, for `press` */
 type Laid = {l: Line; P: Float32Array; T: Float32Array; B: Float32Array; N: Float32Array; sag: Float32Array; give: Float32Array; lift: Float32Array};
-function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, worn: Worn[], arm: Set<number>, joints: number, shape: (p: Float32Array) => void) {
+function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, worn: Worn[], arm: Set<number>, joints: number, shape: (p: Float32Array) => void, across: boolean) {
   const {S, L} = l, C = l.C.slice(), O = new Float32Array(S * 3), D = new Float32Array(S * 3), end = (i: number) => Math.min(l.ends[0] ? L[i] : 9, l.ends[1] ? L[S - 1] - L[i] : 9), loose = (i: number) => Math.max(l.ends[0] && soft(l.ends[0], 0, L[i]), l.ends[1] && soft(l.ends[1], 0, L[S - 1] - L[i]));
   for (let i = 0; i < O.length; i++) O[i] = C[i] - l.D[i] * (DEEP + .06 * loose(Math.floor(i / 3))); shape(C); shape(O);
   /* a sewn end stays where it is on the bag, and the strap beside it follows */
@@ -110,6 +124,7 @@ function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, wo
     for (let i = 0; i < S; i++) { const k = soft(.10, 0, Math.abs(L[i] - L[q])); if (k) for (let r = 0; r < 3; r++) { C[i * 3 + r] += go[r] * k; O[i * 3 + r] += go[r] * k; } }
   });
   const r0 = new Float32Array(S); for (let i = 0; i < S; i++) { const x = C[i * 3] - O[i * 3], y = C[i * 3 + 1] - O[i * 3 + 1], z = C[i * 3 + 2] - O[i * 3 + 2], d = Math.hypot(x, y, z) || 1; r0[i] = d - l.th[i]; D[i * 3] = x / d; D[i * 3 + 1] = y / d; D[i * 3 + 2] = z / d; }
+  if (across) aside(l, C, O, D, r0, cloth);
   const F = frames(C, D, S), top = new Float32Array(S * 3).fill(NaN), hood = new Float32Array(S * 3).fill(9), W = new Float32Array(S * 3 * joints), t = new Float32Array(S * 3), lo = new Float32Array(S * 3), hi = new Float32Array(S * 3), at = (i: number, e: number, r: number) => O[i * 3 + r] + F.B[i * 3 + r] * (e - 1) * l.hw[i] * TRACK;
   for (let i = 0; i < S; i++) for (let e = 0; e < 3; e++) {
     const h = cloth.ray(at(i, e, 0), at(i, e, 1), at(i, e, 2), D[i * 3], D[i * 3 + 1], D[i * 3 + 2], r0[i] + FAR), k = i * 3 + e; hood[k] = h.hood; if (h.t < 0) continue; top[k] = h.t;
@@ -228,11 +243,11 @@ function loopOf(own: BufferGeometry, body: number, top: number) {
   const high = new Float32Array(body), wide = new Float32Array(body); for (let v = 0; v < body; v++) { const r = root(v); high[r] = Math.max(high[r], rest[v * 3 + 1]); wide[r] = Math.max(wide[r], Math.abs(rest[v * 3])); }
   for (let v = 0; v < body; v++) { const r = root(v); if (high[r] > top + .004 && wide[r] < .07) o.push(v); } loops.set(rest as object, o); return o;
 }
-/* does a thick hood hide the loop at the top of the bag? A thin one hangs behind it. loop = its points */
+/* does a thick hood hide the whole loop at the top of the bag? A thin one hangs behind it. loop = its points */
 function hides({g, hood}: Worn, loop: number[][]) {
   if (!hood.length || !loop.length) return false; const a = g.getAttribute("position").array, isHood = hooded(g, hood), S = .008, face = new Map<number, number>(), key = (x: number, y: number) => Math.round(x / S) * 1000 + Math.round(y / S);
   for (let v = 0; v < isHood.length; v++) if (isHood[v]) { const k = key(a[v * 3], a[v * 3 + 1]); face.set(k, Math.min(a[v * 3 + 2], face.get(k) ?? 9)); }
-  return loop.filter(([x, y, z]) => (face.get(key(x, y)) ?? 9) < z).length > loop.length / 2;
+  return loop.filter(([x, y, z]) => (face.get(key(x, y)) ?? 9) < z).length > loop.length * .95;
 }
 /* called from wear() when the bag itself is in its place: bag = its own copy, own = as it was made, worn = the clothes, arm = the numbers of the arms' bones, joints = how many joints there are,
    shape = gives a few free points the build of this body, size = the bag without its straps (`trunk` in tools/avatar/bags.py) */
@@ -242,7 +257,7 @@ export function layStraps(bag: BufferGeometry, own: BufferGeometry, straps: Stra
   const ix = new Uint8Array(own.getAttribute("skinIndex").array), wt = new Uint8Array(own.getAttribute("skinWeight").array), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of all) for (let i = 0; i < l.C.length; i++) { lo[i % 3] = Math.min(lo[i % 3], l.C[i] - .16); hi[i % 3] = Math.max(hi[i % 3], l.C[i] + .16); }
   const back = !!size?.length && size[1] < -.9; let top = 0;
   if (back) { let best = 9; for (let v = 0; v < body; v++) { const d = Math.abs(rest[v * 3 + 1] - size[5]); if (d < best) { best = d; top = a[v * 3 + 1]; } } worn.forEach(w => gather(w, top)); }
-  const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape); dress(to, W, end, joints, a, nor, ix, wt); return to; });
+  const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape, !back); dress(to, W, end, joints, a, nor, ix, wt); return to; });
   for (const w of worn) if (!w.firm) press(w, laid, arm);
   /* the loop under a hood goes down into the bag, or it would stick out through the folds */
   if (back) { const loop = loopOf(own, body, size[5]), up = loop.filter(v => a[v * 3 + 1] > top + .004); if (worn.some(w => hides(w, up.map(v => [a[v * 3], a[v * 3 + 1], a[v * 3 + 2]])))) { const down = Math.max(...up.map(v => a[v * 3 + 1])) - top + .008; for (const v of loop) a[v * 3 + 1] -= down; } }

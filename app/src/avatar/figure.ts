@@ -727,7 +727,7 @@ export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" |
 const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.165, .50, 38], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38],
   /* the question girl or boy: from the knees up, so that the face is big enough to tell by */ kind: [1.12, 1.62, 16],
-  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, in the left hand and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], left: [.62, .84, -60], right: [.88, .84, 40]};
+  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, at the left side and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], left: [.88, .84, -75], right: [.88, .84, 40]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
   const dist = see / 2 / Math.tan(FOV / 2 * Math.PI / 180); f.root.rotation.y = yaw * Math.PI / 180;
