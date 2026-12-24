@@ -37,19 +37,19 @@ def aloft(p, up=.6):
 def dress_tee():
     """a T-shirt dress (no. 3 on David's sheet): one piece from the shoulders to the knee, turned hems, a narrow ribbed band round the neck"""
     c, p = onepiece("teedress"); return aloft(glue(p, *[lining(p, c.rim(k)[0], .020, .0028) for k in (HEMLOW, side(1), side(-1))], neckband(c, .015, FLAT_, out=.0005)))
+def tierpiece(V, m, n, back, last=True, deep=2):
+    """a skirt or a tier that hangs from a seam, m rows of n points from the seam down, as a piece. How the shader (GATHER in fabric.ts) knows it: the first tint is .1 to 1 for how far back in a fold a place lies, and uv.y (6 cm = 1) how far under the seam it is, where the small pleats are"""
+    V = np.asarray(V, float).reshape(-1, 3); e = V[:n].copy(); e[:, :2] -= unit(e[:, :2] - AXIS) * .007; e[:, 2] += .008; V = np.r_[e, V]; m += 1          # the seam allowance: it goes up under the edge above, so nobody sees in through the seam
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing="ij"); i, j = i.ravel(), j.ravel(); f = lambda i, j: i * n + j % n
+    T = np.r_[np.c_[f(i, j), f(i + 1, j), f(i + 1, j + 1)], np.c_[f(i, j), f(i + 1, j + 1), f(i, j + 1)]]; c = V[T].mean(1); nn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (nn[:, :2] * (c[:, :2] - AXIS)).sum() > 0 else T[:, ::-1]
+    p = piece(V, T, b=.1 + .9 * np.r_[np.zeros(n), np.ravel(back)]); down = np.maximum(V[n:2 * n, 2][None] - V.reshape(m, n, 3)[:, :, 2], 0).ravel(); low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if last else np.ones(len(V)), np.minimum(down, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
+    a = np.linspace(-np.pi, np.pi, n, endpoint=False); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * .16], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]
+    if not last: return [p]
+    from firstcuts import gridhem
+    return [p, gridhem(p, m, n, deep)]
 def fallentiers(name):
-    """the tiers from dressfall.py as pieces, a turned hem on the last. How the shader (`gauze`) knows them: the first tint is .1 to 1 for how far back in a fold a place lies, and uv.y (6 cm = 1) how far under the seam it is, where the small pleats are"""
-    z = np.load(os.path.join(CACHE, name + ".npz")); K = sum(k[0] == "s" for k in z.files); out = []
-    for k in range(K):
-        V = z[f"v{k}"].astype(float); m, n = z[f"s{k}"]; e = V[:n].copy(); e[:, :2] -= unit(e[:, :2] - AXIS) * .007; e[:, 2] += .008; V = np.r_[e, V]; m += 1          # the seam allowance: it goes up under the edge above, so nobody sees in through the seam
-        i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing="ij"); i, j = i.ravel(), j.ravel(); f = lambda i, j: i * n + j % n
-        T = np.r_[np.c_[f(i, j), f(i + 1, j), f(i + 1, j + 1)], np.c_[f(i, j), f(i + 1, j + 1), f(i, j + 1)]]; c = V[T].mean(1); nn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (nn[:, :2] * (c[:, :2] - AXIS)).sum() > 0 else T[:, ::-1]
-        p = piece(V, T, b=.1 + .9 * np.r_[np.zeros(n), z[f"b{k}"]]); down = np.maximum(V[n:2 * n, 2][None] - V.reshape(m, n, 3)[:, :, 2], 0).ravel(); low = edgedist(V, T, np.arange((m - 1) * n, m * n)); p["uv"] = np.c_[np.minimum(low, .06) / .06 if k == K - 1 else np.ones(len(V)), np.minimum(down, .06) / .06]; p["at"] = V.copy(); p["at"][:, :2] = AXIS + (V[:, :2] - AXIS) * (1 - .45 * ss(.86, .78, V[:, 2]))[:, None]
-        a = np.linspace(-np.pi, np.pi, n, endpoint=False); p["flat"] = np.c_[np.tile(np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * .16], (m, 1)), np.repeat(V.reshape(m, n, 3)[:, :, 2].mean(1), n)]; out.append(p)
-        if k == K - 1:
-            from firstcuts import gridhem
-            out.append(gridhem(p, m, n, 2))
-    return out
+    """the tiers from dressfall.py as pieces, a turned hem on the last"""
+    z = np.load(os.path.join(CACHE, name + ".npz")); K = sum(k[0] == "s" for k in z.files); return [q for k in range(K) for q in tierpiece(z[f"v{k}"], *z[f"s{k}"], z[f"b{k}"], k == K - 1)]
 def dress_tiered():
     """a dress in tiers (no. 2 on David's sheet): a plain top with short, wide sleeves, sewn above the waist to three gathered tiers"""
     c = Shell("fluttertop"); c.cut(c.arm | (c.v[:, 2] > .903)); k = .012 * ss(.930, .919, c.v[:, 2]) * ~c.arm; d = c.v[:, :2] - AXIS; c.v[:, :2] -= unit(d) * k[:, None]; p = c.p(); z = p["V"][:, 2]; arm = c.arm
