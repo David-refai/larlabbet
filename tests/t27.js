@@ -11,7 +11,7 @@ const D='build/explorer';fs.mkdirSync(D,{recursive:true});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const b=await chromium.launch();
 for(const [w,h,tag,rm] of [[1366,768,'laptop','no-preference'],[390,844,'phone','reduce']]){
- const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:rm});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+ const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:rm}).then(async p=>{await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));return p});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
  /* this test checks the 2D (SVG) explorer: the 3D one is switched off (t28 tests it) */
  await p.addInitScript(()=>{window.NO3D=true});
  await p.route(/jsdelivr.*d3/,r=>r.fulfill({body:fs.readFileSync('tests/vendor/d3.min.js','utf8'),contentType:'application/javascript'}));
@@ -182,7 +182,7 @@ for(const [w,h,tag,rm] of [[1366,768,'laptop','no-preference'],[390,844,'phone',
  ok(!p.errs.length,tag+' no page errors '+p.errs.join(' | '));await p.close()}
 
 /* a picture that does not load: the drawn SVG body takes over */
-{const p=await b.newPage({viewport:{width:1280,height:800}});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+{const p=await b.newPage({viewport:{width:1280,height:800}}).then(async p=>{await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));return p});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
  await p.addInitScript(()=>{window.NO3D=true});
  await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());await p.route(/jsdelivr/,r=>r.abort());
  await p.route(/body\/organs-front\.webp/,r=>r.abort());

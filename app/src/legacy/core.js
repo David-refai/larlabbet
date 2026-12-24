@@ -2,6 +2,7 @@ import LAND from "./land.json";
 /* screens drawn with React; this module keeps the navigation (screen, leave) */
 import {showWho,showWelcome} from "../ui/Profiles.tsx";
 import {showMap} from "../ui/LessonMap.tsx";
+import * as FUN from "./fun.ts"; import {showShop} from "../ui/Shop.tsx";
 import {showBadges,showParents} from "../ui/Progress.tsx"; import {showLittle} from "../ui/Little.tsx"; import {showExplorer} from "../ui/BodyExplorer.tsx";
 import {showStart,showKidLogin,showParLogin,showParentHome} from "../ui/Account.tsx";
 
@@ -55,8 +56,10 @@ const FONT=(w,s)=>`${w} ${s}px Figtree, "IBM Plex Sans Arabic", sans-serif`;
 
 /* ---------- state: one profile per child, kept in this browser (and in the account when signed in) ---------- */
 const KEY="larlabbet-v3",PKEY="larlabbet-kids";
-const fresh=()=>({places:{},name:"",grade:null,xp:0,lang:"sv",lessons:{},mist:{},days:{},tot:{q:0,ok:0,okNoHint:0,hints:0},badges:{},daily:{last:"",streak:0,n:0},fixed:0,place:null,upd:0,rev:{},exams:{},unlock:{}});
-const clean=r=>{const s=Object.assign(fresh(),r);s.tot=Object.assign(fresh().tot,r.tot);s.daily=Object.assign(fresh().daily,r.daily);return s};
+const fresh=()=>({places:{},name:"",grade:null,xp:0,lang:"sv",lessons:{},mist:{},days:{},tot:{q:0,ok:0,okNoHint:0,hints:0},badges:{},daily:{last:"",streak:0,n:0},fixed:0,place:null,upd:0,rev:{},exams:{},unlock:{},coins:0,fun:{own:[],wear:{hat:null,fx:"confetti"},q:null,act:{last:"",n:0,best:0,frz:0},wk:{w:"",xp:0}}});
+const clean=r=>{const s=Object.assign(fresh(),r);s.tot=Object.assign(fresh().tot,r.tot);s.daily=Object.assign(fresh().daily,r.daily);
+  /* stars earned before the shop existed can be spent too */
+  if(r.coins==null)s.coins=r.xp||0;const f0=fresh().fun,f=r.fun||{};s.fun=Object.assign(f0,f,{wear:Object.assign(f0.wear,f.wear),act:Object.assign(f0.act,f.act),wk:Object.assign(f0.wk,f.wk),own:[...(f.own||[])]});return s};
 const newId=()=>"k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* PROF.kids holds every child's state; S is the active child's (the same object as PROF.kids[S.id] once saved).
    PROF.gone remembers deleted children so another device cannot bring them back. */
@@ -74,9 +77,10 @@ function useKid(id){leave();S=PROF.kids[id]||Object.assign(fresh(),{id:newId(),l
   markTr();hud()}
 function dropKid(id){if(S.id===id)S=Object.assign(fresh(),{id:newId(),lang});delete PROF.kids[id];PROF.gone[id]=Date.now();if(PROF.cur===id)PROF.cur=null;saveLocal();goneCloud(id)}
 function hud(){SFX.on=S.sound!==false;
-  $("#hud").innerHTML=(CLOUD.on?`<span class="chip" title="${T("cloud")}">☁️</span>`:"")+`<button class="chip" id="snd" aria-pressed="${SFX.on}" title="${T("sound")}">${SFX.on?"🔊":"🔇"}</button>`+(S.grade?`<span class="chip">★ ${S.xp}</span><button class="chip" id="who" title="${T("whoSwitch")}">👤 ${esc(S.name)}</button><button class="chip" id="prof" title="${T("profile")}">${T("gradeChip")(S.grade)} ✎</button>`:"");
-  $("#snd").onclick=()=>{S.sound=!SFX.on;save();hud();if(!S.sound)SFX.level(0)};const pr=$("#prof");if(pr)pr.onclick=()=>{picked=true;welcome()};const wh=$("#who");if(wh)wh.onclick=who}
-function addXP(n){S.xp+=n;save();hud()}
+  $("#hud").innerHTML=(CLOUD.on?`<span class="chip" title="${T("cloud")}">☁️</span>`:"")+`<button class="chip" id="snd" aria-pressed="${SFX.on}" title="${T("sound")}">${SFX.on?"🔊":"🔇"}</button>`+(S.grade?(()=>{const lv=FUN.levelOf(S.xp),st=FUN.streak();return`<button class="chip lvchip" id="lvc" title="Olles butik"><b>⭐ Nivå ${lv.lv}</b><i class="lvbar"><u style="width:${Math.round(100*lv.into/lv.need)}%"></u></i></button><button class="chip coin" id="coins" title="Stjärnor att handla för">★ ${S.coins}</button>${st?`<span class="chip fire" title="Dagar i rad">🔥 ${st}</span>`:""}`})()+`<button class="chip" id="who" title="${T("whoSwitch")}">👤 ${esc(S.name)}</button><button class="chip" id="prof" title="${T("profile")}">${T("gradeChip")(S.grade)} ✎</button>`:"");
+  $("#snd").onclick=()=>{S.sound=!SFX.on;save();hud();if(!S.sound)SFX.level(0)};const pr=$("#prof");if(pr)pr.onclick=()=>{picked=true;welcome()};const wh=$("#who");if(wh)wh.onclick=who;["#lvc","#coins"].forEach(q=>{const b=$(q);if(b)b.onclick=shop})}
+function addXP(n){S.xp+=n;FUN.gain(n);save();hud()}
+function shop(){screen=shop;leave();hud();showShop()}
 
 /* ---------- owl teacher ---------- */
 /* Olle the owl: David's painted owl (body/owl-olle*.webp), blinking now and then and pointing while he talks */
@@ -86,6 +90,7 @@ const OWL=`<svg class="avatar" viewBox="0 0 120 120" aria-hidden="true">
   <image class="o-base" href="body/owl-olle.webp" x="0" y="8" width="120" height="108"/>
   <image class="o-blink" href="body/owl-olle-blink.webp" x="0" y="8" width="120" height="108"/>
   <image class="o-point" href="body/owl-olle-point.webp" x="0" y="8" width="120.8" height="108"/>
+  <g class="o-hat"></g>
  </g></svg>`;
 
 function makeCanvas(stage){
@@ -217,7 +222,7 @@ class WB{
     m.appendChild(t);return}
   if(a.t==="wipe"){const kids=[...this.ink.children];if(!this.fast&&!REDUCED&&kids.length){kids.forEach(k=>{k.style.transition="opacity .35s";k.style.opacity="0"});await this.anim(380,tok,()=>{})}if(tok===this.tok)this.clear();return}
   if(a.t==="band"){this.el("rect",{x:a.x,y:a.y,width:a.w,height:a.h,rx:12,fill:c,"fill-opacity":.07});return}
-  if(a.t==="path"){const p=this.el("path",{d:a.d,fill:"none",stroke:c,"stroke-width":a.w||4.5,"stroke-linecap":"round","stroke-linejoin":"round"});
+  if(a.t==="path"){if(!a.d)return;const p=this.el("path",{d:a.d,fill:"none",stroke:c,"stroke-width":a.w||4.5,"stroke-linecap":"round","stroke-linejoin":"round"});
     if(this.fast)return;const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;
     const p0=p.getPointAtLength(0);this.penC=c;await this.travel(p0.x,p0.y,tok);
     await this.anim(Math.max(380,L/.6),tok,q=>{p.style.strokeDashoffset=L*(1-q);const pt=p.getPointAtLength(L*q);this.penAt(pt.x,pt.y,c);if(q>=1){p.style.strokeDasharray="";p.style.strokeDashoffset=""}});return}
@@ -232,6 +237,49 @@ class WB{
     await this.sweep(e,tok,750,"#e3a900",false,(q,bb)=>bb.y+bb.height*.5);return}
  }
 }
+/* interactive lesson factory: like wbMount, and a step with ix({wb,svg,api}) gets a live layer (draggable tools) on top
+   of its drawing once the pen is done. The layer is a <g class="ix"> in the board's svg and goes away on the next step.
+   ix returns {stop()} for cleanup. Put ix steps before a step that wipes the board. */
+function ixMount(def){return function(stage,ctrl,api){const wb=new WB(stage);ctrl.innerHTML="";let ix=null,seq=0;
+ const off=()=>{if(ix&&ix.stop)ix.stop();ix=null;wb.svg.querySelectorAll(".ix").forEach(g=>g.remove());if(stage.querySelector(".labroom")){stage.querySelectorAll(".labroom").forEach(e=>e.remove());stage.classList.remove("svtall","labtall");fitStage()}};
+ const A0=api||{done(){},say(){},task(){}};
+ return{wb,step(k){wb.cancel();off();const my=++seq;const st=def.steps[k];
+   /* a lab step (st.lab) is not on the whiteboard: it opens the lab room over the board at once */
+   if(st.lab&&st.ix){wb.clear();const room=labRoom(stage,st.lab);ix=st.ix({wb,svg:room.svg,room,api:A0});return Promise.resolve(true)}
+   return(async()=>{wb.clear();for(let j=0;j<k;j++){if(def.steps[j].lab)continue;if(!(await wb.run(def.steps[j].draw(),true)))return false}
+   const run=wb.run(st.draw());if(st.ix){await new Promise(r=>setTimeout(r,REDUCED?0:450));if(my!==seq)return false;ix=st.ix({wb,svg:wb.svg,api:A0})}return run})()},
+  stop(){wb.cancel();off();seq++}}}}
+/* a quick check: one question, three answers to tap. it = {q, opts:[...], ans, why, hint}. A wrong tap is crossed out and
+   gives a hint; a second wrong tap shows the answer. cb(ok, tries) runs once. */
+function quizCard(box,it,cb,tag){let tries=0,fin=false;
+ box.innerHTML=`<div class="qzc"><div class="qzt">${esc(tag||"⚡ "+L(t3("Snabbkoll","Quick check","سؤال سريع")))}</div><div class="qzq">${esc(L(it.q))}</div>
+  <div class="qzo">${it.opts.map((o,j)=>`<button class="qzb" data-j="${j}">${esc(L(o))}</button>`).join("")}</div><div class="qzf" aria-live="polite"></div></div>`;
+ const f=box.querySelector(".qzf");
+ box.querySelectorAll(".qzb").forEach(b=>b.onclick=()=>{if(fin)return;const j=+b.dataset.j;tries++;
+  if(j===it.ans){fin=true;b.classList.add("ok");f.className="qzf ok";f.textContent="✓ "+L(it.why);SFX.ok&&SFX.ok();cb(true,tries);return}
+  b.classList.add("bad");b.disabled=true;f.className="qzf bad";
+  if(tries>=2){fin=true;box.querySelector(`.qzb[data-j="${it.ans}"]`).classList.add("ok");f.textContent=L(t3("Svaret är ","The answer is ","الجواب: "))+L(it.opts[it.ans])+". "+L(it.why);cb(false,tries)}
+  else f.textContent=L(it.hint||t3("Inte riktigt. Försök igen!","Not quite. Try again!","ليس تمامًا. حاول مرة أخرى!"))})}
+/* the lab room (Labbet): a glass room over the board with its own scene (svg, viewBox 0 0 560 500) and a glass side panel.
+   kind "bench" is a lab bench, "laser" a dark laser table. Shared gradients and glows have ids starting lb-. */
+function labRoom(stage,o){const kind=typeof o==="string"?o:o.kind||"bench";
+ const el=document.createElement("div");el.className="labroom "+kind;
+ el.innerHTML=`<div class="labin"><div class="labscene"><svg viewBox="0 0 560 500" preserveAspectRatio="xMidYMid meet" class="labsvg"><defs>
+  <linearGradient id="lb-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c5cee0"/><stop offset="1" stop-color="#8d99b3"/></linearGradient>
+  <linearGradient id="lb-metalv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d99b3"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa6bf"/></linearGradient>
+  <radialGradient id="lb-bag" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b9c9ff"/><stop offset=".45" stop-color="#4a6ff0"/><stop offset="1" stop-color="#2238a8"/></radialGradient>
+  <linearGradient id="lb-blk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5c0"/><stop offset=".5" stop-color="#1fbf78"/><stop offset="1" stop-color="#0c7a4a"/></linearGradient>
+  <linearGradient id="lb-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
+  <linearGradient id="lb-bench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef8"/><stop offset=".12" stop-color="#c3cde2"/><stop offset="1" stop-color="#7d8aa8"/></linearGradient>
+  <radialGradient id="lb-orb" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".6"/></radialGradient>
+  <filter id="lb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="lb-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#050a20" flood-opacity=".45"/></filter>
+ </defs></svg><div class="labtoast" hidden></div></div><div class="labpanel"></div></div>`;
+ /* the lab takes all the room the lesson card gives the board (taller on a phone) */
+ stage.appendChild(el);stage.classList.add("svtall","labtall");fitStage();const svg=el.querySelector("svg"),toastE=el.querySelector(".labtoast");
+ return{el,svg,panel:el.querySelector(".labpanel"),
+  /* a short glass note over the scene; empty hides it */
+  toast(a,b){if(!a){toastE.hidden=true;return}toastE.hidden=false;toastE.innerHTML=`<b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}`;toastE.classList.remove("pop");void toastE.offsetWidth;toastE.classList.add("pop")}}}
 /* lesson factory: steps[i].draw() returns the actions for step i. Replaying step k redraws 0..k-1 instantly, then animates k. */
 function wbMount(def){return function(stage,ctrl){const wb=new WB(stage);ctrl.innerHTML="";
  return{wb,step(k){wb.cancel();return(async()=>{wb.clear();for(let j=0;j<k;j++){if(!(await wb.run(def.steps[j].draw(),true)))return false}return wb.run(def.steps[k].draw())})()},stop(){wb.cancel()}}}}
@@ -2980,7 +3028,7 @@ function track(id,lv,ok,hinted,mode){
   const d=dayRec();d.q++;if(ok)d.ok++;S.tot.q++;if(ok){S.tot.ok++;if(!hinted)S.tot.okNoHint++}
   if(mode!=="place"){
     if(!ok)S.mist[id]={lv:Math.min(lv,S.mist[id]?S.mist[id].lv:9),at:Date.now()};
-    else if(S.mist[id]&&mode!=="practice"&&mode!=="exam"){delete S.mist[id];S.fixed++;toast(T("fixed"))}}
+    else if(S.mist[id]&&mode!=="practice"&&mode!=="exam"){delete S.mist[id];S.fixed++;FUN.ev("fix");toast(T("fixed"))}}
   save();checkBadges()}
 
 /* ---- memory: spaced review. A finished lesson comes back after 1, 3, 7, 21 and 60 days. A right answer moves it to the
@@ -3054,7 +3102,7 @@ function mergeState(a,b){
   r.lessons={};keys(a.lessons,b.lessons).forEach(k=>{const x=(a.lessons||{})[k]||{},y=(b.lessons||{})[k]||{},m=(n.lessons||{})[k]||x;r.lessons[k]=Object.assign({},m,{stars:Math.max(x.stars||0,y.stars||0),known:!!(x.known||y.known)})});
   r.days={};keys(a.days,b.days).forEach(k=>{const x=(a.days||{})[k]||{},y=(b.days||{})[k]||{};r.days[k]={sec:Math.max(x.sec||0,y.sec||0),q:Math.max(x.q||0,y.q||0),ok:Math.max(x.ok||0,y.ok||0)}});
   r.tot={};["q","ok","okNoHint","hints"].forEach(k=>r.tot[k]=Math.max((a.tot||{})[k]||0,(b.tot||{})[k]||0));
-  r.xp=Math.max(a.xp||0,b.xp||0);r.fixed=Math.max(a.fixed||0,b.fixed||0);r.badges=Object.assign({},o.badges,n.badges);r.mist=Object.assign({},n.mist);r.places=Object.assign({},o.places,n.places);r.rev=Object.assign({},o.rev,n.rev);
+  r.xp=Math.max(a.xp||0,b.xp||0);if(n.fun&&o.fun)r.fun=Object.assign({},n.fun,{own:[...new Set([...(n.fun.own||[]),...(o.fun.own||[])])]});r.fixed=Math.max(a.fixed||0,b.fixed||0);r.badges=Object.assign({},o.badges,n.badges);r.mist=Object.assign({},n.mist);r.places=Object.assign({},o.places,n.places);r.rev=Object.assign({},o.rev,n.rev);
   r.daily=((a.daily||{}).last||"")>=((b.daily||{}).last||"")?Object.assign({},b.daily,a.daily):Object.assign({},a.daily,b.daily);
   r.exams={};keys(a.exams,b.exams).forEach(k=>{const x=(a.exams||{})[k]||{},y=(b.exams||{})[k]||{},m=(x.at||"")>=(y.at||"")?x:y;r.exams[k]=Object.assign({},m,{best:Math.max(x.best||0,y.best||0),tries:Math.max(x.tries||0,y.tries||0)})});
   r.upd=Math.max(a.upd||0,b.upd||0);return r}
@@ -3115,6 +3163,7 @@ function poseProblem(ctx,g,o,done){
     ctrl.innerHTML=`<span class="big">${ok?"✓":"✗"} ${esc(shown)}</span>`;ctx.cur.shown=shown;ctx.cur.ok=ok;
     /* right on the second try counts like right with a hint */
     done(ok,ctx.cur.hinted||!!ctx.cur.retried);
+    if(!o.exam&&o.sol!==false)FUN.answer(ok,ctx.cur.hinted||!!ctx.cur.retried);
     const nextBtn=`<button class="btn" id="nx" title="${T("keyNext")}">${o.next()}</button>`;
     if(o.exam){ctrl.innerHTML=`<span class="big">✎ ${esc(shown)}</span>`;talk(T("examSaved"));quiz.innerHTML=`<div class="row">${nextBtn}</div>`}
     else if(ok){av.classList.add("happy");talk(pick(T("right")));quiz.innerHTML=`<div class="row">${o.sol!==false?`<button class="btn ghost" id="sol">${T("showSol")}</button>`:""}${nextBtn}</div>`;
@@ -3149,7 +3198,8 @@ function makeTalk(av,say){let typeT,full="",typed=true,cb=null,tr="";
   const finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d  ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
   say.onclick=()=>{if(!typed)finish()};
   return{finish,typed:()=>typed,talk(text,done){tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;cb=done||null;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
-    if(REDUCED){finish();return}let n=0;typeT=setInterval(()=>{n+=2;say.textContent=text.slice(0,n);if(n>=text.length)finish()},30)}}}
+    /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
+    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish()}}}
 
 /* the course as a row of numbered circles: green = already known, orange = where to start */
 function placeBoard(ids,start){const n=ids.length,x=j=>70+j*(660/(n-1)),y=250,o=[A.wipe()];let g="",k="",st=-1;
@@ -3216,7 +3266,7 @@ function drill(mode){
       $("#quiz").innerHTML=`<div class="row">${st?`<button class="btn" id="go1">${T("startLesson")(st.ord)}</button>`:""}<button class="btn ghost" id="mapb">${T("toLessons")}</button></div>`;
       if(st)$("#go1").onclick=()=>lesson(start)}
     else{
-      if(mode==="daily"){const t=today();if(S.daily.last!==t){S.daily.streak=S.daily.last===daysAgo(1)?S.daily.streak+1:1;S.daily.last=t}S.daily.n++}
+      if(mode==="daily"){const t=today();if(S.daily.last!==t){S.daily.streak=S.daily.last===daysAgo(1)?S.daily.streak+1:1;S.daily.last=t}S.daily.n++;FUN.ev("review")}
       save();checkBadges();
       talk2(T("drillEnd")(right,res.length)+(mode==="daily"?" "+T("streakN")(streakNow()):""));
       $("#quiz").innerHTML=`<div class="row"><span class="stars" style="font-size:1.6rem">${res.map(r=>`<span class="${r.ok?"":"off"}">★</span>`).join("")}</span><button class="btn" id="mapb">${T("toLessons")}</button></div>`}
@@ -3406,6 +3456,8 @@ const SUBJECTS=[{id:"math"},{id:"science"},{id:"english",soon:true},{id:"swedish
 /* =================== screens =================== */
 /* lessons fill exactly one screen: the board takes the room the explanation leaves, keeping its 16:10 shape */
 function fitStage(){const st=$("#stage"),ls=$(".lesson");if(!st||!ls||!document.body.classList.contains("inles"))return;
+  if(document.body.classList.contains("immersive")){const bd=st.parentNode,ct=$("#ctrl"),ch=ct&&ct.offsetHeight?ct.offsetHeight+8:0,W=bd.clientWidth,H=Math.max(140,bd.clientHeight-ch);
+    if(st.classList.contains("svtall")){st.style.width=W+"px";st.style.height=Math.floor(H)+"px"}else{st.style.height="";st.style.width=Math.floor(Math.min(W,H*1.6))+"px"}return}
   document.documentElement.style.setProperty("--toph",$(".top").offsetHeight+"px");
   const lc=$(".lcard"),wide=!!lc&&getComputedStyle(lc).display==="grid",
     bd=st.parentNode,ct=$("#ctrl"),side=wide||getComputedStyle($(".lmain")).gridTemplateColumns.split(" ").length>1,W=bd.clientWidth,
@@ -3423,7 +3475,7 @@ window.addEventListener("resize",fitStage);
 let active=null,screen=()=>welcome(),KEYS=null;
 /* React screens (app/src/ui) register here to unmount when any screen takes #app over */
 const leaveHooks=[];
-function leave(){KEYS=null;aiOn=false;if(active){active.stop();active=null}document.body.classList.remove("inles");leaveHooks.forEach(f=>f())}
+function leave(){KEYS=null;aiOn=false;if(active){active.stop();active=null}document.body.classList.remove("inles","immersive");leaveHooks.forEach(f=>f())}
 function setScreen(f){screen=f}
 /* the browser tests wrap a few engine functions to see each question (window.wordQ = …) */
 function testHook(n,f){if(n==="wordQ")wordQ=f}
@@ -3459,8 +3511,8 @@ function lesson(id,at=0){
   {const X=LESSONS.find(l=>l.id===id);if(X&&X.exam){exam(id);return}}
   screen=()=>lesson(id,at);leave();
   const Ls=LESSONS.find(l=>l.id===id);wordsSvOnly=!!Ls&&Ls.subject==="swedish";if(!(S.lessons[id]||{}).seen){S.lessons[id]=Object.assign({stars:0},S.lessons[id],{seen:true});saveLocal()}
-  app.innerHTML=`<div class="lesson">
-   <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${L(Ls.title)}</h2>${Ls.parts?`<nav class="qparts" id="qparts">${Ls.parts.map((p,k)=>`<button class="qp" data-k="${k}" title="${esc(L(p.name))}"><span>${p.icon||""}</span><b>${esc(L(p.name))}</b></button>`).join("")}</nav>`:""}</div>
+  app.innerHTML=`<div class="lesson" data-id="${id}">
+   <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${L(Ls.title)}</h2>${Ls.parts?`<nav class="qparts" id="qparts">${Ls.parts.map((p,k)=>`<button class="qp" data-k="${k}" title="${esc(L(p.name))}"><span>${p.icon||""}</span><b>${esc(L(p.name))}</b></button>`).join("")}</nav>`:""}${Ls.rooms?`<nav class="rooms" id="rooms" role="tablist">${Ls.rooms.map((r,k)=>`<button class="room" role="tab" data-k="${k}"><span>${r.icon}</span><b>${esc(L(r.name))}</b></button>`).join("")}</nav>`:""}</div>
    <div class="lcard"><div class="lmain"><div class="lboard"><div class="stage" id="stage"></div><div class="ctrl" id="ctrl"></div></div>
    <div class="teacher"><div id="av">${OWL}</div>
      <div class="bubble"><span class="who">${T("teacher")}</span><p id="say" title="${T("tapToSkip")}"></p><div class="wchips" id="words" hidden></div>
@@ -3469,24 +3521,57 @@ function lesson(id,at=0){
      </div></div></div>
    <div class="lfoot"><div class="row"><button class="btn ghost" id="prev" title="${T("keyPrev")}">${T("prev")}</button><button class="btn ghost" id="again">${T("replay")}</button></div><div class="progress" id="prog"></div><button class="btn" id="next" title="${T("keyNext")}">${T("next")}</button></div></div>
   </div>`;
+  /* a lesson with rooms plays full screen, like entering a game (David 2026-12-20): a slim top bar (close, progress,
+     Klassrummet/Labbet, settings), the board, one short line from Olle (tap for more), and a big Continue button.
+     Language, sound, words and help sit in the settings sheet. */
+  const imm=!!Ls.rooms;document.body.classList.toggle("immersive",imm);
+  if(imm){const lh=$(".lhead"),bk=$("#back");bk.textContent="✕";bk.title=T("back");bk.setAttribute("aria-label",T("back"));
+    lh.insertBefore($("#prog"),bk.nextSibling);
+    lh.insertAdjacentHTML("beforeend",`<button class="ibtn" id="iset" aria-label="Inställningar" aria-expanded="false">⚙</button>
+      <div class="isheet" id="isheet" hidden><b class="ishead">Inställningar</b>
+       <div class="langs" id="ilangs">${["sv","en","ar"].map(l=>`<button data-l="${l}" aria-pressed="${(trOn()||"sv")===l}">${l==="sv"?"SV":l==="en"?"EN":"عربي"}</button>`).join("")}</div>
+       <button class="btn ghost" id="isnd"></button><div class="irow" id="irow"></div></div>`);
+    const tk=$("#task"),row=tk.parentNode;$(".bubble").insertBefore(tk,$("#quiz"));$("#irow").appendChild(row);
+    $(".bubble").insertAdjacentHTML("afterbegin",`<button class="imore" id="imore" hidden aria-label="Visa mer">▾</button>`);
+    const sh=$("#isheet"),setB=$("#iset"),sndB=$("#isnd"),sndL=()=>{sndB.textContent=(S.sound!==false?"🔊 Ljud på":"🔇 Ljud av")};sndL();
+    const shut=()=>{sh.hidden=true;setB.setAttribute("aria-expanded","false")};
+    setB.onclick=e=>{e.stopPropagation();sh.hidden=!sh.hidden;setB.setAttribute("aria-expanded",String(!sh.hidden))};
+    sh.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.l){shut();setLang(b.dataset.l);return}
+      if(b===sndB){S.sound=S.sound===false;save();hud();if(!S.sound)SFX.level(0);sndL();return}shut()});
+    document.addEventListener("pointerdown",e=>{if(!sh.hidden&&!sh.contains(e.target)&&e.target!==setB)shut()},{capture:true});
+    if(Ls.quick){$("#rooms").insertAdjacentHTML("beforebegin",`<button class="iskip" id="iskip">⚡ <b>${esc(L(t3("Jag kan redan","I know this","أعرف هذا")))}</b></button>`)}
+    const tc=$(".teacher"),more=$("#imore");more.onclick=()=>{tc.classList.toggle("open");more.textContent=tc.classList.contains("open")?"▴":"▾"};}
   fitOn();
   window.scrollTo(0,0);
   const av=$("#av .avatar"),say=$("#say"),next=$("#next"),again=$("#again"),prev=$("#prev"),taskEl=$("#task"),helpBtn=$("#help"),who=$(".bubble .who");
   let helpOn=false;helpBtn.hidden=!(Ls.help||Ls.gen);
   let i=0,typed=false,taskDone=true,busy=false,typeT,full="",finish=()=>{};
   function talk(text,cb){let tr="";if(text&&typeof text==="object"){tr=text.t;text=text.s}full=text;clearInterval(typeT);say.textContent="";typed=false;av.classList.remove("happy");av.classList.add("talking");
-    finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/(\d[\d\u00a0 ,.:\/·×÷+−=≈<>□²-]*\d|\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
-    if(REDUCED){finish();return}let n=0;typeT=setInterval(()=>{n+=2;say.textContent=text.slice(0,n);if(n>=text.length)finish()},30)}
-  say.onclick=()=>{if(!typed)finish()};
+    finish=()=>{clearInterval(typeT);say.innerHTML=esc(full).replace(/((?:[−+] )?\d[\dx\u00a0 ,.:\/·×÷+−=≈<>□²-]*[\dx]|(?:[−+] )?\d)/g,'<b class="n">$1</b>')+trSpan(tr);typed=true;av.classList.remove("talking");const c=cb;cb=null;c&&c()};
+    /* the whole explanation shows at once (David 2026-12-20: word by word was not nice); it fades in softly */
+    say.classList.remove("sayin");void say.offsetWidth;say.classList.add("sayin");finish();chkMore()}
+  say.onclick=()=>{if(!typed)finish();const m=$("#imore");if(imm&&m&&!m.hidden)m.click()};
+  function chkMore(){if(!imm)return;const m=$("#imore"),tc=$(".teacher");if(!m)return;tc.classList.remove("open");m.textContent="▾";
+    requestAnimationFrame(()=>{m.hidden=!(say.scrollHeight>say.clientHeight+2)})}
   /* a lesson in parts (Snabbmatte) shows the dots of the part on screen, and marks that part in the header */
   const partAt=k=>{let p=0;(Ls.parts||[]).forEach((q,j)=>{if(q.at<=k)p=j});return p};
   function prog(){if(Ls.parts){const p=partAt(i),a=Ls.parts[p].at,b=p+1<Ls.parts.length?Ls.parts[p+1].at:Ls.steps.length;
       $("#prog").innerHTML=Ls.steps.slice(a,b).map((s,j)=>`<i class="${s.drill?"qz ":""}${a+j<i?"done":a+j===i?"now":""}"></i>`).join("");
       document.querySelectorAll("#qparts .qp").forEach((x,j)=>{x.classList.toggle("on",j===p);x.classList.toggle("ok",(qres[j]||0)>0)});return}
-    $("#prog").innerHTML=Ls.steps.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
+    /* a lesson with rooms: Klassrummet (theory, the whiteboard) and Labbet (the hands-on lab) */
+    if(Ls.rooms){const r=roomAt(i);document.querySelectorAll("#rooms .room").forEach((b,j)=>{b.classList.toggle("on",j===r);b.setAttribute("aria-selected",j===r)});
+      $(".lesson").classList.toggle("labon",i<Ls.steps.length&&isLab(Ls.steps[i]))}
+    $("#prog").innerHTML=Ls.steps.map((s,k)=>`<i class="${s.lab==="quiz"?"qz ":isLab(s)?"lab ":""}${k<i?"done":k===i?"now":""}"></i>`).join("")+`<i class="${i>=Ls.steps.length?"now":""}"></i>`}
   const qres={};
+  const isLab=s=>!!s&&!!s.lab&&s.lab!=="quiz"&&s.lab!=="board";
+  const roomAt=k=>{for(let j=Math.min(k,Ls.steps.length-1);j>=0;j--){if(Ls.steps[j].lab!=="quiz")return isLab(Ls.steps[j])?1:0}return 0};
+  /* the room switch jumps to the next board of that kind (or the first one) */
+  const roomGo=r=>{const is=j=>Ls.steps[j].lab!=="quiz"&&(isLab(Ls.steps[j])?1:0)===r;let j=Ls.steps.findIndex((_,k)=>k>i&&is(k));if(j<0)j=Ls.steps.findIndex((_,k)=>is(k));return j<0?0:j};
   const lockNext=()=>{next.disabled=!(typed&&taskDone&&!busy)};
-  const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");lockNext()}};
+  const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
+    /* an interactive board talks through Olle; the task text can change as the child works */
+    say(t){talk(t&&t.sv?LT(t):t,lockNext)},task(t){taskEl.hidden=false;taskEl.textContent=L(t)}};
   active=Ls.mount($("#stage"),$("#ctrl"),api);const ctx={wb:active.wb,talk:(t,c)=>talk(t,c),helpBtn,av,cur:null};
   /* "Explain it to me": Claude gets the scene or the problem on screen by itself; the student may add a question */
   const aiBtn=$("#ai"),inScene=()=>i<Ls.steps.length&&!Ls.steps[i].drill;aiShow();
@@ -3505,7 +3590,30 @@ function lesson(id,at=0){
     showWords([...new Set([...termsIn([s.say&&s.say.sv],true),...(lang!=="sv"?termsIn([L(s.say)]):[])])].slice(0,4));
     prev.disabled=k===0;prog();next.textContent=k===Ls.steps.length-1?(Ls.parts?T("finish"):T(Ls.gen?"toPractice":"toChallenge")):Ls.steps[k+1].drill?T("toPractice"):T("next");talk(LT(s.say),lockNext)}
   const wl=$("#wlist");if(wl)wl.onclick=()=>wordCard(lessonWords(Ls),T("wordsT"));
-  next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
+  let recapped=false;
+  const firstS=t=>{const m=String(t).match(/^.*?[.!?](?=\s|$)/);return m?m[0]:String(t)};
+  function recap(){recapped=true;const pts=Ls.recap?Ls.recap.map(r=>L(r)):Ls.steps.filter(s=>!s.lab&&!s.drill&&s.say).map(s=>firstS(L(s.say)));
+    const labs=Ls.steps.filter(isLab).length;
+    const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard"><div class="irtop">${OWL}<div><b>${esc(L(t3("Sammanfattning","Summary","الملخّص")))}</b><span>${esc(L(Ls.title))}</span></div></div>
+      <ol>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${labs?`<p class="irlab">🧪 ${esc(L(t3(`Du klarade ${labs} experiment i labbet.`,`You did ${labs} experiments in the lab.`,`أنجزت ${labs} تجارب في المختبر.`)))}</p>`:""}
+      <div class="row irbtns"><button class="btn ghost" id="irback">${T("prev")}</button><button class="btn" id="irgo">${T(Ls.gen?"toPractice":"toChallenge")}</button></div></div>`;
+    $(".lesson").appendChild(el);
+    el.querySelector("#irback").onclick=()=>{el.remove();recapped=false};
+    el.querySelector("#irgo").onclick=()=>{el.remove();active.stop();if(Ls.gen)practice();else challenge()}}
+  const sk=$("#iskip");if(sk)sk.onclick=()=>{if(helpOn||document.querySelector(".irecap"))return;const Q=Ls.quick,N=Q.length;let n=0,right=0;
+    const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard qzwrap"><div class="irtop">${OWL}<div><b>${esc(L(t3("Kan du redan det här?","Do you know this already?","هل تعرف هذا مسبقًا؟")))}</b><span>${esc(L(t3(`Svara rätt på alla ${N} så hoppar du direkt till övningarna.`,`Get all ${N} right and you jump straight to practice.`,`أجب عن الأسئلة ${N} كلها صحيحًا لتنتقل مباشرة إلى التمارين.`)))}</span></div></div>
+      <div class="qzbox"></div><div class="row irbtns"><button class="btn ghost" id="qzx">${esc(L(t3("Nej, visa lektionen","No, show the lesson","لا، اعرض الدرس")))}</button><button class="btn" id="qzn" hidden></button></div></div>`;
+    $(".lesson").appendChild(el);const box=el.querySelector(".qzbox"),nb=el.querySelector("#qzn");
+    el.querySelector("#qzx").onclick=()=>el.remove();
+    const ask=()=>{nb.hidden=true;quizCard(box,Q[n],ok=>{n++;if(ok)right++;nb.hidden=false;nb.textContent=n<N?T("nextProblem"):T("finish")},`⚡ ${n+1} / ${N}`)};
+    nb.onclick=()=>{if(n<N){ask();return}
+      if(right===N){box.innerHTML=`<div class="qzend win">🎉 ${esc(L(t3("Alla rätt! Du kan det här.","All right! You know this.","كلها صحيحة! أنت تعرف هذا.")))}</div>`;FUN.burst(innerWidth/2,innerHeight/2,80);
+        nb.textContent=T("toPractice");nb.onclick=()=>{el.remove();active.stop();recapped=true;Ls.gen?practice():challenge()}}
+      else{box.innerHTML=`<div class="qzend">${esc(L(t3(`${right} av ${N} rätt. Lektionen är kort, kör den!`,`${right} of ${N} right. The lesson is short, go for it!`,`${right} من ${N} صحيحة. الدرس قصير، هيا!`)))}</div>`;
+        nb.textContent=L(t3("Starta lektionen →","Start the lesson →","ابدأ الدرس ←"));nb.onclick=()=>el.remove()}};
+    ask()};
+  next.onclick=()=>{if(i<Ls.steps.length-1)go(i+1);else if(imm&&!recapped)recap();else if(Ls.parts)partsEnd();else if(Ls.gen)practice();else challenge()};
+  document.querySelectorAll("#rooms .room").forEach(b=>b.onclick=()=>{if(helpOn||b.classList.contains("on"))return;active.stop();go(roomGo(+b.dataset.k))});
   document.querySelectorAll("#qparts .qp").forEach(b=>b.onclick=()=>{if(helpOn)return;active.stop();go(Ls.parts[+b.dataset.k].at)});
   /* a drill inside a lesson in parts: a few questions on what was just shown, easy to harder (gen gets the question number), then the lesson goes on */
   function drillAt(k){const D=Ls.steps[k].drill,N=D.n||5,p=partAt(k);let n=0,right=0;
@@ -3570,8 +3678,8 @@ function lesson(id,at=0){
        (ok,h)=>{n++;track(id,lvl,ok,h,"practice");if(ok){right++;addXP(20+5*lvl);toast(T("great")+" +"+(20+5*lvl));lvl=Math.min(2,lvl+1)}else lvl=Math.max(0,lvl-1)})}
     function end(){
       helpBtn.hidden=true;ctx.cur=null;ctx.curL=null;aiBtn.dataset.idle="1";aiShow();ctx.wb.run([A.wipe()]);$("#ctrl").innerHTML="";
-      const st=Math.round(right*3/O),prev=S.lessons[id]||{};S.lessons[id]=Object.assign({},prev,{stars:Math.max(prev.stars||0,st),level:lvl});if(right)revStart(id);save();hud();checkBadges();
-      $("#quiz").innerHTML=`<div class="row"><span class="stars" style="font-size:1.6rem">${[0,1,2].map(j=>`<span class="${j<st?"":"off"}">★</span>`).join("")}</span>
+      const st=Math.round(right*3/O),prev=S.lessons[id]||{};S.lessons[id]=Object.assign({},prev,{stars:Math.max(prev.stars||0,st),level:lvl});if(right)revStart(id);FUN.ev("lesson");save();hud();checkBadges();if(st>=2)setTimeout(()=>FUN.burst(innerWidth/2,innerHeight/2,st*40),300);
+      $("#quiz").innerHTML=`<div class="row"><span class="stars starpop" style="font-size:1.6rem">${[0,1,2].map(j=>`<span class="${j<st?"":"off"}">★</span>`).join("")}</span>
         <button class="btn" id="mapb">${T("another")}</button><button class="btn ghost" id="rep">${T("practiceMore")}</button></div>`;
       av.classList.add("happy");talk(right===O?T("end3"):right?T("endSome")(right,O):T("end0"));
       $("#mapb").onclick=map;$("#rep").onclick=()=>{S.lessons[id].level=lvl;practice()};
@@ -3721,10 +3829,10 @@ function accStart(){
 
 
 /* runs once every lesson module has registered itself in LESSONS */
-export function start(){courseMeta();helpMeta();
+export function start(){courseMeta();helpMeta();FUN.watchOwls();
   setLang(S.tr||"sv");
   if(!accStart())route();
   setTimeout(checkBadges,700);
 }
 
-export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};
+export {$,app,rnd,pick,esc,shuffle,mod,REDUCED,toastT,toast,UI,lang,T,L,trOn,LT,trSpan,FONT,KEY,PKEY,fresh,clean,newId,PROF,kidList,S,saveLocal,save,useKid,dropKid,hud,addXP,shop,OWL,makeCanvas,svgPoint,GRID,LESSONS,NS,MK,jit,f1,R,A,rod,ones,pieLines,fontsReady,SFX,WB,ixMount,quizCard,labRoom,wbMount,rint,vAdd,WT,PV,WF,PIE,FR,fracAddBoard,fracEqBoard,t3,MUL,DIVS,fmt,dfmt,pad,qt,dots,dotGrid,plines,polyPts,REST,eqLines,PVH,PVX,PVC,pvHead,pvDigits,cmpBoard,PV4,nline,roundBoard,RND,vSub,WS,crossOnes,SUB,apple,arrayBoard,mulBoard,MULT,groupsBoard,DIVL,part10,bar10,SEP,decCol,DEC,ruler,UNITS,LEN,clockFace,clock,minLabels,timeline,TIME,gridRect,CM2,CM,rectQ,AREA,ANG,angleAt,SHP,FRUIT,SPORT,BX,BY,BCOL,chart,tally,STAT,scale,ALG,HELPX,HINTSX,TERMS,WORDS,TERM,lessonWords,trRe,termsIn,wordsSvOnly,showWords,wordCard,wordQ,COURSES,ORD4,courseMeta,coinsPath,bagPath,HELP,before,HINTS,helpMeta,dkey,today,daysAgo,dayRec,streakNow,courseOf,years,viewYear,yearNow,course4,allCourse,placeOf,isDone,nextLesson,answerText,track,GAPS,dayDiff,inDays,revStart,revFill,revAnswer,revDue,memState,revLv,mixPick,remind,addRemind,BADGES,bq,checkBadges,showBadge,lastAct,CLOUD,flushCloud,pushCloud,goneCloud,mergeState,adopt,takeKid,hintNow,poseProblem,makeTalk,placeBoard,PROBES,planDrill,drill,examItems,exam,yearSeg,wireYears,badges,parents,explorer,AI_MAX,SAMPLE,aiOn,aiShow,boardTexts,sceneInfo,probInfo,aiPrompt,clampN,cutS,okC,AIH,aiItem,aiSteps,aiHelp,aiButtons,aiClose,probBoard,SUBJECTS,fitStage,fitRO,fitOn,active,screen,KEYS,leaveHooks,leave,setScreen,testHook,setPicked,setViewYear,setTab,backToCur,setLang,markTr,welcome,picked,who,route,tabNow,map,lesson,SB,AKEY,ACC,AUI,AT,sb,rpc,aget,aset,parKeep,parTok,kidState,accPush,accUse,accKidOut,accParOut,hudBase,kidMenu,startScreen,kidLogin,parLogin,parentHome,accStart};

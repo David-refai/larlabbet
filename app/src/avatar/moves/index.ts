@@ -1,0 +1,24 @@
+/* Every movement of the figure is a piece of its own here. A base move sets the whole body (idle, walk, run); a gesture is laid over standing
+   with a weight from 0 to 1, so it can come and go softly and one can go over into the next. A new one (laughing, being sad) is a new clip in motion.py
+   and a line in gestures.ts; nothing else has to change, because clothes, hair and everything worn follow the joints. */
+import type {Move} from "./rig";
+import {idle} from "./idle";
+import {run, start, stop, walk} from "./gait";
+import {glance} from "./glance";
+import {RECORDED} from "./gestures";
+
+export const BASES = {idle, walk, run} satisfies Record<string, Move>;
+export const GESTURES = {...RECORDED, glance, start, stop} satisfies Record<string, Move>;
+export type Base = keyof typeof BASES;
+export type Gesture = keyof typeof GESTURES;
+/* a gesture laid over the base move: t seconds since it began, w = how much of it is on */
+export type Layer = {mv: Gesture; t: number; w: number};
+export type {Rig, Move} from "./rig";
+export {breathe} from "./idle";
+export {ROUND} from "./gait";
+export {LAST} from "./gestures";
+export {swell} from "./rig";
+export {reach, stance, stands} from "./legs";
+export {MORE, along, lifted, twist} from "./twist";
+export {onShoulders} from "./shoulders";
+export {Life} from "./life";

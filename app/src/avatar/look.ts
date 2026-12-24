@@ -1,0 +1,193 @@
+/* What a pupil can choose for the figure. Kept apart from the 3D code, so pages can read a look without loading three.js. */
+export type Look3 = {
+  skin: number; face: number; chin: number; nose: number; eye: number; eyes: number; mouth: number; lips?: number; brow: number; beard: number; body: number; freck?: boolean; lash?: boolean; gloss?: boolean;
+  /* beauty marks: one bit for each place in MOLES, moleS puts them on the other side of the face, moleZ = size, moleC = colour */
+  mole: number; moleS?: boolean; moleZ: number; moleC: number;
+  freckK: number; lashK: number; rouge: number; contour: number; shadow: number; stick: number;
+  hair: string; hairC: number; scarfC: string;
+  glass: string; glassC: string; phones: string; phonesC: string; rings: string; ringsC: string;
+  top: string; topC: string; bottom: string; botC: string; shoes: string; shoesC: string; h: number;
+  hat: string; hatC: string; brand: string;
+  cover: string; coverC: string;
+  dress: string; dressC: string;
+  bag: string; bagC: string;
+  kind: string;
+  bone?: number; jaw?: number; dimple?: boolean;
+};
+export const SKIN = [
+  {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8"}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c"},
+  {c: "#dcae8f", lip: "#bb7266", blush: "#d28672", glow: "#f59c78"}, {c: "#c69370", lip: "#a5614f", blush: "#bb7059", glow: "#e88c66"},
+  {c: "#ab7753", lip: "#8d5242", blush: "#9f5d45", glow: "#d67f58"}, {c: "#8c5b3e", lip: "#784438", blush: "#834a36", glow: "#c0704c"},
+  {c: "#6c4430", lip: "#653a32", blush: "#683829", glow: "#a86044"}, {c: "#4f3225", lip: "#543029", blush: "#502c22", glow: "#935540"},
+];
+export const HAIRC = [
+  {c: "#1d1816", tip: "#3a302b"}, {c: "#32221a", tip: "#5d4739"}, {c: "#553626", tip: "#855a42"}, {c: "#8a5a34", tip: "#b27d4e"},
+  {c: "#a47640", tip: "#d8ae74", brow: "#8d6435"}, {c: "#cfa45f", tip: "#f3dda8", brow: "#a07a44"}, {c: "#9a4522", tip: "#cc7a44", brow: "#84371c"}, {c: "#8a8a92", tip: "#c4c4cc"},
+  {c: "#2c5fd0", tip: "#5f95f2", brow: "#2a2c44"}, {c: "#c8488f", tip: "#ef86bd", brow: "#4a2438"},
+];
+export const EYEC = ["#8a4d20", "#4a2a16", "#7d8a3c", "#3f8f63", "#3b7fc4", "#7f98a8"];
+export const CLOTH: Record<string, {c: string; b?: string; k?: string}> = {
+  white: {c: "#ecebe9", b: "#d3d3d8"}, black: {c: "#26272d", b: "#494b55"}, grey: {c: "#9a9ea8", b: "#d6d9df"}, navy: {c: "#27365f", b: "#e9ecf5"}, midnight: {c: "#262d40"}, blue: {c: "#2f6fe0", b: "#dce8ff"},
+  sky: {c: "#7db8ee", b: "#ffffff"}, teal: {c: "#17897f", b: "#c9f0ea"}, green: {c: "#56a06a", b: "#dff5df"}, yellow: {c: "#f3b52b", b: "#fff0c4"}, orange: {c: "#ee7433", b: "#ffe2cd"},
+  red: {c: "#d6464a", b: "#ffe0de"}, pink: {c: "#ee8fb4", b: "#fff0f6"}, purple: {c: "#8f8ae6", b: "#e6e2ff"}, sand: {c: "#cdb592", b: "#f2e8d6"},
+  denim: {c: "#3f6292", b: "#c98f4a"},
+  /* hat colours from David's sheet (felt, straw, khaki) */
+  brown: {c: "#77503a"}, tan: {c: "#a08569"}, olive: {c: "#5a6340"}, khaki: {c: "#a99d80"}, wine: {c: "#7d1f28"}, straw: {c: "#d8bd88"}, charcoal: {c: "#55585e"}, taupe: {c: "#817a7a"}, beige: {c: "#c1b29c"}, sage: {c: "#84906e"}, slate: {c: "#4a5770"}, graphite: {c: "#3b3e43"}, denimD: {c: "#26375a", b: "#b98546"}, denimL: {c: "#83aede", b: "#d9b27a"},
+};
+/* calm colours for the collections: tonal, wool and festive shades (b = buttons and stitches) */
+export const LUXE: Record<string, {c: string; b?: string}> = {ecru: {c: "#ece4d4", b: "#d8cdb8"}, oat: {c: "#d3c2a4", b: "#efe6d4"}, camel: {c: "#a97a4c", b: "#e6d2b4"}, cocoa: {c: "#4a3024", b: "#c9a57a"}, forest: {c: "#2c4636", b: "#d8cfa8"}, burgundy: {c: "#6a2030", b: "#e8c9a0"}, stone: {c: "#b3ada2", b: "#ece8e0"}, powder: {c: "#a7bcd3", b: "#f1f4f8"}, blush: {c: "#e6c0b6", b: "#fbf0ec"}, ink: {c: "#1f2433", b: "#c9a96a"}, cream: {c: "#f4efe4", b: "#e2d9c6"}, mocha: {c: "#7a5a46", b: "#e8d8c4"}};
+Object.assign(CLOTH, LUXE);
+export const HEIGHT = [{k: .9, head: .96}, {k: 1, head: 1}, {k: 1.09, head: 1.025}];
+/* one line for each part of the look, here and in clean(), so that work on two parts does not collide */
+export const START: Look3 = {
+  skin: 2, face: 0, chin: 0, nose: 0, eye: 0, eyes: 0, mouth: 0, lips: 0, brow: 0, beard: 0, body: 0,
+  hair: "short", hairC: 1, scarfC: "teal",
+  glass: "", glassC: "black", phones: "", phonesC: "graphite", rings: "", ringsC: "silver",
+  top: "hoodie", topC: "blue", bottom: "jeans", botC: "denim", shoes: "sneak", shoesC: "white", h: 1,
+  hat: "", hatC: "navy", brand: "",
+  cover: "", coverC: "sand",
+  dress: "", dressC: "pink",
+  bag: "", bagC: "navy",
+  kind: "",
+  bone: 0, jaw: 0, dimple: false,
+  mole: 0, moleS: false, moleZ: 1, moleC: 0,
+  freckK: 0, lashK: 0, rouge: 0, contour: 0, shadow: 0, stick: 0,
+};
+
+/* ---------- the choices on the design page, in Swedish ---------- */
+export type Opt = {id: string; name: string};
+const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
+/* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
+export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet", "shoe-loafer"];
+const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
+export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"]]);
+/* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
+export const COVERS = opts([["", "Ingen"], ["classic", "Hijab"], ["hijab", "Virad hijab"], ["drape", "Draperad hijab"], ["sport", "Sporthijab"], ["turban", "Turban"], ["wrap", "Kort hijab"], ["ghutra", "Ghutra"], ["shemagh", "Shemagh"]]);
+/* the piece in the file each one shows (the shemagh is the ghutra's cloth with red checks), and the colour it starts with */
+export const COVER_PIECE: Record<string, string> = {shemagh: "ghutra"}, COVER_START: Record<string, string> = {classic: "beige", hijab: "beige", drape: "taupe", sport: "graphite", turban: "sage", wrap: "slate", ghutra: "white", shemagh: "red"};
+export const COVER_COLOURS: [string, string][] = [["white", "Vit"], ["beige", "Beige"], ["sand", "Sand"], ["taupe", "Gråbrun"], ["grey", "Grå"], ["graphite", "Grafit"], ["black", "Svart"], ["navy", "Marinblå"], ["slate", "Skifferblå"], ["blue", "Blå"], ["teal", "Turkos"], ["sage", "Salviagrön"], ["olive", "Olivgrön"], ["green", "Grön"], ["wine", "Vinröd"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["brown", "Brun"]];
+/* the one question hats and headphones ask: are the hair and the ears under a cloth? */
+export const covered = (l: {cover?: string}) => !!l.cover;
+/* earrings can't be seen when the ears are under a cloth, except with the turban: below its edge they hang out */
+export const noRings = (l: {cover?: string}) => covered(l) && l.cover !== "turban";
+/* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
+export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
+export const TIED = ["pony", "braids", "bun"]; // styles with a hair band, coloured by scarfC
+/* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
+   Coats and jackets have a shirt of their own under them, so they are tops like the others */
+export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
+/* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
+export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"]]);
+export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"]]);
+export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"]]);
+export const TROUSERS = opts([["jeans", "Jeans"], ["jog", "Mjukisbyxor"], ["shorts", "Shorts"], ["wide", "Vida jeans"], ["baggy", "Baggy jeans"], ["flare", "Utsvängda jeans"], ["ripped", "Slitna jeans"], ["ripbaggy", "Slitna baggy jeans"], ["jshorts", "Jeansshorts"], ["chino", "Chinos"], ["cargo", "Cargobyxor"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["check", "Rutiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
+/* the bottoms made of denim: their colours are the washes in DENIMS */
+export const JEANS = ["jeans", "wide", "baggy", "flare", "ripped", "ripbaggy", "jshorts", "aline"];
+export const SKIRTS = opts([["skirt", "Kort kjol"], ["maxi", "Lång kjol"], ["pleat", "Veckad kjol"], ["tartan", "Rutig kjol"], ["aline", "Jeanskjol"], ["tiered", "Volangkjol"]]);
+export const TRACK_BOTTOMS = opts([["track", "Träningsbyxor"], ["track3", "Träningsbyxor tre ränder"], ["tracksweat", "Mjukisbyxor släta"], ["kit", "Fotbollsshorts"]]);
+/* a dress takes the place of both top and bottom, which stay saved under it, as the hair does under a head cloth */
+export const DRESSES = ready("dress", [["", "Ingen"], ["check", "Rutig klänning"], ["pinafore", "Förklädesklänning"], ["flower", "Lång blommig klänning"], ["fest", "Festklänning"], ["velvet", "Sammetsklänning"]]);
+/* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
+export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
+export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"], ["heart", "Hjärtväska"], ["barrel", "Sportväska"], ["cloud", "Molnväska"], ["owl", "Uggleryggsäck"], ["bucket", "Fransväska"]]);
+export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
+export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"]]);
+/* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
+export const HATS = opts([["", "Ingen"], ["cap", "Keps"], ["snap", "Snapback"], ["visor", "Skärm"], ["plain", "Buckethatt"], ["bucket", "Fiskehatt"], ["fedora", "Fedora"], ["straw", "Stråhatt"], ["fez", "Fez"], ["beret", "Basker"], ["flat", "Sixpence"], ["cowboy", "Cowboyhatt"], ["beanie", "Mössa"]]);
+export const BRANDABLE = ["cap", "snap", "visor", "plain", "bucket"];
+/* the colour a hat starts with when it is picked (straw and felt look best in their own colours) */
+export const HAT_START: Record<string, string> = {cap: "midnight", snap: "charcoal", visor: "white", plain: "beige", bucket: "khaki", fedora: "tan", straw: "straw", fez: "wine", beret: "olive", flat: "charcoal", cowboy: "brown", beanie: "charcoal"};
+export const HAT_COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["charcoal", "Mörkgrå"], ["black", "Svart"], ["midnight", "Mörkblå"], ["navy", "Marinblå"], ["blue", "Blå"], ["red", "Röd"], ["wine", "Vinröd"], ["pink", "Rosa"], ["green", "Grön"], ["olive", "Olivgrön"], ["khaki", "Khaki"], ["straw", "Halm"], ["beige", "Beige"], ["sand", "Sand"], ["tan", "Ljusbrun"], ["brown", "Brun"]];
+/* glasses, sunglasses, headphones and earrings in the order of David's sheet of ten (tools/avatar/specs.py) */
+export const GLASSES = opts([["", "Inga"], ["round", "Runda"], ["square", "Fyrkantiga"], ["bold", "Kraftiga"], ["cat", "Kattögon"], ["brow", "Halvbågar"], ["aviator", "Pilot"], ["sun", "Solglasögon"], ["sport", "Sport"]]);
+export const PHONES = opts([["", "Inga"], ["over", "Hörlurar"]]);
+export const RINGS = opts([["", "Inga"], ["hoop", "Ringar"], ["stud", "Pärlor"], ["set", "Tre ringar"]]);
+/* colours for frames, headphones and earrings: `metal` ones shine like metal, k = the light spots in tortoiseshell. Any cloth colour works too */
+export const FRAME: Record<string, {c: string; k?: string}> = {gold: {c: "#e0c593"}, silver: {c: "#c9ccd2"}, rose: {c: "#dca08c"}, steel: {c: "#6b7079"}, ink: {c: "#1b1c20"}, tortoise: {c: "#2c1610", k: "#6b3717"}, plum: {c: "#35161f"}, graphite: {c: "#4b4d53"}, cocoa: {c: "#2a1511"}};
+export const WIRE_COLOURS: [string, string][] = [["gold", "Guld"], ["silver", "Silver"], ["rose", "Roséguld"], ["steel", "Stål"], ["black", "Svart"]];
+export const FRAME_COLOURS: [string, string][] = [["ink", "Svart"], ["graphite", "Mörkgrå"], ["cocoa", "Mörkbrun"], ["tortoise", "Sköldpadda"], ["plum", "Plommon"], ["navy", "Marinblå"], ["blue", "Blå"], ["teal", "Turkos"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["white", "Vit"]];
+export const PHONE_COLOURS: [string, string][] = [["graphite", "Mörkgrå"], ["ink", "Svart"], ["white", "Vit"], ["silver", "Silver"], ["navy", "Marinblå"], ["blue", "Blå"], ["teal", "Turkos"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["yellow", "Gul"]];
+/* metal frames have metal colours, and each kind starts in the colour it has on the sheet */
+export const WIRES = ["round", "brow", "aviator"], GLASS_START: Record<string, string> = {round: "gold", square: "ink", bold: "cocoa", cat: "plum", brow: "silver", aviator: "gold", sun: "ink", sport: "graphite"};
+/* the numbered choices: the place in the list is the number that is saved, so new ones go last */
+export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
+export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop", "Liten", "Lång", "Framskjuten", "Tillbakadragen"];
+/* cheekbones and jawline (faces.py BONES, JAWS): 0 = as the face shape has them */
+export const BONES = ["Vanliga", "Höga", "Markerade", "Runda"], JAWS = ["Vanlig", "Mjuk", "Markerad", "Smal"];
+export const EYES = ["Mandel", "Runda", "Utan veck", "Tunga lock", "Kattögon", "Valpögon", "Djupa", "Smala", "Sömniga", "Stora", "Små", "Små runda", "Glada", "Rävögon", "Utstående"];
+export const BROWS = ["Mjuka", "Böjda", "Kraftiga", "Raka", "Tunna", "Höga", "Buskiga", "Vinklade", "Platta", "Sammanvuxna", "Lyfta", "Fluffiga", "Hårstrå", "Ett snitt", "Två snitt"];
+/* the brows are shown in the order of David's sheet of ten (1-10); the saved numbers stay places in BROWS, so new kinds go last there */
+export const BROW_ORDER = [0, 3, 5, 1, 6, 4, 7, 8, 2, 9, 10, 11, 12, 13, 14];
+/* the noses (faces.py NOSES): 5-12 after David 2026-12-23 asked for real kinds and not only higher or lower, the most common first */
+export const NOSES = ["Liten", "Lång", "Bred", "Uppnäsa", "Markerad", "Köttig", "Platt och bred", "Lång och bred", "Romersk", "Örnnäsa", "Knappnäsa", "Rak", "Stora näsborrar"];
+/* the mouth's expression; the shape of the lips is chosen apart from it (LIPS) and stays the same when the figure laughs */
+export const MOUTHS = ["Leende", "Skratt", "Lugn", "Snett leende", "Brett leende", "Allvarlig"];
+export const LIPS = ["Naturliga", "Fylliga", "Tunna", "Breda", "Små", "Hjärtformade", "Fyllig underläpp", "Fyllig överläpp", "Runda", "Tydlig båge", "Breda och fylliga", "Raka"];
+export const BEARDS = ["Inget", "Stubb", "Mustasch", "Hakskägg", "Kort skägg", "Helskägg", "Långt skägg", "Cirkelskägg", "Kantskägg", "Spetsskägg", "Ankarskägg"];
+/* the piece of each beard in the file (tools/avatar/beards.py; stubble is drawn on the skin), and the order the design page shows them in */
+export const BEARD_IDS = ["", "", "mous", "soul", "short", "full", "long", "circle", "chin", "vandyke", "anchor"], BEARD_ORDER = [0, 1, 4, 5, 6, 7, 8, 2, 9, 10, 3];
+export const HEIGHTS = ["Kort", "Mellan", "Lång"];
+/* girl or boy, asked first in grades 7-9 (David 2026-12-23). "" = the body everybody has up to grade 6, also for looks saved before the question was there */
+export const KINDS = opts([["girl", "Tjej"], ["boy", "Kille"]]);
+export const BODIES = 8;
+/* the builds (BUILD in figure.ts): the name of each saved number, and the order on the design page from thin to heavy */
+export const BODY_NAMES = ["Mellan", "Bredare", "Mullig", "Smal", "Sportig", "Stark", "Rund", "Kraftig"], BODY_ORDER = [3, 0, 1, 4, 5, 2, 6, 7];
+export const HAIR_NAMES = ["Svart", "Mörkbrunt", "Brunt", "Ljusbrunt", "Mörkblont", "Blont", "Rött", "Grått", "Blått", "Rosa"], EYE_NAMES = ["Bruna", "Mörkbruna", "Hasselbruna", "Gröna", "Blå", "Grå"];
+export const COLOURS: [string, string][] = [["white", "Vit"], ["grey", "Grå"], ["black", "Svart"], ["navy", "Marinblå"], ["blue", "Blå"], ["sky", "Ljusblå"], ["teal", "Turkos"], ["green", "Grön"], ["yellow", "Gul"], ["orange", "Orange"], ["red", "Röd"], ["pink", "Rosa"], ["purple", "Lila"], ["sand", "Sand"]];
+export const DENIMS: [string, string][] = [["denim", "Blå"], ["denimD", "Mörkblå"], ["denimL", "Ljusblå"], ["black", "Svart"], ["grey", "Grå"], ["white", "Vit"]];
+
+const num = (v: unknown, n: number, d = 0) => typeof v === "number" && v >= 0 && v < n && v % 1 === 0 ? v : d;
+const one = (v: unknown, o: Opt[], d: string) => o.some(x => x.id === v) ? String(v) : d;
+const frame = (v: unknown, d: string) => typeof v === "string" && (Object.hasOwn(FRAME, v) || Object.hasOwn(CLOTH, v)) ? v : d;
+const colour = (v: unknown, d: string) => typeof v === "string" && Object.hasOwn(CLOTH, v) ? v : d;
+/* before the lips had their own list, mouth 4 and 5 were full and small lips: such a look keeps those lips, with the plain smile */
+const mouthOf = (l: Partial<Look3>) => l.lips == null && (l.mouth === 4 || l.mouth === 5) ? {mouth: 0, lips: l.mouth === 4 ? 1 : 4} : {mouth: num(l.mouth, MOUTHS.length), lips: num(l.lips, LIPS.length)};
+/* a saved look may be older than this version (or come from another device): unknown values fall back to the start look */
+export function clean(l: Partial<Look3>): Look3 {
+  const s = START, bottom = one(l.bottom, BOTTOMS, s.bottom), old = l.hair === "hijab", lashK = l.lashK === undefined ? +!!l.lash : num(l.lashK, LASHES.length);
+  return {
+    skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), ...mouthOf(l), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
+    freck: !!l.freck, lash: lashBand(lashK), gloss: !!l.gloss,
+    bone: num(l.bone, BONES.length), jaw: num(l.jaw, JAWS.length), dimple: !!l.dimple,
+    hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),
+    glass: one(l.glass, GLASSES, ""), glassC: frame(l.glassC, s.glassC), phones: one(l.phones, PHONES, ""), phonesC: frame(l.phonesC, s.phonesC), rings: one(l.rings, RINGS, ""), ringsC: frame(l.ringsC, s.ringsC),
+    top: one(l.top, TOPS, s.top), topC: colour(l.topC, s.topC), bottom, botC: colour(l.botC, JEANS.includes(bottom) ? "denim" : "navy"), shoes: one(l.shoes, SHOES, s.shoes), shoesC: colour(l.shoesC, s.shoesC), h: num(l.h, HEIGHTS.length, 1),
+    hat: one(l.hat, HATS, ""), hatC: colour(l.hatC, s.hatC), brand: typeof l.brand === "string" && BRANDABLE.includes(String(l.hat)) ? l.brand : "",
+    /* the hijab used to be a hairstyle: such a look gets the hijab as its cloth, in the colour it had */
+    ...(old ? {hair: "long", cover: "hijab", coverC: colour(l.scarfC, s.coverC)} : {cover: one(l.cover, COVERS, ""), coverC: colour(l.coverC, s.coverC)}),
+    dress: one(l.dress, DRESSES, ""), dressC: colour(l.dressC, s.dressC),
+    bag: one(l.bag, BAGS, ""), bagC: colour(l.bagC, s.bagC),
+    kind: one(l.kind, KINDS, ""),
+    /* makeup: none unless chosen. A look from before the lash kinds keeps its lashes as the natural ones */
+    mole: num(l.mole, 1 << MOLES.length), moleS: !!l.moleS, moleZ: num(l.moleZ, MOLE_SIZES.length, 1), moleC: num(l.moleC, MOLE_COLOURS.length),
+    freckK: num(l.freckK, FRECKS.length), lashK, rouge: num(l.rouge, ROUGES.length), contour: num(l.contour, CONTOURS.length), shadow: num(l.shadow, SHADOWS.length), stick: num(l.stick, STICKS.length),
+  };
+}
+/* Freckles, lashes and makeup, painted on the face picture (makeup.ts). Kept natural and light, for pupils of 8 to 15.
+   Freckles, beauty marks and lashes are for everybody; blush, contour, eyeshadow and lipstick are shown on the design page from grade 7 (MAKEUP_OLDER). 0 means none in every list but FRECKS */
+export const MAKEUP_OLDER = true;
+/* beauty marks, several at a time: bit i of `mole` = place i. New places go last (at most 30) */
+export const MOLES = ["Över läppen", "Under ögat", "På kinden", "Vid ögonvrån", "Vid mungipan", "Under läppen", "På hakan", "Vid käken"];
+export const MOLE_SIZES = ["Små", "Mellan", "Stora"], MOLE_COLOURS = [{c: "#6b3a22", name: "Brun"}, {c: "#1b1615", name: "Mattsvart"}];
+/* freck switches freckles on, freckK says which kind */
+export const FRECKS = ["Strödda", "Över näsan", "Många", "Få", "Kinderna"];
+/* 0 = none, 5 = fine painted lashes without the dark band (lash is false then) */
+export const LASHES = ["Inga", "Naturliga", "Långa", "Fylliga", "Med underfransar", "Lätta"];
+export const lashBand = (k: number) => k > 0 && k !== 5;
+export const ROUGES: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#ee8aa0"}, {name: "Persika", c: "#f39c7c"}, {name: "Korall", c: "#ee7a6a"}, {name: "Bär", c: "#c9566f"}, {name: "Solkysst", c: "#e88a66"}];
+export const CONTOURS = ["Ingen", "Kindben", "Kindben och käke", "Lyster", "Kontur och lyster"];
+/* eyeshadow: soft colours; shine = a little glitter that catches the light */
+export const SHADOWS: {name: string; c: string; shine?: number}[] = [{name: "Ingen", c: ""}, {name: "Naturell", c: "#b98a72"}, {name: "Brun", c: "#8a5a40"}, {name: "Rosa", c: "#e1909e"}, {name: "Persika", c: "#eea27c"}, {name: "Brons", c: "#b0703c", shine: 1}, {name: "Lila", c: "#8a78c8"}, {name: "Blågrå", c: "#7f97b8"}, {name: "Guld", c: "#d4a85a", shine: 1}];
+export const STICKS: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#e0708a"}, {name: "Persika", c: "#ee8c74"}, {name: "Korall", c: "#e4625a"}, {name: "Hallon", c: "#c63e62"}, {name: "Bär", c: "#9c3452"}, {name: "Röd", c: "#c9343a"}];
+/* ready figures to start from, so nobody begins with an empty page. Every other one is a girl and a boy, so the first two also stand for the question girl or boy, and the ones that suit the answer come first */
+export const READY: Look3[] = ([
+  {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
+  {skin: 1, hair: "short", hairC: 2, brow: 3, body: 1, top: "tee", topC: "sky", bottom: "jeans", botC: "denimD", shoesC: "white"},
+  {skin: 3, hair: "long", cover: "classic", coverC: "teal", lash: true, gloss: true, brow: 1, eye: 4, eyes: 2, top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoesC: "white"},
+  {skin: 4, face: 3, hair: "fade", hairC: 0, brow: 3, body: 1, eyes: 1, mouth: 1, top: "jacket", topC: "red", bottom: "jog", botC: "black", shoes: "high", shoesC: "red"},
+  {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "yellow", freck: true, lash: true, eye: 1, eyes: 3, mouth: 1, top: "stripe", topC: "navy", bottom: "shorts", botC: "sand", shoesC: "yellow"},
+  {skin: 2, face: 1, hair: "curtain", hairC: 1, chin: 2, body: 1, eye: 2, eyes: 1, mouth: 3, glass: "round", top: "knit", topC: "navy", bottom: "jeans", botC: "sand", shoesC: "white"},
+  {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 0, lips: 1, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
+  {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
+] as Partial<Look3>[]).map(clean);
+export const firstFor = (kind: string) => { const all = READY.map((_, i) => i), odd = +(kind === "boy"); return kind ? [...all.filter(i => i % 2 === odd), ...all.filter(i => i % 2 !== odd)] : all; };
