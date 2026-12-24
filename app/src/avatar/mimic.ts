@@ -77,6 +77,9 @@ class Lids {
 }
 /* how far a lower lid turns round the eyeball when it is all the way up (radians), and how much it then swells */
 const RISE = .27, SWELL = .035;
+/* A face that moves sends only its own points to the graphics card (they come first in the skin). A new shape of the body has to get there whole, so until it has, all of the skin is sent */
+const due = new WeakSet<THREE.BufferAttribute>();
+export function whole(skin: THREE.BufferGeometry) { for (const k of ["position", "normal"]) { const a = skin.getAttribute(k) as THREE.BufferAttribute; due.add(a); a.clearUpdateRanges(); a.onUpload(() => { due.delete(a); }); a.needsUpdate = true; } }
 /* the face of one figure, as it is dressed now. `skin` = its own points; what they are while the face is still is kept, and put back when the face is still again */
 export class Mimic {
   private p0: Float32Array; private n0: Float32Array; private off: Float32Array; private sum: Float32Array;
@@ -125,12 +128,12 @@ export class Mimic {
     return {g, i, an, w};
   }
   /* the skin as it is while the face is still */
-  rest() { if (!this.moved) return; this.moved = false; for (const {g, p0, n0} of this.riders) { this.own(g, "position").set(p0); this.own(g, "normal").set(n0); } (this.skin.getAttribute("position").array as Float32Array).set(this.p0); (this.skin.getAttribute("normal").array as Float32Array).set(this.n0); this.off.fill(0); if (this.lash && this.hair0) { (this.lash.getAttribute("position").array as Float32Array).set(this.hair0); this.lash.getAttribute("position").needsUpdate = true; } this.tongue(0); this.send(); }
-  /* the numbers of a piece that belong to this figure alone, and are to be sent to the graphics card again */
-  private own(g: THREE.BufferGeometry, k: "position" | "normal") { let a = g.getAttribute(k) as THREE.BufferAttribute; if (!(a.array instanceof Float32Array) || k === "normal" && !g.userData.free) { a = new THREE.BufferAttribute(new Float32Array(a.count * 3), 3); g.setAttribute(k, a); g.userData.free = true; } a.needsUpdate = true; return a.array as Float32Array; }
-  private send() { for (const k of ["position", "normal"]) { const a = this.skin.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges(); a.addUpdateRange(0, this.net.n * 3); a.needsUpdate = true; } }
+  rest() { if (!this.moved) return; this.moved = false; for (const {g, p0, n0} of this.riders) { this.again(g, "position").set(p0); this.again(g, "normal").set(n0); } (this.skin.getAttribute("position").array as Float32Array).set(this.p0); (this.skin.getAttribute("normal").array as Float32Array).set(this.n0); this.off.fill(0); if (this.lash && this.hair0) { (this.lash.getAttribute("position").array as Float32Array).set(this.hair0); this.lash.getAttribute("position").needsUpdate = true; } this.tongue(0); this.send(); }
+  /* the numbers of a piece, which are to be sent to the graphics card again. They belong to this figure alone (`own` in figure.ts) */
+  private again(g: THREE.BufferGeometry, k: "position" | "normal") { const a = g.getAttribute(k) as THREE.BufferAttribute; a.needsUpdate = true; return a.array as Float32Array; }
+  private send() { for (const k of ["position", "normal"]) { const a = this.skin.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges(); if (!due.has(a)) a.addUpdateRange(0, this.net.n * 3); a.needsUpdate = true; } }
   /* the tongue goes down with the jaw (it is drawn in the second colour of its piece) and spreads out in it, or one sees its straight sides from above when the head is bent; the upper teeth stay where they are, and one sees more of the row when the mouth is wide */
-  private open = [0, 0]; private lit = new WeakSet<THREE.BufferGeometry>();
+  private open = [0, 0];
   private tongue(jaw: number, wide = 0) {
     if (jaw === this.open[0] && wide === this.open[1]) return; this.open = [jaw, wide]; const p = this.teeth.getAttribute("position"), a = p.array as Float32Array, c = this.teeth.getAttribute("tint").array, o = this.jaw0;
     for (let i = 0, k = 0; i < a.length; i += 3, k += 4) if (c[k + 1] > 127) { a[i] = o[i] * (1 + .55 * Math.min(1, 3 * jaw) * step(.143, .116, o[i + 2])); a[i + 1] = o[i + 1] - OPEN * (o[i + 2] - JOINT[1]) * jaw; a[i + 2] = o[i + 2] + OPEN * (o[i + 1] - JOINT[0]) * .45 * jaw; } else a[i] = o[i] * (1 + .10 * wide); p.needsUpdate = true;
@@ -157,7 +160,7 @@ export class Mimic {
     for (let k = 0; k < near.length; k++) { const i = near[k] * 3, q = 1 / (Math.hypot(sum[i], sum[i + 1], sum[i + 2]) || 1); nor[i] = sum[i] * q; nor[i + 1] = sum[i + 1] * q; nor[i + 2] = sum[i + 2] * q; }
     this.send(); this.tongue(m[jaw], Math.max(0, (m[outL] + m[outR]) / 2));
     for (const {g, i: I, an, w, p0, n0} of this.riders) {
-      const q = this.own(g, "position"), l = this.own(g, "normal"), nb = this.n0; if (l[0] !== l[0] || !this.lit.has(g)) { q.set(p0); l.set(n0); this.lit.add(g); }
+      const q = this.again(g, "position"), l = this.again(g, "normal"), nb = this.n0;
       for (let k = 0, j = 0; k < I.length; k++, j += 3) {
         const i = I[k] * 3, a = an[j] * 3, b = an[j + 1] * 3, c = an[j + 2] * 3, u = w[j], v = w[j + 1], e = w[j + 2];
         for (let r = 0; r < 3; r++) { q[i + r] = p0[i + r] + off[a + r] * u + off[b + r] * v + off[c + r] * e; l[i + r] = n0[i + r] + (nor[a + r] - nb[a + r]) * u + (nor[b + r] - nb[b + r]) * v + (nor[c + r] - nb[c + r]) * e; }

@@ -13,7 +13,7 @@ import {tip, tipFor, underPeak} from "./peak";
 import {overShoe, type Hem} from "./hems";
 import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyeMaterial, eyePicture, facePicture, inkOf, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
-import {Mimic, ways, type Net} from "./mimic";
+import {Mimic, ways, whole, type Net} from "./mimic";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import type {Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -410,7 +410,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (cloth) underCloth(a, cloth.getAttribute("position").array);
   if (below) underPeak(a, below, tipped);
   /* under the pressed hair nobody sees the skin, so its light stays the same when only the hat or the hair is new */
-  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit;
+  const lit = JSON.stringify([own, B]); g.userData.key = key; p.needsUpdate = true; if (soft && !(sunk.length && g.userData.lit === lit)) g.computeVertexNormals(); g.userData.lit = lit; if (name === "skin") whole(g);
 }
 /* what the living face needs of the start face, once for all figures (mimic.ts) */
 const nets = new WeakMap<Data, Net>();
@@ -649,11 +649,13 @@ export class Figure3 {
   readyFace(soon = false) {
     /* the teeth and the tongue belong to every face that can open its mouth; they show only while it is open */
     if (!this.mesh.teeth && this.mesh.skin) { const m = this.put("teeth", this.d.h.items.teeth.mat as Kind); setCol(m.material as THREE.MeshPhysicalMaterial, ...TEETH); form(this.d, "teeth", this.geo.teeth, this.on, this.body); m.visible = false; }
-    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.geo.skin, this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.geo.lash : null, this.geo.teeth); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
+    if (!this.mimic && this.mesh.skin) { this.mimic = new Mimic(net(this.d), this.own("skin"), this.d.h.eyes[this.lid], this.lid, this.mouth, this.mesh.lash ? this.own("lash") : null, this.own("teeth")); this.follow = Object.keys(this.mesh).filter(n => this.d.h.meshes[n].beard || n.startsWith("cover-")); return false; }
     /* a beard and a head cloth go with the face they lie on */
-    const n = this.follow.pop(); if (n && this.mimic) { const g = this.geo[n], {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
+    const n = this.follow.pop(); if (n && this.mimic) { const g = this.own(n), {an, share} = geometry(this.d, n).userData as {an?: Uint16Array; share?: Float32Array}; this.mimic.ride(an && share ? {g, i: Uint32Array.from({length: an.length / 3}, (_, i) => i), an, w: share} : this.mimic.beside(g)); return false; }
     if (!soon && this.noLashes && !this.lashless) this.lashless = this.noLashes(); return true;
   }
+  /* a piece with the shape of the start figure uses the numbers that all figures share (`form`). What goes with the living face gets its own, or the face of this figure would show on the others */
+  private own(n: string) { const g = this.geo[n], all = geometry(this.d, n); for (const k of ["position", "normal"]) { const a = g.getAttribute(k) as THREE.BufferAttribute; if (a === all.getAttribute(k)) g.setAttribute(k, buf(Float32Array.from(a.array, v => a.normalized ? v / 127 : v), 3)); } return g; }
   private follow: string[] = []; private mouth = 0;
   face(m: Mood | null, side = m ? [m[PART.side], m[PART.side]] : [0, 0], plain = 0) {
     const eye = this.d.h.eyes[this.lid], shut = m ? Math.max(m[PART.lidL], m[PART.lidR]) : 0, skin = !!m && m.subarray(0, PART.side).some(v => Math.abs(v) > .002); if (!this.mesh.skin) return;
@@ -723,13 +725,13 @@ export function podium(r = .46, colour = "#f1effc") {
 /* ---------- where the camera looks ---------- */
 /* the moving pictures on the islands: the frame of the standing picture with the same lower edge and scale, but taller, so the hop fits above it */
 export const HOP_SEE = 2.22, HOP_Y = .94 - (2.06 - HOP_SEE) / 2;
-export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind" | "coat" | "dress" | "back" | "left" | "right";
+export type View = "body" | "hop" | "face" | "shape" | "eye" | "brow" | "nose" | "mouth" | "chin" | "beard" | "build" | "hair" | "glass" | "top" | "bottom" | "shoes" | "hat" | "cover" | "phones" | "rings" | "kind" | "coat" | "dress" | "back" | "hand" | "right";
 /* height in metres on the start figure, how much is seen (metres from top to bottom), how far the figure is turned.
    The whole body has the same frame for everyone, so the heights can be compared: the tallest hat on the tallest figure reaches 1.93 */
 const VIEW: Record<View, [number, number, number]> = {body: [.94, 2.06, 16], hop: [HOP_Y, HOP_SEE, 16], face: [1.50, .56, 12], shape: [1.49, .52, 6], eye: [1.502, .235, 0], brow: [1.545, .24, 0], nose: [1.44, .22, 34], mouth: [1.395, .20, 8], chin: [1.375, .25, 14], beard: [1.355, .42, 20], build: [.98, 1.16, 8],
   hair: [1.50, .64, 26], glass: [1.49, .38, 14], top: [1.03, .68, 18], bottom: [.45, 1, 22], shoes: [.165, .50, 38], hat: [1.53, .70, 24], cover: [1.43, .78, 18], phones: [1.53, .66, 28], rings: [1.46, .30, 38],
   /* the question girl or boy: from the knees up, so that the face is big enough to tell by */ kind: [1.12, 1.62, 16],
-  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, at the left side and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], left: [.88, .84, -75], right: [.88, .84, 40]};
+  /* cards of clothes, up to the neck: a long coat, a dress or a sport set, and bags on the back, in the left hand and at the right hip */ coat: [.86, 1.02, 18], dress: [.655, 1.42, 16], back: [.90, .84, 150], hand: [.48, .70, -62], right: [.88, .84, 40]};
 export function spot(f: Figure3, v: View): [number, number, number] { const [y, see, yaw] = VIEW[v]; if (v === "body" || v === "hop") return [y, see, yaw]; const [at, k] = f.place(y); return [at, see * k, yaw]; }
 export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: number, yaw: number, aspect: number) {
   const dist = see / 2 / Math.tan(FOV / 2 * Math.PI / 180); f.root.rotation.y = yaw * Math.PI / 180;
@@ -739,7 +741,7 @@ export function aim(st: ReturnType<typeof studio>, f: Figure3, y: number, see: n
 /* the card of a piece the big figure wears is a picture of that figure, taken with its own renderer between two frames (Stage in Studio.tsx): nothing more is made or fetched for it.
    The canvas keeps its size, so the card is cut out of the middle of it. `step` = what the figure stands on, which is left out */
 export function snap(st: ReturnType<typeof studio>, f: Figure3, v: View, step: THREE.Object3D, w: number, h: number) {
-  const [y, see, yaw] = spot(f, v), el = st.r.domElement, wide = el.width / el.height, all = Math.max(see, see * w / h / wide), back = f.bare(v !== "back" && v !== "left" && v !== "right"), out = document.createElement("canvas"); out.width = w; out.height = h;
+  const [y, see, yaw] = spot(f, v), el = st.r.domElement, wide = el.width / el.height, all = Math.max(see, see * w / h / wide), back = f.bare(v !== "back" && v !== "hand" && v !== "right"), out = document.createElement("canvas"); out.width = w; out.height = h;
   step.visible = false; f.pose("idle", 0); f.face(null); aim(st, f, y, all, yaw, wide); st.r.render(st.s, st.cam); step.visible = true; back();
   const q = el.height * see / all, p = q * w / h, g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(el, (el.width - p) / 2, (el.height - q) / 2, p, q, 0, 0, w, h); return out.toDataURL("image/webp", .9);
 }
