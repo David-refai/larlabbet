@@ -239,6 +239,9 @@ function gown(p: Float32Array, was: Float32Array) {
   for (let i = 0; i < p.length; i += 3) { const [a, j, r] = at(i); if (j < 0 || j > H - 1) continue; const q = Math.round(j) * A + Math.round(a) % A; n[q]++; w[q] += r; d[q] += Math.hypot(p[i], p[i + 2] + .03) - r; }
   n = blur(n, 12); w = blur(w, 12).map((v, q) => v / Math.max(n[q], 1e-6)); d = blur(d, 12).map((v, q) => v / Math.max(n[q], 1e-6));
   for (let a = 0; a < A; a++) for (let j = 0, wide = 0, own = 0; j < H; j++) { const q = j * A + a; wide = Math.max(wide, w[q] + d[q]); own = Math.max(own, w[q]); d[q] = Math.max(d[q], wide - own); }
+  /* between two places where the body pushes it out it is stretched straight, so it never goes in at the waist and out again below */
+  for (let a = 0; a < A; a++) { const up: number[] = [], g = (j: number) => d[j * A + a]; for (let j = 0; j < H; j++) { while (up.length > 1) { const [q, k] = up.slice(-2); if ((g(k) - g(q)) * (j - q) > (g(j) - g(q)) * (k - q)) break; up.pop(); } up.push(j); }
+    for (let i = 1; i < up.length; i++) for (let q = up[i - 1], k = up[i], j = q + 1, y = g(q), e = g(k); j < k; j++) d[j * A + a] = y + (e - y) * (j - q) / (k - q); }
   d = blur(d, 10);
   for (let i = 0; i < p.length; i += 3) {
     const [a, j, r] = at(i); if (j <= 0) continue; const a0 = Math.floor(a), j0 = Math.min(Math.floor(j), H - 2), u = a - a0, v = Math.min(j - j0, 1), g = (y: number, x: number) => d[y * A + x % A], k = step(0, 6, j);
