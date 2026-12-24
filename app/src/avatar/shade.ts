@@ -191,7 +191,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       if (kind === "jacket") col += `diffuseColor.rgb = mix(diffuseColor.rgb, colB, rib * (1. - vTint.b) * (smoothstep(.24, .27, vUvH.y) * smoothstep(.38, .35, vUvH.y) + smoothstep(.50, .53, vUvH.y) * smoothstep(.64, .61, vUvH.y)));`;
       if (kind === "track") col += `{ /* sport sets (tools/avatar/sets.py). seam.z picks the trim: below 2.5 two light stripes (a tint of the second colour) down the outside of each sleeve and each leg, 3 three stripes, 4 none,
              5 a football shirt: no stripes, a big 10 on the back and a small one on the chest. Where the third colour is .5 the zip's teeth are drawn */
-          float X = abs(vRest.x), H = vRest.y, F = vRest.z, d = arm ? abs(wuv.x - .0754) : abs(F + .026 + .056 * smoothstep(.78, .05, H)), on = (1. - rib) * (arm ? 1. : step(H, .86) * step(.070, X)) * step(seam.z, 3.5), s_ = 0.;
+          float X = abs(vRest.x), H = vRest.y, F = vRest.z, d = arm ? abs(wuv.x - .0754) : abs(F + .026 + .056 * smoothstep(.78, .05, H)), on = (1. - rib) * (arm ? step(d, .03) : step(H, .86) * step(.070, X)) * step(seam.z, 3.5), s_ = 0.;
           if (seam.z > 2.5) { LINE(s_, d, .0021, on); LINE(s_, d - .0085, .0021, on); } else LINE(s_, d - .0052, .0024, on);
           if (seam.z > 4.5 && !arm && vTint.b < .25) { /* the number 10: a bar and an oval ring, 12 cm high on the back, 4 cm on the left of the chest */
             float bk = step(F, -.02), sc = bk > .5 ? 1. : .34; vec2 o = vec2(vRest.x * (bk > .5 ? -1. : 1.) - (bk > .5 ? 0. : .062), H - (bk > .5 ? 1.035 : 1.115)) / sc; float one = max(abs(o.x + .032) - .0075, abs(o.y) - .060), ring = abs(length(o / vec2(.034, .060) - vec2(.030 / .034, 0.)) - .76) - .20;
