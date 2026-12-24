@@ -4,6 +4,7 @@
 - top-checkblazer (17): hangs open over a black polo neck, in a checked wool (the cloth `suitcheck` in fabric.ts).
 - top-dbblazer (18): double-breasted, eight domed brass buttons. The others follow its cut.
 - top-schoolblazer (20): white piping along every edge, two brass buttons, over a white shirt with a tie.
+- top-velvetblazer (not on the sheet): the same cut in velvet (the cloth `pile` in fabric.ts), one covered button, over a white shirt that is open at the neck.
 What has a cloth and a colour of its own (silk, a tie, a polo neck) is a piece that the jacket wears (`with`, see figure.ts): suit-tee, suit-silk, suit-polo, suit-tie.
 The figure is a pupil of 8 to 15 (rule 5 in samordning.md): nothing tight, flat chest."""
 from functools import lru_cache
@@ -263,6 +264,11 @@ def top_dbblazer():
     x, low = .046, .924; s, S, wr, hem = cut_(); O = Opening(S, s, left=(-x, low), back=.027, side_=.019, down=.040, thick=.0046); lo = s["V"][hem][:, 2].mean()
     return put(O.stand(), *O.lapel(-1, wide=.060), *O.lapel(1, wide=.060), *O.collar(point=.040, up=.019), O.cut(s), lining(s, hem, .026, THICK * .9), ledge([(-x, lo + .020), (-x, low)], s, -1, .0036), backseam(s, low=lo + .004), *sewnon(s, *sleeveends(s, wr, small), *brass(s, [(q * w, z) for w, z in ((.076, 1.012), (.058, .958), (.035, .903), (.035, .850)) for q in (1, -1)]), *pockets(s)), *undershirt(O))
 
+def top_velvetblazer():
+    """a velvet jacket in the same ironed cut, not from the sheet: closed with one covered button, notched lapels, a chest pocket, over a white shirt that is open at the neck"""
+    s, O, F, wr, body, inn, _ = opened(-.010, **CLOSED); lo = s["V"][:, 2].min()
+    return dress(O, CLOSED["low"], body, *inn, F.ledge(s), backseam(s, low=lo + .004), *sewnon(s, *sleeveends(s, wr, small), *pockets(s), tab(s, .097, 1.092, .046, .0125, .10, .0030), *covered(s)), *under(O, s))
+
 HIDES = ["upper", "fore", "yoke"]; ROW = dict(stuff="worsted", worn=1., seam=[.006, .030], hang=.10, knobs=1, pit=1, over=[.706, .007])
 PIECES = [
     ("top-dbblazer", top_dbblazer, "cloth", HIDES, ROW),
@@ -270,4 +276,5 @@ PIECES = [
     ("top-tux", top_tux, "cloth", HIDES, ROW | {"with": [["suit-silk", "cloth", ""]]}), ("suit-silk", suit_silk, "cloth", [], dict(stuff="silk", knobs=1)),
     ("top-checkblazer", top_checkblazer, "cloth", HIDES, ROW | {"stuff": "suitcheck", "with": [["suit-polo", "cloth", "soot"]]}), ("suit-polo", suit_polo, "cloth", [], dict(stuff="merino")),
     ("top-schoolblazer", top_schoolblazer, "cloth", HIDES, ROW | {"with": [["suit-tie", "cloth", "midnight"]]}), ("suit-tie", suit_tie, "cloth", [], dict(stuff="silk")),
+    ("top-velvetblazer", top_velvetblazer, "cloth", HIDES, ROW | {"stuff": "pile"}),
 ]
