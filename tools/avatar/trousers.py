@@ -1,4 +1,4 @@
-"""Jeans and trousers beyond the first pair (David 2026-12-23: many more clothes, sorted in sections). Skirts are in skirts.py.
+"""Jeans and trousers beyond the first pair (David 2026-12-23: many more clothes, sorted in sections). The first skirts and the first baggy jeans are in firstcuts.py.
 Our own designs; David's Snapchat photos were only a guide to the kinds and the cut.
     python3 trousers.py wide baggy ...     cuts these and lets them fall again (tailor.py, half a minute each); results in cache/tr-<name>.npz
 build.py reads PIECES at the end: (name, function, material, what it hides, {more}), the arguments of wearit()."""
@@ -18,14 +18,11 @@ SHOE = {**FALL, "long": .034, "lift": .036, "hem": .062, "start": .110, "sit": (
 WIDER = {"sit": (.080, .038), "hem": .044}      # a wide hem reaches further out on the shoe, where it is lower
 CUTS = {
     "wide": lambda: tailor.trousers(width=(.090, .094, .098), crook=(.030, .010), thigh=.70, seams=.005, **{**DENIM, **SHOE, **WIDER, "long": .004, "bend": (30., 68.)}),       # 4: straight from the hip to the shoe, with a soft break on it
-    "baggy": lambda: tailor.trousers(width=(.098, .102, .088), crook=(.046, .020), thigh=.70, seams=.006, **{**DENIM, **SHOE, "long": .060, "bend": (26., 58.)}),      # roomier still, cut long: the extra length gathers over the shoe
     "flare": lambda: tailor.trousers(width=(.066, .058, .110), crook=(.026, .006), seams=.005, **{**DENIM, **SHOE, **WIDER, "sit": (.068, .030), "long": .002, "bend": (26., 60.)}),                    # 5: close over the thigh and the knee, wide from the knee down
-    "barrel": lambda: tailor.trousers(width=(.098, .114, .064), long=.004, crook=(.020, .004), thigh=.72, hem=.130, start=.136, lift=.020, **{**DENIM, "bend": (9., 20.)}),        # curved like a barrel: widest at the knee, narrow at the ankle, stiff denim
     "chino": lambda: tailor.trousers(width=(.075, .067, .063), crook=(.026, .010), seams=.006, **{**CRISP, **SHOE, "long": .006, "bend": (26., 60.)}),                                              # 13: calm and slim, a few folds above the shoe
     "cargo": lambda: tailor.trousers(width=(.090, .088, .080), start=.128, cuff=.047, gather=1., long=.050, crook=(.050, .030), thigh=.70, full=.08, seams=.03, patch=(.468, .602, .050), **{**WASHED, "bend": (30., 68.)}),             # roomy, cut long, so that it falls in folds over the knee and the ankle, where a cord draws it in
     "linen": lambda: tailor.trousers(width=(.092, .096, .100), crook=(.036, .012), thigh=.72, seams=.004, **{**LINEN, **SHOE, **WIDER, "long": .012, "bend": (34., 80.)}),                 # 20: light and airy
     "para": lambda: tailor.trousers(width=(.094, .098, .088), start=.128, cuff=.046, gather=1., long=.072, crook=(.060, .040), thigh=.70, full=.12, seams=.03, patch=(.468, .602, .050), **CHUTE),                                   # parachute trousers: a lot of thin cloth, drawn in at the ankle
-    "shorts": lambda: tailor.trousers(width=(.086, .092, .090), start=.480, hem=.480, long=.0, crook=(.0, .0), lift=.0, thigh=.72, **WASHED),
     # added for David's sheet of twenty trousers (2026-12-24); his numbers. They end on the shoe with hardly a break, as on the sheet
     "straight": lambda: tailor.trousers(width=(.079, .070, .066), crook=(.030, .010), seams=.006, **{**DENIM, **SHOE, "long": .004, "bend": (26., 60.)}),                                           # 1, 3, 10: a plain straight leg down to the shoe
     "carpenter": lambda: tailor.trousers(width=(.085, .080, .073), crook=(.028, .010), thigh=.68, seams=.006, **{**DENIM, **SHOE, "long": .002, "bend": (22., 50.)}),                          # 2: work jeans, stiffer, with a double knee
@@ -73,10 +70,8 @@ def denimlegs(n, up=0):
     for l in legs_: out += [turnup(c.v, t, l, h=up)] if up else [hemin(p, l)]
     return glue(*out)
 def bot_wide(): return denimlegs("wide")
-def bot_baggy(): return denimlegs("baggy")
 def bot_flare(): return denimlegs("flare")
 
-def bot_barrel(): return denimlegs("barrel")
 def plain(n):
     """trousers of another cloth than denim, with back pockets"""
     c = shell(n); w = c.rim(lambda q: q[:, 2] > .8)[0]; out = hemmed(c); return glue(*out, waistup(out[0], w), *pockets(out[0]))
@@ -126,11 +121,9 @@ def simple(n): return lambda: plain(n)
 OVER, ANKLE = ["legs", "shaft", "sock", "bow"], []        # an ankle-length leg hides nothing: skin shows between it and a low shoe
 PIECES = [
     ("bot-wide", bot_wide, "denim", OVER, dict(seam=[1, 0, 0])),
-    ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 0])),
     ("bot-flare", bot_flare, "denim", OVER, dict(seam=[1, 0, 0])),
     ("bot-chino", bot_chino, "cloth", OVER, dict(seam=[.016, 0, 1], stuff="twill")),
     ("bot-cargo", bot_cargo, "cloth", ["legs", "tongue", "bow"], dict(seam=[0, 0, 6], stuff="canvas")),                      # 8
-    ("bot-barrel", bot_barrel, "denim", ANKLE, dict(seam=[1, 0, 3])),
     ("bot-para", bot_para, "cloth", ["legs", "tongue", "bow"], dict(seam=[0, 0, 6], stuff="chute")),                         # 6
     ("bot-linen", bot_linen, "cloth", OVER, dict(seam=[.024, 0, 1], stuff="linen")),
     # added for David's sheet of twenty (2026-12-24), with his numbers. The rest of them: 4 bot-wide, 5 bot-flare, 13 bot-chino, 17 bot-jog (build.py), 20 bot-linen
@@ -141,22 +134,16 @@ PIECES = [
     ("bot-suit", simple("suit"), "cloth", OVER, dict(seam=[0, 0, 8], stuff="suiting")),                                           # 11
     ("bot-flannel", None, "cloth", OVER, dict(of="bot-suit", seam=[0, 0, 5], stuff="flannel")),                                   # 12
     ("bot-palazzo", simple("palazzo"), "cloth", OVER, dict(seam=[0, 0, 8], stuff="suiting")),                                     # 14
-    ("bot-crop", simple("crop"), "cloth", ANKLE, dict(seam=[.016, 0, 1], stuff="suiting")),                                       # 15
+    ("bot-cropped", simple("crop"), "cloth", ANKLE, dict(seam=[.016, 0, 1], stuff="suiting")),                                       # 15
     ("bot-trackwide", simple("track"), "track", OVER, dict(seam=[0, 0, 6], stuff="tricot")),                                       # 16
     ("bot-leggings", lambda: glue(*hemmed(shell("leggings"), .012)), "cloth", ANKLE, dict(seam=[.008, 0, 9], stuff="stretch")),    # 18
     ("bot-widejog", simple("widejog"), "cloth", OVER, dict(seam=[.022, 0, 2], stuff="fleece")),                                   # 19
     # the same shapes, only drawn differently: of = whose mesh it borrows.
     # seam for denim: x 1 = stitches along the hem (not where it is turned up); z 1 = worn at the knees, 2 = a skirt, 3 = curved panels, 4 = patchwork, 5 = embroidered planets and stars, 6 = splashes of paint, 7 = work jeans; for print: y = which print, z 2 = a skirt
     ("bot-ripped", None, "denim", OVER, dict(of="bot-straight", seam=[1, 0, 1])),                                             # 3
-    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 1])),
-    ("bot-jshorts", bot_shorts, "denim", [], dict(of="bot-shorts", seam=[1, 0, 0])),
-    ("bot-patch", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[1, 0, 4])),
-    ("bot-space", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 5])),
-    ("bot-paint", bot_wide, "denim", OVER, dict(of="bot-wide", seam=[1, 0, 6])),
     ("bot-flarepant", bot_flare, "cloth", OVER, dict(of="bot-flare", seam=[.018, 0, 5], stuff="twill")),
     ("bot-stripes", bot_linen, "print", OVER, dict(of="bot-linen", seam=[0, 1, 0], stuff="linen")),
     ("bot-winter", bot_jog, "print", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 4, 0], stuff="fleece")),
-    ("bot-leopard", bot_baggy, "print", OVER, dict(of="bot-baggy", seam=[0, 3, 0], stuff="twill")),
     ("bot-check", None, "print", OVER, dict(of="bot-corduroy", seam=[0, 9, 0], stuff="flannel")),                              # 9
 ]
 

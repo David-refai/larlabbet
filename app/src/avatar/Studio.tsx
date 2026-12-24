@@ -182,7 +182,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     coat: () => <>{colour("Färg", "topC")}{kinds("Jackor och kappor", COATS, "top", "top", clothes)}</>,
     top: () => <>{colour("Färg", "topC")}{kinds("Tröjor och toppar", SWEATERS, "top", "top", clothes)}{kinds("Skjortor och kavajer", SMART, "top", "top", clothes)}</>,
     bottom: () => <>{colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{kinds("Byxor och jeans", TROUSERS, "bottom", "bottom", pants)}</>,
-    skirt: () => <>{look.dress ? colour("Färg", "dressC") : colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : BOTTOM_COLOURS)}{kinds("Kjolar", SKIRTS, "bottom", "bottom", pants)}{DRESSES.length > 1 && kinds("Klänningar", DRESSES, "body", "dress")}</>,
+    skirt: () => <>{look.dress ? colour("Färg", "dressC") : colour("Färg", "botC", JEANS.includes(look.bottom) ? DENIMS : COLOURS)}{kinds("Kjolar", SKIRTS, "bottom", "bottom", pants)}{DRESSES.length > 1 && kinds("Klänningar", DRESSES, "body", "dress")}</>,
     sport: () => SETS.length + TRACK_TOPS.length + TRACK_BOTTOMS.length ? <>{SETS.length > 0 && sets()}{colour("Färg", "topC")}{TRACK_TOPS.length > 0 && kinds("Tröjor", TRACK_TOPS, "top", "top", clothes)}{TRACK_BOTTOMS.length > 0 && kinds("Byxor", TRACK_BOTTOMS, "bottom", "bottom", pants)}</> : <p className="avnote">Träningskläder kommer snart.</p>,
     bag: () => BAGS.length > 1 ? <>{look.bag && colour("Färg", "bagC")}{kinds("Väskor", BAGS, "body", "bag")}</> : <p className="avnote">Väskor kommer snart.</p>,
     shoes: () => <>{colour("Färg", "shoesC")}{kinds("Skor", SHOES, "shoes", "shoes")}</>,

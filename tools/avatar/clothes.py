@@ -314,7 +314,12 @@ def clip(v, t, n, h):
             if h[a] * h[b] < 0: q.append(at(a, b))
         if len(q) > 2 and max(h[i] if i < len(h) else 0 for i in q) > 1e-6: T += [(q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)]
     V, N, T = np.array(V), np.array(N), np.array(T); u = np.unique(T); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); return V[u], m[T], unit(N[u])
-def bot_shorts(): from trousers import denimlegs; return denimlegs("shorts")
+def bot_shorts(hem=.492):
+    """the jeans, cut above the knee and made wider"""
+    v, t, n = RAW("jeans"); s, z = np.sign(v[:, 0]), v[:, 2]; cx, cy = np.interp(z, [.5, .6, .7], [.090, .086, .078]), np.interp(z, [.5, .6, .7], [.033, .027, .024]); d = np.c_[np.abs(v[:, 0]) - cx, v[:, 1] - cy]; k = ss(.73, .50, z); w = 1 + k * np.where(d[:, 0] < 0, .13, .20); v = np.c_[np.where(k > 0, s * (cx + d[:, 0] * w), v[:, 0]), cy + d[:, 1] * (1 + .19 * k), z]
+    v, t, n = clip(v, t, n, z - hem - .004 * np.cos(np.arctan2(d[:, 1], d[:, 0]))); n = unit(.5 * n + .5 * normals(v, t)); Ls = loops(t)[:3]; w = max(Ls, key=lambda l: v[l, 2].mean()); legs_ = [l for l in Ls if l is not w]; D = np.stack([edgedist(v, t, l) for l in legs_], 1).min(1); p = piece(v, t, N=n, uv=np.c_[np.minimum(D, .06) / .06, np.zeros(len(v))]); out = [p, waistup(p, w)]
+    for l in legs_: c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c: c + (q - c) * [.965, .965, 1] + [0, 0, .003], .35), (lambda q, c=c: c + (q - c) * [.93, .93, 1] + [0, 0, .040], .1)]))
+    return glue(*out)
 
 def soft(p, q, it=3): p["N"] = unit(lap(p["N"], edges_of(q), 1., it)); return p       # calmer light on sharp pleats
 def skirtshell(n):
@@ -327,12 +332,9 @@ def skirtshell(n):
     d = c.v[:, :2] - AXIS; r = np.hypot(*d.T); f = np.clip((.80 - c.v[:, 2]) / .01, 0, 17.999); i = f.astype(int); f = f - i; t = np.arctan2(d[:, 0], -d[:, 1]) % (2 * np.pi); at = lambda j: np.array([np.interp(x, a, R[y]) for x, y in zip(t, j)]); want = at(i) * (1 - f) + at(i + 1) * f - .020 * ss(.64, .44, c.v[:, 2]); k = ss(.655, .735, c.v[:, 2]); hang = want + .004 * np.log1p(np.exp((r - want) / .004)); new = np.where(c.v[:, 2] < .795, hang + k * (want - hang), r)
     c.v[:, :2] = AXIS + d * (new / r)[:, None]; return c.smooth_(10, ss(.62, .69, c.v[:, 2]) * fall(c.v[:, 2], .80, .82))
 def bot_skirt():
-    return parted(("skirt", falling("short")), ("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
+    c = skirtshell("short"); return parted(("skirt", glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
 def bot_maxi():
-    return falling("maxi")
-def falling(n, deep=.024, thick=.0030):
-    """a skirt that fell in the simulation (skirts.py), with an inside at the hem"""
-    from skirts import tucked; c = tucked(Shell("sk-" + n)); p = c.p(); return glue(p, lining(p, c.rim(lambda q: q[:, 2] < .6)[0], deep, thick))
+    c = skirtshell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
 def tights(lo, hi):
     """dark tights belong to the short skirt: they end high up under it and go down inside the shoes. High shoes hide the ankles"""
     c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); e = np.c_[np.abs(c.v[:, 0]), c.v[:, 1]] - [.110, .068]; r = np.linalg.norm(e, axis=1); l_ = legr(LEGA, .100); most = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_, l_[0]]) + .0030; k = fall(c.v[:, 2], .100, .128); e *= (1 - k + k * np.minimum(1, most / r))[:, None]
