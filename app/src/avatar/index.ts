@@ -4,7 +4,7 @@
    In the claude.ai artifact build (VITE_WITH3D=0) and where WebGL is missing the design page is hidden. */
 import {S, save} from "../legacy/core.js";
 import {want3D} from "../explorer/webgl";
-import {READY, clean, type Look3} from "./look";
+import {READY, clean, type Look3, type Turn} from "./look";
 import type {Data} from "./figure";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
@@ -16,7 +16,9 @@ export const engine = () => WITH3D ? import("./figure") : Promise.reject(new Err
 export const myLook = (): Look3 | null => { if (!S.hz || !S.hz.fig) return null; const l = clean(S.hz.fig); return S.grade < 7 ? {...l, kind: ""} : l; };
 export const asked = () => !!(S.hz && S.hz.fig) && S.hz.fig.kind !== undefined;
 export const usesMine = () => !!(S.hz && S.hz.avatar === MINE && S.hz.fig);
-export function saveLook(l: Partial<Look3>) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE}); save(); }
+/* the last change between girl and boy is saved beside the figure, so that the pupil's own choices come back when it is changed back, also on another day (turn() in look.ts) */
+export const myTurn = (): Turn | null => { const t = S.hz && S.hz.turn; return t && t.was && t.got ? {was: clean(t.was), got: clean(t.got)} : null; };
+export function saveLook(l: Partial<Look3>, turn: Turn | null = null) { S.hz = Object.assign({}, S.hz, {fig: l, avatar: MINE, turn: turn || undefined}); save(); }
 export const firstLook = (): Look3 => ({...READY[0]});
 
 /* every piece of the figure is a file of its own in body/avatar/ (tools/avatar/pack.py), and only what is worn or shown is fetched. The mark changes with what is in the file, so that a device never mixes two versions */

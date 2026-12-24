@@ -176,6 +176,49 @@ export const CONTOURS = ["Ingen", "Kindben", "Kindben och käke", "Lyster", "Kon
 /* eyeshadow: soft colours; shine = a little glitter that catches the light */
 export const SHADOWS: {name: string; c: string; shine?: number}[] = [{name: "Ingen", c: ""}, {name: "Naturell", c: "#b98a72"}, {name: "Brun", c: "#8a5a40"}, {name: "Rosa", c: "#e1909e"}, {name: "Persika", c: "#eea27c"}, {name: "Brons", c: "#b0703c", shine: 1}, {name: "Lila", c: "#8a78c8"}, {name: "Blågrå", c: "#7f97b8"}, {name: "Guld", c: "#d4a85a", shine: 1}];
 export const STICKS: {name: string; c: string}[] = [{name: "Inget", c: ""}, {name: "Rosa", c: "#e0708a"}, {name: "Persika", c: "#ee8c74"}, {name: "Korall", c: "#e4625a"}, {name: "Hallon", c: "#c63e62"}, {name: "Bär", c: "#9c3452"}, {name: "Röd", c: "#c9343a"}];
+/* ---------- girl or boy ---------- */
+/* What turns a girl's figure into a boy (HIS) and a boy's into a girl (HERS), one line for each part: the piece that goes, and the one that takes its place.
+   David 2026-12-24: only the body differed on the two cards of the question girl or boy, so a girl stood on both. Used for the cards, the change under Kropp, the suggestions and Slumpa; by hand everybody can choose everything.
+   A new piece that only suits a girl or only a boy goes in here. What stands in both tables suits both, but the other card shows something else */
+type Swap = Partial<Record<keyof Look3, Record<string, string | number | boolean>>>;
+const none = (l: readonly unknown[]) => Object.fromEntries(l.slice(1).map((_, i) => [i + 1, 0])), off = (l: Opt[], to = "") => Object.fromEntries(l.filter(o => o.id).map(o => [o.id, to]));
+export const HIS: Swap = {
+  hair: {long: "quiff", wavy: "messy", pony: "quiff", braids: "sidefringe", bun: "quiff", bob: "sidefringe", wavyfringe: "messy", shoulder: "curtain", spacebuns: "spiky", sidebraid: "spiky", updo: "quiff", layers: "curtain", curly: "fade", afro: "fade", twists: "fade", locs: "crop", cornrows: "crop"},
+  cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
+  brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
+  glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
+  top: {blouse: "shirt"}, bottom: off(SKIRTS, "jeans"), dress: off(DRESSES), bag: {cross: "backpack"},
+  lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
+};
+export const HERS: Swap = {
+  hair: {short: "shoulder", messy: "wavy", quiff: "pony", curtain: "layers", fade: "curly", crop: "bob", sidefringe: "wavyfringe", spiky: "sidebraid", afro: "curly", twists: "braids", locs: "braids", cornrows: "braids"},
+  cover: {ghutra: "", shemagh: ""},
+  brow: {2: 0, 3: 0, 6: 0, 8: 0, 9: 0},
+  beard: none(BEARDS),
+};
+const swaps = (f: keyof Look3, v: unknown, kind: string) => Object.hasOwn((kind === "boy" ? HIS : HERS)[f] || {}, String(v));
+/* does this piece suit a girl, or a boy? Without an answer ("") everything does */
+export const suits = (f: keyof Look3, v: unknown, kind: string) => !kind || !swaps(f, v, kind) || swaps(f, v, kind === "boy" ? "girl" : "boy");
+/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough */
+const SIGNS = ["hair", "cover", "glass", "top", "bottom", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
+export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) ? "boy" : "girl";
+/* the same pupil as a girl or as a boy. A figure that looks like one already only gets the body. Otherwise skin, face, eyes, colours, height, build and all clothes that suit both stay */
+export function asKind(l: Look3, kind: string): Look3 {
+  if (!kind || seems(l) === kind) return {...l, kind};
+  const n: Record<string, unknown> = {...l, kind}; for (const [f, t] of Object.entries(kind === "boy" ? HIS : HERS)) if (Object.hasOwn(t, String(n[f]))) n[f] = t[String(n[f])];
+  if (kind === "girl") { n.lashK = l.lashK || 1; n.gloss = true; if (l.hair === "bald" || l.cover === "turban") n.rings = l.rings || "hoop"; } // no hair to tell her by
+  if (n.bottom !== l.bottom && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
+  return clean(n);
+}
+/* A change between girl and boy that can be taken back, so that nothing the pupil has designed is lost: the look before it and the look it gave.
+   Going back, what has not been touched since gets its old value, and what has been picked since stays, unless it doesn't suit */
+export type Turn = {was: Look3; got: Look3};
+export function turn(l: Look3, kind: string, last: Turn | null): [Look3, Turn | null] {
+  const from = l.kind || seems(l); if (from === kind) return [{...l, kind}, last];
+  const got = last && last.was.kind === kind ? clean(Object.fromEntries(Object.entries(l).map(([f, v]) => { const k = f as keyof Look3; return [f, v === last.got[k] || !suits(k, v, kind) ? last.was[k] : v]; }))) : asKind(l, kind);
+  return [got, {was: {...l, kind: from}, got}];
+}
+
 /* ready figures to start from, so nobody begins with an empty page. Every other one is a girl and a boy, so the first two also stand for the question girl or boy, and the ones that suit the answer come first */
 export const READY: Look3[] = ([
   {skin: 1, hair: "long", hairC: 2, lash: true, gloss: true, top: "hoodie", topC: "purple", bottom: "jeans", botC: "denimL", shoesC: "white"},
