@@ -54,7 +54,7 @@ function Station({s, x, y, u, z, now, next, wide, pop, nudge, out}: {s: Stop; x:
     {goal && <Thing name="cup" x={0} y={0} u={u} size={.8} z={z + 1} cls="icup" />}
     {s.kind === "lesson" && (s.done ? <Thing name="star" x={0} y={0} u={u} size={1.12} z={z + 1} cls="istar" /> : <b className="ino">{s.n}</b>)}
     {s.locked && <img className="ilock" src="body/hz-lock.webp" alt="" />}
-    <span className="ilb" style={{translate: nudge ? nudge * u + "px 0" : undefined, [out < 0 ? "left" : "right"]: out ? -.7 * u : 0}}><span>{s.title}</span>{s.note && <em className={s.kind === "exam" ? s.locked ? "no" : "yes" : ""}>{s.note}</em>}{!!s.pct && <i className="ipct"><u style={{width: s.pct + "%"}} /></i>}</span>
+    <span className="ilb" style={{translate: nudge ? nudge * u + "px 0" : undefined, [out < 0 ? "left" : "right"]: out ? (document.documentElement.clientWidth <= NARROW ? -1.2 : -.7) * u : 0}}><span>{s.title}</span>{s.note && <em className={s.kind === "exam" ? s.locked ? "no" : "yes" : ""}>{s.note}</em>}{!!s.pct && <i className="ipct"><u style={{width: s.pct + "%"}} /></i>}</span>
   </button>;
 }
 
@@ -191,10 +191,10 @@ function Outside({c, fly, enter, list}: {c: Course; fly: Fly; enter: () => void;
 
 /* In: the camera flies towards the gate, through clouds, and comes down at the pupil's station. Out: the same way back. The page changes in the middle of the clouds (ms) */
 const HALF = 700, WHOLE = 1650;
-/* a long name on a chapter's sign goes on two or three lines of about the same length, so that the sign finds room between the stations; on the narrowest phones sooner */
+/* a long name on a chapter's sign goes on two lines of about the same length, so that the sign finds room between the stations; on the narrowest phones sooner */
 const NARROW = 372, long = (screen: number) => screen <= NARROW ? 17 : 28;
 function inLines(name: string, most: number) {
-  const all: string[][] = [[]], each = name.length / Math.ceil(name.length / most);
+  const all: string[][] = [[]], each = name.length > most ? name.length / 2 : most;
   name.split(" ").forEach(word => { const now = all[all.length - 1], len = now.join(" ").length; if (len && len + word.length / 2 > each) all.push([word]); else now.push(word); });
   return all.map((words, i) => <Fragment key={i}>{i > 0 && <br/>}{words.join(" ")}</Fragment>);
 }
