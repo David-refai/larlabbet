@@ -14,11 +14,12 @@ export type Look3 = {
   kind: string;
   bone?: number; jaw?: number; dimple?: boolean;
 };
+/* `seen` = the skin as the studio's light draws it: a cheek, and the shade under the chin. The cloth's colour is held against these two (apart.ts) */
 export const SKIN = [
-  {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8"}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c"},
-  {c: "#dcae8f", lip: "#bb7266", blush: "#d28672", glow: "#f59c78"}, {c: "#c69370", lip: "#a5614f", blush: "#bb7059", glow: "#e88c66"},
-  {c: "#ab7753", lip: "#8d5242", blush: "#9f5d45", glow: "#d67f58"}, {c: "#8c5b3e", lip: "#784438", blush: "#834a36", glow: "#c0704c"},
-  {c: "#6c4430", lip: "#653a32", blush: "#683829", glow: "#a86044"}, {c: "#4f3225", lip: "#543029", blush: "#502c22", glow: "#935540"},
+  {c: "#f8ddd0", lip: "#e58f90", blush: "#f3a39a", glow: "#ffbfa8", seen: ["#f5d3c3", "#c59d8c"]}, {c: "#f2cdb8", lip: "#df8485", blush: "#ee9a8e", glow: "#ffb79c", seen: ["#f4c9b1", "#c0917a"]},
+  {c: "#dcae8f", lip: "#bb7266", blush: "#d28672", glow: "#f59c78", seen: ["#eeb794", "#b0795a"]}, {c: "#c69370", lip: "#a5614f", blush: "#bb7059", glow: "#e88c66", seen: ["#dfa27a", "#9e6441"]},
+  {c: "#ab7753", lip: "#8d5242", blush: "#9f5d45", glow: "#d67f58", seen: ["#c4875f", "#8a4f28"]}, {c: "#8c5b3e", lip: "#784438", blush: "#834a36", glow: "#c0704c", seen: ["#a36947", "#703b18"]},
+  {c: "#6c4430", lip: "#653a32", blush: "#683829", glow: "#a86044", seen: ["#7f4c31", "#54290e"]}, {c: "#4f3225", lip: "#543029", blush: "#502c22", glow: "#935540", seen: ["#5e3620", "#3c1b08"]},
 ];
 export const HAIRC = [
   {c: "#1d1816", tip: "#3a302b"}, {c: "#32221a", tip: "#5d4739"}, {c: "#553626", tip: "#855a42"}, {c: "#8a5a34", tip: "#b27d4e"},
@@ -294,11 +295,11 @@ export const READY: Look3[] = ([
   {skin: 6, face: 4, hair: "afro", hairC: 0, lash: true, gloss: true, nose: 2, mouth: 0, lips: 1, eyes: 1, top: "tee", topC: "yellow", bottom: "skirt", botC: "denimD", shoes: "high", shoesC: "white"},
   {skin: 0, face: 1, hair: "messy", hairC: 5, freck: true, nose: 3, eyes: 4, top: "hoodie", topC: "teal", bottom: "jog", botC: "grey", shoesC: "white"},
   /* girls in dresses, skirts and blouses */
-  {skin: 1, hair: "wavy", hairC: 2, lashK: 2, gloss: true, eye: 1, mouth: 1, dress: "tiered", dressC: "blush", top: "blouse", topC: "white", bottom: "pleat", botC: "navy", shoes: "ballet", shoesC: "cream"},
+  {skin: 1, hair: "wavy", hairC: 2, lashK: 2, gloss: true, eye: 1, mouth: 1, dress: "tiered", dressC: "wisteria", top: "blouse", topC: "white", bottom: "pleat", botC: "navy", shoes: "ballet", shoesC: "cream"},
   {skin: 0, face: 1, hair: "pony", hairC: 5, scarfC: "navy", lashK: 2, gloss: true, eyes: 4, mouth: 1, top: "blouse", topC: "white", bottom: "tartan", botC: "burgundy", shoes: "loafer", shoesC: "black"},
   {skin: 3, hair: "long", cover: "drape", coverC: "sand", lashK: 2, gloss: true, brow: 1, eye: 4, eyes: 1, dress: "ruffle", dressC: "reed", top: "knit", topC: "sand", bottom: "maxi", botC: "navy", shoes: "white", shoesC: "white"},
   {skin: 2, face: 1, hair: "bob", hairC: 1, lashK: 2, gloss: true, eye: 2, eyes: 1, glass: "round", top: "cardigan", topC: "mocha", bottom: "satin", botC: "mint", shoes: "laceboot", shoesC: "black"},
-  {skin: 6, face: 4, hair: "puffs", hairC: 0, scarfC: "yellow", lashK: 2, gloss: true, nose: 2, lips: 1, eyes: 1, mouth: 1, top: "stripe", topC: "navy", bottom: "tiered", botC: "terracotta", shoes: "white", shoesC: "white"},
+  {skin: 6, face: 4, hair: "puffs", hairC: 0, scarfC: "yellow", lashK: 2, gloss: true, nose: 2, lips: 1, eyes: 1, mouth: 1, top: "stripe", topC: "navy", bottom: "tiered", botC: "rose", shoes: "white", shoesC: "white"},
   {skin: 0, face: 1, hair: "braids", hairC: 6, scarfC: "teal", freck: true, lashK: 2, eye: 1, eyes: 3, dress: "cordbib", dressC: "hazel", top: "knit", topC: "white", bottom: "cordskirt", botC: "chestnut", shoes: "canvas", shoesC: "burgundy"},
   {skin: 4, face: 3, hair: "curly", hairC: 0, lashK: 2, gloss: true, lips: 1, eyes: 1, mouth: 1, top: "jeansopen", topC: "denimM", bottom: "tiers", botC: "cream", shoes: "high", shoesC: "white"},
   {skin: 1, hair: "halfup", hairC: 0, scarfC: "navy", lashK: 2, gloss: true, eye: 2, dress: "flower", dressC: "navy", top: "blouse", topC: "white", bottom: "maxi", botC: "navy", shoes: "ballet", shoesC: "black"},

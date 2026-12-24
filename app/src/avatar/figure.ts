@@ -13,9 +13,11 @@ import {tip, tipFor, underPeak} from "./peak";
 import {THIN, relit, tuckIn, type Rise} from "./tuck";
 import {twin} from "./twin";
 import {intoBoot, onBed, overBoot, overShoe, shin, type Bed, type Hall, type Hem} from "./hems";
+import {apart} from "./apart";
 import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_PIECE, KINDS, noRings, underChin, type Look3} from "./look";
 import {eyeMaterial, eyePicture, facePicture, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
 import {Mimic, ways, whole, type Net} from "./mimic";
+import {Veil, lining, sides} from "./veil";
 import {material, scalp, dimmed, uni, type Kind} from "./shade";
 import {MATT, sidelight, type Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -574,7 +576,7 @@ export class Figure3 {
     want.skin = m => { const mt = show(m); if (tights && items["shoe-" + l.shoes]?.bed) stocking(m, this.d.h.meshes.skin.parts!, ["feet"], tights); setCol(mt, skin.c, hc.c); uni(mt).colC.value.copy(beard(.2)); mt.sheenColor.set(skin.glow); uni(mt).face.value = this.paint!.face; uni(mt).surf.value = this.paint!.surf; const st = bare ? undefined : items["hair-" + hair]; scalp(mt, st?.line, st?.scalp); const dim = cover ? items[cover].dim : hat ? undefined : st?.dim; dimmed(mt, dim != null ? rows(this.d.raw, dim, 128 * 48, 1, 1) as Uint8Array : undefined); uni(mt).beard.value.set(...([[0, 1, 0], [.14, .50, .30]][l.beard] || [0, 1, 0]) as [number, number, number]); uni(mt).burn.value.set(st?.line ? BURNS[l.beard] || 0 : 0, st?.scalp ? 0 : 1); uni(mt).stub.value = l.beard === 1 ? stubble() : null; };
     const made: Record<string, string> = {}, cloths: Record<string, Stuff | undefined> = {}, kind = (n: string) => (made[n] || items[n]?.mat || "skin") as Kind;
     let tights = ""; const use = (id: string, colour: string, mat = items[id]?.mat, stuff = items[id]?.stuff) => { const it = items[id]; if (!it) return; made[id] = mat; cloths[id] = stuff; (it.hides || []).forEach(h => hide.add(h));
-      want[id] = m => { const k = CLOTH[colour] || FRAME[colour] || CLOTH.white, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial; if (tights && it.slot === "shoe") stocking(m, this.d.h.meshes[id].parts!, ["foot", "sock"], tights);
+      want[id] = m => { const raw = CLOTH[colour] || FRAME[colour] || CLOTH.white, k = /^(top|bot|dress|suit|cover)-/.test(id) ? {...raw, c: apart(raw.c, l.skin)} : raw /* never the colour of the skin (apart.ts) */, mt = this.d.h.meshes[id].parts ? show(m) : m.material as THREE.MeshPhysicalMaterial; if (tights && it.slot === "shoe") stocking(m, this.d.h.meshes[id].parts!, ["foot", "sock"], tights);
         if (it.slot === "beard") { mt.color.copy(beard(.2)); uni(mt).colB.value.copy(beard(1)); mt.roughness = .8; } else if (mat === "hair") setCol(mt, hc.c, hc.tip); else if (id === "teeth") { setCol(mt, ...TEETH); m.visible = true; } else if (mat === "hat") setCol(mt, k.c, shade(k.c, .42), "#26272d"); else if (mat === "scarf") scarf(mt, k.c, it.slot === "cover" && l.cover === "shemagh", it.cap); else if (mat === "lash") { setCol(mt, MASCARA); m.visible = false; /* only its points are used: the line and the hairs are made from them (`comb`) */ } else if (it.pal) it.pal.forEach((q, i) => (uni(mt).kpal.value as THREE.Color[])[i].set(q === "sock" ? tights || "#f3f1ec" : dyed(q, HIDE[colour] || k.c))); else { const [b, c] = it.dye || DYE[mat]?.(colour === "white") || []; setCol(mt, k.c, (mat === "bag" ? mate(k.c, it.duo) : b) || k.b || shade(k.c, .28), c || (mat === "denim" && [1, 14].includes(it.seam?.[2] ?? 0) ? skin.c /* seen through a worn knee */ : it.slot === "bot" ? "#2b2d38" : "#f7f6f3")); } }; };
     use(dress, l.dressC); for (const [n, mat, colour, stuff] of sewn) use(n, colour || (dress ? l.dressC : l.topC), mat || items[dress || top].mat, stuff || items[mat ? n : dress || top]?.stuff); use(top, l.topC); use(bottom, l.botC); if (l.kind === "girl" && Object.keys(want).some(n => shapeOf(this.d.h, n) === "top-tee")) hide.delete("upper"); /* shorter sleeves (`cut`) */ if (l.shoes) use("shoe-" + l.shoes, l.shoesC); const socks = want["bot-tights"] ? "bot-tights" : Object.keys(want).find(n => stockings(items[n])); if (socks) tights = ["check", "cord", "flora"].includes(made[socks] || "") ? "#55565f" : "#2b2d38";      /* tights go on down into the shoe, in the shade they have on that cloth (shade.ts) */
       /* in the sewn shoes the foot of the tights is the shoe's own sock, and in an open shoe the figure's own foot (cobbler.py, sandals.py) */
@@ -684,14 +686,19 @@ export class Figure3 {
       arm: (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1, w = S.rig.wide; rx("arm" + side, x, y * s, s * ((out < 0 ? out + w : out) + S.spread[side === "L" ? 0 : 1])); }};
   })();
   /* between two striding legs a skirt is pulled so wide that its stored light no longer fits: while walking, a still copy is made of how the cloth hangs just then, with new light */
-  private hung: Skirt[] = [];
+  private hung: Skirt[] = []; private veil: Veil | null = null;
+  /* the tights in a piece: [first corner, how many] */
+  private tights(n: string) { return (this.d.h.meshes[n].parts || []).filter(p => /^(tights|ankle)$/.test(p[0])).map(p => [p[1], p[2]]); }
   private hang(on: boolean) {
     const skirts = Object.values(this.mesh).filter(q => q.name !== "bot-tights" && (this.d.h.items[q.name]?.stride ?? 1) < 1) as THREE.SkinnedMesh[]; if (this.hung.some((h, i) => h.of.geometry !== skirts[i]?.geometry)) this.unhang();
-    skirts.forEach(m => { m.visible = !on; }); this.hung.forEach(h => { h.mesh.visible = on; }); if (!on || !skirts.length) return;
-    if (this.hung.length < skirts.length) { this.unhang(); this.hung = skirts.map(m => new Skirt(m, this.geo.skin, ["leg", "shin", "foot"].map(n => this.rest[n + "L"].y))); this.root.add(...this.hung.map(h => h.mesh)); }
-    this.root.updateMatrixWorld(true); this.hung.forEach((h, i) => { h.mesh.material = skirts[i].material; h.lay(); });
+    skirts.forEach(m => { m.visible = !on; }); this.hung.forEach(h => { h.mesh.visible = on; }); this.veil?.show(on); if (!on || !skirts.length) return;
+    if (this.hung.length < skirts.length) { this.unhang(); this.hung = skirts.map(m => new Skirt(m, this.geo.skin, ["leg", "shin", "foot"].map(n => this.rest[n + "L"].y), this.tights(m.name))); this.root.add(...this.hung.map(h => h.mesh));
+      /* and a leg that comes out through it all the same is not drawn there */
+      for (const {of, mesh} of this.hung) { const o = of.geometry.userData.outer ||= sides(of.geometry, this.tights(of.name)); mesh.geometry.setAttribute("outer", o); mesh.geometry.setAttribute("lining", lining(o)); }
+      const legs = [...["skin", "bot-tights"].filter(n => this.mesh[n]).map(n => this.mesh[n]), ...this.hung.filter(h => this.tights(h.of.name).length).map(h => h.mesh)]; this.veil = new Veil(this.hung.map(h => h.mesh), legs.map(m => [m, uni((Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material)]), Math.min(...this.hung.map(h => h.hem)), Math.min(...this.hung.map(h => h.short)), Object.values(this.mesh).find(m => m.name.startsWith("shoe-"))); this.veil.show(true); }
+    this.root.updateMatrixWorld(true); this.hung.forEach((h, i) => { h.mesh.material = skirts[i].material; h.lay(); }); this.veil!.legs(this.bones, this.root);
   }
-  private unhang() { this.hung.forEach(h => h.dispose()); this.hung = []; }
+  private unhang() { this.hung.forEach(h => h.dispose()); this.hung = []; this.veil?.dispose(); this.veil = null; }
   /* the living face (mimic.ts): m = one number for each of FACE (moves/face.ts), or null while it is still. What it needs is made once for each look */
   private mimic: Mimic | null = null;
   /* makes that ahead of time, one step per call, so that the first moment after a change does not stop the picture; true when all of it is ready */
