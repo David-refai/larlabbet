@@ -56,6 +56,22 @@ const CHAPTERS: Chapter[] = [
   ch("kemi", 4, "kemi4-amnen", "Ämnen, vatten och luft", ["matter"],
     {about: "Fast, flytande och gas, vattnets kretslopp, luft och blandningar."}),
 
+  /* ---------- Matte åk 7-9: the year's lessons in chapters by Lgr22 area (Horisont shows one chapter at a time) ---------- */
+  ch("math", 7, "m7-tal", "Tal och räkning", ["int7", "pow7", "sci7", "round7", "frac7"]),
+  ch("math", 7, "m7-alg", "Algebra och ekvationer", ["alg7", "eq7", "prog7"]),
+  ch("math", 7, "m7-geo", "Geometri", ["ang7", "circ7", "units7", "comp7"]),
+  ch("math", 7, "m7-samb", "Procent och proportionalitet", ["pct7", "prop7"]),
+  ch("math", 7, "m7-stat", "Statistik och sannolikhet", ["stat7", "prob7"]),
+  ch("math", 8, "m8-tal", "Potenser och rötter", ["pow8", "root8", "sci8"]),
+  ch("math", 8, "m8-samb", "Samband och förändring", ["speed8", "pct8", "interest8", "lin8"]),
+  ch("math", 8, "m8-alg", "Algebra och ekvationer", ["paren8", "eq8", "seq8"]),
+  ch("math", 8, "m8-geo", "Geometri", ["pyth8", "vol8", "sim8", "poly8"]),
+  ch("math", 8, "m8-stat", "Statistik och sannolikhet", ["spread8", "tree8"]),
+  ch("math", 9, "m9-alg", "Algebra och ekvationer", ["quad9", "qeq9", "formula9", "sys9"]),
+  ch("math", 9, "m9-fun", "Funktioner och förändring", ["line9", "nonlin9", "exp9", "pct9"]),
+  ch("math", 9, "m9-geo", "Geometri", ["cone9", "surf9", "scale9", "pythapp9"]),
+  ch("math", 9, "m9-stat", "Sannolikhet, statistik och programmering", ["comb9", "prob9", "crit9", "prog9"]),
+
   /* ---------- Årskurs 7: Fysik, in the order of the school book (Titano Fysik, åk 7-9: first four chapters) ---------- */
   ch("fys", 7, "fys7-materia", "Materia", ["f7m1", "f7m2", "f7m3", "f7m4", "f7m5"],
     {more: ["f7m6", "f7m7", "f7m8"], about: "Naturvetenskapligt arbetssätt, atomer och molekyler, densitet, elektrisk laddning och att ingenting försvinner."}),

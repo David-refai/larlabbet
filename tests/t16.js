@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PW);const fs=require('fs');
 const fmap=Object.fromEntries(fs.readFileSync('tests/fonts/fontmap.txt','utf8').trim().split('\n').map(l=>l.split(' ')));
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const b=await chromium.launch();const store={};const pages=[];
-const mk=async(seedLocal,cloud=true)=>{const c=await b.newContext({viewport:{width:900,height:1000},reducedMotion:'reduce'});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));pages.push(p);
+const mk=async(seedLocal,cloud=true)=>{const c=await b.newContext({viewport:{width:900,height:1000},reducedMotion:'reduce'});const p=await c.newPage();await p.addInitScript(()=>localStorage.setItem("horisont-off","1"));p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));pages.push(p);
  await p.route(/jsdelivr.*d3/,r=>r.fulfill({body:fs.readFileSync('tests/vendor/d3.min.js','utf8'),contentType:'application/javascript'}));
  await p.route(/fonts\.googleapis/,r=>r.fulfill({body:fs.readFileSync('tests/fonts/fonts.css','utf8'),contentType:'text/css'}));
  await p.route(/fonts\.gstatic/,r=>{const f=fmap[r.request().url()];f?r.fulfill({body:fs.readFileSync(f),contentType:'font/woff2'}):r.abort()});
@@ -54,7 +54,8 @@ const C=await mk(null);ok(await C.evaluate(id=>Object.keys(PROF.kids).join()==="
 /* no account at all (GitHub Pages): profiles still work in the browser */
 const D=await mk(null,false);await D.fill('#nm','Lina');await D.click('#gr button[data-g="5"]');await D.click('#go');
 await D.click('#who');await D.click('#knew');await D.fill('#nm','Adam');await D.click('#gr button[data-g="8"]');await D.click('#go');
-await D.reload();await D.waitForTimeout(1500);ok((await kids(D)).sort().join()==="Adam,Lina",'offline: picker after reload');
+/* give the browser a moment to store the new profile (a reload right after a click can lose file:// storage) */
+await D.waitForTimeout(1000);await D.reload();await D.waitForTimeout(1500);ok((await kids(D)).sort().join()==="Adam,Lina",'offline: picker after reload');
 await D.click('#langs button[data-l="ar"]');await D.screenshot({path:'build/shots3/33-who-ar.png'});
 for(const p of pages)ok(!p.errs.length,'no page errors '+p.errs.join('|'));
 await b.close()})();

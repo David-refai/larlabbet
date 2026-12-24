@@ -3511,7 +3511,7 @@ function lesson(id,at=0){
   {const X=LESSONS.find(l=>l.id===id);if(X&&X.exam){exam(id);return}}
   screen=()=>lesson(id,at);leave();
   const Ls=LESSONS.find(l=>l.id===id);wordsSvOnly=!!Ls&&Ls.subject==="swedish";if(!(S.lessons[id]||{}).seen){S.lessons[id]=Object.assign({stars:0},S.lessons[id],{seen:true});saveLocal()}
-  app.innerHTML=`<div class="lesson">
+  app.innerHTML=`<div class="lesson" data-id="${id}">
    <div class="lhead"><button class="btn ghost" id="back" style="padding:5px 16px">${T("back")}</button><h2>${L(Ls.title)}</h2>${Ls.parts?`<nav class="qparts" id="qparts">${Ls.parts.map((p,k)=>`<button class="qp" data-k="${k}" title="${esc(L(p.name))}"><span>${p.icon||""}</span><b>${esc(L(p.name))}</b></button>`).join("")}</nav>`:""}${Ls.rooms?`<nav class="rooms" id="rooms" role="tablist">${Ls.rooms.map((r,k)=>`<button class="room" role="tab" data-k="${k}"><span>${r.icon}</span><b>${esc(L(r.name))}</b></button>`).join("")}</nav>`:""}</div>
    <div class="lcard"><div class="lmain"><div class="lboard"><div class="stage" id="stage"></div><div class="ctrl" id="ctrl"></div></div>
    <div class="teacher"><div id="av">${OWL}</div>

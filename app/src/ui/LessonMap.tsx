@@ -5,6 +5,7 @@ import {Html} from "./Html";
 import {showReact} from "./mount";
 import {YearSeg} from "./YearSeg";
 import {Today} from "./Shop";
+import {hzOn, hzSet, hzView, showHz, setOldOpener, setView as hzSetView, sync as hzSync, watch as hzWatch} from "./horisont/hz";
 import {SUBJ, subj, chapters, lessonsOf, moreOf, yearsOf, yearFor, pickYear, examsOf, ownExam, examOpen, examLeft, register, QUICK, quickLesson, GRAM} from "../content/courses";
 import type {Chapter, Exam} from "../content/courses";
 import {
@@ -127,6 +128,7 @@ function LessonMap() {
   let num = 0;
   return <div className="stack">
     <h1>{T("greet")(S.name)}</h1>
+    {S.grade >= 7 && !hzOn() && <button className="btn ghost" id="hzon" style={{alignSelf: "flex-start"}} onClick={() => hzSet(true)}>✨ Prova nya Horisont-vyn</button>}
     <div className="seg modeseg" id="mode" role="group">
       <button data-m="les" aria-pressed={mode === "les"} onClick={() => { mode = "les"; map(); }}>📚 {LM.lessons}</button>
       <button data-m="prov" aria-pressed={mode === "prov"} onClick={() => { mode = "prov"; map(); }}>📝 {LM.prov}</button>
@@ -194,4 +196,14 @@ function LessonMap() {
   </div>;
 }
 
-export const showMap = () => showReact(<LessonMap />);
+/* grades 7-9 get the Horisont pages (ui/horisont); Prov, Snabbmatte and Grammatik still open here, under the Horisont bar */
+setOldOpener(m => { mode = m as typeof mode; map(); });
+export const showMap = () => {
+  hzWatch();
+  if (hzOn()) {
+    if (hzView() === "old" && mode !== "les") { hzSync(); showReact(<LessonMap />); return; }
+    if (hzView() === "old") hzSetView("lessons");
+    showHz(); return;
+  }
+  hzSync(); showReact(<LessonMap />);
+};
