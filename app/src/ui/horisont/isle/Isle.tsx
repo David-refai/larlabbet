@@ -8,6 +8,7 @@ import {S, saveLocal} from "../../../legacy/core.js";
 import {COLS, ROWS, place, trip} from "../../../avatar/trip";
 import {useFigure} from "../kids/kids";
 import {between, drawn, leaning, plan, sprite, type Plan, type Pt} from "./plan";
+import {settle, type Seen, type Settled} from "./settle";
 import {GATES, course, nextIn, standing, type Course, type Stop} from "./course";
 
 /* what Lektioner shows in a grade that has an island: from outside, inside, or the list. Remembered on the device */
@@ -40,7 +41,7 @@ function Thing({name, x, y, u, size, z, cls = "", edge = -1e9}: {name: string; x
   return <img className={"isp " + cls} src={pic.src} alt="" draggable={false} loading="lazy" style={{left, top: y - s[1] * size * u, width: s[2] * size * u, height: s[3] * size * u, zIndex: z, maskImage: mask, WebkitMaskImage: mask}} />;
 }
 
-function Station({s, x, y, u, z, now, next, wide, pop, nudge}: {s: Stop; x: number; y: number; u: number; z: number; now: boolean; next: boolean; wide: number; pop: boolean; nudge: number}) {
+function Station({s, x, y, u, z, now, next, wide, pop, nudge, out}: {s: Stop; x: number; y: number; u: number; z: number; now: boolean; next: boolean; wide: number; pop: boolean; nudge: number; out: number}) {
   const goal = s.kind === "exam", plate = goal ? "goldst" : next ? "ring" : "st-" + s.color;
   const state = s.kind === "exam" ? s.note : s.locked ? "låst" : s.done ? "klar" : now ? "nästa" : s.pct ? `${s.pct} % klar` : "";
   /* the button has no layer of its own (--z is for what lies in it), so that its name lies over the shadows of the things in front of it */
@@ -51,7 +52,7 @@ function Station({s, x, y, u, z, now, next, wide, pop, nudge}: {s: Stop; x: numb
     {goal && <Thing name="cup" x={0} y={0} u={u} size={.8} z={z + 1} cls="icup" />}
     {s.kind === "lesson" && (s.done ? <Thing name="star" x={0} y={0} u={u} size={1.12} z={z + 1} cls="istar" /> : <b className="ino">{s.n}</b>)}
     {s.locked && <img className="ilock" src="body/hz-lock.webp" alt="" />}
-    <span className="ilb" style={nudge ? {translate: nudge * u + "px 0"} : undefined}><span>{s.title}</span>{s.note && <em className={s.kind === "exam" ? s.locked ? "no" : "yes" : ""}>{s.note}</em>}{!!s.pct && <i className="ipct"><u style={{width: s.pct + "%"}} /></i>}</span>
+    <span className="ilb" style={{translate: nudge ? nudge * u + "px 0" : undefined, [out < 0 ? "left" : "right"]: out ? -.7 * u : 0}}><span>{s.title}</span>{s.note && <em className={s.kind === "exam" ? s.locked ? "no" : "yes" : ""}>{s.note}</em>}{!!s.pct && <i className="ipct"><u style={{width: s.pct + "%"}} /></i>}</span>
   </button>;
 }
 
@@ -91,9 +92,6 @@ function Mist({out}: {out: boolean}) {
 }
 type Fly = "" | "in" | "out";
 
-/* a long title in two lines, as even as they can be */
-const halves = (t: string) => { if (t.length < 17) return [t]; const cut = [...t.matchAll(/ /g)].map(m => m.index!).sort((a, b) => Math.max(a, t.length - a) - Math.max(b, t.length - b))[0]; return cut ? [t.slice(0, cut), t.slice(cut + 1)] : [t]; };
-
 /* ---------- inside ---------- */
 function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => void; list: () => void; english: () => void}) {
   const [ref, w] = useWidth(), screen = document.documentElement.clientWidth, phone = screen < 640, u = phone ? Math.min(46, w / 11.3) : Math.min(57, w / 15.5);
@@ -113,8 +111,21 @@ function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => v
   /* the point the camera flies to and from: the pupil's station, or what is in the middle of the screen */
   const centre = (k?: string) => { const e = ref.current!, s = p.spots.find(q => q.key === k); e.style.transformOrigin = `${s ? px(s).x : w / 2}px ${scrollY + innerHeight * .56 - box()}px`; };
   useLayoutEffect(() => { if (fly === "out" && w) centre(); }, [fly]);
-  /* a sign moves aside when the figure stands in front of it */
-  const me = p.spots.find(s => s.key === at), aside = (t: Plan["signs"][number]) => me && t.u - me.u > .2 && t.u - me.u < 2 && me.x * t.side > .5 ? me.x - t.side * (fig.person ? .5 : .8) : t.x;
+  const me = p.spots.find(s => s.key === at);
+  /* once the names stand on the page: what would lie over something else moves to where there is room (settle.ts) */
+  const [fit, setFit] = useState<{for: string; at: Settled} | null>(null), cups = p.spots.filter(s => c.stops[s.key].kind === "exam").map(s => s.key), what = [S.grade, u, w, at, fig.person, JSON.stringify(c.terraces)].join();
+  useLayoutEffect(() => {
+    const el = ref.current; if (!w || !el) return;
+    const measure = () => {
+      const names: Seen["names"] = {}, signs: Seen["signs"] = {};
+      p.spots.forEach(s => { const st = el.querySelector<HTMLElement>(`.ist[data-l="${s.key}"]`), lb = st?.querySelector<HTMLElement>(".ilb"); if (!st || !lb) return; const by = under(s);
+        names[s.key] = [...lb.children].map(k => { const e = k as HTMLElement, x = s.x - wide / 2 / u + (lb.offsetLeft + e.offsetLeft) / u + by, t = s.u - (lb.offsetTop + e.offsetTop) / u; return {l: x, r: x + e.offsetWidth / u, t, b: t - e.offsetHeight / u}; }); });
+      el.querySelectorAll<HTMLElement>(".isign").forEach(e => { signs[e.dataset.c!] = {w: e.offsetWidth / u + .06, h: e.offsetHeight / u + .03}; });
+      setFit({for: what, at: settle(p, S.grade, {names, signs, cups, next: nexts as string[], me: at ? {key: at, h: (fig.person ? 1.95 : 1.4) + UP, w: fig.person ? .8 : 1.2} : undefined})});
+    };
+    measure(); let live = true; document.fonts?.ready.then(() => live && measure()); return () => { live = false; };
+  }, [what]);
+  const set = fit?.for === what ? fit.at : null;
   /* on a phone the figure's head reaches the name of the station above it: that name moves aside, if it is an outer one */
   const under = (s: Plan["spots"][number]) => phone && me && s.u - me.u > 2 && s.u - me.u < 4 && Math.abs(s.x - me.x) < 1.6 && Math.abs(s.x) > 1 ? Math.sign(s.x) * .95 : 0;
   const there = () => { if (!at) return; if (was.current && was.current !== at) { setPop(at); setTimeout(() => setPop(""), 1500); } was.current = at; keep({at}); };
@@ -134,11 +145,11 @@ function Inside({c, fly, out, list, english}: {c: Course; fly: Fly; out: () => v
       <div className="iscene" ref={ref} style={{height: w ? H : 600}}>{w > 0 && <>
         {p.ground.map(g => { const q = px({x: g.x, u: g.u}); return <img key={g.z} className="igr" src={g.src} alt="" draggable={false} style={{left: q.x, top: q.y, width: g.w * u, height: g.h * u + .6, zIndex: g.z - 5}} />; })}
         {p.falls.map((f, i) => { const q = px({x: f.x - f.w, u: f.top}); return <i key={i} className="ifall" aria-hidden="true" style={{left: q.x, top: q.y, width: f.w * 2 * u, height: (f.top - f.low) * u, zIndex: 1}} />; })}
-        {p.things.map(t => { const q = px(t); return t.name === "booth" ? <button key={t.key} className="ibooth" id="isgram" style={{left: q.x, top: q.y, zIndex: z(t.u)}} aria-label="Engelska: grammatik" onClick={english}><Thing name="booth" x={0} y={0} u={u} size={t.size} z={0} /><span className="iplate">Engelska</span></button>
+        {(set ? set.things : p.things).map(t => { const q = px(t); return t.name === "booth" ? <button key={t.key} className="ibooth" id="isgram" style={{left: q.x, top: q.y, zIndex: z(t.u)}} aria-label="Engelska: grammatik" onClick={english}><Thing name="booth" x={0} y={0} u={u} size={t.size} z={0} /><span className="iplate">Engelska</span></button>
           : <Thing key={t.key} name={t.name} x={q.x} y={q.y} u={u} size={t.size} z={z(t.u)} edge={w / 2 - (p.edge - .05) * u} cls={/^(tree|bush)/.test(t.name) ? "sway" : t.name === "balloon" ? "bob" : ""} />; })}
         {p.plates.map(t => { const s = c.subs.find(x => x.id === t.terrace)!, q = px(t); return <div key={t.terrace} className="isubp" data-s={s.id} style={{left: q.x, top: q.y, zIndex: z(t.u) + 6}}><b>{s.name}</b><span>{s.done} av {s.total}</span></div>; })}
-        {p.signs.map(t => { const h = c.subs.flatMap(s => s.chaps).find(x => x.id === t.chap)!, q = px({x: aside(t), u: t.u}); return <div key={t.chap} className={"isign c-" + h.color + (t.side > 0 ? " r" : "")} style={{left: q.x, top: q.y, zIndex: 40000}}><i>{h.no}</i><span>{(phone ? halves(h.title) : [h.title]).map((x, i) => <span key={i}>{x} </span>)}</span></div>; })}
-        {p.spots.map(s => { const q = px(s), st = c.stops[s.key]; return <Station key={s.key} s={st} x={q.x} y={q.y} u={u} z={z(s.u)} wide={wide} now={s.key === at} next={nexts.includes(s.key)} pop={pop === s.key} nudge={under(s)} />; })}
+        {p.signs.map(t => { const h = c.subs.flatMap(s => s.chaps).find(x => x.id === t.chap)!, q = px(set?.signs[t.chap] || t); return <div key={t.chap} data-c={t.chap} className={"isign c-" + h.color} style={{left: q.x, top: q.y, zIndex: 40000}}><i>{h.no}</i><span>{h.title}</span></div>; })}
+        {p.spots.map(s => { const q = px(s), st = c.stops[s.key]; return <Station key={s.key} s={st} x={q.x} y={q.y} u={u} z={z(s.u)} wide={wide} now={s.key === at} next={nexts.includes(s.key)} pop={pop === s.key} nudge={under(s)} out={c.stops[s.key].title.length > 24 ? s.out : 0} />; })}
         {at && <Walker fig={fig} phone={phone} hold={fly === "in"} p={p} at={at} px={px} u={u} from={was.current} onThere={there} />}
       </>}</div>
     </div>

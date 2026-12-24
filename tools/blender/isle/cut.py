@@ -31,4 +31,11 @@ for sheet in ('sprites','stations'):      # stations lie in a sheet of their own
         if not bb: print('empty:',n); continue
         c=c.crop(bb); ox,oy=j['at'][0]-j['box'][0]-bb[0],j['at'][1]-j['box'][1]-bb[1]; save(c,n,GR!='7' or n in OWN); I['sprites'][n]=[r(ox/PPU),r(oy/PPU),r(c.width/PPU),r(c.height/PPU)]+([1] if GR=='7' and n in OWN else [])
 if os.path.exists(f'{SRC}/out.png'): save(Image.open(f'{SRC}/out.png').convert('RGBA'),'out',1)      # the island from outside
+# how much of a picture is the thing itself, without its shadow: from its foot, metres [to the left, up, to the right, down]. The page keeps names and signs off it (settle.ts)
+I['solid']={}
+for n,q in I['sprites'].items():
+    f=f"{BODY}/isle{GR if GR!='7' or len(q)>4 else ''}/{n}.webp"
+    if not os.path.exists(f): continue
+    a=np.array(Image.open(f).convert('RGBA').getchannel('A'))>200; X,Y=np.where(a.sum(0)>2)[0],np.where(a.sum(1)>2)[0]
+    if len(X) and len(Y): h,w=a.shape; I['solid'][n]=[r(X[0]/w*q[2]-q[0]),r(q[1]-Y[0]/h*q[3]),r((X[-1]+1)/w*q[2]-q[0]),r(q[1]-(Y[-1]+1)/h*q[3])]
 json.dump(data,open(OUT,'w'),separators=(',',':')); print(round(sum(os.path.getsize(f) for d in ('isle','isle'+GR) for f in glob.glob(f'{BODY}/{d}/*.webp'))/1024),'KB')

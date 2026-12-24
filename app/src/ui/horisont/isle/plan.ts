@@ -7,7 +7,7 @@ import data from "./pieces.json";
 export type Pt = {x: number; u: number};
 type Piece = {lo: number; hi: number; own?: number; row?: number; out?: number; up?: number; fall?: number[]; pond?: number[]; pool?: number[]; ramp?: number[][]; road?: number[][]; english?: number[]; gate?: number[]};
 type Kit = {X: number[]; TX: number; HW: number; CW: number; DY: number};
-type Isle = {w: Record<string, Piece>; n: Record<string, Piece>; sprites: Record<string, number[]>};
+type Isle = {w: Record<string, Piece>; n: Record<string, Piece>; sprites: Record<string, number[]>; solid?: Record<string, number[]>};
 const ISLE = data.isles as unknown as Record<string, Isle>;
 /* are the pictures of a grade's island made? */
 export const drawn = (grade: number) => !!ISLE[grade];
@@ -15,12 +15,15 @@ export const kit = (phone: boolean) => (data.kits as unknown as Record<string, K
 /* a picture that stands on the ground: [foot x, foot y, width, height] in units, and where it lies. What an island does not have of its own is shared by all (body/isle, listed under 7: the stations, the cup, the telephone box) */
 export const sprite = (grade: number, n: string) => { const own = ISLE[grade]?.sprites[n], s = own || ISLE[7].sprites[n]; return s && {at: s, src: `body/isle${own && (grade !== 7 || own[4]) ? grade : ""}/${n}.webp`}; };
 
+/* the thing itself in its picture, without the shadow, from its foot: [left, up, right, down] in units */
+export const solid = (grade: number, n: string) => ISLE[grade]?.solid?.[n] || (ISLE[grade]?.sprites[n] ? undefined : ISLE[7].solid?.[n]);
+
 /* a part of a subject: its stops lie together and start on a row of their own. `marks` are the big things that stand beside its rows, `small` the ones in the grass below a row: one for each row from the first, or by the number of the lesson they belong to */
 export type Marks = string[] | Record<number, string>;
-export type Chap = {id: string; title: string; marks: Marks; small: string[]; stops: string[]};
+export type Chap = {id: string; title: string; marks: Marks; small: string[]; stops: string[]; long?: string[]}; // long: the stops whose names need three lines under a station on a phone
 export type Terrace = {id: string; ground: string; chaps: Chap[]};
-export type Spot = Pt & {key: string; way: number}; // way: how far along the road it lies (m)
-export type Thing = Pt & {name: string; size: number; key: string};
+export type Spot = Pt & {key: string; way: number; out: number}; // way: how far along the road it lies (m). out: on a phone, two in a row: the side where its name has room
+export type Thing = Pt & {name: string; size: number; key: string; mark?: "big" | "small"}; // mark: a landmark, which nothing may cover (settle.ts)
 export type Ground = {src: string; x: number; u: number; w: number; h: number; z: number};
 export type Fall = {x: number; w: number; top: number; low: number};
 export type Plan = {top: number; low: number; half: number; edge: number; ground: Ground[]; spots: Spot[]; things: Thing[]; falls: Fall[]; road: Pt[]; far: number[];
@@ -48,16 +51,16 @@ function round(P: Pt[], r = 1.5) {
 export function plan(terraces: Terrace[], goals: string[], phone: boolean, grade = 7): Plan {
   const k = kit(phone), pieces = ISLE[grade][phone ? "n" : "w"], per = k.X.length, P = k.X[1] - k.X[0], name = phone ? "n-" : "w-";
   const ground: Ground[] = [], things: Thing[] = [], falls: Fall[] = [], signs: Plan["signs"] = [], plates: Plan["plates"] = [], from: Record<string, number> = {};
-  const line: Pt[] = [], at: {key: string; i: number}[] = [];
+  const line: Pt[] = [], at: {key: string; i: number; out: number}[] = [];
   let z = 0, u = 0, exit = -1; // the seam we stand at, and the side where the road crosses it. A lower piece lies over a higher one, so z goes down
   const put = (n: string, u0: number) => { const p = pieces[n]; ground.push({src: `body/isle${p.own ? grade : ""}/${name}${n}.webp`, x: -k.CW, u: u0 + p.hi, w: 2 * k.CW, h: p.hi - p.lo, z: z--}); return p; };
-  const thing = (n: string, x: number, u0: number, size = 1) => things.push({name: n, x, u: u0 + GRASS, size, key: `${n}@${things.length}`});
+  const thing = (n: string, x: number, u0: number, size = 1, mark?: Thing["mark"]) => things.push({name: n, x, u: u0 + GRASS, size, key: `${n}@${things.length}`, mark});
   const g = put("gate", 0); g.road!.forEach(([x, v]) => line.push({x, u: v})); thing("gate", 0, g.gate![1], phone ? .92 : 1); thing("booth", g.english![0] - .3, .95, phone ? .85 : 1);
   thing("tree-1", -k.HW + 1.75, .95, phone ? .7 : .85); u = g.out!;
   /* one row: its stations in the direction of the road, and the points of the road */
   const row = (c: number, dir: number, keys: string[], aside = 0) => {
     line.push({x: -dir * k.TX, u: c});
-    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P + aside; at.push({key, i: line.length}); line.push({x, u: c + wave(k, x)}); });
+    keys.forEach((key, i) => { const x = dir * (i - (keys.length - 1) / 2) * P + aside; at.push({key, i: line.length, out: phone && keys.length === 2 ? Math.sign(x - aside) : 0}); line.push({x, u: c + wave(k, x)}); });
     line.push({x: dir * k.TX, u: c});
   };
   const seam = (n: string, u0: number) => { const s = put(n, u0); s.ramp!.slice(1, 5).forEach(([x, v]) => line.push({x, u: u0 + v})); falls.push({x: s.fall![0], w: s.fall![1], top: u0 + s.fall![2], low: u0 + s.fall![3]}); thing("ducks", s.pond![0] + .1, u0 + s.pond![1] - .1, .8); return s; };
@@ -68,7 +71,7 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, grade
     const u0 = u, st = seam(`step-${t.ground}-${side(s)}`, u0); put("back-" + before, u0); before = t.ground;
     plates.push({terrace: t.id, x: s * (k.TX - (phone ? .85 : 1.05)), u: u0 + .62});
     let c = u0 + st.row!, dir = -s, first = true, left: string[] = []; // left: what found no place beside the first row, where the ramp comes up, waits for a free one
-    t.chaps.forEach(ch => { const wait: string[] = []; rowsOf(ch.stops.length, per, first).forEach((n, ri, all) => {
+    t.chaps.forEach(ch => { const wait: string[] = []; (phone && !first && ch.stops.length > 2 && ch.stops.slice(0, 3).some(x => ch.long?.includes(x)) ? [2, ...rowsOf(ch.stops.length - 2, per, false)] : rowsOf(ch.stops.length, per, first)).forEach((n, ri, all) => {
       const at0 = all.slice(0, ri).reduce((a, b) => a + b, 0), keys = ch.stops.slice(at0, at0 + n), marks = ch.marks;
       if (!Array.isArray(marks)) keys.forEach((_, i) => { const m = marks[at0 + i + 1]; if (m) wait.push(m); }); // the first of them stands big beside the row, the next one small in the grass
       if (!first) { c += k.DY; dir = -dir; put(`row-${t.ground}-${side(dir)}`, c); }
@@ -79,11 +82,11 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, grade
       if (!first) {
         /* the gap below this row: the road turns on the side it comes in from, the other side is free for something big */
         const free = -enter, low = c - k.DY, mk = Array.isArray(marks) ? marks[ri] : wait.shift() || left.shift(), little = Array.isArray(marks) ? ch.small[ri] : wait.shift() || left.shift();
-        if (mk) thing(mk, free * (k.TX + (phone ? keys.length < per ? -.1 : .3 : keys.length < per ? -.55 : .12)) + (free < 0 ? .3 : 0), low + (phone ? 1.05 : 1.15), phone ? keys.length < per ? .74 : .58 : keys.length < per ? .92 : .82);
+        if (mk) thing(mk, free * (k.TX + (phone ? keys.length < per ? -.1 : .3 : keys.length < per ? -.55 : .12)) + (free < 0 ? .3 : 0), low + (phone ? 1.05 : 1.15), phone ? keys.length < per ? .74 : .58 : keys.length < per ? .92 : .82, "big");
         else { thing(`tree-${Math.floor(rnd() * 4)}`, phone ? free * (k.TX + .25) : free < 0 ? .7 - k.TX : k.TX + .35, low + (phone ? 1.1 : 1.35), phone ? .66 : .82); thing(`bush-${Math.floor(rnd() * 6)}`, free < 0 ? 2 - k.TX : k.TX - .6, low + .95, .8); }
         const spots = (phone ? [-1.45, 1.45] : [-2.7, 0, 2.7]).filter(x => !sign || x * enter > (phone ? 1 : 2));
         spots.forEach((x, i) => { const sm = i ? "" : little, q = rnd();
-          if (sm) thing(sm, x, low + .62, .46); else thing(q < .45 ? `bush-${Math.floor(rnd() * 6)}` : q < .8 ? `fl-${Math.floor(rnd() * 3)}` : `rock-${Math.floor(rnd() * 2)}`, x + (rnd() - .5) * .5, low + .85 + rnd() * .3, .75 + rnd() * .25); });
+          if (sm) thing(sm, x, low + .62, .46, "small"); else thing(q < .45 ? `bush-${Math.floor(rnd() * 6)}` : q < .8 ? `fl-${Math.floor(rnd() * 3)}` : `rock-${Math.floor(rnd() * 2)}`, x + (rnd() - .5) * .5, low + .85 + rnd() * .3, .75 + rnd() * .25); });
         thing(`fl-${Math.floor(rnd() * 3)}`, enter * (k.TX - 1.35), low + 1.2, .7);
       }
       first = false;
@@ -93,7 +96,7 @@ export function plan(terraces: Terrace[], goals: string[], phone: boolean, grade
 
   const s = -exit, T = seam(`top-${s > 0 ? "r" : "l"}`, u); put("back-" + before, u); from.top = line.length; row(u + T.row!, -s, goals, phone ? s * .5 : 0); line.pop();
   line.forEach(q => { q.u += ROAD; }); const road = round(line), far = [0]; for (let i = 1; i < road.length; i++) far.push(far[i - 1] + Math.hypot(road[i].x - road[i - 1].x, (road[i].u - road[i - 1].u) / .6157));
-  const spots = at.map(a => { const p = line[a.i]; let b = 0, d = 1e9; road.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.u - p.u); if (e < d) { d = e; b = i; } }); return {key: a.key, ...p, way: far[b]}; });
+  const spots = at.map(a => { const p = line[a.i]; let b = 0, d = 1e9; road.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.u - p.u); if (e < d) { d = e; b = i; } }); return {key: a.key, ...p, way: far[b], out: a.out}; });
   return {top: u + T.hi, low: g.lo, half: k.CW, edge: k.HW, ground, spots, things, falls, road, far, signs, plates, from};
 }
 /* the road from one stop to another, at most `most` metres of it */

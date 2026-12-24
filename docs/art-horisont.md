@@ -38,19 +38,20 @@ Every piece is one file, so a new picture (for example one made in an image gene
 
 The figure on the current island is the picture the pupil chose (`S.hz.avatar`: Min figur in grades 2–6, Min profil in 7–9); Olle is the default. Whole-body pictures (the animals) stand on the stone; the story characters are portraits, so they show as a round pin. `IslandPath` takes it as the `figure` prop (`{src, kind: "full" | "face"}`), so a designed avatar can take the same place later. After a finished lesson the figure walks along the road to the next island and the island lights up; with reduced motion it is simply there.
 
-## The climbing islands (grade 7 first)
+## The climbing islands (grades 4-9)
 
-Lektioner in a grade that has an island (`ISLES` in `app/src/ui/horisont/isle/course.ts`) shows the island from outside; a tap goes in. Inside, one road climbs from the gate at the bottom through a terrace for each subject to the grade's own building on top. Every base lesson and every test is a station. The list is one tap away ("Lista") and is remembered (`S.hzLesView`).
+Lektioner in a grade that has an island (`GATES` in `app/src/ui/horisont/isle/course.ts`, and its pictures in `pieces.json`) shows the island from outside; a tap goes in. Inside, one road climbs from the gate at the bottom through a terrace for each subject to the grade's own building on top. Every base lesson and every test is a station. Grades 4-6 have it inside the kids look (`kids/kids.tsx`), grades 7-9 inside the calm one (`hz.tsx`); it is the same page. The list is one tap away ("Lista") and is remembered (`S.hzLesView`).
 
 | Part | Where |
 | --- | --- |
 | What lies on the island: subjects, chapters, lessons, tests, colours and landmarks per chapter | `isle/course.ts`, read from the course registry |
 | Where it lies: which pieces of ground, the road, the stations | `isle/plan.ts`, in metres |
 | Stations, names, signs, stars, the pupil's figure | live HTML in `isle/Isle.tsx` |
-| Ground, plants, landmarks | `body/isle/` (shared by all grades), `body/isle7/` (grade 7's own) |
+| Ground, plants, landmarks | `body/isle<grade>/`. `body/isle/` has what all grades share (stations, cup, star, clouds, telephone box) and grade 7's ground and plants |
+| The sky, and the colours of the subjects' signs | `isle/isle.css`, `body.isleon.isle-<grade>` |
 | Measures of the pictures | `isle/pieces.json`, written by `cut.py`, never by hand |
 
-**The ground is a kit.** It is drawn in pieces that fit each other in any order: the gate at the bottom, a step up to a new terrace (ramp, waterfall, first row of lessons), one more row, the back of a terrace, and the top with the building. The road crosses every seam at the same place, and the upper edge of each piece fades into the next one. So a new lesson or chapter needs no new picture, only a line in `LOOK` if it should have a landmark of its own. There are two sets: `w` for computers (four stations in a row) and `n` for phones (three).
+**The ground is a kit.** It is drawn in pieces that fit each other in any order: the gate at the bottom, a step up to a new terrace (ramp, waterfall, first row of lessons), one more row, the back of a terrace, and the top with the building. The road crosses every seam at the same place, and the upper edge of each piece fades into the next one. So a new lesson or chapter needs no new picture, only a line in `LOOK` if it should have a landmark of its own. There the landmarks are listed by the number of the lesson in its chapter; the first of a row stands big beside the road, the next one small in the grass. A year without chapters is cut into `parts`; chapters of a single lesson can share a part (`also`). There are two sets: `w` for computers (four stations in a row) and `n` for phones (three).
 
 **The look** is `toon.py`: clean, saturated colours with a lighter top and a cool shadow, thick rounded shapes, soft edges, one warm sun from the upper left. All shapes are made here in code; nothing is taken from a game or another model.
 
@@ -65,10 +66,33 @@ Lektioner in a grade that has an island (`ISLES` in `app/src/ui/horisont/isle/co
 ```sh
 cd tools/blender/isle
 # baloo.ttf (the letters of the gate): see font.py
-BLENDER=/path/to/blender-4.2/blender sh run.sh /tmp/isle7                       # everything, about 35 minutes on 4 cores
-SAMPLES=16 $BLENDER -b --python inside.py -- /tmp/isle7 w row-grass-l           # one piece: 20 to 130 seconds
+BLENDER=/path/to/blender-4.2/blender sh run.sh 8                                # everything of grade 8, 25-35 minutes on 4 cores
+GRADE=8 SAMPLES=16 $BLENDER -b --python inside.py -- /tmp/isle8 w row-grass-l    # one piece: 20 to 300 seconds
+GRADE=8 SAMPLES=4 PPU=50 ONLY="speed pyth" $BLENDER -b --python inside.py -- /tmp/try w sprites    # a quick look at two landmarks
+GRADE=8 SAMPLES=4 W=600 $BLENDER -b --python outside.py -- /tmp/try/out.png      # a quick look from outside
 python3 clouds.py ../../../app/public/body                                      # the clouds, about a minute
-python3 cut.py /tmp/isle7 ../../../app/public/body ../../../app/src/ui/horisont/isle/pieces.json   # then the pictures of the page
+python3 cut.py 8 /tmp/isle8 ../../../app/public/body ../../../app/src/ui/horisont/isle/pieces.json   # then the pictures of the page
 ```
 
-`inside.py` has the pieces and the sheet with everything that stands on the ground, `landmarks.py` the landmarks, `g7.py` the island from outside and the school. The next grade needs its own `gN.py` (outside and building), its landmarks and its line in `course.ts`; the ground is shared.
+**A grade dresses the kit** in its own file, `g<grade>.py`. `inside.py` and `outside.py` read `GRADE` and take from it what it has; what it leaves out is as on island 7:
+
+| Name in `g<grade>.py` | What it changes |
+| --- | --- |
+| `PAINT` | the colours: ground of each terrace (`grass`, `grass2`, `grass3`), rock, road, leaves |
+| `EDGE`, `CURB`, `BLOCK`, `GAP`, `CUT`, `SQUARE` | the outline of the ground, the kerb and its stones, round or square ponds |
+| `lay`, `pile`, `fence`, `front`, `lip`, `under` | the road's surface, what the ramp stands on, the fence, the front of a terrace, the waterfall's edge, what hangs in the rock |
+| `tree`, `bush`, `bushf`, `stones`, `swim`, `BLOOMS`, `BEDS`, `YARD` | the plants, what swims in the pond, the flowers, the two things in the yard |
+| `gate`, `house`, `DOOR`, `TURN`, `TALL` | the gate and the building on top |
+| `SHEET` | the landmarks, from the grade's lessons: `name: (left, right, up, down, turn, function)` in metres |
+| `outside`, `CAM`, `SPIN` | the island from outside |
+
+| Grade | Building | Ground | Road |
+| --- | --- | --- | --- |
+| 4 | two tree houses with a rope bridge | forest green, moss, teal | earth between logs |
+| 5 | observatory with a copper dome, in the evening | indigo, plum | slate with brass stars |
+| 6 | workshop with a water wheel | wheat yellow, terracotta | planks |
+| 7 | school | green, blue, violet | paving stones |
+| 8 | glass laboratory | turquoise, lavender | slabs with a line of light |
+| 9 | white library with cherry trees | blossom pink, jade | marble between hedges |
+
+`inside.py` has the pieces and the sheet with everything that stands on the ground, `landmarks.py` grade 7's landmarks and the plants, `toon.py` and `kit.py` the materials and shapes.
