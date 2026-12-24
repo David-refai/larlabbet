@@ -252,9 +252,15 @@ def fist(P, W, T, IX, S):
         for _ in range(6): fl = fl * .5 + .5 * (A @ fl) / deg
         Y = Y + Nn2 * fl[:, None]
         # 3) the knuckles in the fist (David 16:53): four soft humps on the back over the root joints, a shallow hollow between each two
-        Nn3 = _nm(Y, T); back = (P[:, 0] - roots[:, 0].mean()) * sg; on = ss(-.002, .006, back) * hand * (1 - ss(.3, .9, tips))
-        kn = roots + [sg * .010, 0, .002]; hump = sum(np.exp(-(((P - r_) / [.0050, .0036, .0062]) ** 2).sum(1)) for r_ in kn) * .0040   # bones: narrow across the hand, longer along it
-        dip = sum(np.exp(-(np.linalg.norm(P - (a_ + b_) / 2 - [0, 0, -.006], axis=1) / .0045) ** 2) for a_, b_ in zip(kn[:-1], kn[1:])) * .0016  # between the bones, on the back of the hand, not between the fingers
+        back = (P[:, 0] - roots[:, 0].mean()) * sg; on = ss(-.002, .006, back) * hand * (1 - ss(.3, .9, tips))
+        #    first the small lumps the bend leaves round the knuckles are smoothed away (Taubin: smooths without shrinking), then each bone is laid on as a
+        #    narrow ridge along the hand, highest at the middle finger and lower towards the little one (David 17:12: smaller, more defined, a slight hollow between)
+        kz = on * ss(.026, .014, d)
+        for _ in range(30):
+            for lam in (.55, -.58): L_ = (A @ Y) / deg[:, None] - Y; Y = Y + (lam * kz)[:, None] * L_
+        Nn3 = _nm(Y, T); kn = roots + [sg * .009, 0, .004]; tall = (.95, 1., .85, .65)
+        hump = sum(h_ * np.exp(-(((P - r_) / [.0050, .0038, .0065]) ** 2).sum(1)) for r_, h_ in zip(kn, tall)) * .0072   # bones: narrow across the hand, longer along it
+        dip = sum(np.exp(-(np.linalg.norm(P - (a_ + b_) / 2 - [0, 0, .003], axis=1) / .0045) ** 2) for a_, b_ in zip(kn[:-1], kn[1:])) * .0014  # between the bones, on the back of the hand
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
