@@ -36,6 +36,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     g = g(); own = g["T"][:len(g["T"]) - g.get("thin", 0)]; a_ = beside_layers(g["V"], g["T"], g["N"], ambient(Rays((g["V"], own), under), g["V"], g["N"], far=.12, off=.002), Rays((g["V"], own))); a_ = np.where(g["ao"] < 0, -g["ao"], np.where(g["ao"] > 1, np.maximum(a_, g["ao"] - 1), np.minimum(a_, g["ao"])))
     if kw.get("worn", 1) and mat in CLOTH: low, high = hollows(g["V"], g["T"], g["N"]); k_ = kw.get("worn", 1); a_ = a_ * (1 - (.32 * low + .06 * (1 - high)) * k_)              # folds: darker in the bottom, lighter on the ridge
     W_ = follow(g["V"], P, W, g["T"], at=g.get("at")); pt = {}
+    if kw.pop("pit", 0): W_, a_ = eased(W_, a_, g["V"], g["T"])
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
