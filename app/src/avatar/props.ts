@@ -81,6 +81,6 @@ export function props(list: Prop[], put: Put, top: number, glasses: boolean) {
     case "tongue": { const t = mesh(new THREE.SphereGeometry(1, 32, 20), gloss("#e5677c", {roughness: .35, clearcoat: .6})); t.scale.set(.021, .028, .009); t.rotation.x = .45; put(t, "head", [0, 1.362, .108]); break; }
     /* in the fist: the handle goes across the closed hand, from the thumb side out (z of a hand at rest) */
     case "cutlery": for (const [s, o] of [["handL", fork()], ["handR", knife()]] as const) { o.rotation.x = Math.PI / 2; o.position.set(0, -.062, .012); put(o, s); } break;
-    case "heldHeart": { const h = heart(.085, "#ff2f63"); put(h, "world", [0, .012, .062]); break; }
+    case "heldHeart": { const h = heart(.085, "#ff2f63"); put(h, "world", [0, .012, -.04]); break; }
   }
 }
