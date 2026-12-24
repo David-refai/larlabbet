@@ -2,7 +2,7 @@
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
 import {BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL} from "./bagshade";
-import {KICK_HEAD, KICK_COL, KICK_NRM, KICK_ROUGH, KICK_METAL} from "./kickshade";
+import {KICK_HEAD, KICK_COL, KICK_NRM, KICK_ROUGH, KICK_METAL, KICK_LIGHT} from "./kickshade";
 import {COTTON, NAP, FABRICS, FABRIC_HEAD, SIDELIGHT, sidelight, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
@@ -356,7 +356,8 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     }
     s.fragmentShader = f.replace("#include <common>", "#include <common>\n" + head).replace("#include <color_fragment>", "#include <color_fragment>\n" + col).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + nrm);
     if (cloth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + SIDELIGHT).replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_SHEEN\n" + NAP + "\n#endif");
-    const beside: Record<string, number> = {hat: .6, scarf: .6, shoe: .7, kick: .8, bag: .8};
+    const beside: Record<string, number> = {hat: .6, scarf: .6, shoe: .7, bag: .8};
+    if (kind === "kick") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + KICK_LIGHT);
     if (beside[kind]) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + sidelight(beside[kind]));
     /* felt (fedora, cowboy hat, fez, beret) gets a velvety nap: a soft sheen in its own colour at the edges and no shine */
     if (kind === "hat") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif (vTint.a < .1) material.sheenColor *= .45; if (abs(vTint.a - .4) < .1) { material.sheenColor = (mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .35) * 1.1 + .06) * smoothstep(.05, .85, vTint.r); material.sheenRoughness = .32; material.roughness = 1.; material.specularColor *= .8; }")

@@ -41,6 +41,9 @@ class Last:
     def cut(s, f):
         """keeps what lies where f(points) > 0"""
         o = object.__new__(Last); o.__dict__.update(s.__dict__); o.v, o.t, o.n = clip(s.v, s.t, s.n, f(s.v)); o.n = unit(o.n); return o
+    def fine(s, f, least=.0016, it=3):
+        """a finer net where f(points) > 0, for small holes and tight curves"""
+        o = object.__new__(Last); o.__dict__.update(s.__dict__); v, t, _ = finer(s.v, s.t, s.n, lambda q: f(q) > 0, least, it); k = v[:, 2] > .016; v[k] = v[k] - s.normal(v[k]) * s.dist(v[k])[:, None] * (s.dist(v[k])[:, None] < .001); o.v, o.t, o.n = v, t, s.normal(v); return o
     def rim(s, near=None): L = loops(s.t); L = [l for l in L if len(l) > 8]; return max(L, key=lambda l: s.v[l, 2].mean()) if near is None else L
     def ridge(s, n=800):
         """the line over the middle of the foot from the toes up the front of the shaft: points and normals"""
@@ -62,8 +65,8 @@ def layer(m, f, slot, stuff, seam=1, th=.0014, soft=0., hide=()):
     P = np.concatenate([v[l] for l in L]); D = np.min([edgedist(v, t, l) for l in L], 0); al = np.concatenate([np.r_[0, np.cumsum(np.linalg.norm(np.diff(v[l], axis=0), axis=1))] for l in L]); u = al[cKDTree(P).query(v)[1]]
     V = v + n * (th + soft * np.sqrt(np.clip(D / .012, 0, 1) * (2 - np.clip(D / .012, 0, 1))))[:, None]; tk = t if not hide else t[~np.any([(h(v) > .0060)[t].all(1) for h in hide], 0)]; out = [look(piece(V, tk, N=n, uv=np.c_[u, v[:, 2]]), slot, stuff, seam, np.clip(D / .012, 0, 1))]
     for l in L:
-        c = v[l]; m_ = len(l); tg = unit(np.roll(c, -1, 0) - np.roll(c, 1, 0)); o = np.cross(tg, n[l]); X = np.stack([c + n[l] * th, c + n[l] * th * .72 + o * .00035, c + o * .00045 - n[l] * .0004], 1); N = np.stack([n[l], unit(n[l] + o), o], 1); T = grid(m_, 3, True); f_ = np.cross(X.reshape(-1, 3)[T[:, 1]] - X.reshape(-1, 3)[T[:, 0]], X.reshape(-1, 3)[T[:, 2]] - X.reshape(-1, 3)[T[:, 0]])
-        if (f_ * N.reshape(-1, 3)[T[:, 0]]).sum() < 0 and (o * (c - v[t].mean(1)[cKDTree(v[t].mean(1)).query(c)[1]])).sum() < 0: o = -o; X = np.stack([c + n[l] * th, c + n[l] * th * .72 + o * .00035, c + o * .00045 - n[l] * .0004], 1); N = np.stack([n[l], unit(n[l] + o), o], 1)
+        c = v[l]; m_ = len(l); tg = unit(np.roll(c, -1, 0) - np.roll(c, 1, 0)); o = np.cross(tg, n[l]); X = np.stack([c + n[l] * th, c + n[l] * th * .90 + o * .00016, c + o * .00022 - n[l] * .0004], 1); N = np.stack([n[l], unit(n[l] + o), o], 1); T = grid(m_, 3, True); f_ = np.cross(X.reshape(-1, 3)[T[:, 1]] - X.reshape(-1, 3)[T[:, 0]], X.reshape(-1, 3)[T[:, 2]] - X.reshape(-1, 3)[T[:, 0]])
+        if (f_ * N.reshape(-1, 3)[T[:, 0]]).sum() < 0 and (o * (c - v[t].mean(1)[cKDTree(v[t].mean(1)).query(c)[1]])).sum() < 0: o = -o; X = np.stack([c + n[l] * th, c + n[l] * th * .90 + o * .00016, c + o * .00022 - n[l] * .0004], 1); N = np.stack([n[l], unit(n[l] + o), o], 1)
         f_ = np.cross(X.reshape(-1, 3)[T[:, 1]] - X.reshape(-1, 3)[T[:, 0]], X.reshape(-1, 3)[T[:, 2]] - X.reshape(-1, 3)[T[:, 0]]); T = T if (f_ * N.reshape(-1, 3)[T[:, 0]]).sum() > 0 else T[:, ::-1]; out.append(look(piece(X.reshape(-1, 3), T, N=N.reshape(-1, 3), uv=np.c_[np.repeat(al[:m_] * 0, 3), np.repeat(c[:, 2], 3)]), slot, stuff, 0, 0.))
     return glue(*out)
 
@@ -101,19 +104,19 @@ def throat(m, L, s0, s1, w=.0125, w1=None):
 def ringed(prof, slot, stuff, R=None, n=240, wave=None, wide=1., point=0., seam=0):
     """a sole or a part of one: prof(angle, y) -> [(out from the upper's edge, height)] from below up"""
     a, d, r = plan(960, wide, point=point); P = MID + d * r[:, None]; P = around(np.c_[P, 0 * a], n, 0)[:, :2]; a = np.arange(n) * 2 * np.pi / n; d = P - MID; r = np.linalg.norm(d, axis=1); d = d / r[:, None]; pr = prof(a, P[:, 1]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[P, P[:1]], axis=0), axis=1))]; X = [np.c_[MID + d * ((r * o[1]) if isinstance(o, tuple) else r + o)[:, None], np.broadcast_to(z, n)] for o, z in pr]; X = np.stack([np.r_[x, x[:1]] for x in X], 1); k = X.shape[1]; V = X.reshape(-1, 3); T = grid(n + 1, k)
-    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = np.c_[V[T[:, 0], :2] - MID, 0 * T[:, 0]]; g = T[:, 0] % k == k // 2; T = T if (f[g] * o[g]).sum() > 0 else T[:, ::-1]; N = normals(V, T); N[:k] = N[-k:] = unit(N[:k] + N[-k:]); h = V[:, 2]; return look(piece(V, T, N=N, uv=np.c_[np.repeat(s, k), h]), slot, stuff, seam)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = np.c_[V[T[:, 0], :2] - MID, 0 * T[:, 0]]; g = T[:, 0] % k == k // 2; T = T if (f[g] * o[g]).sum() > 0 else T[:, ::-1]; N = normals(V, T); N[:k] = N[-k:] = unit(N[:k] + N[-k:]); h = V[:, 2]; z = X[:, :, 2]; g = ((z - z.min(1, keepdims=True)) / np.maximum(np.ptp(z, axis=1, keepdims=True), 1e-6)).ravel(); return look(piece(V, T, N=N, uv=np.c_[np.repeat(s, k), h]), slot, stuff, seam, g)
 def lift(y): return .0050 * ss(-.080, -.133, y) + .0012 * ss(.09, .124, y)          # the toes and the heel bend up from the ground
 def cup(top=.0265, split=.0085, mid=(3, "rubber"), out=(1, "rubber"), bulge=.0010, wide=1., point=.10, ribs=0, toe=.004, heel=.003):
     """a cup sole: a side that goes in over the upper with a stitched groove, and an outsole of another colour"""
     up = lambda y: top + toe * ss(-.07, -.125, y) + heel * ss(.03, .12, y); q = lambda y, k: lift(y) + (up(y) - lift(y)) * k
-    a = ringed(lambda a, y: [(-.0030, split + lift(y) - .0005), (.0006 + bulge, split + lift(y)), (.0012 + bulge, split + lift(y) + .0010), (.0010 + bulge, q(y, .55)), (.0006, q(y, .80)), (.0004, q(y, .93)), (-.0002, q(y, .985)), (-.0014, up(y)), (-.0060, up(y) - .0003), (-.0064, up(y) - .0040)], *mid, wide=wide, point=point)
+    a = ringed(lambda a, y: [(-.0030, split + lift(y) - .0005), (.0006 + bulge, split + lift(y)), (.0012 + bulge, split + lift(y) + .0010), (.0010 + bulge, q(y, .55)), (.0006, q(y, .80)), (.0004, q(y, .93)), (-.0002, q(y, .985)), (-.0014, up(y)), (-.0060, up(y) - .0003), (-.0064, up(y) - .0040)], *mid, seam=1, wide=wide, point=point)
     b = ringed(lambda a, y: [((0, 0.), lift(y)), ((0, .6), lift(y)), (-.0045, lift(y)), (-.0012, lift(y) + .0004), (.0008, lift(y) + .0018), (.0016 + bulge, lift(y) + .0040), (.0018 + bulge, split + lift(y) - .0008), (.0012 + bulge, split + lift(y)), (-.0010, split + lift(y))], *out, wide=wide, point=point); return glue(a, b)
 def lugs(top=.026, tread=.013, slot=1, mid=1, n=56, deep=.0042, wide=1., point=.10, heel=.0, gap=.32, welt=None, stuff="rubber", toe=.003):
     """a deep tread: blocks with gaps round the edge, a plain band above them, and a stitched welt (slot) that the upper stands on"""
     m = n * 10; wav = lambda a: ss(gap - .09, gap + .03, np.abs((a / (2 * np.pi) * n) % 1 - .5) * 2)
     up = lambda y: top + toe * ss(-.07, -.125, y); low = lambda y: lift(y) + (tread - .0050 if heel else 0) * ss(.010, .024, y) * ss(.0560, .0500, y)
     out = [ringed(lambda a, y: [((0, 0.), low(y) + .003), (-.0100, low(y) + .003 * (1 - wav(a))), (-.0008 - deep * (1 - wav(a)), low(y) + .0002 + .004 * (1 - wav(a))), (.0016 - deep * (1 - wav(a)), low(y) + .0014 + .004 * (1 - wav(a))), (.0022 - deep * (1 - wav(a)), low(y) + .0040), (.0022 - deep * (1 - wav(a)), tread + lift(y) - .0030), (.0018 - .6 * deep * (1 - wav(a)), tread + lift(y) - .0008), (.0016, tread + lift(y) + .0004)], slot, stuff, n=m, wide=wide, point=point),
-           ringed(lambda a, y: [(.0016, tread + lift(y)), (.0024, tread + lift(y) + .0008), (.0024, up(y) - .0040), (.0014, up(y) - .0030), (-.0030, up(y) - .0028)], mid, stuff, wide=wide, point=point)]
+           ringed(lambda a, y: [(.0016, tread + lift(y)), (.0024, tread + lift(y) + .0008), (.0024, up(y) - .0040), (.0014, up(y) - .0030), (-.0030, up(y) - .0028)], mid, stuff, seam=2, wide=wide, point=point)]
     if welt is not None: out.append(ringed(lambda a, y: [(.0010, up(y) - .0034), (.0030, up(y) - .0030), (.0036, up(y) - .0018), (.0030, up(y) - .0004), (.0010, up(y)), (-.0030, up(y) + .0002), (-.0076, up(y) - .001)], welt, "leather", wide=wide, point=point))
     return glue(*out)
 
@@ -129,7 +132,7 @@ def rowsat(L, l, S, W):
     return [(np.array([np.interp(s, l, L[:, j]) for j in range(3)]), w) for s, w in zip(S, np.broadcast_to(W, len(S)))]
 def across_(r, L, l, N, s, w, k, bend=0.):
     c = np.array([np.interp(s, l, L[:, j]) for j in range(3)]); n = unit(np.array([np.interp(s, l, N[:, j]) for j in range(3)]) * [0, 1, 1]); g = np.cross([1., 0, 0], n); o = c + n * .06 + np.c_[k * w, 0 * k, 0 * k] + np.outer(bend * k * k, g); p, q, ok = r.hit(o, -n); return p, q, n
-def laced(tops, L, l, N, S, W, slot, w=.0062, h=.0026, stuff="lace", cross=False):
+def laced(tops, L, l, N, S, W, slot, w=.0072, h=.0019, stuff="lace", cross=False):
     """flat laces from hole to hole, that lie on everything under them"""
     r = Rays(*[(p["V"], p["T"]) for p in tops]); out = []; k = np.linspace(-1, 1, 19); W = np.broadcast_to(W, len(S)); e = np.c_[np.arange(18), np.arange(1, 19)]
     for i, (s, b) in enumerate(zip(S, W)):
@@ -180,7 +183,7 @@ def court():
     toe = both(lambda v: np.minimum(-.066 - v[:, 1], v[:, 2] - .040), lambda v: -guard(v) - .0006, lambda v: .031 - np.abs(v[:, 0] - footline(v[:, 1])))
     parts = [base(gap, 0, "tumbled", 0, -.0006), base(shown(body, quarter, collar, guard, heel, tab, stay), 0, "leather"), layer(body, but(quarter, lambda v: f(v) + .004), 0, "leather", 2, .0011), layer(body, collar, 1, "leather", 1, .0012, .0022), layer(body, guard, 1, "leather", 2, .0016), layer(body, heel, 1, "leather", 2, .0019), layer(body, tab, 1, "leather", 1, .0026), layer(body, stay, 0, "leather", 1, .0024)]
     parts += [layer(body, toe, 0, "holes", 0, .0003)]
-    S = np.linspace(.079, .158, 6); W = np.linspace(.0165, .0195, 6); t = tongue_(m, L, l, N, .125, .122, 0, "tumbled"); lc = laced(parts, L, l, N, S, W, 0); ey = holes(parts, L, l, N, S, W, 6, .0020, "leather")
+    S = np.linspace(.079, .158, 6); W = np.linspace(.0165, .0195, 6); t = tongue_(m, L, l, N, .125, .122, 4, "tumbled"); lc = laced(parts, L, l, N, S, W, 0); ey = holes(parts, L, l, N, S, W, 6, .0020, "leather")
     shoe = glue(cup(.0270, .0085, (3, "rubber"), (1, "rubber")), *parts, lined(body, op, 2), rolled(m, rim, .0032, 1, "lining", -.0018), *ey, *lc); return parted(("shoe", mirrored(shoe)), ("bow", mirrored(glue(*tied(m, L, l, N, [*parts, *lc], S[-1] + .004, 0)))), ("sock", mirrored(socked())), ("tongue", mirrored(t)))
 def creased(X, Y, Z, k, z=.098, h=.026):
     """worn leather folds round the ankle: a few soft rings that run together at the sides"""
@@ -192,9 +195,9 @@ def laceboot():
     vam = PchipInterpolator([.012, .030, .050, .075, .1, .14], [-.054, -.050, -.038, -.022, -.016, -.016]); quarter = lambda v: (v[:, 1] - vam(np.clip(v[:, 2], .012, .14))) * .9; ed = but(quarter, lambda v: f(v) + .004)
     stay = but(both(lambda v: f(v) + .0155, lambda v: .046 - v[:, 1]), lambda v: f(v) - .0002)
     back = both(lambda v: .0130 - np.abs(v[:, 0] - .1105), lambda v: v[:, 1] - .070, lambda v: v[:, 2] - .070); heel = side([(.150, .010), (.150, .0800), (.108, .0760), (.086, .0600), (.066, .0300), (.060, .0100)], False); cuff = but(both(lambda v: .0140 - cKDTree(topl).query(v)[0]), lambda v: f(v) - .0002)
-    parts = [base(gap, 0, "tumbled", 0, -.0010), base(shown(body, ed), 0, "leather"), layer(body, ed, 0, "leather", 2, .0016, hide=(heel, stay, back, cuff)), layer(body, heel, 0, "leather", 2, .0030), layer(body, stay, 0, "leather", 1, .0024), layer(body, back, 0, "leather", 1, .0036), layer(body, cuff, 0, "leather", 1, .0032, .0012)]
-    S = np.linspace(.094, end - .018, 7); W = np.linspace(.0150, .0180, 7); lcs = laced(parts, L, l, N, S, W, 5, .0044, .0030, cross=True); ey = holes(parts, L, l, N, S, W, 6, .0025, "metal"); b = topl[np.argmax(topl[:, 1])]
-    top = glue(rolled(m, rim, .0026, 0, "leather", -.0010), lined(m, rim, 2, deep=.075)); up = [split(p, .122) for p in parts + lcs + ey]; t = tongue_(m, L, l, N, end - .03, .2200, 0, "tumbled", .0185, 1, .0036, .0060)
+    parts = [base(gap, 0, "tumbled", 0, -.0010), base(shown(body, ed), 0, "leather"), layer(body, ed, 0, "leather", 2, .0016, hide=(heel, stay, back, cuff)), layer(body, heel, 4, "leather", 2, .0030), layer(body, stay, 4, "leather", 1, .0024), layer(body, back, 4, "leather", 1, .0036), layer(body, cuff, 4, "leather", 1, .0032, .0012)]
+    S = np.linspace(.094, end - .018, 7); W = np.linspace(.0150, .0180, 7); lcs = laced(parts, L, l, N, S, W, 5, .0050, .0024, cross=True); ey = holes(parts, L, l, N, S, W, 6, .0025, "metal"); b = topl[np.argmax(topl[:, 1])]
+    top = glue(rolled(m, rim, .0026, 0, "leather", -.0010), lined(m, rim, 2, deep=.075)); up = [split(p, .122) for p in parts + lcs + ey]; t = tongue_(m, L, l, N, end - .03, .2200, 3, "tumbled", .0185, 1, .0036, .0060)
     shoe = glue(lugs(.0285, .0150, 1, 1, 46, heel=1, welt=1), *[a for a, _ in up if a]); shaft = glue(*[b_ for _, b_ in up if b_], top, t, loop_(m, b + [0, -.001, -.010], [0, 1., 0], [0, 0, 1.], 1, h=.030, out=.007), *tied(m, L, l, N, [*parts, *lcs], S[-1] + .003, 5, 1.1)); return parted(("shoe", mirrored(shoe)), ("shaft", mirrored(shaft)), ("sock", mirrored(socked(.214))))
 def footsock(top=.150, slot=5):
     """a sock over the instep and round the leg, for shoes that are open there: its lower part is always worn, the part round the leg is `sock`, which long trousers hide"""
@@ -209,11 +212,12 @@ def rope(m, P, r, slot, stuff="leather", every=.0042, deep=.35, lift=.0012):
     P = around(P, 720, 2); l = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum(); k = round(l / every); a = np.arange(720) / 720; R = r * (1 - deep + deep * np.abs(np.sin(np.pi * k * a)) ** .7); return look(tube(P + m.normal(P) * lift, R, 7), slot, stuff)
 def loafer():
     """17: a black loafer on a deep tread: a gathered seam round the top of the toes, a strap with a slot across the instep"""
-    m = Last(**LOW).cut(lambda v: (PchipInterpolator([-.14, -.040, -.032, -.026, -.010, .020, .050, .080, .105, .135], [.20, .120, .0760, .0720, .0690, .0665, .0665, .0730, .0850, .0880])(v[:, 1]) - v[:, 2]) * .85); rim = m.rim()
-    apron = flat_([(0, -.106), (.0165, -.101), (.0265, -.086), (.0300, -.066), (.0305, -.040), (.0320, -.010), (0, .010), (-.0320, -.010), (-.0305, -.040), (-.0290, -.066), (-.0250, -.086), (-.0155, -.101)]); strap = side([(-.060, .010), (-.055, .034), (-.0530, .052), (-.0520, .100), (-.0285, .100), (-.0290, .052), (-.024, .034), (-.014, .010)], False)
-    slit = flat_([(0, -.0440), (.0080, -.0432), (.0140, -.0405), (.0080, -.0396), (0, -.0393), (-.0080, -.0396), (-.0140, -.0405), (-.0080, -.0432)]); back = both(lambda v: .0085 - np.abs(v[:, 0] - .1085), lambda v: v[:, 1] - .070); heel = side([(.150, .010), (.150, .0560), (.104, .0545), (.084, .0480), (.066, .0340), (.058, .0100)], False); vamp = lambda v: -apron(v)
-    P = edgeline(m, both(apron, lambda v: -.0385 - v[:, 1])); P = P[P[:, 1] < -.047]; P = P[np.argsort(np.arctan2(P[:, 0] - footline(P[:, 1]), -.060 - P[:, 1]))]; P = resampled(P, 420); w = round(np.linalg.norm(np.diff(P, axis=0), axis=1).sum() / .0034); a = np.linspace(0, 1, 420); seam = look(tube(P + m.normal(P) * .0020, .0023 * (.86 + .14 * np.abs(np.sin(np.pi * w * a)) ** .6), 8), 0, "leather")
-    parts = [base(shown(m, but(vamp, lambda v: v[:, 1] + .050), but(strap, slit), heel), 0, "leather"), layer(m, both(vamp, lambda v: -.040 - v[:, 1]), 0, "leather", 0, .0016, .0022), layer(m, heel, 0, "leather", 2, .0016), layer(m, back, 0, "leather", 1, .0024), layer(m, but(strap, slit), 0, "tumbled", 1, .0030, .0006), base(m.cut(slit), 1, "suede", 0, .0002)]
+    m = Last(**LOW).cut(lambda v: (PchipInterpolator([-.14, -.024, -.014, -.008, .006, .028, .052, .080, .105, .135], [.20, .130, .0865, .0815, .0765, .0725, .0710, .0770, .0890, .0920])(v[:, 1]) - v[:, 2]) * .85); rim = m.rim()
+    apron = flat_([(0, -.106), (.0165, -.101), (.0265, -.086), (.0300, -.066), (.0305, -.040), (.0320, -.010), (0, .010), (-.0320, -.010), (-.0305, -.040), (-.0290, -.066), (-.0250, -.086), (-.0155, -.101)]); strap = side([(-.052, .010), (-.046, .034), (-.0440, .054), (-.0430, .100), (-.0175, .100), (-.0185, .062), (-.012, .036), (.000, .010)], False)
+    slit = flat_([(0, -.0335), (.0085, -.0328), (.0145, -.0302), (.0085, -.0296), (0, -.0294), (-.0085, -.0296), (-.0145, -.0302), (-.0085, -.0328)]); back = both(lambda v: .0085 - np.abs(v[:, 0] - .1085), lambda v: v[:, 1] - .070); heel = side([(.150, .010), (.150, .0560), (.104, .0545), (.084, .0480), (.066, .0340), (.058, .0100)], False); vamp = lambda v: -apron(v)
+    P = edgeline(m, both(apron, lambda v: -.0290 - v[:, 1])); P = P[P[:, 1] < -.0385]; P = P[np.argsort(np.arctan2(P[:, 0] - footline(P[:, 1]), -.060 - P[:, 1]))]; P = resampled(P, 420); w = round(np.linalg.norm(np.diff(P, axis=0), axis=1).sum() / .0034); a = np.linspace(0, 1, 420); seam = look(tube(P + m.normal(P) * .0020, .0023 * (.86 + .14 * np.abs(np.sin(np.pi * w * a)) ** .6), 8), 0, "leather")
+    m_ = m.fine(lambda v: slit(v) + .006)
+    parts = [base(shown(m, but(vamp, lambda v: v[:, 1] + .041), but(strap, slit), heel), 0, "leather"), layer(m, both(vamp, lambda v: -.031 - v[:, 1]), 0, "leather", 0, .0016, .0022), layer(m, heel, 4, "leather", 2, .0016), layer(m, back, 4, "leather", 1, .0024), layer(m_, but(strap, slit), 4, "tumbled", 1, .0030, .0006), base(m_.cut(slit), 1, "suede", 0, .0002)]
     foot, leg_ = footsock(); shoe = glue(lugs(.0300, .0150, 1, 1, 46, heel=1, welt=1), *parts, seam, lined(m, rim, 2, deep=.040), rolled(m, rim, .0024, 0, "leather", -.0010), foot); return parted(("shoe", mirrored(shoe)), ("sock", mirrored(leg_)))
 def split(p, z):
     """the triangles of a piece below and above a height, so that trousers can hide the shaft"""
@@ -223,7 +227,7 @@ def split(p, z):
         i, j = np.unique(p["T"][q], return_inverse=True); out.append({**{a: p[a][i] for a in ("V", "N", "c", "uv", "ao")}, "T": j.reshape(-1, 3)})
     return out
 PIECES = [
-    ("shoe-lugloafer", loafer, "kick", ["feet"], dict(pal=["c", "c*.62", "#3a3532", "c", "c", "#e9e7e1", "#5b5d63", "c+.08"], own="black")),
-    ("shoe-court", court, "kick", ["feet"], dict(pal=["#dfdcd4", "c^.52", "c^.36", "#e3d6b6", "#e3d6b6", "#eeedea", "#c9c6bd", "#c4c0b6"], own="green")),
-    ("shoe-laceboot", laceboot, "kick", ["feet", "ankle"], dict(pal=["c", "c*.62", "#3a3532", "c", "c", "c*.55", "#5b5d63", "c+.08"], own="black", tall=1)),
+    ("shoe-lugloafer", loafer, "kick", ["feet"], dict(pal=["c", "c*.62", "#3a3532", "c+.06", "c*.74", "#e9e7e1", "#5b5d63", "c+.12"], own="black")),
+    ("shoe-court", court, "kick", ["feet"], dict(pal=["#dfdcd4", "c^.40", "c^.28", "#e3d6b6", "#cdc8bc", "#eeedea", "#c9c6bd", "#c4c0b6"], own="green")),
+    ("shoe-laceboot", laceboot, "kick", ["feet", "ankle"], dict(pal=["c", "c*.62", "#3a3532", "c+.06", "c*.74", "c*.55", "#5b5d63", "c+.12"], own="black", tall=1)),
 ]
