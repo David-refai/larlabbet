@@ -218,7 +218,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
         if (rib > .5) { float r = cos(vUvH.x * 1608.495), fade = clamp(1.5 - fwidth(vUvH.x) * 256. * 3.2, 0., 1.); r = mix(.3, r, fade); diffuseColor.rgb *= mix(.78, 1.04, smoothstep(-1., .5, r)); hb = r * .0009; }
         /* the inside of a sleeve, a leg or a hood lies in the shade, but not where the cloth only just turns away: there a fold would get a dotted outline */
         float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
-        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * (1. - .60 * inside)));` + MATT;
+        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * (1. - .60 * inside)));` + (fab.own ? "" : MATT);
       nrm = `{ float fd = clamp(1.25 - px * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd + hc * (1. - rib) * (1. - hard) * F(.012), 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .42, hard);");      /* buttons shine a little */
     }

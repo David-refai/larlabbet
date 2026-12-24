@@ -22,7 +22,7 @@ export {Life} from "./moves";
 type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number};
-type Item = {slot: string; mat: string; stuff?: Stuff; probes?: number[][]; trunk?: number[]; duo?: string; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?, Stuff?][]};
+type Item = {slot: string; mat: string; stuff?: Stuff; probes?: number[][]; trunk?: number[]; duo?: string; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; gown?: number; rings?: Record<string, number[]>; hood?: number; stride?: number; of?: string; with?: [string, string?, string?, Stuff?][]};
 /* the skull every few degrees (tools/avatar/hats.py), to press hair under a hat */
 type Skull = {R: number[]; rows: number; cols: number; step: number; c: number[]};
 type Head = {meshes: Record<string, MeshInfo>; bones: [string, string | null, number[]][]; items: Record<string, Item>; marks: Marks; eyes: Eye[]; lean: number[]; skull?: Skull; files?: Record<string, [string, number[]]>; size?: number; in?: Record<string, string>};
@@ -223,6 +223,22 @@ function hanging(p: Float32Array, was: Float32Array, [n, m]: number[]) {
   for (let t = 0; t < 16; t++) push = push.map((v, q) => { const k = Math.floor(q / 3), j = k % m; return v / 2 + ((k >= m ? push[q - m * 3] : v) + (k < (n - 1) * m ? push[q + m * 3] : v) + (j ? push[q - 3] : v) + (j < m - 1 ? push[q + 3] : v)) / 8; });
   for (let i = 0; i < push.length; i++) p[i] = was[i] + push[i];
 }
+/* a dress that is one with its skirt (`gown`) doesn't follow every curve of a wider body either: from where the body pushes it out furthest it falls straight down, so it never shows the shape of what is under it.
+   How far the body pushes is measured in a grid round the figure (A steps round, H down from GOWN[0] to GOWN[1]), so that every fold stays as it was */
+const GOWN = [1.04, .40];
+function gown(p: Float32Array, was: Float32Array) {
+  const A = 48, H = 40, at = (i: number) => { const x = was[i], z = was[i + 2] + .03; return [(Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * A, (GOWN[0] - was[i + 1]) / (GOWN[0] - GOWN[1]) * (H - 1), Math.hypot(x, z)]; };
+  const blur = (g: Float32Array, t: number) => { for (; t--;) g = g.map((v, q) => { const j = Math.floor(q / A), a = q % A; return v / 2 + (g[j * A + (a + 1) % A] + g[j * A + (a + A - 1) % A] + g[Math.min(j + 1, H - 1) * A + a] + g[Math.max(j - 1, 0) * A + a]) / 8; }); return g; };
+  let n: Float32Array = new Float32Array(A * H), w: Float32Array = new Float32Array(A * H), d: Float32Array = new Float32Array(A * H);
+  for (let i = 0; i < p.length; i += 3) { const [a, j, r] = at(i); if (j < 0 || j > H - 1) continue; const q = Math.round(j) * A + Math.round(a) % A; n[q]++; w[q] += r; d[q] += Math.hypot(p[i], p[i + 2] + .03) - r; }
+  n = blur(n, 12); w = blur(w, 12).map((v, q) => v / Math.max(n[q], 1e-6)); d = blur(d, 12).map((v, q) => v / Math.max(n[q], 1e-6));
+  for (let a = 0; a < A; a++) for (let j = 0, wide = 0, own = 0; j < H; j++) { const q = j * A + a; wide = Math.max(wide, w[q] + d[q]); own = Math.max(own, w[q]); d[q] = Math.max(d[q], wide - own); }
+  d = blur(d, 10);
+  for (let i = 0; i < p.length; i += 3) {
+    const [a, j, r] = at(i); if (j <= 0) continue; const a0 = Math.floor(a), j0 = Math.min(Math.floor(j), H - 2), u = a - a0, v = Math.min(j - j0, 1), g = (y: number, x: number) => d[y * A + x % A], k = step(0, 6, j);
+    const out = 1 + ((g(j0, a0) * (1 - u) + g(j0, a0 + 1) * u) * (1 - v) + (g(j0 + 1, a0) * (1 - u) + g(j0 + 1, a0 + 1) * u) * v) / Math.max(r, 1e-3); p[i] += k * (was[i] * out - p[i]); p[i + 2] += k * ((was[i + 2] + .03) * out - .03 - p[i + 2]);
+  }
+}
 /* one figure's copy of a piece: its own points, everything else borrowed */
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
 const RINGS = 12; // rings of points on an eyeball
@@ -354,7 +370,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks ? m.locks.map(c => ({m: c.m, n: c.n, k: c.c ? 0 : c.k})) : plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait
   if (B >= BODIES) cut(a, shapeOf(d.h, name), B < 2 * BODIES);
-  if (B) { const grid = d.h.items[name]?.hang, was = grid && a.slice(0, grid[0] * grid[1] * 3); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) hanging(a, was, grid!); }
+  if (B) { const grid = d.h.items[name]?.hang, was = grid ? a.slice(0, grid[0] * grid[1] * 3) : d.h.items[name]?.gown && a.slice(); build(a, BUILD[B], d.h.items[name]?.slot === "cover" ? ABOVE : 0); if (was) grid ? hanging(a, was, grid) : gown(a, was); }
   if (press) underHat(a, name + "|" + +over + "|" + B, back(d.h.items[press]?.fit, tipped), d.h.skull, surface(d, hair), geometry(d, name).userData.what, d.h.items[name]?.tuck, d.h.items[name]?.tail, d.h.items[name]?.fringe);
   if (knot) underBrim(a, knot, geometry(d, name).userData.what);
   if (band) underPhones(a, band);
@@ -498,7 +514,7 @@ export class Figure3 {
     for (const n of Object.keys(this.mesh)) if (this.d.h.meshes[n].beard) onSkin(this.geo[n], geometry(this.d, n), this.geo.skin, geometry(this.d, "skin"), !items["hair-" + hair]?.scalp);
     this.eyeball(this.lid, l.eyes);
     this.stride = Math.min(1, ...Object.keys(want).map(n => items[n]?.stride ?? 1)); /* a skirt makes the steps shorter */
-    this.spread = (bagn && items[bagn].arms) || [0, 0];
+    const bagArms = (bagn && items[bagn].arms) || [0, 0], wide = items[dress]?.arms || [0, 0]; this.spread = [0, 1].map(i => Math.max(bagArms[i], wide[i]));      /* a wide skirt holds them out too */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
   }
   /* a bag under the arm holds it out a little (`arms` in the bag's row: radians for the left and the right arm) */ private spread = [0, 0]; private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
