@@ -6,6 +6,7 @@ const {chromium}=require(process.env.PW),fs=require('fs'),path=require('path');c
 const r=await build({root:process.cwd(),configFile:false,logLevel:'error',build:{write:false,minify:false,target:'es2022',lib:{entry:path.resolve('tools/avatar/arms-view.ts'),formats:['iife'],name:'P'}}});
 const bin=(process.env.FIG?fs.readFileSync(process.env.FIG):whole('app/public/body/avatar')).toString('base64'),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',e=>ok(false,'no error in the page: '+e.message));
 await p.setContent('<body></body>');await p.addScriptTag({content:(Array.isArray(r)?r[0]:r).output[0].code});
+if(!await p.evaluate(async bin=>!!(await P.figure(bin))({},()=>{}).bones.indexEndL,bin)){ok(false,'the figure file has the fingers with three joints (rig.py): build the figure first, or give another file with FIG=');return b.close()}
 const o=await p.evaluate(async bin=>{
   const {moves:M,Vector3,highest,placeOf,figure}=P,stand=await figure(bin),SIDES=['L','R'],out={},EYES={top:'tee',kind:'boy',hair:'short'};let seed=11;const rnd=(a,c)=>a+((seed=seed*48271%2147483647)/2147483647)*(c-a),names=Object.keys(M.LIMITS),r1=v=>Math.round(v*10)/10;
   const at=(f,n)=>f.bones[n].getWorldPosition(new Vector3()),chance=()=>{const side=rnd(-60,180);return {side,lift:rnd(3,highest(side)),roll:rnd(-80,90),elbow:rnd(4,145),turn:rnd(-85,90),bend:rnd(-70,80),tilt:rnd(-30,20),shrug:rnd(-5,30)}};
