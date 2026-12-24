@@ -324,7 +324,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
         float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
         diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * under() * (1. - .60 * inside)));` + (fab.own ? "" : MATT);
       nrm = `{ float fd = clamp(1.25 - px * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd + hc * (1. - rib) * (1. - hard) * F(.012), 1.); }`;
-      f = f.replace("#include <roughnessmap_fragment>", `float roughnessFactor = mix(roughness, ${["worsted", "suitcheck"].includes(stuff) ? ".80" : ".42"}, hard);`);      /* buttons shine a little; on a blazer they are of old, matt brass */
+      f = f.replace("#include <roughnessmap_fragment>", `float roughnessFactor = mix(roughness, ${["worsted", "suitcheck", "pile"].includes(stuff) ? ".80" : ".42"}, hard);`);      /* buttons shine a little; on a blazer they are of old, matt brass */
     }
     if (kind === "shoe") {
       /* tint.g = how far from the opening (3 cm = 1), tint.b = 1 on the high canvas shoe and .25 on the padded edge of the low one, tint.a: 0 upper, .25 tongue, .5 laces, .75 sock, 1 sole (tools/avatar/shoes.py).
@@ -433,7 +433,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       { float fd = clamp(1.25 - length(fwidth(vRest)) * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd, 1.); }`;
       f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness - (abs(vTint.a - .25) < .1 ? .16 : abs(vTint.a - .75) < .1 ? .30 : 0.);");
     }
-    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
+    if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; head += "uniform float gloss;\n"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .50 - .34 * gloss, vTint.g);"); } /* gloss 0 = the tongue in an open mouth: a sharp light on it looks like a tooth */
     if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += BAG_HEAD; f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + BAG_LIGHT).replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
     if (kind === "leather") { col = LEATHER_COL; nrm = LEATHER_NRM; head += LEATHER_HEAD; f = f.replace("#include <roughnessmap_fragment>", LEATHER_ROUGH).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + LEATHER_LIGHT).replace("#include <opaque_fragment>", LIFT("1.")); }
     if (kind === "frame") {

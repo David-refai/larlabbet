@@ -63,7 +63,7 @@ export const START: Look3 = {
 export type Opt = {id: string; name: string};
 const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}));
 /* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
-export const WAITING = ["top-velvetblazer", "dress-fest", "dress-velvet"];
+export const WAITING = ["dress-fest", "dress-velvet"];
 const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
 export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
@@ -84,8 +84,6 @@ export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["str
 /* the collections Akademi and Fest & Eid (tools/avatar/formal.py) */
 export const SMART = ready("top", [["shirt", "Skjorta"], ["knitvest", "Slipover"], ["blazer", "Kavaj"], ["velvetblazer", "Sammetskavaj"], ["dbblazer", "Dubbelknäppt kavaj"], ["openblazer", "Öppen kavaj"], ["checkblazer", "Rutig kavaj"], ["schoolblazer", "Skolkavaj"], ["tux", "Smoking"]]);
 export const COATS = opts([["jacket", "Collegejacka"], ["puffer", "Dunjacka"], ["vest", "Dunväst"], ["bomber", "Bomberjacka"], ["parka", "Parkas"], ["coat", "Kappa"], ["denim", "Jeansjacka"], ["jeansopen", "Öppen jeansjacka"], ["jeanshood", "Jeansjacka med huva"], ["suede", "Mockajacka"], ["bomberopen", "Öppen bomberjacka"], ["pilot", "Pilotjacka"], ["harrington", "Harringtonjacka"], ["coach", "Coachjacka"], ["field", "Fältjacka"], ["puffshort", "Kort dunjacka"], ["vestopen", "Öppen dunväst"], ["pufflong", "Lång dunjacka"], ["pea", "Sjömansjacka"], ["trench", "Trenchcoat"], ["wrap", "Kappa med skärp"]]);
-/* the colour a jacket has when it is put on: each of these is made for one */
-export const TOP_START: Record<string, string> = {jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite", retro: "navy"};
 export const TRACK_TOPS = opts([["track", "Träningsjacka"], ["trackhood", "Träningshuvtröja"], ["tracksweat", "Träningströja slät"], ["kit", "Fotbollströja"], ["retro", "Retrojacka"]]);
 /* the first twenty in the order of David's sheet (2026-12-24); the turned-up jeans, the shorts and our own ideas come after them */
 export const TROUSERS = ready("bot", [["straight", "Raka jeans"], ["carpenter", "Snickarjeans"], ["ripped", "Slitna jeans"], ["wide", "Vida jeans"], ["flare", "Utsvängda jeans"], ["para", "Fallskärmsbyxor"], ["corduroy", "Manchesterbyxor"], ["cargo", "Cargobyxor"], ["check", "Rutiga byxor"], ["leather", "Skinnbyxor"], ["suit", "Kostymbyxor"], ["flannel", "Flanellbyxor"], ["chino", "Chinos"], ["palazzo", "Vida kostymbyxor"], ["cropped", "Ankelbyxor"], ["trackwide", "Raka träningsbyxor"], ["jog", "Mjukisbyxor"], ["leggings", "Leggings"], ["widejog", "Vida mjukisbyxor"], ["linen", "Linnebyxor"], ["jeans", "Jeans med uppvik"], ["shorts", "Shorts"], ["jshorts", "Jeansshorts"], ["baggy", "Baggy jeans"], ["ripbaggy", "Slitna baggy jeans"], ["flarepant", "Utsvängda byxor"], ["stripes", "Randiga byxor"], ["leopard", "Leopardbyxor"], ["winter", "Vintermönstrade byxor"]]);
@@ -99,11 +97,26 @@ export const DRESSES = ready("dress", [["", "Ingen"], ["check", "Rutig klänning
   ["shirt", "Skjortklänning"], ["breton", "Randig T-shirtklänning"], ["utility", "Skjortklänning med fickor"], ["jumper", "Stickad poloklänning"], ["cordbib", "Hängselklänning"], ["hoodie", "Huvklänning"], ["flannel", "Rutig skjortklänning"], ["cardigan", "Lång kofta"], ["ruffle", "Lång klänning med volang"], ["pleated", "Lång plisserad klänning"],
   ["navy", "Lång volangklänning"], ["wrap", "Omlottklänning"], ["long", "Lång skjortklänning"], ["satin", "Satinklänning"], ["bow", "Plisserad klänning med rosett"], ["wine", "Sammetsklänning med vid kjol"], ["blazer", "Kavajklänning"], ["flutter", "Lång klänning med vida ärmar"]]);
 /* the colour each dress has when it is put on, as on David's sheet, and the calm colours that dresses are offered in */
-export const DRESS_START: Record<string, string> = {tee: "grey", tiered: "blush", shirt: "skyblue", breton: "navy", utility: "lichen", jumper: "merlot", cordbib: "hazel", hoodie: "grey", flannel: "spruce", cardigan: "basalt", ruffle: "reed", pleated: "flax", navy: "nightblue", wrap: "oldrose", long: "raven", satin: "bottle", bow: "flax", wine: "merlot", blazer: "nightblue", flutter: "wisteria"};
+export const DRESS_START: Record<string, string> = {check: "red", pinafore: "hazel", flower: "navy", tee: "grey", tiered: "blush", shirt: "skyblue", breton: "navy", utility: "lichen", jumper: "merlot", cordbib: "hazel", hoodie: "grey", flannel: "spruce", cardigan: "basalt", ruffle: "reed", pleated: "flax", navy: "nightblue", wrap: "oldrose", long: "raven", satin: "bottle", bow: "flax", wine: "merlot", blazer: "nightblue", flutter: "wisteria"};
 export const DRESS_COLOURS: [string, string][] = [["cream", "Gräddvit"], ["grey", "Grå"], ["charcoal", "Mellangrå"], ["basalt", "Mörkgrå"], ["raven", "Svart"], ["nightblue", "Marinblå"], ["navy", "Blå"], ["skyblue", "Ljusblå"], ["bottle", "Smaragdgrön"], ["spruce", "Skogsgrön"], ["reed", "Salviagrön"], ["lichen", "Mossgrön"], ["flax", "Beige"], ["hazel", "Brun"], ["merlot", "Vinröd"], ["oldrose", "Gammalrosa"], ["blush", "Ljusrosa"], ["pink", "Rosa"], ["wisteria", "Lila"]];
 /* sport sets: one tap picks top and bottom in one colour (tools/avatar/sets.py) */
 export const SETS: {id: string; name: string; top: string; bottom: string; topC: string; botC: string}[] = [{id: "track", name: "Träningsset", top: "track", bottom: "track", topC: "navy", botC: "navy"}, {id: "hood", name: "Huvset", top: "trackhood", bottom: "track3", topC: "black", botC: "black"}, {id: "sweat", name: "Mjukisset", top: "tracksweat", bottom: "tracksweat", topC: "grey", botC: "grey"}, {id: "kit", name: "Fotbollsställ", top: "kit", bottom: "kit", topC: "red", botC: "white"}];
 export const BAGS = opts([["", "Ingen"], ["backpack", "Ryggsäck"], ["cross", "Liten axelväska"], ["tote", "Tygkasse"], ["gym", "Gympåse"], ["heart", "Hjärtväska"], ["barrel", "Sportväska"], ["cloud", "Molnväska"], ["owl", "Uggleryggsäck"], ["bucket", "Fransväska"]]);
+/* The colour a piece has when it is put on. It is also the one on its card (tools/avatar/cards.mjs): the colour David saw when he said yes to the piece. A new piece needs its line here, and dresses have theirs in DRESS_START */
+export const TOP_START: Record<string, string> = {
+  hoodie: "grey", tee: "red", stripe: "navy", knit: "oat", blouse: "white", ziphood: "charcoal", turtle: "cream", sweat: "sage", polo: "blue", cardigan: "mocha",
+  shirt: "sky", knitvest: "forest", blazer: "ink", velvetblazer: "plum", dbblazer: "emerald", openblazer: "silver", checkblazer: "tweed", schoolblazer: "maroon", tux: "black",
+  jacket: "burgundy", puffer: "navy", vest: "orange", bomber: "black", parka: "olive", coat: "camel", denim: "denim", jeansopen: "denimM", jeanshood: "charcoal", suede: "brown", bomberopen: "burgundy", pilot: "cocoa", harrington: "biscuit", coach: "sage", field: "olive", puffshort: "ecru", vestopen: "midnight", pufflong: "graphite", pea: "midnight", trench: "beige", wrap: "graphite",
+  track: "navy", trackhood: "black", tracksweat: "grey", kit: "red", retro: "navy",
+};
+export const BOT_START: Record<string, string> = {
+  straight: "black", carpenter: "denimD", ripped: "denimL", wide: "ecru", flare: "denimD", para: "mint", corduroy: "chestnut", cargo: "khaki", check: "charcoal", leather: "black", suit: "midnight", flannel: "charcoal", chino: "moss", palazzo: "fawn", cropped: "black", trackwide: "midnight", jog: "burgundy", leggings: "black", widejog: "forest", linen: "stone",
+  jeans: "denim", shorts: "stone", jshorts: "denimL", flarepant: "midnight", stripes: "navy", winter: "red",
+  longdenim: "denim", aline: "black", cargoskirt: "moss", chinoskirt: "khaki", tiers: "cream", pleat: "midnight", tartan: "burgundy", midpleat: "charcoal", tweed: "chestnut", wrap: "fawn", plisse: "rose", satin: "mint", flared: "black", maxi: "stone", tiered: "terracotta", ribskirt: "cream", cordskirt: "chestnut", sweatskirt: "charcoal", leatherskirt: "black", pencil: "midnight", skirt: "navy",
+  track: "navy", track3: "black", tracksweat: "grey", kit: "white",
+};
+export const SHOE_START: Record<string, string> = {sneak: "white", high: "black", loafer: "black"};
+export const BAG_START: Record<string, string> = {backpack: "navy", cross: "brown", tote: "cream", gym: "orange", heart: "red", barrel: "blue", cloud: "sky", owl: "brown", bucket: "camel"};
 export const TOPS = [...SWEATERS, ...SMART, ...COATS, ...TRACK_TOPS], BOTTOMS = [...TROUSERS, ...TRACK_BOTTOMS, ...SKIRTS];
 export const SHOES = ready("shoe", [["sneak", "Låga"], ["high", "Höga"], ["loafer", "Loafers"]]);
 /* David's sheet of ten hats, in his order. Only the sporty ones can carry a brand mark (brands.ts) */
@@ -210,7 +223,7 @@ export const HIS: Swap = {
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
-  top: {blouse: "shirt"}, bottom: off(SKIRTS, "jeans"), dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
+  top: {blouse: "shirt"}, bottom: {...off(SKIRTS, "jeans"), leggings: "jog", palazzo: "suit", flare: "straight", flarepant: "chino", leopard: "check"}, dress: off(DRESSES), bag: {cross: "backpack", heart: "backpack", cloud: "backpack", bucket: "backpack"},
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
@@ -222,15 +235,15 @@ export const HERS: Swap = {
 const swaps = (f: keyof Look3, v: unknown, kind: string) => Object.hasOwn((kind === "boy" ? HIS : HERS)[f] || {}, String(v));
 /* does this piece suit a girl, or a boy? Without an answer ("") everything does */
 export const suits = (f: keyof Look3, v: unknown, kind: string) => !kind || !swaps(f, v, kind) || swaps(f, v, kind === "boy" ? "girl" : "boy");
-/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough */
-const SIGNS = ["hair", "cover", "glass", "top", "bottom", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
-export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) ? "boy" : "girl";
+/* what a figure looks like now, whatever body it has. A beard or a ghutra is a boy's; otherwise one piece that only suits a girl is enough. No trousers say it, only a skirt: a figure with short hair in leggings is still a boy */
+const SIGNS = ["hair", "cover", "glass", "top", "dress", "lashK", "gloss", "rouge", "shadow", "stick"] as const;
+export const seems = (l: Look3) => (["beard", "cover"] as const).some(f => !suits(f, l[f], "girl")) || SIGNS.every(f => suits(f, l[f], "boy")) && !SKIRTS.some(o => o.id === l.bottom) ? "boy" : "girl";
 /* the same pupil as a girl or as a boy. A figure that looks like one already only gets the body. Otherwise skin, face, eyes, colours, height, build and all clothes that suit both stay */
 export function asKind(l: Look3, kind: string): Look3 {
   if (!kind || seems(l) === kind) return {...l, kind};
   const n: Record<string, unknown> = {...l, kind}; for (const [f, t] of Object.entries(kind === "boy" ? HIS : HERS)) if (Object.hasOwn(t, String(n[f]))) n[f] = t[String(n[f])];
   if (kind === "girl") { n.lashK = l.lashK || 1; n.gloss = true; if (l.hair === "bald" || l.cover === "turban") n.rings = l.rings || "hoop"; } // no hair to tell her by
-  if (n.bottom !== l.bottom && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
+  if (JEANS.includes(String(n.bottom)) && !JEANS.includes(l.bottom) && !DENIMS.some(d => d[0] === l.botC)) n.botC = "denim"; // a skirt has become jeans
   return clean(n);
 }
 /* A change between girl and boy that can be taken back, so that nothing the pupil has designed is lost: the look before it and the look it gave.

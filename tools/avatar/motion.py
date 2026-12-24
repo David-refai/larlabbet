@@ -98,10 +98,11 @@ def fetch(url, name):
 
 # ---- a take: the turn of each of our joints in the room (W), the hips' way, the ankles, the fingers -------------------------------------------
 class Take:
-    """W[joint] (T, 4) in the room, hip (T, 3) = the hips' way from standing, foot[side] = the ankle's place (T, 3) as it would be for our leg, G[side] (T, 3) = index, grip, thumb (hands.ts)"""
-    def __init__(self, W, hip, foot, G, fps): self.W, self.hip, self.foot, self.G, self.fps = W, hip, foot, G, fps
+    """W[joint] (T, 4) in the room, hip (T, 3) = the hips' way from standing, foot[side] = the ankle's place (T, 3) as it would be for our leg, G[side] (T, 3) = index, grip, thumb (hands.ts),
+    E (T, FACE + 1) = the face, if it was recorded (`face`)"""
+    def __init__(self, W, hip, foot, G, fps, E=None): self.W, self.hip, self.foot, self.G, self.fps, self.E = W, hip, foot, G, fps, np.zeros((len(hip), len(FACE) + 1)) if E is None else E
     def __len__(self): return len(self.hip)
-    def map(self, f): return Take({k: f(v) for k, v in self.W.items()}, f(self.hip), {k: f(v) for k, v in self.foot.items()}, {k: f(v) for k, v in self.G.items()}, self.fps)
+    def map(self, f): return Take({k: f(v) for k, v in self.W.items()}, f(self.hip), {k: f(v) for k, v in self.foot.items()}, {k: f(v) for k, v in self.G.items()}, self.fps, f(self.E))
     def cut(self, a, b): return self.map(lambda x: x[int(round(a * self.fps)):int(round(b * self.fps)) + 1])
     def local(self): return {k: self.W[k] if UP[k] is None else mul(inv(self.W[UP[k]]), self.W[k]) for k in UP}
     def places(self, W=None):
@@ -109,6 +110,28 @@ class Take:
         W = W or self.W; P = {}
         for k in UP: P[k] = REST[k] + self.hip if UP[k] is None else P[UP[k]] + rot(W[UP[k]], (REST[k] - REST[UP[k]])[None])
         return P
+# ---- the face of the same person ----------------------------------------------------------------------------------------------------------------
+FACE = "jaw upL upR outL outR upper lower cheekL cheekR mid inL inR tailL tailR lidL lidR underL underR side rise".split()   # as in moves/face.ts; a take has the eyes' way in the room instead of side and rise: three numbers
+KIND = {}
+def limit(x, m): return m * np.tanh(np.asarray(x) / m)   # a small movement stays as large as it is, a very large one is held back
+frown = lambda x: np.where(x < 0, x * .35, x)   # brows that go down towards the nose make our face look angry long before a real one does
+def face(c, name):
+    """Rocketbox's people have bones in the face too. How far each has gone from this person's quiet face, seen from the head (x up, y forwards, z to the left), as the muscles of our face (mimic.ts).
+    Our face is larger and our mouth already smiles a little when it rests, so everything goes about one and a half times as far, but never further than looks good (`limit`)"""
+    B = "Bip01 "; kind = name[0]
+    def places(c):
+        H, O = inv(c.turns(B + "Head")), c.at(B + "Head"); return lambda n: rot(H, c.at(B + n) - O) * 1000
+    if kind not in KIND: q = f"{kind}-idle-breathe-01"; g = Glb(fetch(f"rocketbox-motions-glb/resolve/main/skeleton/{q}/{q}.glb", f"rocketbox/{q}.glb")); KIND[kind] = {k[len(B):]: places(g)(k[len(B):])[:1] for k in g.ix if k.startswith(B)}
+    now, rest = places(c), KIND[kind]; up = lambda n: (now(n) - rest[n])[:, 0]; T = c.T; o = {}
+    jaw = np.maximum(0, -up("MJawNub")); o["jaw"] = limit(jaw * 1.5 / 17.5, 1.15); o["upper"] = limit(np.max([up("MUpperLip"), up("LUpperlip"), up("RUpperlip")], 0) * 1.5 / 7, .9); o["lower"] = limit((up("MBottomLip") + jaw) * 1.5 / 6, 1.)
+    for q, s in (("L", 1), ("R", -1)):
+        o["up" + q] = limit((up(q + "MouthCorner") * 1.5 + 11.5 * o["jaw"]) / 10, 1.);   # a jaw that opens takes our corner down with it (11.5 mm)
+        o["out" + q] = limit((now(q + "MouthCorner") - rest[q + "MouthCorner"])[:, 2] * s * 1.5 / 9, 1.); o["cheek" + q] = limit(np.maximum(up(q + "Cheek"), up(q + "Caninus")) * 1.5 / 11, 1.1)
+        o["in" + q] = frown(limit(up(q + "InnerEyebrow") * 1.9 / 15, 1.2)); o["tail" + q] = limit(up(q + "OuterEyebrow") * 1.9 / 15, 1.2)
+        top = up(q + "EyeBlinkTopNub"); o["lid" + q] = np.where(top < 0, -top / 11.7, -limit(top * .12, .22)).clip(-.25, 1); o["under" + q] = limit(up(q + "EyeBlinkBottomNub") / 10, 1.).clip(-.3, 1)
+    o["mid"] = frown(limit(up("MMiddleEyebrow") * 1.9 / 15, 1.2))
+    eye = lambda p: unit(np.mean([p(q + "EyeNub") - p(q + "Eye") for q in "LR"], 0)); a = eye(now); b = eye(lambda n: rest[n])[0]; tilt = np.arcsin(b[0]); u, f = a[:, 0] * np.cos(tilt) - a[:, 1] * np.sin(tilt), a[:, 0] * np.sin(tilt) + a[:, 1] * np.cos(tilt)   # that person's eyes at rest look straight ahead
+    head = mul(c.turns(B + "Head"), inv(c.turns(B + "Head")[:1])); return np.concatenate([np.stack([o[k] for k in FACE[:-2]], -1), rot(head, unit(np.stack([a[:, 2], u, f], -1)))], 1)
 def rocketbox(name):
     """Microsoft Rocketbox (a 3ds Max Biped): every clip of a standing person begins in the same quiet stance, which is the one our turns are counted from"""
     c = Glb(fetch(f"rocketbox-motions-glb/resolve/main/skeleton/{name}/{name}.glb", f"rocketbox/{name}.glb")); B = "Bip01 "; R, P = lambda n: c.turns(B + n), lambda n: c.at(B + n); W, G = {}, {}; from0 = lambda n: mul(R(n), inv(R(n)[:1])); ang = lambda a, b: np.arccos((unit(a) * unit(b)).sum(-1).clip(-1, 1))
@@ -119,7 +142,7 @@ def rocketbox(name):
         W["hand" + q] = mul(frame(p("Finger2") - p("Hand"), p("Finger1") - p("Finger4")), inv(F0["hand" + q])); f = []
         for i in range(1, 5): a, b, d, e = [p(f"Finger{i}{k}") for k in ("", 1, 2, "Nub")]; f.append(ang(a - p("Hand"), b - a) + ang(b - a, d - b) + ang(d - b, e - d))
         th = ang(p("Finger0Nub") - p("Finger01"), p("Finger1") - p("Hand")); g = ((f[1] + f[2] + f[3]) / 3 - .45) / 2.6; g = g.clip(0, 1.3); G[q] = np.stack([((f[0] - .35) / 2.6).clip(0, 1.3), g, ((.55 - th) * .6).clip(-.2, .3) + .7 * ((g - .5) / .8).clip(0, 1)], -1)
-    k = (REST["legL"] - REST["footL"])[1] / (P("L Thigh") - P("L Foot"))[0, 1]; return Take(W, (P("Pelvis") - P("Pelvis")[:1]) * k, {q: REST["foot" + q] + (P(q + " Foot") - P(q + " Foot")[:1]) * k for q in "LR"}, G, c.fps)
+    k = (REST["legL"] - REST["footL"])[1] / (P("L Thigh") - P("L Foot"))[0, 1]; return Take(W, (P("Pelvis") - P("Pelvis")[:1]) * k, {q: REST["foot" + q] + (P(q + " Foot") - P(q + " Foot")[:1]) * k for q in "LR"}, G, c.fps, face(c, name))
 def cmu(name, stand, at=0., span=None):
     """CMU: joints that are not turned in a T-pose. Which way the back and the head point when this person simply stands is read from another recording (`stand`, second `at`). `span` = the seconds that are wanted: there the person is turned to the front"""
     get = lambda n: Glb(fetch(f"cmu-mocap-glb/resolve/main/skeleton/{n}/{n}_skeleton.glb", f"cmu/{n}.glb")); c, o = get(name), get(stand); i = int(at * o.fps)
@@ -170,7 +193,7 @@ def loop(t):
     line = lambda x: x + np.outer(n, x[0] - x[-1]); c.W, c.hip, c.foot, c.G = W, line(c.hip), {q: line(f) for q, f in c.foot.items()}, {q: line(g) for q, g in c.G.items()}; return c.map(lambda x: x[:-1])
 def mirror(t):
     o = lambda n: n[:-1] + ("R" if n[-1] == "L" else "L") if n[-1] in "LR" else n; f = np.array([1, -1, -1, 1.]); m = np.array([-1, 1, 1.])
-    return Take({k: t.W[o(k)] * f for k in t.W}, t.hip * m, {q: t.foot[o(q)] * m for q in "LR"}, {q: t.G[o(q)] for q in "LR"}, t.fps)
+    return Take({k: t.W[o(k)] * f for k in t.W}, t.hip * m, {q: t.foot[o(q)] * m for q in "LR"}, {q: t.G[o(q)] for q in "LR"}, t.fps, np.concatenate([t.E[:, [FACE.index(o(k)) for k in FACE[:-2]]], t.E[:, -3:] * m], 1))
 def even(t):
     """nobody walks quite evenly: the round is made as good to the left as to the right (the middle between it and its mirror image half a round later)"""
     n = len(t) // 2 * 2; u = np.arange(n) / n * len(t); i = np.floor(u).astype(int); w = (u - i)[:, None]; at = lambda x: x[i % len(t)] * (1 - w) + x[(i + 1) % len(t)] * w; turns = lambda x: unit(at(np.where((x * np.roll(x, -1, 0)).sum(-1, keepdims=True) < 0, x, x)))
@@ -203,7 +226,7 @@ def legs(t, tip=.75):
 def retime(t, speed):
     """plays the take with another speed at every picture (1 = as recorded)"""
     at = np.concatenate([[0], np.cumsum(1 / np.asarray(speed)[:-1])]); n = int(np.floor(at[-1])) + 1; u = np.interp(np.arange(n), at, np.arange(len(t))); i = np.floor(u).astype(int).clip(0, len(t) - 1); j = (i + 1).clip(0, len(t) - 1); w = (u - i)[:, None]
-    return Take({k: slerp(v[i], v[j], w) for k, v in t.W.items()}, *[({k: v[i] * (1 - w) + v[j] * w for k, v in x.items()} if isinstance(x, dict) else x[i] * (1 - w) + x[j] * w) for x in (t.hip, t.foot, t.G)], t.fps)
+    return Take({k: slerp(v[i], v[j], w) for k, v in t.W.items()}, *[({k: v[i] * (1 - w) + v[j] * w for k, v in x.items()} if isinstance(x, dict) else x[i] * (1 - w) + x[j] * w) for x in (t.hip, t.foot, t.G)], t.fps, t.E[i] * (1 - w) + t.E[j] * w)
 def leap(t, high, tip=.8):
     """a jump on the spot, at most `high` metres (there is no more room over the figure's head); a lower jump is also a shorter one, or it would float. The feet leave the ground where they stand and come back there (legs.ts)"""
     for q in "LR": f = t.W["foot" + q]; pitch = 2 * np.arctan2(f[:, 0], f[:, 3]); t.W["foot" + q] = mul(f, turn(X, -pitch * (1 - tip)))
@@ -214,6 +237,21 @@ def leap(t, high, tip=.8):
     t.hip = t.hip - way; t.hip[:, [0, 2]] -= t.hip[:1, [0, 2]]; t.lift = {}
     for q in "LR": f = t.foot[q] - way; f[:, 1] = np.maximum(f[:, 1], REST["foot" + q][1] - np.stack([rot(t.W["foot" + q], p[None])[:, 1] for p in SOLE], -1).min(-1) - .10); m0, m1 = f[0], f[-1]; f = f - m0 - np.outer(soft(fly, 1), m1 - m0) * [1, 0, 1]; r = t.W["foot" + q]; n = len(t); t.lift[q] = (f, mul(r, inv(slerp(np.repeat(r[:1], n, 0), np.repeat(r[-1:], n, 0), soft(fly, 1)[:, None]))))
     return t
+def feel(t, w, **k):
+    """the face shows a little more (or less) of something than that person's did, with a weight at every picture. up = both corners of the mouth, and so on (FACE)"""
+    for n, v in k.items():
+        for i, f in enumerate(FACE[:-2]):
+            if f in (n, n + "L", n + "R"): t.E[:, i] += v * w
+    return t
+def hush(t, k=.35):
+    """people who talk in their recording, while our figure has no voice: only so much of what their mouth does is kept"""
+    t.E[:, :FACE.index("cheekL")] *= k; return t
+def smile(t, w, k=1.):
+    """a kind smile, half as wide as in the greeting"""
+    return feel(t, w * k, up=.50, out=.42, upper=.10, cheek=.42, under=.22, mid=.12, **{"in": .15, "tail": .15})
+def glee(t):
+    """who bends forward laughing does not go on looking up from under the brows (that looks sly): the eyes close and the brows rise as far as the head goes down"""
+    down = np.arcsin(-rot(t.W["head"], Z)[:, 1].clip(-1, 1)); return feel(t, step(.10, .34, down), lid=.95, mid=.30, tail=.20, **{"in": .30})
 def pad(t, n): return t.map(lambda x: np.concatenate([x, np.repeat(x[-1:], max(0, n - len(x)), 0)])[:n]) if n > 0 else t
 def splice(t, *parts, fade=.2):
     """pieces of one take after each other ((from, to) in seconds), each going softly over into the next"""
@@ -221,12 +259,12 @@ def splice(t, *parts, fade=.2):
     for a, b in parts[1:]:
         c = t.cut(a, b); w = step(0, 1, np.arange(1, m + 1) / (m + 1))[:, None]; o = out
         turns = lambda x, y: np.concatenate([x[:-m], slerp(x[-m:], y[:m], w), y[m:]]); nums = lambda x, y: np.concatenate([x[:-m], x[-m:] * (1 - w) + y[:m] * w, y[m:]])
-        out = Take({k: turns(o.W[k], c.W[k]) for k in o.W}, nums(o.hip, c.hip), {q: nums(o.foot[q], c.foot[q]) for q in "LR"}, {q: nums(o.G[q], c.G[q]) for q in "LR"}, t.fps)
+        out = Take({k: turns(o.W[k], c.W[k]) for k in o.W}, nums(o.hip, c.hip), {q: nums(o.foot[q], c.foot[q]) for q in "LR"}, {q: nums(o.G[q], c.G[q]) for q in "LR"}, t.fps, nums(o.E, c.E))
     return out
 ARMS = [n + q for q in "LR" for n in ("shoulder", "arm", "fore", "hand")]
 def over(t, u, arms, body):
     """another take laid over this one, with a weight at every picture for the arms and one for the rest of the body; the feet stay this one's"""
-    a, b = t.local(), u.local(); w = {k: arms if k in ARMS else body for k in BODY}; t.hip = t.hip * (1 - body[:, None]) + u.hip * body[:, None]
+    a, b = t.local(), u.local(); w = {k: arms if k in ARMS else body for k in BODY}; t.E = t.E * (1 - arms[:, None]) + u.E * arms[:, None]; t.hip = t.hip * (1 - body[:, None]) + u.hip * body[:, None]
     for q in "LR": t.G[q] = t.G[q] * (1 - arms[:, None]) + u.G[q] * arms[:, None]
     for k in BODY: a[k] = slerp(a[k], b[k], w[k][:, None])
     return join(t, a)
@@ -261,6 +299,20 @@ def move(t, side, way, w):
     k = ((a * a + l * l - b * b) / (2 * a * l)).clip(-1, 1); up = d * k + pole * np.sqrt(1 - k * k); fore = unit(d * l - up * a); h = np.cross(up, fore); q = frame(up, h); old = t.W["fore" + side].copy()
     t.W["arm" + side] = mul(q, inv(F0["arm" + side])); t.W["fore" + side] = mul(frame(fore, h), inv(F0["fore" + side])); t.W["hand" + side] = mul(mul(t.W["fore" + side], inv(old)), t.W["hand" + side]); return t
 
+SCALE = np.array([100.] * (len(FACE) - 2) + [250, 250])   # how the numbers of the face are written: whole numbers of one byte
+def feelings(t):
+    """the face as it is written down: the eyes as they are turned in our head (which does not always turn as far as that person's did), and the blinks by themselves: they are too quick for the few keys, so only the moments are kept (seconds)"""
+    E, V, winks = t.E[:, :-3].copy(), t.E[:, -3:], []; lids, k = [FACE.index(n) for n in ("lidL", "lidR", "underL", "underR")], 0; shut = E[:, lids[:2]].min(1) > .45; fps = int(t.fps)
+    while k < len(t):
+        e = k
+        while e < len(t) and shut[e]: e += 1
+        if 0 < e - k <= .4 * fps:
+            a, b = max(0, k - 3), min(len(t) - 1, e + 2); f = np.linspace(0, 1, b - a + 1)[:, None]; E[a:b + 1, lids] = E[a, lids] * (1 - f) + E[b, lids] * f
+            if k > 2 and e < len(t) - 2: winks.append(round((k - 2) / fps, 2))
+        k = e + 1
+    if not V.any(): return np.concatenate([E, np.zeros((len(t), 2))], 1), winks
+    v = rot(inv(t.W["head"]), unit(V + 1e-9)); return np.concatenate([E, np.stack([limit(np.arctan2(v[:, 0], v[:, 2]), .42), limit(np.arcsin(v[:, 1].clip(-1, 1)), .30)], -1)], 1), winks
+
 # ---- the file ---------------------------------------------------------------------------------------------------------------------------------
 def pack(t, out=15., legs=False, loop=False):
     """each channel as small whole numbers, differences from key to key. legs = with the turns of the legs (walking, running); else the feet stay where they stand (legs.ts), unless `t.lift` says how they leave the ground. loop = goes on from the beginning"""
@@ -270,7 +322,8 @@ def pack(t, out=15., legs=False, loop=False):
     if lift: C += [x for q in "LR" for x in (num(lift[q][0], 20000), tur(lift[q][1]))]
     A = np.concatenate(C, 1); assert np.abs(A).max() < 32768; A = A.astype(np.int16); D = A.copy(); D[1:] = A[1:] - A[:-1]
     way = getattr(t, "way", None)   # metres over the ground at each key (of a round: for the whole of it)
-    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), **({} if way is None else {"way": np.round(way if loop else np.interp(at, np.arange(T), way), 3).tolist()}), **({"on": t.on} if hasattr(t, "on") else {}), "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
+    E, winks = feelings(t); E = {"e": base64.b64encode(np.round((E[i] * (1 - w) + E[j] * w) * SCALE).clip(-127, 127).astype(np.int8).T.tobytes()).decode()} if E.any() else {}
+    return {"n": n, "fps": round(n / (T / t.fps), 3) if loop else out, "j": " ".join(names), "g": 1, **({"f": 1} if lift else {}), **({"loop": 1} if loop else {}), **({} if way is None else {"way": np.round(way if loop else np.interp(at, np.arange(T), way), 3).tolist()}), **({"on": t.on} if hasattr(t, "on") else {}), **({"b": winks} if winks else {}), **E, "d": base64.b64encode(D.T.astype("<i2").tobytes()).decode()}
 
 # ---- the clips ------------------------------------------------------------------------------------------------------------------------------
 def run():
@@ -321,18 +374,18 @@ def back(t):
 def point():
     """you! The arm comes up from the shoulder and points at the one who looks, the body leans into it and the head goes with it"""
     t = rocketbox("m-gestic-talk-neutral-03"); t = splice(t, (49.75, 51.55)); u = back(rocketbox("m-gestic-talk-neutral-03").cut(49.75, 51.05)); n = len(t)
-    j = lambda x, y: np.concatenate([x, y[1:]]); t = Take({k: j(t.W[k], u.W[k]) for k in t.W}, j(t.hip, u.hip), {q: j(t.foot[q], u.foot[q]) for q in "LR"}, {q: j(t.G[q], u.G[q]) for q in "LR"}, t.fps); w = window(t, .85, 1.95, .4)
+    j = lambda x, y: np.concatenate([x, y[1:]]); t = Take({k: j(t.W[k], u.W[k]) for k in t.W}, j(t.hip, u.hip), {q: j(t.foot[q], u.foot[q]) for q in "LR"}, {q: j(t.G[q], u.G[q]) for q in "LR"}, t.fps, j(t.E, u.E)); w = window(t, .85, 1.95, .4)
     # the elbow stays bent and the finger rises a little: straight at the one who looks, neither the arm nor the finger could be seen
-    t = move(t, "R", (-.02, -.04, -.05), w); t = hand(t, "R", mul(turn(Z, -.55), mul(turn(Y, .25), turn(X, -2.2))), w); return gaze(grip(t, "R", -.05, 1.25, 1., w), .5)
+    t = move(t, "R", (-.02, -.04, -.05), w); t = hand(t, "R", mul(turn(Z, -.55), mul(turn(Y, .25), turn(X, -2.2))), w); t = feel(smile(hush(t), window(t, .7, 2.3, .4)), window(t, .75, 1.5, .3), mid=.4, tail=.35, **{"in": .4}); return gaze(grip(t, "R", -.05, 1.25, 1., w), .5)
 def thumb():
     """thumb up: the fist comes up in front of the chest and is held there a moment, with a nod of the whole back"""
-    t = rocketbox("m-cheer-03").cut(.2, 3.9); w = window(t, .80, 2.35, .35); t = move(t, "R", (.03, -.09, .06), w); t = hand(t, "R", mul(turn(Z, .15), mul(turn(Y, .6), turn(X, -1.6))), w); return gaze(grip(t, "R", 1.25, 1.25, -1.1, w), .5)
+    t = rocketbox("m-cheer-03").cut(.2, 3.9); w = window(t, .80, 2.35, .35); t = move(t, "R", (.03, -.09, .06), w); t = hand(t, "R", mul(turn(Z, .15), mul(turn(Y, .6), turn(X, -1.6))), w); return feel(gaze(grip(t, "R", 1.25, 1.25, -1.1, w), .5), window(t, .75, 1.5, .3), mid=.4, tail=-.2, **{"in": .45})
 def offer():
     """look at this! The head turns to the side, the arm sweeps out there with an open hand, and the head turns back to the one who looks"""
-    t = splice(rocketbox("m-gestic-presentation-right-01"), (.20, 3.55), (5.15, 6.9), fade=.5); x = np.arange(len(t)) / t.fps; return turned(retime(t, 1 + .3 * step(1.6, 1.2, x)), .65)
+    t = splice(rocketbox("m-gestic-presentation-right-01"), (.20, 3.55), (5.15, 6.9), fade=.5); x = np.arange(len(t)) / t.fps; t = feel(smile(hush(t, .5), window(t, .8, 4.2, .5)), window(t, .7, 2.0, .4), mid=.35, tail=.3, **{"in": .35}); return turned(retime(t, 1 + .3 * step(1.6, 1.2, x)), .65)
 def nod():
     """yes: both hands open a little and the head nods"""
-    t = rocketbox("f-gestic-listen-accept-02"); L = t.local(); L["head"], L["neck"] = power(L["head"], 1.5), power(L["neck"], 1.3); return join(t, L)
+    t = rocketbox("f-gestic-listen-accept-02"); L = t.local(); L["head"], L["neck"] = power(L["head"], 1.5), power(L["neck"], 1.3); return smile(hush(join(t, L)), window(t, .5, 1.7, .4), 1.2)
 def ponder():
     """hm: one arm across the body, the other hand at the chin, the head tilts"""
     return splice(rocketbox("f-gestic-thoughtful-01"), (.6, 3.0), (5.2, 7.9), fade=.4)
@@ -340,6 +393,18 @@ def idea():
     """thinks with a hand at the chin, and then: I know!"""
     t = rocketbox("f-cheer-04").cut(.7, 5.7); x = np.arange(len(t)) / t.fps; t = clear(t, "R", when=step(2.0, 2.4, x)); w = window(t, 2.35, 3.5, .3)
     t = move(t, "R", (-.08, 0, .04), w); t = hand(t, "R", mul(turn(Y, -.9), turn(X, -2.9)), w); t = grip(t, "R", 0, 1.25, .9, w); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))   # the finger straight up beside the head
+def laugh():
+    """laughs out loud: the head goes back, the whole body shakes and bends forward, the eyes close, and then it gets its breath again"""
+    t = splice(rocketbox("f-gestic-laugh-loud"), (.1, 6.2), (8.5, 10.1), fade=.4); t = feel(feel(turned(t, .85, .85), window(t, .5, 5.6, .5), upper=.45, up=.1), window(t, 6.0, 9, .4), lid=-.22); return glee(t)
+def giggle():
+    """something is funny: a smile that turns into a quiet laugh"""
+    return glee(turned(rocketbox("f-gestic-laugh-low").cut(.1, 5.7), .85))
+def sad():
+    """sad: looks down and away, and up again with raised, slanting brows and the corners of the mouth down. Our face smiles a little when it rests, and that has to go first"""
+    t = rocketbox("m-gestic-listen-sad-01").cut(4.75, 8.75); return feel(t, np.ones(len(t)), up=-.8, cheek=-.15, lower=.3, mid=.25, tail=-.25, lid=.08, under=.15, **{"in": .4})
+def wow():
+    """oh! Both hands fly up beside the face and then in front of the mouth, the eyes are wide open and the brows high; then it is glad"""
+    t = splice(rocketbox("m-cheer-01"), (11.0, 12.7), (13.5, 15.7), fade=.3); w = window(t, .35, 1.9, .3); t = feel(t, w, jaw=.5, up=-.75, out=-.45, cheek=-.2, upper=-.1, mid=.95, tail=.8, lid=-.48, under=-.25, **{"in": .95}); w = window(t, .1, 1.15, .3); return gaze(clear(clear(t, "R", .02, when=w), "L", .02, when=w), .5)
 def look():
     """looks out to the left; the chest and the shoulders go with it"""
     return turned(rocketbox("f-idle-look-around-01"), .5, .7)
@@ -349,11 +414,11 @@ def look2():
 def idle():
     """standing: breathes, shifts its weight a little and moves its head, as people do who wait. Only what is new since the first picture, to be added to the stance in idle.ts"""
     t = turned(rocketbox("f-idle-neutral-02"), .45, .7); x = np.arange(len(t)) / t.fps; w = (step(0, 1.2, x) * step(x[-1], x[-1] - 1.2, x))[:, None]; t.hip = t.hip * w; return join(t, {k: power(mul(q, inv(q[:1])), w) for k, q in t.local().items()})
-CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, cheer, hop, run, start, stop, walk, idle]
-LEGGED, ROUND = {"run", "walk", "start", "stop"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "start": 20, "stop": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
+CLIPS = [wave, wave2, point, thumb, offer, nod, ponder, idea, look, look2, laugh, giggle, sad, wow, cheer, hop, run, start, stop, walk, idle]
+LEGGED, ROUND = {"run", "walk", "start", "stop"}, {"run", "walk", "idle"}; KEYS = {"run": 20, "start": 20, "stop": 20, "walk": 15, "idle": 5, "ponder": 10, "look": 10, "look2": 10, "idea": 12, "offer": 12, "wave2": 12, "laugh": 12, "giggle": 10, "sad": 10, "wow": 12}   # with the turns of the legs; without an end; keys a second (15 for the others): a calm movement needs few
 
 def write(name, folder=None):
-    f = globals()[name]; t = f(); c = pack(t, KEYS.get(name, 15), name in LEGGED, name in ROUND); note = re.sub(r"\s+", " ", f.__doc__).strip()
+    f = globals()[name]; t = f(); t.E *= name not in ROUND; c = pack(t, KEYS.get(name, 15), name in LEGGED, name in ROUND); note = re.sub(r"\s+", " ", f.__doc__).strip()
     if folder: os.makedirs(folder, exist_ok=True); json.dump(c, open(os.path.join(folder, name + ".json"), "w"))
     else:
         text = re.sub(r'"(\w+)": ', r"\1: ", json.dumps(c)); os.makedirs(OUT, exist_ok=True)

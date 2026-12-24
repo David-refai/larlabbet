@@ -20,6 +20,6 @@ const js=(Array.isArray(r)?r[0]:r).output[0].code,srv=http.createServer((q,s)=>{
 await new Promise(q=>srv.listen(0,'127.0.0.1',q));const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']}),p=await b.newPage();
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);await p.addScriptTag({content:js});
 const all=await p.evaluate(()=>P.every()),bad=all.filter(q=>q[1]);ok(!bad.length,`every one of ${all.length} looks has all its pieces `+bad.map(q=>q[0]+': '+q[1]).slice(0,6).join('; '));
-const files=fs.readdirSync(dir).map(f=>f.replace('.bin','')),used=new Set(all.flatMap(q=>q[3].split(',')));used.add('index');for(const f of await p.evaluate(()=>P.WAITING))used.add(f); /* made, but not shown yet */ const never=files.filter(f=>!used.has(f));ok(!never.length,'every file belongs to a choice '+never.join());
+const files=fs.readdirSync(dir).filter(f=>/\.bin$/.test(f)).map(f=>f.replace('.bin','')),used=new Set(all.flatMap(q=>q[3].split(',')));used.add('index');for(const f of await p.evaluate(()=>P.WAITING))used.add(f); /* made, but not shown yet */ const never=files.filter(f=>!used.has(f));ok(!never.length,'every file belongs to a choice '+never.join());
 const start=all[0][3].split(','),most=start.reduce((a,f)=>a+kb(f),kb('index'));ok(most<3000,`the first figure is ${Math.round(most)} KB in ${start.length+1} files, of ${Math.round(files.reduce((a,f)=>a+kb(f),0))} KB in ${files.length}`);
 await b.close();srv.close()})();
