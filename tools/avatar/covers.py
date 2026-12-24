@@ -406,15 +406,36 @@ def touch(cover, skin):
     """how much light the cloth leaves for the skin round it: dark in the corner where they meet, and out over a few centimetres. The same 128 x 48 numbers round the head as for hair (`shadow` in cuts.py, `dim` in shade.ts)"""
     P, T = skin; N = normals(P, T); o = unit(P - C); k = (P[:, 2] > 1.29) & ((N * o).sum(1) > .15); az, th = np.meshgrid((np.arange(128) + .5) / 128 * 360 - 180, 30 + (np.arange(48) + .5) / 48 * 135); far, i = cKDTree(o[k]).query(direction(az.ravel(), th.ravel()), k=6); w = 1 / (far + .004) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; p, n = (P[k][i] * w).sum(1), unit((N[k][i] * w).sum(1))
     R = Rays(cover); a = ambient(R, p, unit(n + [0, -.10, .50]), far=.09, off=.002, k=72) * (.20 + .80 * ambient(R, p, n, far=.040, off=.001, k=72)); return np.clip(.04 + 1.0 * gaussian_filter(a.reshape(48, 128), 1.2, mode=("nearest", "wrap")), 0, 1)
+def leaning(V, W, **angles):
+    """how points lie when joints are turned sideways (armL = -.34: that arm hangs down, with all that hangs on it), and what turns a small step there back to where they are built"""
+    turn = lambda d, t: np.stack([d[:, 0] * np.cos(t) - d[:, 2] * np.sin(t), d[:, 1], d[:, 0] * np.sin(t) + d[:, 2] * np.cos(t)], 1); out, back = V.copy(), np.zeros(len(V))
+    for j, t in angles.items():
+        on = {j}
+        for n, _, _, up in BONES: on |= {n} if up in on else set()
+        w = W[:, [IX[n] for n in on]].sum(1); d = V - np.array(BONES[IX[j]][1]); out += w[:, None] * (turn(d, t) - d); back -= t * w
+    return out, lambda m: turn(m, back)
+STANDS = {}, dict(armL=-.35, armR=.33, head=.075), dict(armL=-.33, armR=.35, head=-.075)              # as it is built, and as it stands: arms down, the head a little to one side or the other
+def pressed(tops, cloth, skin, reach=.014, gap=.003, soft=(.006, .032)):
+    """how far thick clothes give way under a head cloth, or a padded shoulder comes out through it: tops = {name: (points, weights)}, cloth = (points, triangles, weights), skin = the same. Every point that lies outside the cloth in one of the ways the figure stands goes in under it,
+    straight towards the body, and what is round it follows, less and less over 3 cm, so that the padding swells again beyond the hem"""
+    P, T, W = skin; v, t, w = cloth; out = {}
+    for a in STANDS:
+        q = leaning(P, W, **a)[0]; near = cKDTree(q); N = normals(q, T); R = Rays((leaning(v, w, **a)[0], t))
+        for n, (V, W_) in tops.items():
+            k = np.where(V[:, 2] > 1.02)[0]; p, back = leaning(V[k], W_[k], **a); d, i = near.query(p, k=16); f = 1 / (d + .008)[..., None]; u = unit((N[i] * f).sum(1)); m = np.maximum(reach + gap - R.dist(p - u * reach, u, 9.), 0); hit = m > .0003
+            if m.max(initial=0) < .0006: continue
+            e, j = cKDTree(p[hit]).query(p, k=[*range(1, 25)], distance_upper_bound=soft[1]); m = back(-u * (np.r_[m[hit], 0.][j] * fall(e, *soft)).max(1)[:, None]); o = out.setdefault(n, np.zeros_like(V)); o[k] = np.where((np.linalg.norm(m, axis=1) > np.linalg.norm(o[k], axis=1))[:, None], m, o[k])
+    return out
 def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
-    """called from build.py: every head cloth as cover-<id>, and the beanie as hat-beanie"""
-    body, sk = solid(); skin = (P + MO["flat"], T[reg == 0])
+    """called from build.py: every head cloth as cover-<id>, and the beanie as hat-beanie. Gives the cloths that lie on the shoulders back, {id: (points, triangles, weights)}"""
+    body, sk = solid(); skin = (P + MO["flat"], T[reg == 0]); made = {}
     for k in [*HIJABS, "classic", "turban", "ghutra"]:
         if ONLY and "cover-" + k not in ONLY: continue
         g, soft = make(k, body, sk, skin); v, t = g["V"], g["T"]; R = Rays((v, t), skin); a_ = ambient(R, v, g["N"], far=.10, off=.002); dark = a_ < .20; a_ = a_ * (.45 + .55 * ambient(R, v, g["N"], far=.020, off=.0008, k=48)); a_ = evened(a_, dark, t, g["low"]) if "low" in g else .05 + .95 * evened(a_, dark, t, len(v), m=3) if k == "turban" else a_; kw = dict(bone="head")
         if "lit" in g: a_[slice(*g["lit"])] = .92                                                # the cap has its shade already
         mo = None
         if soft: mo = {**worn(v, P, MO), **g.get("moves", {})}; mo.update({"chin" + n[4:]: m for n, m in worn(v, P, {"face" + n[4:]: m for n, m in MO.items() if n[:4] == "chin"}).items()}); mo = {n: carried(m, *g["rim"]) for n, m in mo.items()} if "rim" in g else mo; hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]; kw = dict(W=hw)
+        if "W" in kw: made[k] = v, t, kw["W"]
         hung, close = lobes((v, t)) if k == "turban" else ({}, 0)
         for n in hung:
             if "rings-" + n in pk.meshes: pk.inwards("rings-" + n, "flat", close)
@@ -422,6 +443,7 @@ def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
     if not ONLY or "hat-beanie" in ONLY:
         skin = (P, T[reg == 0]); B, l, info = beanie(skin); A, K = B.shape[:2]; g = seamed(cloth(B, l, x="knit"), A, K); g["uv"][:, 0] = np.repeat(np.arange(A + 1) * RIBS / A + .5, K); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
         pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", rings=lobes()[0], **info); log("hat-beanie", v, t)
+    return made
 if __name__ == "__main__":                                              # python3 covers.py classic ... : simulates these again and keeps them in cache/ (needs the bpy package)
     import sys
     for k in sys.argv[1:] or ["classic", "ghutra"]: X = dict(classic=fall_classic, ghutra=fall_ghutra)[k](*solid()); np.savez_compressed(os.path.join(CACHE, f"cover-{k}.npz"), v=X.astype(np.float32)); print(k, X.shape, flush=True)

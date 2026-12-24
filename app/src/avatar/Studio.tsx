@@ -5,7 +5,7 @@ import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
 import {BAGS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODIES, BODY_NAMES, BODY_ORDER, BOTTOMS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOPS, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, noRings, suits, turn, underChin, type Look3, type Opt, type Turn} from "./look";
-import type {Move, View} from "./figure";
+import type {View} from "./figure";
 import {BRANDS} from "./brands";
 
 type Tab = "ready" | "face" | "hair" | "body" | "wear" | "gear";
@@ -44,12 +44,13 @@ type Focus = "body" | "face" | "hair" | "shoes";
 const FOCUS: Record<Focus, [number, number, number]> = {body: [.975, 2.16, 1.04], face: [1.47, .76, .60], hair: [1.47, .94, .66], shoes: [.34, .96, .80]};
 const AGAIN = 4000; // milliseconds
 function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Look3; cheer: number; focus: Focus; ears(hidden: boolean): void; fail(): void}) {
-  const [up, setUp] = useState(false), [wait, setWait] = useState(""), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3, react?: boolean): void; move(m: Move, s: number): void; look(f: Focus): void} | null>(null);
+  const [up, setUp] = useState(false), [wait, setWait] = useState(""), box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), live = useRef<{wear(l: Look3, react?: boolean): void; move(m: "hello" | "cheer"): void; look(f: Focus): void} | null>(null);
   useEffect(() => {
     if (!kit || !cv.current || !box.current) return;
     const {e, d} = kit, room = box.current; let quiet = still(), ratio = Math.min(2, devicePixelRatio || 1);
     const st = e.studio(cv.current, 10, 10, ratio), f = new e.Figure3(d); st.s.add(f.root, e.podium());
-    let yaw = 14, vel = 0, mv: Move = "idle", until = 0, t0 = performance.now(), last = 0, raf = 0, w = 0, h = 0, down: number | null = null, dirty = true, aim: Focus = focus, y = 0, see = 0, slow = 0, life = new e.Life(0), born = t0, shut = 0, ready = false, changed = 0;
+    let yaw = 14, vel = 0, last = 0, raf = 0, w = 0, h = 0, down: number | null = null, dirty = true, aim: Focus = focus, y = 0, see = 0, slow = 0, life = new e.Life(0), shut = 0, ready = false, changed = 0, vt = 0, prev = 0;
+    /* vt: the figure's own clock in seconds. It goes on by at most 50 ms a picture, so a moment when the page is busy (small pictures, a new piece) slows a move down instead of making it jump (David 2026-12-23) */
     /* where the viewer is, seen from the figure (radians, as the moves want it) */
     const you = () => -(((yaw % 360) + 540) % 360 - 180) * Math.PI / 180;
     const size = () => { const r = room.getBoundingClientRect(); w = r.width; h = r.height; st.r.setSize(w, h, false); dirty = true; };
@@ -58,16 +59,16 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
       raf = requestAnimationFrame(draw); if (!w || !h || document.hidden) return;
       const [gy0, gs0, across] = FOCUS[aim], [gy, k] = aim === "body" || aim === "shoes" ? [gy0, 1] : f.place(gy0), gs = Math.max(gs0 * k, across / (w / h)), gone = see && Math.abs(see - gs) + Math.abs(y - gy) > .004;
       /* a figure that only breathes needs half the pictures, and none at all while the small pictures are being drawn */
-      const dt = now - last, calm = !dirty && !gone, t = (now - t0) / 1000, lt = (now - born) / 1000, alive = !quiet && life.busy(lt);
+      const dt = now - last, calm = !dirty && !gone, alive = !quiet && life.busy(vt);
       /* the blink and the gestures go on while the small pictures are drawn, but the figure that only breathes waits for them */
-      if (quiet ? calm : mv === "idle" && down === null && !vel && calm && !alive && (waiting > 0 || dt < 30)) { if (!quiet && !ready && !waiting && lt - changed > .5) { ready = f.readyBlink(); last = 0; /* that took a while: not a sign of a slow device */ } return; }
+      if (quiet ? calm : down === null && !vel && calm && !alive && (waiting > 0 || dt < 30)) { if (!quiet && !ready && !waiting && vt - changed > .5) { ready = f.readyBlink(); last = 0; /* that took a while: not a sign of a slow device */ } return; }
       /* a device that can't keep up gets a coarser picture instead of a jerky one, and if that doesn't help a figure that only moves when something is changed */
       if (!quiet && last && !waiting) { slow = slow * .9 + Math.min(dt, 400) * .1; if (slow > 52 && ratio > .75) { ratio = Math.max(.75, ratio * .75); st.r.setPixelRatio(ratio); st.r.setSize(w, h, false); slow = 0; } else if (slow > 120) quiet = true; }
-      last = now; dirty = false; if (mv !== "idle" && t > until) mv = "idle";
+      last = now; dirty = false; vt += (prev ? Math.min(now - prev, 50) : 16) / 1000; prev = now;
       if (down === null) { yaw += vel; vel *= .93; if (Math.abs(vel) < .02) vel = 0; }
       const g = !see || quiet ? 1 : 1 - Math.exp(-Math.min(dt, 60) * .0075); y += (gy - y) * g; see = see ? see + (gs - see) * g : gs;
       /* the moves are in moves/: life.ts chooses blinks and gestures (looking at the pupil, holding out a hand, nodding) */
-      const now3 = quiet ? null : life.frame(lt, you(), mv !== "idle"); f.pose(quiet ? "idle" : mv, quiet ? 0 : t, now3?.layers, you()); const lid = now3 && ready ? now3.lid : 0; if (lid !== shut) { f.blink(lid); shut = lid; }
+      const now3 = quiet ? null : life.frame(vt, you(), !waiting); f.pose("idle", quiet ? 0 : vt, now3?.layers, you()); const lid = now3 && ready ? now3.lid : 0; if (lid !== shut) { f.blink(lid); shut = lid; }
       e.aim(st, f, y, see, yaw, w / h); st.r.render(st.s, st.cam);
     };
     const el = cv.current;
@@ -79,17 +80,17 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
     const wear = async (l: Look3, react = false, again = false) => {
       next = l; const more = e.need(d, l), late = () => off || next !== l;
       if (more) try { if (!again) setWait("Hämtar …"); await more; } catch { if (late()) return; if (!dressed) return fail(); setWait("Det gick inte att hämta valet. Kontrollera att du är uppkopplad."); setTimeout(() => late() || wear(l, react, true), AGAIN); return; }
-      if (late()) return; setWait(""); f.wear(l); ears(f.earless); shut = 0; ready = false; changed = (performance.now() - born) / 1000; if (react && !quiet) life.react(changed, you()); dirty = true; if (!dressed) { dressed = true; show(); }
+      if (late()) return; setWait(""); f.wear(l); ears(f.earless); shut = 0; ready = false; changed = vt; if (react && !quiet) life.react(vt); dirty = true; if (!dressed) { dressed = true; show(); }
     };
-    live.current = {wear, move(m, s) { mv = m; t0 = performance.now(); until = s; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
+    live.current = {wear, move(m) { if (!quiet) { if (m === "hello") life.hello(vt); else life.start(m, vt); } dirty = true; }, look(q) { aim = q; dirty = true; if (Math.abs(yaw % 360) > 60) yaw = 14; }};
     /* the graphics card gets its programs ready in the background, so the page never stops */
-    const show = () => e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("wave", 1.8); raf = requestAnimationFrame(draw); });
+    const show = () => e.warm(st).then(() => { if (off) return; setUp(true); live.current?.move("hello"); raf = requestAnimationFrame(draw); });
     wear(look);
     return () => { off = true; cancelAnimationFrame(raf); ro.disconnect(); live.current = null; el.removeEventListener("pointerdown", pd); el.removeEventListener("pointermove", pm); el.removeEventListener("pointerup", pu); el.removeEventListener("pointercancel", pu); el.removeEventListener("keydown", key); f.dispose(); st.dispose(); };
   }, [kit]);
   useEffect(() => { live.current?.wear(look, true); }, [look]);
   useEffect(() => { live.current?.look(focus); }, [focus]);
-  useEffect(() => { if (cheer) live.current?.move("cheer", 1.3); }, [cheer]);
+  useEffect(() => { if (cheer) live.current?.move("cheer"); }, [cheer]);
   return <div className="avstage" ref={box}><canvas ref={cv} tabIndex={0} role="img" aria-label="Din figur. Dra för att vrida på den." />
     {!up ? <p className="avwait" role="status"><img src="body/fig-start.webp" alt="" />Hämtar din figur …</p> : wait && <p className="avload" role="status">{wait}</p>}</div>;
 }
