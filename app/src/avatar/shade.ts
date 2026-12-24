@@ -342,13 +342,17 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     if (kind === "hair") {
       /* single hairs come from one small picture (strandPicture): lighter and darker hairs, the grooves between them, and which hairs catch the light first. So a lock looks combed and not moulded.
          uv = metres across the lock and along it, along.w = how near the edge of the lock (-1..1): there it is a little darker, most on the side (1) that lies under the next lock, so locks part from each other */
-      head += "uniform float gloss; uniform sampler2D strand; varying vec4 vAlong; vec4 hs; vec3 hT; vec3 hTip; vec3 hDeep; float hAo;\n";
-      col = `float hid = floor(vTint.a * 255. + .5); hs = texture2D(strand, vec2(vUvH.x / .064 + hid * .137, vUvH.y / .256 + hid * .311));
+      head += "uniform float gloss; uniform sampler2D strand; varying vec4 vAlong; vec4 hs; vec3 hT; vec3 hTip; vec3 hDeep; float hAo; bool plait; float pSide; float pH;\n";
+      col = `float hid = floor(vTint.a * 255. + .5); vec2 hu = vUvH; float groove = 1.; plait = vUvH.x > 5.; pH = 0.;
+        /* a thin plait (hairLocks in figure.ts): on each side one grain lies over the next, slanting in towards the middle, where they go over each other by turns. Seen from far off, where a grain is thinner than two pixels, only its mean tone is left */
+        if (plait) { float x = vUvH.x - 10., g = vUvH.y, m = .24 * cos(6.2832 * (g - 1.35)), far = 1. - smoothstep(.30, .75, fwidth(g)); pSide = x < m ? 1. : -1.; float q = x < m ? g - .85 * (1. + x) : g + .5 - .85 * (1. - x), f = fract(q), by = smoothstep(0., .22, abs(x - m)); hid += floor(q) * 3. + pSide;
+          pH = far * .0030 * pow(sin(3.1416 * f), .6) * mix(.55, 1., by); groove = mix(.74, smoothstep(0., .26, f) * smoothstep(1., .84, f) * mix(.55, 1., by), far) * mix(.22, 1., smoothstep(1., .60, abs(x))); hu = vec2(f * .012, g * .0135); }
+        hs = texture2D(strand, vec2(hu.x / .064 + hid * .137, hu.y / .256 + hid * .311));
         float edge = vAlong.w > 0. ? vAlong.w * vAlong.w * vAlong.w * .46 : vAlong.w * vAlong.w * vAlong.w * vAlong.w * .20; hAo = vTint.r;
         { float k = .30 + (hs.r - .5) * .40 + (vTint.b - .5) * .30 + vTint.g * .20; vec3 deep = diffuseColor.rgb * .62; diffuseColor.rgb = k < .5 ? mix(deep, diffuseColor.rgb, clamp(k * 2., 0., 1.)) : mix(diffuseColor.rgb, colB, clamp(k * 2. - 1., 0., 1.)); }
         hTip = mix(diffuseColor.rgb, colB, .5); hDeep = diffuseColor.rgb * .30;   // it never gets darker than this, so the inside of long hair is a deep brown and not a black hole
-        hAo *= mix(.45, 1., smoothstep(-.004, .034, vUvH.y)); diffuseColor.rgb *= mix(.66, 1., hs.a) * (1. - edge) * mix(vec3(.24, .22, .22), vec3(1.), smoothstep(.02, .95, hAo)); if (!gl_FrontFacing) diffuseColor.rgb *= .85;`;
-      nrm = `hT = normalize(vAlong.xyz); hT = normalize(hT - normal * dot(hT, normal) + 1e-5); { vec3 hB = cross(hT, normal); normal = normalize(normal - hB * (hs.g - .5) * .30); }`;
+        hAo *= mix(.45, 1., smoothstep(-.004, .034, hu.y)) * mix(.25, 1., groove); diffuseColor.rgb *= mix(.66, 1., hs.a) * (1. - edge) * mix(vec3(.24, .22, .22), vec3(1.), smoothstep(.02, .95, hAo)); if (!gl_FrontFacing) diffuseColor.rgb *= .85;`;
+      nrm = `hT = normalize(vAlong.xyz); hT = normalize(hT - normal * dot(hT, normal) + 1e-5); if (plait) { hT = normalize(hT + cross(hT, normal) * pSide * .62); normal = bumped(normal, -vViewPosition, pH, 1.); } { vec3 hB = cross(hT, normal); normal = normalize(normal - hB * (hs.g - .5) * .30); }`;
       f = f.replace("#include <opaque_fragment>", "outgoingLight = max(outgoingLight, hDeep);\n" + LIFT("1.")).replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + .26) / 1.26), 1.35) * directLight.color;`).replace(SPEC, `
           float sh = (hs.b - .5) * .30; vec3 hH = normalize(directLight.direction + geometryViewDir), t1 = normalize(hT + geometryNormal * (sh - .07)), t2 = normalize(hT + geometryNormal * (sh + .15)); float a1 = dot(t1, hH), a2 = dot(t2, hH);
           float k1 = pow(sqrt(max(0., 1. - a1 * a1)), 26.), k2 = pow(sqrt(max(0., 1. - a2 * a2)), 7.), lit = smoothstep(-.12, .60, dot(geometryNormal, directLight.direction)) * smoothstep(.15, .95, hAo) * hs.a;
