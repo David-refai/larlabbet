@@ -20,7 +20,7 @@ import type {Shot} from "./trip";
 import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {markPicture} from "./brands";
-import {AWAY, BASES, GESTURES, MORE, PART, PLAIN, along, breathe, carry, feeling, gripAt, hangFrom, lifted, mood, onShoulders, reach, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Rig} from "./moves";
+import {AWAY, BASES, GESTURES, MORE, PART, PLAIN, along, breathe, carry, feeling, gripAt, hangFrom, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
@@ -443,7 +443,7 @@ const LAID = ["long", "wavy", "wavyfringe", "sidebraid", "layers", "boxbraids"];
 const turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 export type Move = Base | Gesture;
 /* moves over standing in which the legs go far: a skirt gets new light in them, as when the figure walks (`hang`) */
-const LEAPS = new Set<Move>(["cheer", "hop", "start", "stop"]), STEPS = new Set<Move>(["start", "stop"]);
+const STEPS = new Set<Move>(["start", "stop", "startTwin", "stroll", "strollTwin", "arrive", "arriveTwin"]), LEAPS = new Set<Move>(["cheer", "hop", ...STEPS]);
 /* the pieces of a look. A head cloth hides the hairstyle, which stays in the look; hair that is put up high has no room in a closed hat: there it is another piece, put up low at the neck
    (its name ends in "-hat"); a dress takes the place of top and bottom, which stay in the look too, and can be
    sewn from other pieces (`with`): [piece, material, colour, cloth], where nothing said means the dress's own (with a material of its own a piece keeps its own cloth). A jacket too can be worn with a tie or a jumper of its own */
@@ -600,7 +600,7 @@ export class Figure3 {
   /* one frame of a move; t in seconds. The moves are in moves/; a gesture as `mv` is laid over standing.
      `layers` are gestures laid over the base move, each with its own time and weight */
   pose(mv: Move, t: number, layers: Layer[] = [], you = 0) {
-    const b = this.bones, rig = this.rig; this.clock = t; rig.you = you; rig.stride = this.stride;
+    const b = this.bones, rig = this.rig; this.clock = t; rig.you = you; rig.stride = this.road ? 1 : this.stride; /* on a road the whole step is made smaller (onRoad) */
     rig.wide = BUILD[this.body]?.out || 0; rig.g = +(this.who === 1); rig.m = +(this.who === 2); rig.near = rig.g * .032 - rig.m * .026;
     const hold = this.hold; if (hold && !hold.stance.length) stanceOf(rig, hold); for (const n in b) b[n].rotation.set(0, 0, 0);
     b.hips.position.copy(this.rest.hips);
@@ -613,11 +613,18 @@ export class Figure3 {
       if (e) for (let i = 0; i < e.length; i++) this.felt[i] += (e[i] - this.felt[i]) * w;
     }
     const on = base !== mv ? 1 : Math.min(1, layers.reduce((a, l) => a + l.w, t)); if (stand && on > 0 && !STEPS.has(mv) && !layers.some(l => STEPS.has(l.mv))) reach(rig, this.feet, on);
+    if (this.road) this.asks = onRoad(rig, this.steps, this.road);
     if (hold) carry(rig, hold, base, [...(base !== mv ? [[mv, 1] as [string, number]] : []), ...layers.map((l): [string, number] => [l.mv, l.w])]);
     twist(rig); if (hold && this.inHand) hangFrom(rig, hold, this.inHand); this.air.value.set(lifted(rig, "L"), lifted(rig, "R"));
     /* taller pupils have longer legs and body, not a bigger head */
-    const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); this.hang(!stand || LEAPS.has(mv) || layers.some(l => LEAPS.has(l.mv)));
+    const T = this.tall; this.root.scale.setScalar(T.k); b.head.scale.setScalar(T.head / T.k); if (!this.unseen) this.hang(!stand || LEAPS.has(mv) || layers.some(l => LEAPS.has(l.mv)));
   }
+  /* on a road (walker.ts) the steps and the head follow it. asks = what the feet ask of the hips there */
+  road: Under | null = null; asks: Asks = {up: 0, down: 0}; private steps = stance();
+  /* only the joints are wanted, not a picture */
+  unseen = false;
+  /* how big its steps are: how big the figure is, and what a skirt leaves of them */
+  get gait() { return {size: this.tall.k, stride: this.stride}; }
   /* lays a gesture over what the joints hold now: with w < 1 each joint goes only that part of the way */
   private lay(g: (r: Rig, t: number) => void, t: number, w: number) {
     const b = this.bones, names = this.names, q = this.held, {L, R} = this.rig.foot, ways = [b.hips.position, L.way, R.way], turns = [L.turn, R.turn];
@@ -634,15 +641,14 @@ export class Figure3 {
       arm: (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1, w = S.rig.wide; rx("arm" + side, x, y * s, s * ((out < 0 ? out + w : out) + S.spread[side === "L" ? 0 : 1])); }};
   })();
   /* between two striding legs a skirt is pulled so wide that its stored light no longer fits: while walking, a still copy is made of how the cloth hangs just then, with new light */
-  private hung: THREE.Mesh | null = null;
+  private hung: Skirt[] = [];
   private hang(on: boolean) {
-    if (this.hung) { this.hung.removeFromParent(); this.hung.geometry.dispose(); this.hung = null; }
-    const m = Object.values(this.mesh).find(q => (this.d.h.items[q.name]?.stride ?? 1) < 1) as THREE.SkinnedMesh | undefined; if (!m) return; m.visible = !on; if (!on) return;
-    this.root.updateMatrixWorld(true); const g = copy(m.geometry), p = m.geometry.getAttribute("position"), a = new Float32Array(p.count * 3), v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) m.applyBoneTransform(i, v.fromBufferAttribute(p, i)).toArray(a, i * 3);
-    g.setAttribute("position", buf(a, 3)); g.setAttribute("normal", buf(new Float32Array(a.length), 3)); g.computeVertexNormals(); g.groups = m.geometry.groups;
-    this.hung = new THREE.Mesh(g, m.material); this.hung.castShadow = this.hung.receiveShadow = true; this.hung.frustumCulled = false; this.root.add(this.hung);
+    const skirts = Object.values(this.mesh).filter(q => q.name !== "bot-tights" && (this.d.h.items[q.name]?.stride ?? 1) < 1) as THREE.SkinnedMesh[]; if (this.hung.some((h, i) => h.of.geometry !== skirts[i]?.geometry)) this.unhang();
+    skirts.forEach(m => { m.visible = !on; }); this.hung.forEach(h => { h.mesh.visible = on; }); if (!on || !skirts.length) return;
+    if (this.hung.length < skirts.length) { this.unhang(); this.hung = skirts.map(m => new Skirt(m, this.geo.skin, ["leg", "shin", "foot"].map(n => this.rest[n + "L"].y))); this.root.add(...this.hung.map(h => h.mesh)); }
+    this.root.updateMatrixWorld(true); this.hung.forEach((h, i) => { h.mesh.material = skirts[i].material; h.lay(); });
   }
+  private unhang() { this.hung.forEach(h => h.dispose()); this.hung = []; }
   /* the living face (mimic.ts): m = one number for each of FACE (moves/face.ts), or null while it is still. What it needs is made once for each look */
   private mimic: Mimic | null = null; private lashless: {face: THREE.Texture; surf: THREE.Texture} | null = null; private noLashes: (() => {face: THREE.Texture; surf: THREE.Texture}) | null = null;
   /* makes that ahead of time, one step per call, so that the first moment after a change does not stop the picture; true when all of it is ready. `soon` = only what `live` cannot do without */
@@ -689,7 +695,7 @@ export class Figure3 {
     for (const [n, m] of Object.entries(this.mesh)) { const b = this.d.h.meshes[n].bone; if (b && !this.d.h.items[n]?.carry) m.position.copy(this.rest[b]).negate(); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
-  dispose() { this.hung?.geometry.dispose(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); for (const e of this.eyes) { const {iris, over} = e.material.userData.u; for (const t of [e.material.map, iris.value, over.value]) t?.dispose(); e.geometry.dispose(); e.material.dispose(); } this.skel.dispose(); }
+  dispose() { this.unhang(); for (const m of Object.values(this.mesh)) drop(m); for (const g of Object.values(this.geo)) g.dispose(); this.paint?.face.dispose(); this.paint?.surf.dispose(); this.lashless?.face.dispose(); this.lashless?.surf.dispose(); for (const e of this.eyes) { const {iris, over} = e.material.userData.u; for (const t of [e.material.map, iris.value, over.value]) t?.dispose(); e.geometry.dispose(); e.material.dispose(); } this.skel.dispose(); }
 }
 
 /* ---------- light and camera, the same for the design page and for the pictures on the islands ---------- */
@@ -757,6 +763,8 @@ function open(d: Data) {
 /* waits until the pieces are here and the graphics card has its programs ready, without stopping the page meanwhile; if that can't be told, the first picture simply takes longer */
 export const warm = (st: ReturnType<typeof studio>) => st.r.compileAsync(st.s, st.cam).then(() => {}, () => {});
 export async function warmBooth(d: Data, l: Look3) { await need(d, l); if (shared) return; const {st, f} = open(d); f.wear(l); await warm(st); }
+/* the booth with this look on its figure, for a picture with a camera of its own (walker.ts) */
+export async function stage(d: Data, l: Look3) { await warmBooth(d, l); const b = open(d); b.f.wear(l); return b; }
 export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number, h: number, layers?: Layer[], turned?: number) {
   const {st, f, out} = open(d);
   st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); const [y, see, yaw] = spot(f, v); aim(st, f, y, see, turned ?? yaw, w / h); st.r.render(st.s, st.cam);

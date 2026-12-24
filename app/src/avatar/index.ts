@@ -7,6 +7,7 @@ import {want3D} from "../explorer/webgl";
 import {READY, clean, type Look3, type Turn} from "./look";
 import type {Data} from "./figure";
 import {ACROSS, CELLS, COLS, DOWN, shots} from "./trip";
+import type {Pt} from "./journey";
 
 export const MINE = "fig3d"; // the value of S.hz.avatar when the pupil uses their own figure
 const WITH3D = import.meta.env.VITE_WITH3D !== "0";
@@ -31,8 +32,8 @@ export function meshes(): Promise<Data> {
 }
 
 /* ---------- pictures of a look ---------- */
-/* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`) */
-export type Pics = {face: string; body: string; moves?: {to: number; src: string}};
+/* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`); high: standing on a climbing island, seen a little from above */
+export type Pics = {face: string; body: string; moves?: {to: number; src: string}; high?: string};
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
 const KEY = "horisont-figpics", VER = 32, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
@@ -76,4 +77,32 @@ export function moves(l: Look3): Promise<string> {
     moving.set(id, b); b.catch(() => {}).finally(() => moving.delete(id));
   }
   return b;
+}
+
+/* ---------- on the climbing islands ---------- */
+/* the figure as it stands at a station, seen a little from above, with its shadow: 2.06 m from top to bottom like `body`, and the middle of its feet lies FOOT of that above the lower edge. A walk begins and ends with exactly this picture */
+export const FOOT = .20 / 2.06, highNow = (l: Look3 | null) => picsNow(l)?.high;
+const highs = new Map<string, Promise<string>>(), walker = () => WITH3D ? import("./walker") : Promise.reject(new Error("no 3D"));
+export function high(l: Look3): Promise<string> {
+  const k = keyOf(l), have = highNow(l); if (have) return Promise.resolve(have);
+  let b = highs.get(k);
+  if (!b) {
+    b = (async () => {
+      const p = await pics(l), [w, d] = await Promise.all([walker(), meshes()]), src = await w.shootHigh(d, l); p.high = src;
+      try { localStorage.setItem(KEY, JSON.stringify(stored().map(x => x.k === k ? {k, p} : x))); } catch { /* full: drawn again next time */ }
+      return src;
+    })();
+    highs.set(k, b); b.catch(() => {}).finally(() => highs.delete(k));
+  }
+  return b;
+}
+/* gets the 3D figure ready for a walk, so that it can begin at once: when the pupil opens an island, or while a lesson ends */
+export async function readyToWalk(l = myLook()) { if (!l || !can3D()) throw new Error("no 3D"); const [w, d] = await Promise.all([walker(), meshes()]); await w.ready(d, l); return () => w; }
+/* The pupil's own figure walks or runs along a road, live in 3D. into = the layer of the scene that it goes in (positioned); road = points in px in that layer, from the middle of one station to the middle of another (`up` = how much of y is height, on a slope); metre = px for a metre of the figure;
+   stops = how far along the road (px) other stations lie that it passes. `begun` is called when it is there, standing where the still picture stood, so that that one can be hidden, and `moved` for every picture with the place on the road where it is (px in the layer), so that the page can go along.
+   Settles when it stands at the end: show the still picture there then. Fails when there is no 3D here, or when it isn't ready in time: then the still picture goes to the end by itself */
+const LATE = 8;
+export async function walk(into: HTMLElement, road: Pt[], metre: number, stops: number[] = [], begun?: () => void, moved?: (x: number, y: number) => void): Promise<void> {
+  const l = myLook(), w = await Promise.race([readyToWalk(l), new Promise<never>((_, no) => setTimeout(() => no(new Error("too late")), LATE * 1000))]);
+  return w().walkOn(await meshes(), l!, into, {road, metre, stops}, {begun, moved});
 }
