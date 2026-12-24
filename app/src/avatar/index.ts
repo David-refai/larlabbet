@@ -35,7 +35,7 @@ export function meshes(): Promise<Data> {
 /* face: a square portrait; body: standing, feet on the lower edge; moves: the sheet with every picture of it that moves (trip.ts), drawn for running across the screen or down a phone (`to`); high: standing on a climbing island, seen a little from above */
 export type Pics = {face: string; body: string; moves?: {to: number; src: string}; high?: string};
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
-const KEY = "horisont-figpics", VER = 32, KEEP = 4;
+const KEY = "horisont-figpics", VER = 34, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
 const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();

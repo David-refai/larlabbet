@@ -155,7 +155,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
   if (kind === "frame") m.roughness = .26;
   if (kind === "bag") m.side = THREE.DoubleSide;
   if (kind === "lens") { m.roughness = .14; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
-  if (kind === "lash") { m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
+  if (kind === "lash") { m.side = THREE.DoubleSide; m.color.set("#24130d"); m.roughness = .7; m.envMapIntensity = .4; }
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
   if (kind === "scarf") { m.roughness = .88; m.sheen = .5; m.sheenRoughness = .55; m.sheenColor.set("#ffffff").multiplyScalar(.2); m.side = THREE.DoubleSide; }
   if (kind === "logo") { m.transparent = true; m.alphaTest = .04; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.roughness = .55; }

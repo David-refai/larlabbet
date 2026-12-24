@@ -2,7 +2,7 @@
    The pictures are made on the device for the chosen look, so a new brow or lip colour costs nothing to download. */
 import * as THREE from "three";
 import type {Look3} from "./look";
-import {cheeks, freckles, lashes, lids, moles, stickOf, type Face} from "./makeup";
+import {cheeks, freckles, lids, moles, stickOf, type Face} from "./makeup";
 
 /* places on the face picture (0..1, left half of the figure), measured on the start face by tools/avatar */
 /* rings = the points round the eye, 36 in each: the edge against the eyeball, the lid's edge (1, 2), the lid (3), the fold (4, 5) and the skin above it (6); ink = the upper side of the dark line for each kind of eye */
@@ -146,11 +146,12 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
     if (e.bag) soft(g, 12 * u, rgba(dark, .6 * e.bag), () => swell(g, cut(bag, .10, .88), t => 7 * u * Math.sin(Math.PI * t) ** .7));
     soft(g, 5 * u, rgba(mix(col.c, col.lip, .5), .34), () => { curve(g, [...low, ...rim.slice().reverse()], true); g.fill(); });
     soft(g, 2.5 * u, rgba(mix(col.c, "#fff4ee", .72), .75), () => swell(g, cut(rim, .06, .92), () => 2.4 * u));
+    if (l.lash || l.lashK) { g.strokeStyle = "#120907"; g.lineWidth = 3 * u; g.lineJoin = "round"; curve(g, edge.slice(2, 17)); g.stroke(); return; } /* the lashes bring a line of their own (lashes.ts); only the very edge of the lid is dark here */
     soft(g, 4 * u, rgba(ink, .40), () => swell(g, cut(line, 0, .8), t => (5 - 4 * t) * u));
     g.fillStyle = ink; curve(g, [...line, ...edge.slice().reverse()], true); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2 * u; g.lineJoin = "round"; curve(g, edge.slice(0, 17)); g.stroke();
     soft(g, 3 * u, rgba(ink, .5), () => swell(g, cut(low, .74, 1), t => (.6 + 2 * t) * u));
   });
-  lids(F); lashes(F, ink);
+  lids(F);
   /* brows: a soft shape that fades in by the nose, and hundreds of hairs that grow up at the start and outwards along the rest */
   /* a light brow on dark skin is darkened until it is clearly darker than the skin, else it disappears (blond hair on the darkest skin) */
   const lum = (h: string) => { const [a, b, c] = rgb(h); return (.3 * a + .59 * b + .11 * c) / 255; }, br0 = mix(col.hair, "#1a0f0b", .25), need = lum(col.c) - .12;
