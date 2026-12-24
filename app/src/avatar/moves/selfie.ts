@@ -13,7 +13,7 @@ export type Pose = {clip?: [keyof typeof CLIPS, number]; only?: Side; head?: [nu
 const ARMS = ["shoulder", "arm", "fore", "hand", "index", "indexTip", "grip", "gripTip", "thumb", "middle", "middleTip", "little", "littleTip"], kept = ARMS.map(() => new THREE.Quaternion());
 /* a hand held at a place: `at` from the head's joint, in the head's own directions (x = the figure's left, y up, z to the front), in metres;
    `point` = where the fingers go, `palm` = where the palm faces (both in the head's directions), `grip` = the fingers (hands.ts), `pole` = where the elbow goes */
-export type Hand = {at: [number, number, number]; point: [number, number, number]; palm: [number, number, number]; grip?: Grip; pole?: [number, number, number]; spread?: number};
+export type Hand = {at: [number, number, number]; point: [number, number, number]; palm: [number, number, number]; grip?: Grip; pole?: [number, number, number]; spread?: number; set?: Record<string, [number, number, number]>};
 
 const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion(), m = new THREE.Matrix4(), n = new THREE.Matrix4();
 /* a joint's place and turn in the figure's own space, from what its parents hold now */
@@ -59,6 +59,8 @@ function selfieMove(r: Rig, _t: number) {
     reachTo(r, side, to, pole, fromHead(r, h.point, new THREE.Vector3(), true), fromHead(r, h.palm, new THREE.Vector3(), true));
     fingers(r, side, h.grip || {});
     /* the index and the middle finger apart, as the V of a peace sign: each turns in the plane of the palm */
+    /* `set` = joints of the hand turned by hand, for a sign the curls alone cannot make (as written for the left hand; mirrored for the right) */
+    for (const [n, e] of Object.entries(h.set || {})) r.b[n + side]?.rotation.set(e[0], k * e[1], k * e[2]);
     if (h.spread && r.b["middle" + side]) { r.b["index" + side].rotation.x = -k * h.spread; r.b["middle" + side].rotation.x = k * h.spread; }
   }
 }

@@ -14,7 +14,8 @@ export const SELFIES: Selfie[] = [
   {id: "calm", name: "Lugn", head: [0, .12, .06], yaw: -8, face: {upL: .6, upR: .5, cheekL: .4, cheekR: .3}},
   {id: "smile", name: "Stort leende", head: [-.04, -.1, -.08], face: grin, plain: 1},
   {id: "wave", name: "Hej!", head: [0, 0, -.08], see: .8, face: {...grin, jaw: .7}, plain: 1, R: {at: [-.2, .1, .08], point: [-.15, 1, 0], palm: [0, 0, 1], pole: [-.4, -1, 0], grip: flat}},
-  {id: "wink", name: "Blinkar", head: [0, .1, .14], face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.3, lidR: 1.1, underR: .4, tailR: -.4, inL: .4, tailL: .3}, plain: 1},
+  /* a wink: the brow comes down over the shut eye and the cheek up under it (David 2026-12-24) */
+  {id: "wink", name: "Blinkar", head: [0, .1, .14], face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.5, lidR: 1.1, underR: .9, inR: -1, tailR: -.9, inL: .4, tailL: .3}, plain: 1},
   {id: "thumbs", name: "Tummar upp", face: {...grin, jaw: .8}, plain: 1, ...both({at: [.15, -.02, .17], point: [0, 1, .1], palm: [-1, 0, 0], grip: thumbUp})},
   {id: "think", name: "Tänker", head: [-.04, .16, .1], face: {upR: .3, upL: -.2, lower: .5, rise: .24, side: .3, inL: .7, tailR: .6}, away: true, R: {at: [-.025, -.0, .15], point: [.2, 1, .15], palm: [0, 0, -1], grip: {index: .25, grip: 1.15, thumb: 1}}},
   {id: "doubt", name: "Skeptisk", head: [-.04, -.2, -.08], yaw: 12, face: {lower: 1, upper: .3, upL: -.6, outR: .8, upR: .3, side: -.38, tailL: 1.5, inL: .6, inR: -.6, lidR: .45, lidL: -.1}, away: true},
@@ -28,8 +29,9 @@ export const SELFIES: Selfie[] = [
   {id: "fist", name: "Kämpar", see: .78, cx: -.05, face: {upL: .8, upR: .8, jaw: .25, upper: .4, inL: -1.2, inR: -1.2, mid: -.6, lidL: .25, lidR: .25}, plain: 1, R: {at: [-.2, .03, .16], point: [0, 1, 0], palm: [.7, 0, .7], pole: [-.4, -1, 0], grip: fist}},
   /* leaning back with the hands behind the head: both arms alike, the elbows out and up beside the ears */
   {id: "chill", name: "Avslappnad", head: [-.08, 0, 0], see: .92, face: {...smile, upL: 1.1, lidL: .45, lidR: .45}, plain: 1, ...both({at: [.1, .2, -.05], point: [-1, .2, -.1], palm: [0, -.2, 1], pole: [1, 1.6, .5], grip: ease})},
-  /* a big heart held against the chest: the hands lie on its front from both sides, so that every finger that holds it shows (David 2026-12-24: bigger, gripped, no finger through it, the fingers in view) */
-  {id: "heart", name: "Ett hjärta till dig", head: [0, 0, .12], see: .8, face: {...smile, upL: 1.1, upR: 1.1}, plain: 1, props: ["heldHeart"], ...both({at: [.13, -.115, .24], point: [-.8, .6, 0], palm: [0, 0, -1], grip: {index: .1, middle: .18, grip: .26, little: .36, thumb: .3}})},
+  /* a big heart gripped from both sides: the palms against its edges, and all four fingers of each hand bent round the edge onto the front (David 2026-12-24) */
+  {id: "heart", name: "Ett hjärta till dig", head: [0, 0, .12], see: .8, face: {...smile, upL: 1.1, upR: 1.1}, plain: 1, props: ["heldHeart"], ...both({at: [.105, -.1, .21], point: [-.1, .15, 1], palm: [-1, 0, 0], grip: {thumb: .5},
+    set: {index: [0, 0, -1.2], middle: [0, 0, -1.3], grip: [0, 0, -1.4], little: [0, 0, -1.5], indexTip: [0, 0, -.5], middleTip: [0, 0, -.5], gripTip: [0, 0, -.5], littleTip: [0, 0, -.5]}})},
   {id: "tongue", name: "Busar med tungan", head: [0, -.08, -.16], face: {jaw: .55, upL: 1.2, upR: .6, lidL: 1.1, underL: .4, cheekL: 1, inR: .4}, plain: 1, props: ["tongue"]},
   {id: "laugh", name: "Skrattar så det rinner", head: [-.16, 0, .08], face: {jaw: 1.8, upper: .8, upL: 1.6, upR: 1.6, cheekL: 1.6, cheekR: 1.6, lidL: 1.1, lidR: 1.1, underL: .6, underR: .6, inL: .8, inR: .8}, plain: 1, props: ["tears"]},
   {id: "sleep", name: "Sover", head: [.12, 0, .26], room: .07, face: {lidL: 1.1, lidR: 1.1, jaw: 1.1, upL: -1.2, upR: -1.2, outL: -.5, outR: -.5, lower: -.3, inL: .3, inR: .3}, plain: 1, props: ["zzz"]},
@@ -45,7 +47,8 @@ export const SELFIES: Selfie[] = [
   {id: "spa", name: "Spadag", head: [-.12, 0, 0], face: {upL: .7, upR: .7, cheekL: .4, cheekR: .4, lidL: 1.1, lidR: 1.1}, plain: 1, props: ["cucumber"]},
   {id: "puppy", name: "Valp", head: [0, 0, .12], face: {jaw: .7, upL: 1.2, upR: 1.2, cheekL: .8, cheekR: .8, inL: .6, inR: .6}, plain: 1, props: ["puppy", "tongue"]},
   {id: "idea", name: "Jag har en idé!", head: [-.06, .06, .06], room: .06, face: {upL: 1.1, upR: 1.1, jaw: .6, upper: .3, mid: 1.2, inL: 1, inR: 1, lidL: -.6, lidR: -.6}, plain: 1, props: ["bulb"], R: {at: [-.18, .03, .17], point: [0, 1, 0], palm: [.7, 0, .7], pole: [-.3, -1, .1], grip: {index: 0, middle: 1.3, grip: 1.3, little: 1.3, thumb: 2}}},
-  /* a wink and a peace sign: the palm to the viewer, the ring and the little finger folded right in under the thumb, the index and the middle finger straight and apart */
-  {id: "peace", name: "Peace", head: [0, .1, .14], see: .78, cx: .05, face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.3, lidR: 1.1, underR: .4, jaw: .4}, plain: 1, L: {at: [.19, .02, .16], point: [.05, 1, 0], palm: [-.7, 0, .7], pole: [.4, -1, 0], spread: .24, grip: {index: 0, middle: 0, grip: 1.3, little: 1.3, thumb: 1.8}}},
+  /* a wink and a peace sign: the palm to the viewer, the index and the middle finger straight and apart, the ring and the little finger folded flat into the palm and the thumb laid across to them */
+  {id: "peace", name: "Peace", head: [0, .1, .14], see: .78, cx: .05, face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.5, lidR: 1.1, underR: .9, inR: -1, tailR: -.9, inL: .4, tailL: .3, jaw: .4}, plain: 1, L: {at: [.19, .02, .16], point: [.05, 1, 0], palm: [-.8, 0, .6], pole: [.4, -1, 0], spread: .26, grip: {index: -.05, middle: -.05},
+    set: {thumb: [.2, -2.4, -.5], grip: [0, 0, -2.1], gripTip: [0, 0, -1.2], little: [0, 0, -2.1], littleTip: [0, 0, -1.2]}}},
 ];
 export const SELFIE = Object.fromEntries(SELFIES.map(s => [s.id, s]));
