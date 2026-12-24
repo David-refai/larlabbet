@@ -44,13 +44,33 @@ def top_blazer():
     return put(O.cut(s), lining(s, c.rim(HEMSIDE)[0], .026, .0030), O.stand(), *O.lapel(-1, wide=.056), *O.lapel(1, wide=.056), *O.collar(point=.046, up=.019), ledge([(-x, .717), (-x, zv)], s, -1), *cf, *cb, *buttons(s, [zv - .012, zv - .082], (.0,), r=.0068, tone=1), *[flap(s, q, x=.098, z=.800, w=.092, h=.018) for q in (1, -1)],
                patch(s, .098, 1.062, lambda u, v: np.minimum(.028 - np.abs(u), .0065 - np.abs(v)), .060, .016, lift=.0024, rough=.05), *undershirt(O))
 
+def tailored(c, waist=.0120, at=.905):
+    """a tailored jacket is not a box: the body is taken in at the waist at the sides and the back (less where it is close to the body already), the cloth left over lies in two long soft folds from below the shoulder blades to the waist,
+    and the sleeves crease inside the elbow and stand out a little behind it"""
+    from scipy.spatial import cKDTree; from sets import armframe
+    v = c.v; z = v[:, 2]; b = ~c.arm; d = cKDTree(P0).query(v)[0]; r = v[:, :2] - AXIS; ang = np.arctan2(r[:, 0], -r[:, 1]); away = ss(.5, 1.4, np.abs(ang))          # 0 in the middle of the front, 1 at the sides and the back
+    k = waist * np.exp(-((z - at) / .065) ** 2) * away * b; k = np.minimum(k, np.maximum(d - .006, 0)); v[:, :2] -= unit(r) * k[:, None]
+    back = b * (v[:, 1] > .02) * ss(1.10, 1.02, z) * fall(z, .80, .74); u = np.abs(v[:, 0]) + .35 * (1.08 - z); v[:, 1] += .0075 * back * np.exp(-((u - .062) / .014) ** 2) - .0030 * back * np.exp(-((u - .095) / .012) ** 2)
+    a, rr = armframe(v); L1 = np.linalg.norm(ELB - SHOULDER); m = c.arm; o = unit(rr); fr = np.clip(-o[:, 1], 0, 1); bk = np.clip(o[:, 1], 0, 1); e = np.exp(-((a - L1) / .040) ** 2)
+    out = (.0065 * np.cos(2 * np.pi * (a - L1) / .030) * fr + .0060 * bk ** 2) * e * m; v[m] += o[m] * out[m, None]; c.v = v; return c
+def undershade(sh, x, z, w, deep=.007, n=40):
+    """the soft shadow a flap casts on the cloth below its edge (x, z = the middle of that edge, w = its width)"""
+    r = Rays((sh["V"], sh["T"])); U = np.linspace(-w / 2, w / 2, n); V = np.linspace(0, deep, 6); UU, VV = np.meshgrid(U, V, indexing="ij"); p, nn = onfront(r, (x + UU).ravel(), (z - VV).ravel(), .0036)
+    t = VV / deep; side_ = np.clip((w / 2 - np.abs(UU)) / .006, 0, 1); return sheet(p.reshape(n, 6, 3), np.array([0, -1., 0]), ao=1 - .50 * (1 - t) ** 1.4 * side_)
+def backseam(over, top=1.235, low=.72, n=140):
+    """the seam down the middle of a jacket's back: a narrow groove with the cloth a little raised on either side of it, and its shadow"""
+    r = Rays((over["V"], over["T"])); row = [(-.010, .0, 1.), (-.0045, .00030, 1.), (-.0018, .00025, .92), (-.0006, -.00030, .62), (0., -.00045, .55), (.0006, -.00030, .62), (.0018, .00025, .92), (.0045, .00030, 1.), (.010, .0, 1.)]
+    Z = np.linspace(low, top, n); X = np.array([q[0] for q in row]); XX, ZZ = np.meshgrid(X, Z, indexing="ij"); o = np.stack([XX.ravel(), np.full(XX.size, .6), ZZ.ravel()], -1); p, nn, ok = r.hit(o, [0, -1., 0])
+    lift = np.tile(np.array([q[1] for q in row])[:, None], (1, n)).ravel() + .0006; p = p + nn * lift[:, None]; return sheet(p.reshape(len(X), n, 3), np.array([0, 1., 0]), ao=np.tile(np.array([q[2] for q in row])[:, None], (1, n)))
 def top_dbblazer():
-    """a double-breasted blazer to the hip (David's sheet, number 18): peaked lapels, the left front over the right, six buttons in two rows, flap pockets, a chest pocket and buttons at the cuff, over a white shirt"""
-    x = .048; low = .995; c = room(calm(loose(Shell("coat-hip"), least=.020), .388), arm=.002, body=.006, elbow=.004, cuff=.004); S = toneck(c, neckseam(clear=.0170), clear=.0170); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0035 * fall(z, 1.17, 1.22) + .002 * ss(1.05, 1.15, z) * fall(z, 1.20, 1.25) * ~c.arm)[:, None]; c.smooth_(3)
-    s = longat(c, c.p()); wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; O = Opening(S, s, left=(-x, low), back=.027, side_=.019, down=.040)
+    """a double-breasted blazer to the hip (David's sheet, number 18): notched lapels, the left front over the right, eight buttons in two rows (the top two set wider), flap pockets, a chest pocket and buttons at the cuff,
+    taken in at the waist, with a seam down the back, over a white shirt"""
+    x = .048; low = .995; c = room(calm(loose(Shell("coat-hip"), least=.020), .388), arm=.002, body=.006, elbow=.004, cuff=.004); S = toneck(c, neckseam(clear=.0170), clear=.0170); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0035 * fall(z, 1.17, 1.22) + .002 * ss(1.05, 1.15, z) * fall(z, 1.20, 1.25) * ~c.arm)[:, None]; c.smooth_(3); c = tailored(c)
+    s = longat(c, c.p()); wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; O = Opening(S, s, left=(-x, low), back=.027, side_=.019, down=.040); lo = c.v[c.rim(HEMSIDE)[0]][:, 2].mean()
     cf = [plainband(w, FORE * [q, 1, 1], .012, out=.0010, tight=.97, n=56) for w, q in zip(wr, (1, -1))]
     cb = [b for w, q in zip(wr, (1, -1)) for k in range(3) for b in buttons(glue(s, cf[0 if q > 0 else 1]), [w[:, 2].mean() + .030 + k * .011], (w[:, 0].mean() + q * .016,), r=.0032, tone=1)]
-    return put(O.cut(s), lining(s, c.rim(HEMSIDE)[0], .026, .0030), O.stand(), *O.lapel(-1, wide=.060, tip=.012), *O.lapel(1, wide=.060, tip=.012), *O.collar(point=.040, up=.019), ledge([(-x, .717), (-x, low)], s, -1), *cf, *cb, *buttons(s, [low - .016], (-.046, .046), r=.0070, tone=1), *buttons(s, [low - .072, low - .128], (-.036, .036), r=.0070, tone=1), *[flap(s, q, x=.098, z=.790, w=.092, h=.024) for q in (1, -1)],
+    return put(O.cut(s), lining(s, c.rim(HEMSIDE)[0], .026, .0030), O.stand(), *O.lapel(-1, wide=.060), *O.lapel(1, wide=.060), *O.collar(point=.040, up=.019), ledge([(-x, .717), (-x, low)], s, -1), backseam(s, low=lo + .004), *cf, *cb,
+               *buttons(s, [low + .030], (-.054, .054), r=.0068, tone=1), *buttons(s, [low - .022, low - .074, low - .126], (-.034, .034), r=.0068, tone=1), *[flap(s, q, x=.098, z=.790, w=.094, h=.030) for q in (1, -1)], *[undershade(s, q * .098, .790 - .0105, .100) for q in (1, -1)],
                patch(s, .098, 1.062, lambda u, v: np.minimum(.028 - np.abs(u), .0065 - np.abs(v)), .060, .016, lift=.0024, rough=.05), *undershirt(O))
 
 def top_knitvest():
@@ -98,7 +118,7 @@ WITH = {"dress-fest": [["top-blouse"], ["bot-maxi"]], "dress-velvet": [["top-blo
 PIECES = [
     ("top-shirt", top_shirt, "cloth", ["upper", "fore", "yoke"], dict(stuff="poplin", seam=[.012, .004])),
     ("top-blazer", top_blazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10)),
-    ("top-dbblazer", top_dbblazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=.6, seam=[.006, .003], hang=.10)),
+    ("top-dbblazer", top_dbblazer, "cloth", ["upper", "fore", "yoke"], dict(stuff="wool", worn=1., seam=[.006, .003], hang=.10)),
     ("top-knitvest", top_knitvest, "knit", ["upper", "fore", "yoke"], {}),
     ("dress-fest", dress_fest, "cloth", ["upper", "fore", "legs"], dict(stuff="satin", seam=[0, 0], **{"with": WITH["dress-fest"]})),
     ("top-velvetblazer", None, "cloth", ["upper", "fore", "yoke"], dict(of="top-blazer", stuff="velvet", seam=[.006, .003], hang=.10)),
