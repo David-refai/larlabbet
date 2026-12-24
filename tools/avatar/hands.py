@@ -18,7 +18,8 @@ FINE = HAND.copy()                                     # the hand gets the extra
 SHAPE = {"index": (.0226, .0221, .82, .0003, .0002, 54.), "middle": (.0234, .0229, .82, .0003, .0002, 54.), "grip": (.0222, .0217, .82, .0003, .0002, 54.),
          "little": (.0192, .0187, .83, .0003, .0002, 52.), "thumb": (.0234, .0227, .80, .0004, .0003, 56.)}   # David 16:17: one width from root to end, no bulges
 LOW, BESIDE, DEEP = .60, .22, 1.8                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
-KNUCKLE = .0032                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+KNUCKLE = .0040                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
+PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 2.6                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.80, .135)                                     # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length
@@ -43,6 +44,15 @@ def _finger(name, sg):
 def _stretch(name, sg):
     """where a finger grows out of the hand and the line along it: it is made longer from there (LONGER), and its joints with it (joints())"""
     lev, top, js = _finger(name, sg); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)]); return cen[0], unit(cen[-1] - cen[0])
+
+
+def _prox(name, sg, q):
+    """the first part of a finger made longer by PROX: the skin from just before the middle joint on moves out along the finger"""
+    e = PROX[name]
+    if not e: return q
+    lev, top, js = _finger(name, sg); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)]); c0, ax = _stretch(name, sg)
+    pip = np.array([np.interp(js[0], np.arange(top + 1), cen[:, i]) for i in range(3)]); Lp = ((pip - c0) @ ax) * LONGER[name]
+    return q + np.outer(e * ss(Lp - .008, Lp, (q - c0) @ ax), ax)
 
 
 def _back(sg):
@@ -87,7 +97,7 @@ def shape(P, S, T):
             co, si = np.cos(th), np.sin(th); x = hx * np.sign(co) * np.abs(co) ** .85; y = np.where(si > 0, hz * si ** .9, hz * -np.abs(si) ** .75)
             # the middle line: as it was, and at the tip on along the last direction
             ce = c + d * (along - a)[:, None]
-            q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1)
+            q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1); q = _prox(name, sg, q)
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
@@ -99,7 +109,7 @@ def shape(P, S, T):
         palm = np.flatnonzero((S @ np.isin(np.arange(len(P0)), Q[(FS == PALM) & ((P0[Q][:, :, 0] * sg).min(1) > 0)].ravel()).astype(float)) > .999)
         for name in ("index", "middle", "grip", "little"):
             lev, top, js = _finger(name, sg); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(2)]); j = cen[0] + (cen[0] - cen[1]) * .9
-            r = P[palm] - j; back = r[:, 0] * sg; k = np.exp(-(np.linalg.norm(r[:, 1:], axis=1) / .0075) ** 2) * ss(-.002, .006, back)
+            r = P[palm] - j; back = r[:, 0] * sg; k = np.exp(-(np.linalg.norm(r[:, 1:], axis=1) / .0058) ** 2) * ss(-.002, .006, back)
             P[palm, 0] += sg * KNUCKLE * k * (1. if name != "little" else .7)
             # a tendon from each knuckle towards the middle of the wrist: a faint ridge, with a little shade beside it
             w_ = np.array([j[0], -.030, .830]); ax = unit(w_ - j); t_ = r @ ax; lat = np.linalg.norm(r - np.outer(t_, ax), axis=1); on = ss(-.004, .004, t_) * ss(.050, .015, t_) * ss(0., .006, back)
@@ -127,6 +137,7 @@ def joints():
         at = lambda r: np.array([np.interp(r, np.arange(top + 1), cen[:, i]) for i in range(3)]); d = unit(cen[3] - cen[1])
         out[name] = [cen[1] - d * (np.linalg.norm(cen[1] - cen[0]) + .006), at(js[0]), at(js[1]), cen[-1]] if name != "thumb" else [np.array([.338, -.058, .805]), at(js[0]), cen[-1]]
     for k, v in out.items(): c0, ax = _stretch(k, 1.); out[k] = [p + ax * max((p - c0) @ ax, 0) * (LONGER[k] - 1) for p in v]
+    for k, v in out.items(): out[k] = [_prox(k, 1., p[None])[0] for p in v]
     return {k: [tuple(round(float(x), 4) for x in p) for p in v] for k, v in out.items()}
 
 
@@ -164,7 +175,7 @@ def corner(W, P, IX):
             J = np.array(JT[name][0]) * [sg, 1, 1]; ax = unit((np.array(JT[name][1]) - np.array(JT[name][0])) * [sg, 1, 1]); r = P - J; t = r @ ax
             lat = r - np.outer(t, ax); back = lat[:, 0] * sg; side = np.linalg.norm(lat[:, 1:], axis=1)
             k = ss(.0005, .004, back) * ss(.0105, .0075, side) * ss(-.014, -.008, t) * ss(.016, .010, t)
-            fb = [IX[name + e + q] for e in ("", "Tip", "End")]; tot = W[:, h] + W[:, fb].sum(1); want = ss(-.0015, .0025, t) * tot
+            fb = [IX[name + e + q] for e in ("", "Tip", "End")]; tot = W[:, h] + W[:, fb].sum(1); want = ss(-.004, .006, t) * tot
             F = W[:, fb[0]]; new = F + (want - W[:, fb[1]] - W[:, fb[2]] - F).clip(-F, None) * k
             new = np.minimum(new, tot - W[:, fb[1]] - W[:, fb[2]]); W[:, h] = tot - new - W[:, fb[1]] - W[:, fb[2]]; W[:, fb[0]] = new
     return W

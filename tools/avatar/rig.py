@@ -9,7 +9,7 @@ for s, q in ((1, "L"), (-1, "R")):
 # in two. The names that were there keep their place: index/indexTip, grip/gripTip (`grip` is the ring finger), thumb, middle/middleTip, little/littleTip;
 # the joints at the fingertips (…End) and the thumb's second one (thumbTip) come last. Where a movement says nothing about the middle and the little
 # finger they follow `grip` (hands.ts)
-JOINTS = {"index": [(.358, -.0493, .7651), (.357, -.0508, .7312), (.3483, -.0493, .7093), (.3426, -.048, .6906)], "middle": [(.3619, -.0286, .7656), (.3611, -.0263, .7299), (.3523, -.0232, .7053), (.3459, -.0197, .686)], "grip": [(.3591, -.0085, .7716), (.361, -.0001, .7387), (.355, .0058, .716), (.3512, .0114, .6979)], "little": [(.3606, .0099, .7813), (.3554, .0197, .7549), (.3503, .0248, .7376), (.3479, .029, .7239)], "thumb": [(.338, -.058, .805), (.3286, -.0793, .7677), (.3233, -.0947, .7441)]}
+JOINTS = {"index": [(.358, -.0493, .7651), (.3561, -.051, .7273), (.3473, -.0494, .7054), (.3417, -.0481, .6867)], "middle": [(.3619, -.0286, .7656), (.3604, -.0258, .726), (.3515, -.0227, .7014), (.3451, -.0193, .6821)], "grip": [(.3591, -.0085, .7716), (.3605, .001, .7349), (.3545, .0069, .7122), (.3507, .0124, .6941)], "little": [(.3606, .0099, .7813), (.3548, .0208, .7522), (.3497, .0259, .7349), (.3473, .0301, .7212)], "thumb": [(.338, -.058, .805), (.3286, -.0793, .7677), (.3233, -.0947, .7441)]}
 def _j(n, i, s): p = JOINTS[n][i]; return (p[0] * s, p[1], p[2])
 for s, q in ((1, "L"), (-1, "R")):
     BONES += [("index" + q, _j("index", 0, s), _j("index", 1, s), "hand" + q), ("indexTip" + q, _j("index", 1, s), _j("index", 2, s), "index" + q),
