@@ -1,0 +1,18 @@
+/* the drawing side of arms.mjs: arms and hands posed by hand (app/src/avatar/moves/arm.ts), several in one picture */
+import {unpack, Figure3, studio} from "../../app/src/avatar/figure"; import {START, clean, type Look3} from "../../app/src/avatar/look"; import {GESTURES} from "../../app/src/avatar/moves"; import type {Rig, Side} from "../../app/src/avatar/moves/rig";
+import {setArm, type ArmPose, type HandShape, type Shape} from "../../app/src/avatar/moves/arm"; import {checkHands, placeOf, reach, type Touch} from "../../app/src/avatar/moves/touch"; import type {Layer} from "../../app/src/avatar/figure"; import {Vector3} from "three";
+/* an arm: either the numbers of its joints, or a place that the hand is brought to */
+type One = Partial<ArmPose> & {hand?: HandShape | Shape} | Touch;
+/* yaw = how the figure is turned (degrees), joint = the joint in the middle of the picture, or cx and y, see = how many metres are in it, up = how far above the camera is, say = what stands under it, head = how the head is held (down, to its left, tilted to its left; degrees) */
+export type Shot = {L?: One; R?: One; head?: [number, number, number]; look?: Partial<Look3>; yaw?: number; joint?: string; cx?: number; y?: number; see?: number; up?: number; say?: string; bg?: string; tell?: boolean};
+export async function sheet(bin: string, shots: Shot[], W: number, H: number, cols: number) {
+  const d = await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer), st = studio(undefined, W, H), f = new Figure3(d), c = document.createElement("canvas"), g = c.getContext("2d")!, P = 30; st.s.add(f.root); c.width = W * cols; c.height = (H + P) * Math.ceil(shots.length / cols); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  shots.forEach((s, i) => {
+    let over: string[] = []; (GESTURES as Record<string, unknown>).byHand = (r: Rig) => { over = []; if (s.head) for (const [n, k] of [["neck", .45], ["head", .55]] as const) r.b[n].rotation.set(...s.head.map(v => v * k * Math.PI / 180) as [number, number, number]);
+      const hands = (["L", "R"] as Side[]).filter(k => s[k]); for (const k of hands) { const a = s[k]!, t = performance.now(); if ("at" in a) { const g = reach(r, k, a); over.push(...g.over); if (s.tell) { if (typeof a.at === "string") { const p = placeOf(r, k, a.at); over.push(a.at + " " + [...p.at.toArray(), ...p.out.toArray()].map(v => v.toFixed(2)).join(" ")); } over.push(k + " " + Object.entries(g.pose).map(([n, v]) => n + " " + Math.round(v)).join(" ") + ` (${Math.round(performance.now() - t)} ms)`); } } else over.push(...setArm(r, k, a)); } if (hands.length) over.push(...checkHands(r, hands)); };
+    f.wear(clean({...START, ...s.look})); f.blink(0); f.pose("idle", 0, [{mv: "byHand", t: 1, w: 1} as unknown as Layer]); f.root.rotation.set(0, (s.yaw || 0) * Math.PI / 180, 0); f.root.updateMatrixWorld(true);
+    const see = s.see || 1.5, dist = see / 2 / Math.tan(10 * Math.PI / 180), o = s.joint ? f.bones[s.joint].getWorldPosition(new Vector3()) : new Vector3(s.cx || 0, s.y ?? 1.0, 0); st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); st.cam.position.set(o.x, o.y + (s.up ?? .05) * dist, o.z + dist); st.cam.lookAt(o); st.r.render(st.s, st.cam);
+    const X = i % cols * W, Y = Math.floor(i / cols) * (H + P); g.fillStyle = s.bg || "#e6eefb"; g.fillRect(X + 2, Y + 2, W - 4, H - 2); g.drawImage(st.r.domElement, X + 2, Y + 2, W - 4, H - 2); g.fillStyle = "#1b2a4a"; g.font = "600 16px sans-serif"; g.textAlign = "center"; g.fillText(s.say || "", X + W / 2, Y + H + 20); if (over.length) console.error(i + " " + (s.say || "") + ": " + over.join(", "));
+  });
+  return c.toDataURL("image/png");
+}

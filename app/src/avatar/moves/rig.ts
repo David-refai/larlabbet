@@ -19,6 +19,8 @@ export type Rig = {
   out(side: Side): number;
   /* for moves that lift the feet: how far each ankle is from where it stood, and how the foot is turned. Else the feet stay (legs.ts) */
   foot: Record<Side, {way: THREE.Vector3; turn: THREE.Quaternion}>;
+  /* for hands that touch the figure (touch.ts): everything it wears and its skin, in the stance, and how much larger the head is than in the file */
+  worn?(): Record<string, THREE.BufferGeometry>; skull?: number;
 };
 /* a move: t in seconds since it began */
 export type Move = (r: Rig, t: number) => void;
