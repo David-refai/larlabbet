@@ -8,7 +8,7 @@ export type Prop = "halo" | "horns" | "puppy" | "cucumber" | "hearts" | "heartEy
 type Put = (o: THREE.Object3D, on: "head" | "handL" | "handR" | "world", at?: number[]) => void;
 
 const gloss = (c: string, o: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({color: c, roughness: .32, clearcoat: 1, clearcoatRoughness: .12, sheen: .2, ...o});
-const gold = () => new THREE.MeshPhysicalMaterial({color: "#f2c14e", metalness: 1, roughness: .22, emissive: "#6b4a08", emissiveIntensity: .25});
+const gold = () => new THREE.MeshPhysicalMaterial({color: "#ffd95e", metalness: .85, roughness: .2, emissive: "#c79a1a", emissiveIntensity: .55});
 const metal = () => new THREE.MeshPhysicalMaterial({color: "#dfe4ea", metalness: 1, roughness: .18});
 const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.castShadow = true; x.receiveShadow = true; return x; };
 
@@ -29,7 +29,7 @@ function slice() {
   const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!, q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, "#f4fbe0"); q.addColorStop(.75, "#c9e79c"); q.addColorStop(.86, "#9fd16a"); q.addColorStop(.9, "#3f7f2f"); q.addColorStop(1, "#2f6a24"); g.fillStyle = q; g.fillRect(0, 0, 128, 128);
   g.fillStyle = "rgba(255,255,240,.95)"; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; g.beginPath(); g.ellipse(64 + Math.cos(a) * 26, 64 + Math.sin(a) * 26, 6, 3, a, 0, Math.PI * 2); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const face = new THREE.MeshPhysicalMaterial({map: t, roughness: .35, clearcoat: .8, clearcoatRoughness: .2}), rind = new THREE.MeshPhysicalMaterial({color: "#2f6a24", roughness: .5});
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(.032, .032, .007, 40), [rind, face, face]); m.rotation.x = Math.PI / 2; m.castShadow = true; return m;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .008, 48), [rind, face, face]); m.rotation.x = Math.PI / 2; m.castShadow = true; return m;
 }
 function flake(r: number) {
   const s = new THREE.Shape(), arm = (a: number, l: number, w: number) => { const c = Math.cos(a), si = Math.sin(a), p = (x: number, y: number) => [x * c - y * si, x * si + y * c]; return [p(0, -w), p(l, -w), p(l, w), p(0, w)]; };
@@ -64,14 +64,14 @@ export function props(list: Prop[], put: Put, top: number, glasses: boolean) {
       const h = mesh(g, gloss("#e3262c", {roughness: .28})); h.rotation.z = -s * .45; h.rotation.x = .15; put(h, "head", [s * .068, top - .028, .02]); } break;
     case "puppy": {
       for (const s of [1, -1]) { const g = new THREE.Group(), outer = mesh(new THREE.SphereGeometry(1, 32, 20), gloss("#8a5a3a", {roughness: .7, clearcoat: .2, sheen: 1, sheenColor: new THREE.Color("#c99a74")})), inner = mesh(new THREE.SphereGeometry(1, 24, 16), gloss("#f0a3a0", {roughness: .6, clearcoat: .1}));
-        outer.scale.set(.044, .092, .016); inner.scale.set(.028, .066, .007); inner.position.set(0, -.006, .012); g.add(outer, inner); g.position.y = -.09; const e = new THREE.Group(); e.add(g); e.rotation.z = s * .3; e.rotation.y = s * .15; put(e, "head", [s * (top > 1.69 ? .105 : .085), Math.min(top, 1.7) - .015, top > 1.69 ? .05 : .03]); }
+        outer.scale.set(.044, .092, .016); inner.scale.set(.028, .066, .007); inner.position.set(0, -.006, .012); g.add(outer, inner); g.position.y = -.085; const e = new THREE.Group(); e.add(g); e.rotation.z = s * .2; e.rotation.x = -.25; put(e, "head", [s * (top > 1.69 ? .1 : .082), 1.685, top > 1.69 ? .085 : .04]); }
       const n = mesh(new THREE.SphereGeometry(1, 28, 20), gloss("#2a1a14", {roughness: .2})); n.scale.set(.02, .014, .014); put(n, "head", [0, 1.452, .128]); break; }
-    case "cucumber": for (const x of eyes) put(slice(), "head", [x, eyeY, front + .006]); break;
+    case "cucumber": for (const x of eyes) put(slice(), "head", [x * 1.02, eyeY - .004, front + .01]); break;
     case "heartEyes": for (const x of eyes) { const h = heart(.026, "#e8203a"); h.rotation.z = Math.sign(x) * .12; put(h, "head", [x, eyeY - .002, front + .004]); } break;
     case "starEyes": for (const x of eyes) put(star(.03), "head", [x, eyeY, front + .004]); break;
     case "hearts": [[-.11, .02, .021, "#ff5c8a"], [-.06, .07, .016, "#ff8fb1"], [.0, .09, .024, "#e8366e"], [.07, .065, .017, "#ff7aa2"], [.12, .015, .02, "#ff4d7d"], [-.15, -.05, .013, "#ff9ab8"], [.155, -.06, .012, "#ff5c8a"]]
       .forEach(([x, y, r, c]) => { const h = heart(r as number, c as string); h.rotation.set(.2, (x as number) * 2, -(x as number) * 2.2); put(h, "head", [x as number, top + (y as number) - .01, .03]); }); break;
-    case "stars": for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3, s = star(.021, i % 2 ? "#ffd84a" : "#ffb52e"); s.rotation.z = a; put(s, "head", [Math.cos(a) * .16, top + .02 + Math.sin(a) * .035, Math.sin(a) * .13]); } break;
+    case "stars": for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3, s = star(.021, i % 2 ? "#ffd84a" : "#ffb52e"); s.rotation.z = a; put(s, "head", [Math.cos(a) * .17, top + .045 + Math.sin(a) * .03, Math.sin(a) * .14]); } break;
     case "tears": for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const d = drop(.019 - i * .003); d.rotation.z = s * (1.9 - i * .3); put(d, "head", [s * (.105 + i * .03), eyeY + .008 - i * .022, .1 - i * .012]); } break;
     case "zzz": [[.0, 0, .016], [.042, .042, .021], [.094, .09, .027]].forEach(([x, y, a]) => { const z = mesh(new THREE.ExtrudeGeometry(zShape(a, a * .38), {depth: a * .35, bevelEnabled: true, bevelThickness: a * .1, bevelSize: a * .08, bevelSegments: 3}), gloss("#5b6df0", {roughness: .25})); z.rotation.z = .12; put(z, "head", [.1 + x, top - .07 + y, .04]); }); break;
     case "snow": [[-.17, .0, .032], [.18, .03, .026], [-.2, -.14, .022], [.19, -.12, .028], [.03, .07, .02]].forEach(([x, y, r]) => { const f = flake(r); f.rotation.z = x * 9; put(f, "head", [x, top - .04 + y, .06]); }); break;

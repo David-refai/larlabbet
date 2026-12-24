@@ -56,8 +56,11 @@ export function selfieShot(f: Figure3, st: ReturnType<typeof studio>, look: Look
   if (s.tint) {
     /* a colour over the face and the neck only (cold, angry), laid on the figure's own pixels */
     const t = document.createElement("canvas"); t.width = t.height = size; const x = t.getContext("2d")!; x.imageSmoothingQuality = "high"; x.drawImage(st.r.domElement, 0, 0, size, size);
-    x.globalCompositeOperation = "source-atop"; const [c, a] = s.tint, [hx, hy] = [spots.head[0], (spots.head[1] + spots.chin[1]) / 2], R = spots.scale * .2, q = x.createRadialGradient(hx, hy, R * .2, hx, hy, R);
-    q.addColorStop(0, c); q.addColorStop(1, "transparent"); x.globalAlpha = a; x.fillStyle = q; x.fillRect(0, 0, size, size); g.drawImage(t, 0, 0);
+    x.globalCompositeOperation = "source-atop"; const [c, a] = s.tint, K = spots.scale, e = [(spots.eyeL[0] + spots.eyeR[0]) / 2, (spots.eyeL[1] + spots.eyeR[1]) / 2], d = [(spots.chin[0] - e[0]) / .14, (spots.chin[1] - e[1]) / .14];
+    /* on the cheeks, the forehead and the nose, each fading out, so the face keeps its own shape and colour between them */
+    for (const [px, py, r, w] of [[spots.eyeL[0] + d[0] * .055, spots.eyeL[1] + d[1] * .055, .06, 1], [spots.eyeR[0] + d[0] * .055, spots.eyeR[1] + d[1] * .055, .06, 1], [e[0] - d[0] * .03, e[1] - d[1] * .03, .05, .7], [e[0] + d[0] * .05, e[1] + d[1] * .05, .035, .7]]) {
+      const q = x.createRadialGradient(px, py, 0, px, py, r * K); q.addColorStop(0, c); q.addColorStop(.5, c + "99"); q.addColorStop(1, c + "00"); x.globalAlpha = a * w; x.fillStyle = q; x.fillRect(0, 0, size, size); }
+    g.drawImage(t, 0, 0);
   } else g.drawImage(st.r.domElement, 0, 0, size, size);
   front(g, spots, size); g.restore(); return out;
 }
