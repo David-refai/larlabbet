@@ -1,5 +1,5 @@
 """The hairstyles, after David's sheet of 22 (2026-12-23); the numbers are his. Each gives (groups of locks, info). info: line = where the hair starts, scalp = how the short hair drawn on the skin
-under it grows, tuck = a short style goes in under a hat, tail = a ponytail hangs outside a visor's band, ears = the hair lies over the ears, puffs = balls of small curls, tie = points and triangles of the hair bands
+under it grows, tuck = a short style goes in under a hat, tail = a ponytail hangs outside a visor's band, ears = the hair lies over the ears (less than 1: over their upper part, they are laid back that much and the lobes show), puffs = balls of small curls, tie = points and triangles of the hair bands
 and beads (tint = their colour, silver = metal), rim = plaits that lie over a hood: between which two heights they are moved out over its edge, each plait in one piece."""
 from flow import *
 from scipy.ndimage import gaussian_filter, maximum_filter1d
