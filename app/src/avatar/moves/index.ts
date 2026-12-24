@@ -6,9 +6,12 @@ import {idle} from "./idle";
 import {run, start, stop, walk} from "./gait";
 import {glance} from "./glance";
 import {RECORDED} from "./gestures";
+import {SELFIE} from "./selfie";
 
 export const BASES = {idle, walk, run} satisfies Record<string, Move>;
-export const GESTURES = {...RECORDED, glance, start, stop} satisfies Record<string, Move>;
+export const GESTURES = {...RECORDED, glance, start, stop,
+  ...SELFIE,
+} satisfies Record<string, Move>;
 export type Base = keyof typeof BASES;
 export type Gesture = keyof typeof GESTURES;
 /* a gesture laid over the base move: t seconds since it began, w = how much of it is on */
