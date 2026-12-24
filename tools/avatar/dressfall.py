@@ -3,8 +3,9 @@ roomy, a little longer than the body so that it blouses over the waist band, and
 import sys
 import weave
 from clothes import *
-from tailor import top, keep, girth, coatline, AX, OVAL, JERSEY, KNIT, FLEECE
+from tailor import top, keep, girth, coatline, AX, OVAL, KNIT, FLEECE
 T0 = quads2tris(P0, Q)
+JERSEY = dict(thick=.0032, bend=(20., 40.), rub=2., damp=4.)
 POPLIN = dict(thick=.0030, bend=(24., 46.), rub=2., damp=4.)          # a woven cotton: a little stiffer than jersey, so fewer and larger folds
 ALL = {"bodice": lambda: top(fine=1, hem=.800, sleeve=.190, oval=OVAL, ease=.022, drop=.010, belly=.0, long=.0, crook=.0, arm=(.066, .064, .063), cuff=0, waist=.012, **POPLIN)}
 def tube(low, gap, flare, hem=.80, n=120):

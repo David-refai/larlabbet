@@ -3,7 +3,6 @@ Each dress is a top and a skirt that are already in the file, drawn in the dress
 the top's hem where it lies over the skirt, and for the pinafore its bodice and pockets. So a dress fits every build and moves as the tops and skirts do, and costs the file only its own piece.
 The figure is a pupil of 8 to 15 (rule 5 in samordning.md): every dress has sleeves or a T-shirt under it, and the short ones come with the dark tights."""
 from clothes import *
-from coats import flatcollar
 def waistline(g, under, h=.032, n=120):
     """the ring the waist band starts from: at every angle a little above the lowest height where the top is met from outside, and as far out as the top or the skirt (`under`) reach anywhere over the band's height (the sleeves are left out)"""
     side = lambda p: p["T"][np.abs(p["V"][p["T"]][:, :, 0]).max(1) < .24]; r = Rays((g["V"], side(g))); a = np.linspace(0, 2 * np.pi, n, endpoint=False); d = np.c_[np.sin(a), -np.cos(a), 0 * a]; zs = np.arange(.70, .95, .002); at = lambda r, z: r.dist(np.c_[AXIS + d[:, :2] * .4, np.broadcast_to(z, n)], -d, 9)
@@ -25,17 +24,6 @@ def gathers(g, under, h=.032, down=.055, n=240, waves=46, seed=4):
 def skirt(name):
     c = skirtshell(name); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .010 if name == "short" else .012, .002))
 
-def top_bodice():
-    """the top half of the checked dress and the shirt under the pinafore: the bodice that fell in the simulation (dressfall.py), roomy, bloused a little over the waist band, short sleeves that stand off the arm with a turned hem, and a narrow band round the neck"""
-    c = neckline(calm(loose(Shell("bodice")), .190)); s_ = c.p(); return glue(s_, *[lining(s_, c.rim(k)[0], .020, .0026) for k in (HEMSIDE, side(1), side(-1))], neckband(c, .014, FLAT_, out=.0005))
-def outward(k):
-    """a collar whose rows came out turned inside out (it looked grey, lit from below) is turned the right way"""
-    V, N = k["V"], k["N"]; o = V - [0, 0, 1.25]; o[:, 2] = .5
-    if (np.sum(N * unit(o), 1) > 0).mean() < .5: k["T"] = k["T"][:, ::-1].copy(); k["N"] = -N
-    return k
-def dress_collar():
-    """a round, flat collar of white cotton on the checked dress, as on a child's summer dress: it stands a little from the neck seam and lies down on the shoulders, with a small gap in front"""
-    c = neckline(calm(loose(Shell("bodice")), .190)); s_ = c.p(); nk = c.v[c.rim(NECKSIDE)[0]]; return outward(flatcollar(nk, stand=.006, fallw=.036, point=.0, over=s_))
 HEMLOW = lambda p: p[:, 2] < .62          # the lower edge of a dress in one piece
 def bot_tights(): return parted(("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
 def onepiece(name):
@@ -70,7 +58,7 @@ def dress_tiered():
     nb = neckband(c, .009, FLAT_, out=.0003); nb["c"][:, 2] = 0; nb["uv"][:] = 1; return aloft(glue(p, *[lining(p, c.rim(side(q))[0], .018, .0024) for q in (1, -1)], nb, *fallentiers("tiered")))
 def dress_check():
     """a checked dress: the T-shirt and the short skirt in gingham (the material `check`), over the skirt's dark tights"""
-    t, sk = top_bodice(), skirt("short"); nk = t["V"][(np.abs(t["V"][:, 0]) < .006) & (t["V"][:, 1] < 0)][:, 2].max(); return glue(sash(t, sk), gathers(t, sk), buttons(t, nk - .004, .868))
+    t, sk = tee(), skirt("short"); nk = t["V"][(np.abs(t["V"][:, 0]) < .006) & (t["V"][:, 1] < 0)][:, 2].max(); return glue(sash(t, sk), gathers(t, sk), buttons(t, nk - .004, .868))
 def buttons(sh, top, low, w=.0120):
     """a buttoned strip down the front, from the neck to the waist band (the blouse's `placket`)"""
     p = placket(sh, top, low, w=w); return p
@@ -81,17 +69,16 @@ def pinafore_cut(v, low=.812):
     return np.minimum.reduce([z - low, np.maximum(top, strap), arm])
 def clear(v, n, under, gap=.0042, deep=.03):
     """how far out the bodice must lie: 4 mm over the bare T-shirt, and over the T-shirt as it is now (looser at the sides, made in tailor.py) wherever that lies further out"""
-    r = Rays((under["V"], under["T"])); d = r.dist(v + n * .08, -n, 9.); out = np.where(d < .08 + deep, .08 - d + gap, 0)          # looked for from 8 cm outside, so its outermost layer counts: a blouse that blouses
+    r = Rays((under["V"], under["T"])); d = r.dist(v - n * deep, n, 2 * deep); out = np.where(d < 2 * deep - 1e-6, d - deep + gap, 0)
     return np.maximum(gap, out)
 def dress_pinafore():
     """a pinafore dress of corduroy over the white T-shirt, with two patch pockets on the skirt: its own piece is the bodice, laid 4 mm over the T-shirt, the band and the pockets"""
     v, t, n = atneck(*twohalves(*RAW("tee"))); v, t, n = finer(v, t, n, lambda q: np.abs(pinafore_cut(q)) < .008, least=.0045, it=2)
-    # corduroy is stiff: the bodice lies over the folds of the blouse under it, not down into them
-    v, t, n = clip(v, t, n, pinafore_cut(v)); sh = top_bodice(); E = np.unique(np.sort(np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=0); k = clear(v, n, sh, gap=.0055); k = np.maximum(lap(k[:, None], E, 1., 8)[:, 0], k); v = v + n * k[:, None]; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
+    v, t, n = clip(v, t, n, pinafore_cut(v)); v = v + n * clear(v, n, tee())[:, None]; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
     D = np.stack([edgedist(v, t, l) for l in Ls], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.ones(len(v))]; nv = normals(v, t)
     edges = [inside(p, l, [(lambda q, l=l: q - nv[l] * .0030, .5), (lambda q, l=l: q - nv[l] * .0030 + (v[l].mean(0) - q) * .03, .3)]) for l in Ls]
     sk = skirt("short"); pk = [patch(sk, s * .068, .690, lambda u, w: np.minimum(.027 - np.abs(u), .025 - np.abs(w)), .056, .052, lift=.0030) for s in (1, -1)]
-    bod = glue(p, *edges); w = glue(bod, sh); r = Rays((bod["V"], bod["T"])); q, m = onfront(r, np.array([.075, -.075]), np.array([1.100, 1.100]), .0008)
+    bod = glue(p, *edges); w = glue(bod, tee()); r = Rays((bod["V"], bod["T"])); q, m = onfront(r, np.array([.075, -.075]), np.array([1.100, 1.100]), .0008)
     return glue(bod, sash(w, sk), gathers(w, sk), *pk, *[button(a, b, r=.0062, h=.0024, seg=20) for a, b in zip(q, m)])      # a button where each strap meets the bib       # the band lies over the T-shirt's hem too
 
 def dress_flower():
@@ -99,11 +86,9 @@ def dress_flower():
     t, sk = top_blouse(), skirt("maxi"); return glue(sash(t, sk), gathers(t, sk, down=.075, waves=54))
 
 # what each dress wears with its own piece: [piece, material, colour], or the dress's own material and colour when they are left out
-WITH = {"dress-check": [["top-bodice"], ["bot-skirt"], ["top-dresscollar", "cloth", "white", "poplin"]], "dress-pinafore": [["top-bodice", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
+WITH = {"dress-check": [["top-fit"], ["bot-skirt"]], "dress-pinafore": [["top-fit", "cloth", "white"], ["bot-skirt"]], "dress-flower": [["top-blouse"], ["bot-maxi"]]}
 PIECES = [("dress-tiered", dress_tiered, "cloth", ["upper", "legs", "sock"], dict(gown=1, arms=[.13, .13], hang=.12, stride=.85, seam=[.010, 0], stuff="gauze", worn=.15, **{"with": [["bot-tights"]]})),
           ("bot-tights", bot_tights, "cloth", ["legs", "sock"], dict(stride=.85)), ("dress-tee", dress_tee, "cloth", ["upper", "legs", "sock"], dict(gown=1, hang=.12, stride=.85, seam=[.016, .003], stuff="melange", worn=.8, **{"with": [["bot-tights"]]})),
-          ("top-dresscollar", dress_collar, "cloth", [], dict(seam=[0, 0], stuff="poplin")),
-          ("top-bodice", top_bodice, "cloth", ["upper"], dict(seam=[.016, .003], stuff="poplin")),      # no choice of its own: the dresses are sewn from it
           ("dress-check", dress_check, "check", ["upper", "legs", "sock"], dict(seam=[0, 0], stuff="poplin", worn=.5, **{"with": WITH["dress-check"]})),
           ("dress-pinafore", dress_pinafore, "cord", ["upper", "legs", "sock"], dict(seam=[.010, 0], stuff="cord", worn=.5, **{"with": WITH["dress-pinafore"]})),
           ("dress-flower", dress_flower, "flora", ["upper", "fore", "legs"], dict(seam=[0, 0], stuff="viscose", worn=.5, **{"with": WITH["dress-flower"]}))]

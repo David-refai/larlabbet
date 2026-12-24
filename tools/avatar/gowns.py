@@ -2,8 +2,8 @@
 Our own designs after his cuts: a top from dressfall.py that has fallen in the cloth simulation, and a skirt sewn to it, or the whole dress in one piece. The skirts are drawn here, fold by fold, because a skirt that hangs freely round the legs has to be calm in front and end in an even hem.
 build.py reads PIECES at the end. Rule 5 in samordning.md: a pupil of 8 to 15, always sleeves, an inner top where a neck is open, tights with everything that ends at the knee."""
 from coats import *
-from formal import pointed, only
-from dresses import tierpiece, aloft, onepiece, bot_tights, HEMLOW, outward, pinafore_cut, clear
+from formal import shirtcollar as leafcollar
+from dresses import tierpiece, aloft, onepiece, bot_tights, HEMLOW
 from dressfall import on, crest
 FRONT = np.array([0., -1.])
 def round_(n): a = np.linspace(-np.pi, np.pi, n, endpoint=False); return a, np.c_[np.sin(a), -np.cos(a)]          # 0 = the middle of the front
@@ -44,6 +44,10 @@ def bodice(name, seam, under=.022, pull=.012, tint=True, own=None, slim=.125, fo
     p["c"][b, 0] = .1 + .9 * S[b]
     if tint: p["uv"][b, 1] = np.clip((z[b] - seam) / .06, 0, 1)
     return c, p
+def necked(f):
+    """work on a shell, whose cloth is then taken on up to the neck seam (kept as c.seam), where a collar is sewn on"""
+    def own(c): c = f(c); c.seam = toneck(c); return c
+    return own
 def long_(c): return neckline(calm(loose(c), .392))
 def cuffs(c, h=.034, out=.0012, tight=.94, **k): return [plainband(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], h, out=out, tight=tight, n=56, **k) for q in (1, -1)]
 def gatheredcuffs(c, p, h=.032):
@@ -103,14 +107,17 @@ def tail_(c, up, start=.80, low=None):
     z = c.v[:, 2]; lo = z[~c.arm].min(); a = np.arctan2(c.v[:, 0] - AXIS[0], AXIS[1] - c.v[:, 1]); k = up * np.exp(-((np.abs(a) - np.pi / 2) / .42) ** 2) * np.clip((start - z) / (start - lo), 0, 1) ** 1.5 * ~c.arm; c.v[:, 2] += k; c.flat = c.flat.copy(); c.flat[:, 2] += k; return c
 
 # ---------- tiers and pleats: 11, 12, 13, 17, 20 ----------
+def sewnto(up, low, n=264):
+    """the hidden edge of a tier (`low`) is the hem of the one it is sewn to (`up`), and its first row goes along with that hem, so the seam stays shut when the knees bend"""
+    low[0]["V"][:n] = up["V"][-n:]; low[0]["at"][:2 * n] = np.tile(up["at"][-n:], (2, 1)); low[0]["N"] = normals(low[0]["V"], low[0]["T"]); return low
 def dress_ruffle():
     """no. 11: a plain bodice with wide sleeves gathered into cuffs, a long gathered skirt and one ruffle at its hem"""
     seam = .915; c, p = bodice("balloon", seam, pull=.006); R = relaxed(waistring(p, seam), 4); a = gathered(R, .430, .088, folds=44, deep=.014, seed=7, long=.55, last=False, wide=.75); b = gathered(crest(a[0][-a[2]:]), .305, .036, folds=52, deep=.012, seed=9, long=.6, step=.0095, wide=.85, puff=.004)
-    return aloft(glue(p, *gatheredcuffs(c, p), plainneck(c), *tierpiece(*a, last=False), *tierpiece(*b)))
+    top = tierpiece(*a, last=False); return aloft(glue(p, *gatheredcuffs(c, p), plainneck(c), *top, *sewnto(top[0], tierpiece(*b))))
 def dress_navy():
     """no. 13: the same top over three gathered tiers, wider and wider"""
     seam = .915; c, p = bodice("balloon", seam, pull=.006); R = relaxed(waistring(p, seam), 4); out = []; lows = (.715, .515, .310)
-    for k, (lo, fl) in enumerate(zip(lows, (.044, .044, .044))): t = gathered(R, lo, fl, folds=(36, 44, 52)[k], deep=.012, seed=12 + k, long=.62, last=k == 2, step=.0100, wide=.85, puff=.004); out += tierpiece(*t, last=k == 2); R = crest(t[0][-t[2]:])
+    for k, (lo, fl) in enumerate(zip(lows, (.044, .044, .044))): t = gathered(R, lo, fl, folds=(36, 44, 52)[k], deep=.012, seed=12 + k, long=.62, last=k == 2, step=.0100, wide=.85, puff=.004); q = tierpiece(*t, last=k == 2); out += sewnto(out[-1], q) if out else q; R = crest(t[0][-t[2]:])
     return aloft(glue(p, *gatheredcuffs(c, p), plainneck(c), *out))
 def pleatdress(low, flare, tie, deep=.0075, pleats=44):
     seam, h = .908, .026; c, p = bodice("balloon", seam); pleatedneck(c, p); R = relaxed(waistring(p, seam), 8); sk = glue(*tierpiece(*knife(R, low, flare, pleats=pleats, deep=deep))); both = glue(p, sk); W = waist(both, seam + .012, h); b = belt(W, h); return c, p, sk, both, W, b, h
@@ -131,21 +138,41 @@ def dress_satin():
     seam, h = .908, .026; c, p = bodice("balloon", seam); pleatedneck(c, p, deep=.0030, n=7); R = relaxed(waistring(p, seam), 8); sk = glue(*smoothseam(tierpiece(*circular(R, .455, .115, folds=10, deep=.026, seed=5)))); W = waist(glue(p, sk), seam + .012, h); return aloft(glue(p, *gatheredcuffs(c, p, .036), plainneck(c), sk, belt(W, h)))
 def dress_wine():
     """no. 18: velvet with a round neck and straight long sleeves, a seam at the waist and a wide skirt to the knee"""
-    seam = .912; c, p = bodice("longtee", seam, tint=False, own=long_, folds=18, reach=.150, pull=.005); R = relaxed(waistring(p, seam), 10); sk = glue(*smoothseam(tierpiece(*circular(R, .455, .105, folds=13, deep=.027, seed=8)))); return aloft(glue(p, *cuffs(c, .030, out=.0004, tight=.97), plainneck(c), sk))
+    seam = .912; c, p = bodice("gown-longtee", seam, tint=False, own=long_, folds=18, reach=.150, pull=.005); R = relaxed(waistring(p, seam), 10); sk = glue(*smoothseam(tierpiece(*circular(R, .455, .105, folds=13, deep=.027, seed=8)))); return aloft(glue(p, *cuffs(c, .030, out=.0004, tight=.97), plainneck(c), sk))
 
 # ---------- the shirt family: 1, 5, 9, 15 ----------
-def shirtcollar(c, p, **k): return outward(pointed(c.v[c.rim(NECKSIDE)[0]], over=p, **{**dict(stand=.015, fallw=.030, point=.050), **k}))
+def collared(g, st, *neck):
+    """the dress g (all but its strip of buttons and its collar), the strip st and a collar from collars.py, sewn together with the collar's own shadow on both"""
+    return put(aloft(g), st | dict(near=1), *neck)
+def shirtcollar(S, p, st, **k): return leafcollar(S, glue(p, st), p, **k)
+def pointed(L, n=200, stand=.013, fallw=.022, point=.040, over=None):
+    """a shirt collar with two sharp points in front: it stands up from the neck seam, folds over and lies on the shoulders"""
+    P = turned(around(L, n, 6), [0, 0, 1]); N, g = skin(P); a = np.arctan2(P[:, 0], NC[1] - P[:, 1]); A = np.abs(a); sd = unit(np.c_[P[:, 0], P[:, 1] - NC[1], 0 * a]) * [1, 1, 0]
+    top = P + [0, 0, stand] + N * .002; R = [P - [0, 0, .002] - N * .002, P + N * .0012, top - [0, 0, .003], top + N * .0026, top + N * .0045 - [0, 0, .002]]
+    tip = np.clip(1 - np.abs(A - .20) / .34, 0, 1) ** 1.6 * (A > .20) + np.clip(1 - (.20 - A) / .07, 0, 1) * (A <= .20); w = fallw + point * tip; w = np.where(A < .13, fallw * .25 + (w - fallw * .25) * ss(.06, .13, A), w)      # a straight edge from the point back to the shoulder, a cut at the front
+    low = top + sd * w[:, None] * .55 - np.c_[0 * a, 0 * a, w * .80 + .004] + np.c_[-np.sign(a) * point * .25 * tip, 0 * a, 0 * a]
+    for _ in range(3): d, h = skin(low); low = low + d * (.0055 - h)[:, None]
+    if over is not None:      # it lies on the garment: each point is moved out along the skin's normal until it clears the cloth under it, then the row is smoothed, so the edge stays straight
+        r = Rays((over["V"], over["T"])); d, _ = skin(low); gap = .03 - r.dist(low + d * .03, -d, .03); low = low + d * (np.maximum(gap, 0) + .0050)[:, None]; low = relaxed(low, 8)
+    mid = (top + low) * .5 + N * .006; R += [mid, low + N * .0012, low - N * .0004]
+    p = rows_(R); p["c"][:, 2] = 0; p["uv"][:] = 1.; p["ao"] = np.tile(np.r_[-.45, -.6, 1.8, 1.85, 1.85, 1.8, 1.7, -.5], n); return p
+def outward(k):
+    """a collar whose rows came out turned inside out is turned the right way"""
+    V, N = k["V"], k["N"]; o = V - [0, 0, 1.25]; o[:, 2] = .5
+    if (np.sum(N * unit(o), 1) > 0).mean() < .5: k["T"] = k["T"][:, ::-1].copy(); k["N"] = -N
+    return k
+def softcollar(c, p, **k): return outward(pointed(c.v[c.rim(NECKSIDE)[0]], over=p, **{**dict(stand=.015, fallw=.030, point=.050), **k}))
 def dress_shirt():
     """no. 1: a shirt dress of light cotton: collar, short sleeves with a turned edge, buttons all the way down, a belt tied at the front and soft folds under it"""
-    seam, h = .908, .025; c, p = bodice("tee", seam, own=lambda c: neckline(calm(loose(c), .170)), calm_=.22); R = relaxed(waistring(p, seam), 6); sk = glue(*tierpiece(*gathered(R, .455, .085, folds=34, deep=.017, seed=33, calm_=.15, long=.6, wide=.68))); both = glue(p, sk); nk = c.v[c.rim(NECKSIDE)[0]][:, 2].min(); st, on_, zs = buttonstrip(both, nk - .002, .462, knobs=9); zs = zs[np.abs(zs - .92) > .022]
-    W = waist(glue(both, st), seam + .012, h); turn = [plainband(c.v[c.rim(side(q))[0]], ARMD * [q, 1, 1], .024, out=.0022, tight=1., n=64) for q in (1, -1)]; return aloft(glue(p, *turn, sk, st, sewnon(on_, zs), shirtcollar(c, p), belt(W, h), tied(glue(both, st), W, .26, h, w=.031)))
+    seam, h = .908, .025; c, p = bodice("gown-tee", seam, own=necked(lambda c: calm(loose(c), .170)), calm_=.22); S = c.seam; R = relaxed(waistring(p, seam), 6); sk = glue(*tierpiece(*gathered(R, .455, .085, folds=34, deep=.017, seed=33, calm_=.15, long=.6, wide=.68))); both = glue(p, sk); st, on_, zs = buttonstrip(both, S[:, 2].min() - .0005, .462, knobs=9); zs = zs[np.abs(zs - .92) > .022]
+    W = waist(glue(both, st), seam + .012, h); turn = [plainband(c.v[c.rim(side(q))[0]], ARMD * [q, 1, 1], .024, out=.0022, tight=1., n=64) for q in (1, -1)]; return collared(glue(p, *turn, sk, sewnon(on_, zs), belt(W, h), tied(glue(both, st), W, .26, h, w=.031)), st, *shirtcollar(S, p, st))
 def rolled(c, at=.238):
     """long sleeves cut off at the elbow, where they are rolled up"""
     t = along(c.v); c.cut(~c.arm | (t < at)); [evened(c, c.rim(side(q))[0], 24, .030) for q in (1, -1)]; return c
 def dress_utility():
     """no. 5: a shirt dress of cotton twill: two chest pockets with buttoned flaps, sleeves rolled up to the elbow, a belt tied with a knot, a straight skirt with a shirt's hem"""
-    seam, h = .908, .025; c, p = bodice("longtee", seam, own=lambda c: rolled(long_(c)), calm_=.22); R = relaxed(waistring(p, seam), 6); sk = glue(*tierpiece(*gathered(R, shirttail(.470), .045, folds=30, deep=.015, seed=43, calm_=.22, long=.5))); both = glue(p, sk); nk = c.v[c.rim(NECKSIDE)[0]][:, 2].min(); st, on_, zs = buttonstrip(both, nk - .002, .476, knobs=8); zs = zs[np.abs(zs - .92) > .022]
-    W = waist(glue(both, st), seam + .012, h); roll = [plainband(c.v[c.rim(side(q))[0]], ARMD * [q, 1, 1], .040, out=.0060, tight=1.02, n=64) for q in (1, -1)]; return aloft(glue(p, *roll, sk, st, sewnon(on_, zs, tone=0), shirtcollar(c, p), *[flap(p, q, x=.066, z=1.050, w=.080, h=.078, point=.012, knob=0) for q in (1, -1)], belt(W, h), tied(glue(both, st), W, .24, h, loops_=.046, w=.030, tail=.160)))
+    seam, h = .908, .025; c, p = bodice("gown-longtee", seam, own=necked(lambda c: rolled(calm(loose(c), .392))), calm_=.22); S = c.seam; R = relaxed(waistring(p, seam), 6); sk = glue(*tierpiece(*gathered(R, shirttail(.470), .045, folds=30, deep=.015, seed=43, calm_=.22, long=.5))); both = glue(p, sk); st, on_, zs = buttonstrip(both, S[:, 2].min() - .0005, .476, knobs=8); zs = zs[np.abs(zs - .92) > .022]
+    W = waist(glue(both, st), seam + .012, h); roll = [plainband(c.v[c.rim(side(q))[0]], ARMD * [q, 1, 1], .040, out=.0060, tight=1.02, n=64) for q in (1, -1)]; return collared(glue(p, *roll, sk, sewnon(on_, zs, tone=0), *[flap(p, q, x=.066, z=1.050, w=.080, h=.078, point=.012, knob=0) for q in (1, -1)], belt(W, h), tied(glue(both, st), W, .24, h, loops_=.046, w=.030, tail=.160)), st, *shirtcollar(S, p, st))
 def swung(c, p, z0, folds=12, deep=.020, seed=1, calm_=.12):
     """long folds in a dress that hangs from the shoulders and is wide at the hem: they begin at `z0` and grow all the way down (the same as in `circular`), with the deeper tone in their bottom"""
     v = p["V"]; low = v[~c.arm][:, 2].min(); d = v[:, :2] - AXIS; a = np.arctan2(d[:, 0], -d[:, 1]); u = np.clip((z0 - v[:, 2]) / (z0 - low), 0, 1); rng = np.random.default_rng(seed); w = rng.uniform(.75, 1.25, folds); ph = np.interp(a, np.r_[0, np.cumsum(w)] / w.sum() * 2 * np.pi - np.pi, 2 * np.pi * np.arange(folds + 1)); full = rng.uniform(.7, 1.1, folds)[np.minimum((ph / (2 * np.pi)).astype(int), folds - 1)]; h = .5 + .5 * np.cos(ph + .55 * np.sin(ph)); grow = u ** .9 * full * ss(calm_, calm_ * 2.4, np.abs(a)) * ~c.arm
@@ -154,12 +181,13 @@ def shirtshell(name, up=0.):
     c = Shell(name); c = tail_(c, up) if up else c; return c, longat(c, c.p())
 def dress_flannel():
     """no. 9: a loose shirt of brushed cotton in tartan, down to the knee: collar, buttons, cuffs, a shirt's curved hem"""
-    c, p = shirtshell("shirtdress", .055); nk = c.v[c.rim(NECKSIDE)[0]][:, 2].min(); st, on_, zs = buttonstrip(p, nk - .002, .516, knobs=8); cf = cuffs(c, .040, out=.0015, tight=.95); return aloft(glue(p, hemmed(c, p), st, sewnon(on_, zs), shirtcollar(c, p), *cf))
+    c, p = shirtshell("shirtdress", .055); nk = c.v[c.rim(NECKSIDE)[0]][:, 2].min(); st, on_, zs = buttonstrip(p, nk - .002, .516, knobs=8); cf = cuffs(c, .040, out=.0015, tight=.95); return aloft(glue(p, hemmed(c, p), st, sewnon(on_, zs), softcollar(c, p), *cf))
 def dress_long():
     """no. 15: a long, wide shirt dress with a small standing collar and hidden width that falls in folds, buttons down to the hem"""
-    c, p = shirtshell("longshirt"); c, p = swung(c, p, 1.02, folds=13, deep=.024, seed=6); nk = c.v[c.rim(NECKSIDE)[0]]; st, on_, zs = buttonstrip(p, nk[:, 2].min() - .002, .330, knobs=11, n=130); return aloft(glue(p, hemmed(c, p), st, sewnon(on_, zs), stand(nk, h=.026, lean=.10, thick=.0036), *cuffs(c, .036, out=.0015, tight=.95)))
+    c, p = shirtshell("longshirt"); c, p = swung(c, p, 1.02, folds=13, deep=.024, seed=6); nk = c.v[c.rim(NECKSIDE)[0]]; st, on_, zs = buttonstrip(p, nk[:, 2].min() - .002, .330, knobs=11, n=130); return aloft(glue(p, hemmed(c, p), st, sewnon(on_, zs), stand(ringof(nk), back=.026, front=.026, lean=.10, thick=.0036), *cuffs(c, .036, out=.0015, tight=.95)))
 
 # ---------- in one piece: 6, 8, 10 ----------
+TURTLE = [(.10, -.003), (.05, .002), (0, .0034), (-.2, .0062), (-.45, .0080), (-.7, .0080), (-.9, .0062), (-1, .0030), (-.98, -.0010), (-.7, -.0030), (-.3, -.0034)]
 def dress_jumper():
     """no. 6: a long jumper in rib knit with a high, folded neck, ribbed cuffs and hem"""
     c, p = onepiece("jumperdress"); hem = c.v[c.rim(HEMLOW)[0]]; nk = c.v[c.rim(NECKSIDE)[0]]; return aloft(glue(p, onhips(band(hem, [0, 0, 1], .050, out=-.001, tight=.955, prof=CUFF)), *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .060, out=-.001, tight=.90, n=56, prof=CUFF) for q in (1, -1)], band(nk, [0, 0, -1.], .066, out=.003, tight=1., prof=TURTLE, n=110, it=10)))
@@ -213,11 +241,17 @@ def bibcut(v, low=.884):
 def welded(v, t, n):
     """points that lie in the same place become one, so that a piece made of two halves doesn't open along its middle"""
     _, i, k = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True); k = k.ravel(); m = np.zeros((len(i), 3)); np.add.at(m, k, n); t = k[t]; return v[i], t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])], unit(m)
+def over_cloth(v, n, under, gap):
+    """how far out each point must go to lie `gap` metres over the cloth under it. Looked for from 8 cm outside, so its outermost fold counts"""
+    d = Rays((under["V"], under["T"])).dist(v + n * .08, -n, 9.); return np.maximum(gap, np.where(d < .11, .08 - d + gap, 0))
+def undertop():
+    """the long-sleeved top under the pinafore: `top_stripe` in this file's own shell"""
+    c = neckline(calm(loose(Shell("gown-longtee")), .392)); s_ = c.p(); return glue(s_, lining(s_, c.rim(HEMSIDE)[0], .020, .0026), *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .024, out=-.0015, tight=.95, n=56, prof=CREW) for q in (1, -1)], neckband(c, .017, FLAT_, out=.0005))
 def bib():
-    sh = top_stripe(); v, t, n = welded(*atneck(*twohalves(*RAW("tee")))); cut = bibcut; v, t, n = finer(v, t, n, lambda q: np.abs(cut(q)) < .008, least=.0045, it=2); v, t, n = clip(v, t, n, cut(v)); was = v.copy()
+    sh = undertop(); v, t, n = welded(*atneck(*twohalves(*RAW("tee")))); cut = bibcut; v, t, n = finer(v, t, n, lambda q: np.abs(cut(q)) < .008, least=.0045, it=2); v, t, n = clip(v, t, n, cut(v)); was = v.copy()
     for l in loops(t): v[l] = relaxed(v[l], 7)          # calm edges
     for l in loops(t): d_, i_ = cKDTree(was[l]).query(was); v = np.where((d_ > 0)[:, None], v + (v[l] - was[l])[i_] * fall(d_, 0, .016)[:, None], v)
-    E = np.unique(np.sort(np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=0); k = clear(v, n, dict(V=sh["V"], T=trunkof(sh)), gap=.0085); k = np.maximum(lap(k[:, None], E, 1., 8)[:, 0], k); v = v + n * k[:, None]; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
+    E = np.unique(np.sort(np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=0); k = over_cloth(v, n, dict(V=sh["V"], T=trunkof(sh)), gap=.0085); k = np.maximum(lap(k[:, None], E, 1., 8)[:, 0], k); v = v + n * k[:, None]; p = piece(v, t, N=n); Ls = [l for l in loops(t) if len(l) > 12]
     D = np.stack([edgedist(v, t, l) for l in Ls], 1).min(1); p["uv"] = np.c_[np.minimum(D, .06) / .06, np.ones(len(v))]; nv = normals(v, t); return glue(p, *[inside(p, l, [(lambda q, l=l: q - nv[l] * .0030, .5), (lambda q, l=l: q - nv[l] * .0030 + (v[l].mean(0) - q) * .03, .3)]) for l in Ls]), sh
 def dress_cordbib():
     """no. 7: a pinafore dress of brown corduroy over a cream top with long sleeves: a bib with a pocket, broad straps with metal buckles, a waistband, a skirt with a seam down the middle and two big pockets"""
@@ -233,6 +267,13 @@ def dress_cordbib_metal():
     for x in (.074, -.074):
         p, m = onfront(r, np.array([x]), np.array([1.104]), 0); p, m = p[0], m[0]; s_ = unit(np.cross([0, 0, 1.], m)); up = np.cross(m, s_); a = np.linspace(0, 2 * np.pi, 41); f = lambda v, q: np.sign(v) * np.abs(v) ** q; X, Y = f(np.cos(a), .4) * .0200, f(np.sin(a), .4) * .0125; q = p + np.outer(X, s_) + np.outer(Y, up) + m * .0052; out += [tube(q, .0021, 10), button(p + m * .0040 - up * .001, m, r=.0068, h=.0030, seg=20)]
     g = glue(*out); g["c"][:] = [0, 0, .15]; return g
+def overlap(sh, top, low, x0=.052, n=90):
+    """the edge of the front panel that lies over the other one: a step in the cloth with a shadow under it, from the collar to the hem"""
+    r = Rays((sh["V"], sh["T"])); u = np.array([-.006, -.0035, -.0015, 0., .0006, .002]); up = np.array([.0016, .0024, .0030, .0032, .0012, -.0010]); z = np.linspace(low + .004, top, n); X, Z = np.meshgrid(x0 + u, z, indexing="ij"); p, m = onfront(r, X, Z, 0); p, m = p.reshape(len(u), n, 3), m.reshape(len(u), n, 3)
+    V = (p + m * up[:, None, None]).reshape(-1, 3); T = grid(len(u), n); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; return piece(V, T, ao=np.repeat([1.9, 1.9, 1.9, 1.85, -.62, -.50], n), uv=np.ones((len(V), 2)))
+def underfront(cut):
+    """the front of the white T-shirt where an open neck shows it"""
+    t = tee(); v = t["V"]; keep = cut(v); f = keep[t["T"]].all(1); u = np.unique(t["T"][f]); m = -np.ones(len(v), int); m[u] = np.arange(len(u)); und = dict({k: t[k][u] for k in ("V", "N", "c", "uv", "ao")}, T=m[t["T"][f]]); und["c"][:] = [0, 1., 0]; und["uv"][:] = 1; return und
 def polygon(P):
     """how far inside a closed outline (k x 2) a place lies (metres, negative outside), for `patch`"""
     P = np.asarray(P, float); Q = np.roll(P, -1, 0)
@@ -257,7 +298,7 @@ def jacketcollar(c, h=.036, low=1.148):
     """a jacket's collar: one strip of cloth along the edge, from the lapels round the neck, that lies flat on the shoulders"""
     b = edgeband(c, c.rim(lambda p: p[:, 2] > .97)[0], h, prof=COLLAR, n=260); r = Rays((c.v, quads2tris(c.v, c.q))); n = skin(b["V"])[0]; o = np.resize([q for _, q in COLLAR], len(n)); up = .03 - r.dist(b["V"] + n * .03, -n, .05); up = np.where(np.abs(up) < .03, up, 0); k = len(COLLAR); m = len(n) // k; up = gaussian_filter1d(maximum_filter1d(np.maximum(up + o, 0).reshape(m, k), 5, axis=0, mode="wrap"), 2., axis=0, mode="wrap").ravel(); b["V"] = b["V"] + n * (up * (o > 0))[:, None]; b["N"] = normals(b["V"], b["T"]); b["c"][:] = 0; b["uv"][:] = 1; return only(b, lambda v: v[:, 2] > low)
 def blazerdress():
-    c = room(calm(loose(Shell("coat-long"), least=.020), .388), arm=.002, body=.004, elbow=.003, cuff=.003); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0030 * fall(z, 1.17, 1.22))[:, None]; c.smooth_(3); zv = 1.000; c.under = uncut(c); L = vcut(c, zv, w0=.0005, w1=.064); return c, L, zv, longat(c, c.p())
+    c = room(calm(loose(Shell("gown-coat"), least=.020), .388), arm=.002, body=.004, elbow=.003, cuff=.003); n = shellnormals(c); z = c.v[:, 2]; c.v = c.v + n * (.0030 * fall(z, 1.17, 1.22))[:, None]; c.smooth_(3); zv = 1.000; c.under = uncut(c); L = vcut(c, zv, w0=.0005, w1=.064); return c, L, zv, longat(c, c.p())
 def dress_blazer():
     """no. 19: a double-breasted blazer long enough to be a dress: broad lapels, six brown buttons, two pockets with flaps, over a white T-shirt"""
     c, L, zv, s = blazerdress(); wr = [c.v[c.rim(side(q))[0]] for q in (1, -1)]; low = c.v[~c.arm][:, 2].min(); wide_ = underfront(lambda v: (np.abs(v[:, 0]) < .11) & (v[:, 1] < .05) & (v[:, 2] > zv - .06)); col = jacketcollar(c); cf = [plainband(w, FORE * [q, 1, 1], .012, out=.0010, tight=.97, n=56) for w, q in zip(wr, (1, -1))]
@@ -271,7 +312,7 @@ def KNOBS(name, fn, kind="knobs"): return (f"dress-{name}-{kind}", fn, "cloth", 
 PIECES = [row("ruffle", dress_ruffle, "gauze", arms=[.13, .13]), row("navy", dress_navy, "crepe", arms=[.13, .13]), row("pleated", dress_pleated, "crepe", arms=[.13, .13]), row("bow", dress_bow, "crepe", arms=[.13, .13]), row("flutter", dress_flutter, "chiffon", ["upper", "legs", "sock"], arms=[.13, .13]),
           row("satin", dress_satin, "silk", arms=[.13, .13]), row("wine", dress_wine, "velour", arms=[.13, .13]),
           row("shirt", dress_shirt, "chambray", ["upper", "legs", "sock", "yoke"], arms=[.13, .13]), row("utility", dress_utility, "chambray", ["upper", "legs", "sock", "yoke"]), row("flannel", dress_flannel, "tartan", FULL + ["yoke"], seam=[.012, .003]), row("long", dress_long, "crepe", FULL + ["yoke"], seam=[.012, 0], arms=[.13, .13]),
-          row("jumper", dress_jumper, "ribknit", FULL + ["yoke"], seam=[0, 0]), row("hoodie", dress_hoodie, "fleece", FULL + ["yoke"], seam=[.007, .003], hood=1), row("cardigan", dress_cardigan, "ribknit", seam=[0, 0], **{"with": [["bot-tights", "cloth"], ["dress-cardigan-knobs", "cloth", "horn", "poplin"]]}), KNOBS("cardigan", dress_cardigan_knobs),
-          row("wrap", dress_wrap, "crepe", arms=[.13, .13]), row("cordbib", dress_cordbib, "cord", mat="cord", **{"with": [["bot-tights", "cloth"], ["dress-cordbib-top", "cloth", "cream", "jersey"], ["dress-cordbib-metal", "cloth", "straw", "satin"]]}), KNOBS("cordbib", dress_cordbib_metal, "metal"), ("dress-cordbib-top", dress_cordbib_top, "cloth", ["upper", "fore"], dict(GOWN, seam=[.012, .003], stuff="jersey", worn=.5)),
-          row("blazer", dress_blazer, "wool", seam=[.006, .003], **{"with": [["bot-tights", "cloth"], ["dress-blazer-knobs", "cloth", "horn", "poplin"]]}), KNOBS("blazer", dress_blazer_knobs),
+          row("jumper", dress_jumper, "ribknit", FULL + ["yoke"], seam=[0, 0]), row("hoodie", dress_hoodie, "sweat", FULL + ["yoke"], seam=[.007, .003], hood=1), row("cardigan", dress_cardigan, "ribknit", seam=[0, 0], **{"with": [["bot-tights", "cloth"], ["dress-cardigan-knobs", "cloth", "horn", "poplin"]]}), KNOBS("cardigan", dress_cardigan_knobs),
+          row("wrap", dress_wrap, "crepe", arms=[.13, .13]), row("cordbib", dress_cordbib, "manchester", mat="cord", **{"with": [["bot-tights", "cloth"], ["dress-cordbib-top", "cloth", "cream", "jersey"], ["dress-cordbib-metal", "cloth", "straw", "satin"]]}), KNOBS("cordbib", dress_cordbib_metal, "metal"), ("dress-cordbib-top", dress_cordbib_top, "cloth", ["upper", "fore"], dict(GOWN, seam=[.012, .003], stuff="jersey", worn=.5)),
+          row("blazer", dress_blazer, "suiting", seam=[.006, .003], **{"with": [["bot-tights", "cloth"], ["dress-blazer-knobs", "cloth", "horn", "poplin"]]}), KNOBS("blazer", dress_blazer_knobs),
           row("breton", None, "breton", ["upper", "legs", "sock"], of="dress-tee", seam=[.016, .003])]

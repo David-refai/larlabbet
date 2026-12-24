@@ -12,7 +12,7 @@ def zipped(path, *parts):
         for p in parts: f.write(p)
 def ax(a): return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 class Pack:
-    def __init__(s): s.meshes, s.buf, s.n, s.extra, s.side = {}, [], 0, {}, {}     # extra: more fields for the header (the skull for hats). side: which half of the figure each point of a piece is on
+    def __init__(s): s.meshes, s.buf, s.n, s.extra, s.side, s.order = {}, [], 0, {}, {}, {}     # extra: more fields for the header (the skull for hats). side: which half of the figure each point of a piece is on. order: the points of a piece in the order they are stored
     def _add(s, a):
         a = a.reshape(len(a), -1); u = a.view({1: np.uint8, 2: np.uint16}[a.itemsize]); d = u.copy(); d[1:] = u[1:] - u[:-1]
         b = d.T.copy().reshape(-1).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); b += b"\0" * (-len(b) % 4); o = s.n; s.buf.append(b); s.n += len(b); return At(o)
@@ -31,13 +31,13 @@ class Pack:
         if flat is not None: F = ax(flat[order]); lo, sc = F.min(0), np.maximum(np.ptp(F, 0), 1e-6); m["fl"] = [round(float(x), 6) for x in (*lo, *(sc * 65536 / 65528))]; m["f"] = s._add((np.round((F - lo) / sc * 8191) * 8).astype(np.uint16))
         if wide: a, b = uv.min(0), np.ptp(uv, 0); m["us"] = [round(float(x), 5) for x in (a[0], b[0], a[1], b[1])]; uv = (uv - a) / b      # coordinates in metres instead of 0..1
         if uv is not None: m["uv"] = s._add(np.round(np.clip(uv[order], 0, 1) * 65535).astype(np.uint16))
-        if morphs:
-            m["mo"] = {}
-            for k, dv in morphs.items():
-                dv = ax(dv[order]); hit = np.where(np.abs(dv).max(1) > 2e-5)[0]
-                if not len(hit): continue
-                a, b = int(hit[0]), int(hit[-1]) + 1; r = float(np.abs(dv).max()); m["mo"][k] = [round(r, 6), s._add(np.round(dv[a:b] / r * 2047).astype(np.int16)), a, b - a]
-        s.meshes[name] = m; return order
+        s.meshes[name], s.order[name] = m, order
+        for k, dv in (morphs or {}).items(): s.move(name, k, dv)
+        return order
+    def move(s, name, key, dv):
+        """a move for a piece that is in the file: how far each of its points goes (metres, in the order they had when the piece was added)"""
+        dv = ax(dv[s.order[name]]); hit = np.where(np.abs(dv).max(1) > 2e-5)[0]
+        if len(hit): a, b = int(hit[0]), int(hit[-1]) + 1; r = float(np.abs(dv).max()); s.meshes[name].setdefault("mo", {})[key] = [round(r, 6), s._add(np.round(dv[a:b] / r * 2047).astype(np.int16)), a, b - a]
     def inwards(s, name, key, d):
         """one more move for a piece that is in the file already: both its halves go d metres in towards the middle of the figure"""
         q = np.zeros((len(s.side[name]), 3), np.int16); q[:, 0] = -2047 * s.side[name]; s.meshes[name].setdefault("mo", {})[key] = [round(d, 6), s._add(q), 0, len(q)]
