@@ -334,7 +334,11 @@ def skirtshell(n):
 def bot_skirt():
     c = skirtshell("short"); return parted(("skirt", glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .008, .002))), ("tights", tights(.118, .640)), ("ankle", tights(.068, .138)))
 def bot_maxi():
-    c = skirtshell("maxi"); return glue(soft(c.p(), c.q), fold(c, c.rim(lambda p: p[:, 2] < .6)[0], .012, .002))
+    from skirts import back
+    p = falling("maxi"); f = back(Shell("sk-maxi"), 272); p["uv"][:, 1] = 0; p["uv"][:len(f), 1] = f; return p
+def falling(n, deep=.024, thick=.0030):
+    """a skirt that fell in the simulation (skirts.py), with an inside at the hem"""
+    from skirts import tucked; c = tucked(Shell("sk-" + n)); p = c.p(); return glue(p, lining(p, c.rim(lambda q: q[:, 2] < .6)[0], deep, thick))
 def tights(lo, hi):
     """dark tights belong to the short skirt: they end high up under it and go down inside the shoes. High shoes hide the ankles"""
     c = Cloth(inset(256, 257, 258, 288) & (ZB < hi) & (ZB > lo), .0035); e = np.c_[np.abs(c.v[:, 0]), c.v[:, 1]] - [.110, .068]; r = np.linalg.norm(e, axis=1); l_ = legr(LEGA, .100); most = np.interp(np.arctan2(e[:, 0], -e[:, 1]) % (2 * np.pi), np.r_[LEGA, 2 * np.pi], np.r_[l_, l_[0]]) + .0030; k = fall(c.v[:, 2], .100, .128); e *= (1 - k + k * np.minimum(1, most / r))[:, None]
