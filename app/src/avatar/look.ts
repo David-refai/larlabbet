@@ -65,7 +65,7 @@ const opts = (l: [string, string][]): Opt[] => l.map(([id, name]) => ({id, name}
 /* pieces that are made but not shown, since David has not approved how they look (2026-12-24). When he has, their name is taken out of here */
 export const WAITING = ["dress-fest", "dress-velvet", "bot-baggy", "bot-ripbaggy", "bot-leopard"]; /* the last three: the first baggy cut, whose cloth has gone through itself at the calf; it comes back in its new cut */
 const ready = (kind: string, l: [string, string][]) => opts(l).filter(o => !WAITING.includes(kind + "-" + o.id));
-export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"], ["mullet", "Hockeyfrilla"], ["curltop", "Lockig lugg"], ["tails", "Tofsar"], ["boxbraids", "Box braids"]]);
+export const HAIRS = opts([["short", "Kort"], ["messy", "Rufsigt"], ["quiff", "Uppåt"], ["curtain", "Mittbena"], ["fade", "Lockig topp"], ["crop", "Snaggat"], ["curly", "Lockigt"], ["afro", "Afro"], ["bob", "Page"], ["long", "Långt"], ["wavy", "Vågigt"], ["pony", "Hästsvans"], ["braids", "Flätor"], ["bun", "Knut"], ["hijab", "Hijab"], ["wavyfringe", "Vågor med lugg"], ["shoulder", "Axellångt"], ["sidefringe", "Sidlugg"], ["spiky", "Taggigt"], ["spacebuns", "Två knutar"], ["sidebraid", "Sidfläta"], ["twists", "Twists"], ["locs", "Locs"], ["cornrows", "Cornrows"], ["bald", "Rakat"], ["updo", "Uppsatt"], ["layers", "Gardinlugg"], ["mullet", "Hockeyfrilla"], ["curltop", "Lockig lugg"], ["tails", "Tofsar"], ["boxbraids", "Box braids"], ["bowl", "Pottfrilla"], ["mohawk", "Tuppkam"], ["choppy", "Klippt lugg"], ["wave", "Stor våg"], ["sweep", "Rakad sida"], ["shortlocs", "Korta locs"], ["puffs", "Afrotofsar"], ["french", "Franska flätor"], ["halfup", "Halvuppsatt"], ["blunt", "Rak lugg"], ["asymbob", "Sned page"], ["bunsfringe", "Knutar med lugg"], ["bunfringe", "Hög knut med lugg"], ["sidepony", "Sidosvans"], ["loclong", "Långa locs"], ["boxbuns", "Box braids med knutar"], ["tightcurls", "Långa lockar"], ["highpuff", "Hög afrotofs"]]);
 /* head cloths (David's sheet of ten head coverings): worn over the hairstyle, which stays saved under it. Saved in `cover`, with the colour in coverC. `classic` is the newest hijab and comes first */
 export const COVERS = opts([["", "Ingen"], ["classic", "Hijab"], ["hijab", "Virad hijab"], ["drape", "Draperad hijab"], ["sport", "Sporthijab"], ["turban", "Turban"], ["wrap", "Kort hijab"], ["ghutra", "Ghutra"], ["shemagh", "Shemagh"]]);
 /* the piece in the file each one shows (the shemagh is the ghutra's cloth with red checks), and the colour it starts with */
@@ -77,7 +77,7 @@ export const covered = (l: {cover?: string}) => !!l.cover;
 export const noRings = (l: {cover?: string}) => covered(l) && l.cover !== "turban";
 /* a hijab closes round the chin: a beard stays in the look, but is not shown under it */
 export const underChin = (l: {cover?: string}) => ["classic", "hijab", "drape", "sport", "wrap"].includes(l.cover || "");
-export const TIED = ["pony", "braids", "bun", "tails"]; // styles with a hair band, coloured by scarfC
+export const TIED = ["pony", "braids", "bun", "tails", "puffs", "french", "halfup", "bunsfringe", "bunfringe", "sidepony", "highpuff"]; // styles with a hair band, coloured by scarfC
 /* Clothes: one list for each section of the design page, each on a line of its own, so that work on two sections does not collide. New ones go last in their list, and the name in the file is top-, bot-, dress- or bag- and the id.
    Coats and jackets have a shirt of their own under them, so they are tops like the others */
 export const SWEATERS = opts([["hoodie", "Huvtröja"], ["tee", "T-shirt"], ["stripe", "Randig tröja"], ["knit", "Stickad tröja"], ["blouse", "Blus"], ["ziphood", "Ziptröja"], ["turtle", "Polotröja"], ["sweat", "Collegetröja"], ["polo", "Pikétröja"], ["cardigan", "Kofta"]]);
@@ -219,7 +219,7 @@ export const STICKS: {name: string; c: string}[] = [{name: "Inget", c: ""}, {nam
 type Swap = Partial<Record<keyof Look3, Record<string, string | number | boolean>>>;
 const none = (l: readonly unknown[]) => Object.fromEntries(l.slice(1).map((_, i) => [i + 1, 0])), off = (l: Opt[], to = "") => Object.fromEntries(l.filter(o => o.id).map(o => [o.id, to]));
 export const HIS: Swap = {
-  hair: {long: "quiff", wavy: "messy", pony: "quiff", braids: "sidefringe", bun: "quiff", bob: "sidefringe", wavyfringe: "messy", shoulder: "curtain", spacebuns: "spiky", sidebraid: "spiky", updo: "quiff", layers: "curtain", curly: "fade", afro: "fade", twists: "fade", locs: "crop", cornrows: "crop", tails: "messy", boxbraids: "curltop"},
+  hair: {long: "quiff", wavy: "messy", pony: "quiff", braids: "sidefringe", bun: "quiff", bob: "sidefringe", wavyfringe: "messy", shoulder: "curtain", spacebuns: "spiky", sidebraid: "spiky", updo: "quiff", layers: "curtain", curly: "fade", afro: "fade", twists: "fade", locs: "crop", cornrows: "crop", tails: "messy", boxbraids: "curltop", puffs: "fade", french: "choppy", halfup: "wave", blunt: "bowl", asymbob: "sweep", bunsfringe: "choppy", bunfringe: "choppy", sidepony: "quiff", loclong: "shortlocs", boxbuns: "shortlocs", tightcurls: "curltop", highpuff: "fade"},
   cover: {classic: "", hijab: "", drape: "", sport: "", wrap: ""},
   brow: {0: 3, 1: 3, 4: 3, 5: 3, 7: 3, 10: 3, 12: 3},
   glass: {cat: "square"}, glassC: {pink: "ink", purple: "ink", plum: "ink", rose: "silver"}, rings: off(RINGS),
@@ -227,7 +227,7 @@ export const HIS: Swap = {
   lashK: none(LASHES), gloss: {true: false}, rouge: none(ROUGES), contour: none(CONTOURS), shadow: none(SHADOWS), stick: none(STICKS),
 };
 export const HERS: Swap = {
-  hair: {short: "shoulder", messy: "wavy", quiff: "pony", curtain: "layers", fade: "curly", crop: "bob", sidefringe: "wavyfringe", spiky: "sidebraid", afro: "curly", twists: "braids", locs: "braids", cornrows: "braids", mullet: "shoulder", curltop: "curly"},
+  hair: {short: "shoulder", messy: "wavy", quiff: "pony", curtain: "layers", fade: "curly", crop: "bob", sidefringe: "wavyfringe", spiky: "sidebraid", afro: "curly", twists: "braids", locs: "braids", cornrows: "braids", mullet: "shoulder", curltop: "curly", bowl: "blunt", mohawk: "sidepony", choppy: "bunsfringe", wave: "asymbob", sweep: "asymbob", shortlocs: "loclong"},
   cover: {ghutra: "", shemagh: ""},
   brow: {2: 0, 3: 0, 6: 0, 8: 0, 9: 0},
   beard: none(BEARDS),
