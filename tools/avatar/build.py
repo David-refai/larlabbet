@@ -32,6 +32,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     W_ = follow(g["V"], P, W, g["T"], at=g.get("at")); pt = {}
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
+    if "wide" in g: pt["wide"] = True
     if "parts" in g: pt["parts"] = ([[n, a, k if k >= 0 else len(g["T"]) * 3 - a] for n, a, k in g["parts"]])
     pk.add(name, g["V"], g["T"], np.c_[a_, g["c"]], W_, uv=g["uv"], nm=g["N"], morphs=g.get("morphs"), **pt); items[name] = dict(slot=name.split("-")[0], mat=mat, hides=hides, **kw); log(name, g["V"], g["T"])
     if name[:4] in ("top-", "dres"): k = np.zeros(len(g["V"]), bool); k[np.unique(np.concatenate([g["T"][a // 3:(a + n) // 3].ravel() for q, a, n in pt.get("parts", [["", 0, len(g["T"]) * 3]]) if q != "hood"]))] = 1; WORN[name] = np.where(k[:, None], g["V"], 0), W_      # what a head cloth lies on
