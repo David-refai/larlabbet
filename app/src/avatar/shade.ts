@@ -2,6 +2,7 @@
    They are three.js' own physical materials with a few lines of the shader changed. */
 import * as THREE from "three";
 import {BAG_HEAD, BAG_COL, BAG_NRM, BAG_ROUGH, BAG_METAL, BAG_LIGHT} from "./bagshade";
+import {LEATHER_HEAD, LEATHER_COL, LEATHER_NRM, LEATHER_ROUGH, LEATHER_LIGHT} from "./leather";
 import {COTTON, NAP, FABRICS, FABRIC_HEAD, SIDELIGHT, sidelight, stuffOf, type Stuff} from "./fabric";
 
 /* tint on skin: light in the folds, face picture on/off, hair growth on the scalp, inside of the mouth
@@ -17,7 +18,7 @@ vec3 bumped(vec3 n, vec3 view, float h, float k){ vec3 a = dFdx(view), b = dFdy(
 `;
 /* the tone mapper (Khronos neutral) takes the light out of the darkest channel of dark colours, so dark brown hair turned orange. This adds what it is going to take, w = how much of it */
 const LIFT = (w: string) => `{ float d_ = max(min(outgoingLight.r, min(outgoingLight.g, outgoingLight.b)), 0.); outgoingLight += (d_ < .04 ? .4 * sqrt(d_) - d_ : .04) * ${w}; }\n#include <opaque_fragment>`;
-export type Kind = "skin" | "cloth" | "stripe" | "denim" | "print" | "knit" | "jacket" | "track" | "check" | "flora" | "cord" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "frame" | "lens" | "scarf" | "bag";
+export type Kind = "skin" | "cloth" | "stripe" | "denim" | "print" | "knit" | "jacket" | "track" | "check" | "flora" | "cord" | "hair" | "shoe" | "plain" | "lash" | "hat" | "logo" | "frame" | "lens" | "scarf" | "bag" | "leather";
 const CLOTHS: Kind[] = ["cloth", "stripe", "denim", "print", "knit", "jacket", "track", "check", "flora", "cord"];
 /* where on the garment a pixel is: wuv = metres round and along the body or the sleeve, sA = metres down the sleeve from the shoulder */
 const PLACE = `bool arm; float sA; vec2 wuv;
@@ -98,6 +99,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
   if (kind === "hat") { m.roughness = .85; m.sheen = .45; m.sheenRoughness = .6; m.sheenColor.set("#ffffff").multiplyScalar(.22); m.side = THREE.DoubleSide; }
   if (kind === "scarf") { m.roughness = .88; m.sheen = .5; m.sheenRoughness = .55; m.sheenColor.set("#ffffff").multiplyScalar(.2); m.side = THREE.DoubleSide; }
   if (kind === "logo") { m.transparent = true; m.alphaTest = .04; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.roughness = .55; }
+  if (kind === "leather") { m.side = THREE.DoubleSide; u.kpal = {value: Array.from({length: 8}, () => new THREE.Color("#fff"))}; }
   mats.set(m, u);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -331,6 +333,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     }
     if (kind === "plain") { col = "diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, vTint.g), colC, vTint.b); diffuseColor.rgb *= mix(.3, 1., vTint.r);"; f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .16, vTint.g);"); }
     if (kind === "bag") { col = BAG_COL; nrm = BAG_NRM; head += BAG_HEAD; f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + BAG_LIGHT).replace("#include <roughnessmap_fragment>", BAG_ROUGH).replace("#include <metalnessmap_fragment>", BAG_METAL); }
+    if (kind === "leather") { col = LEATHER_COL; nrm = LEATHER_NRM; head += LEATHER_HEAD; f = f.replace("#include <roughnessmap_fragment>", LEATHER_ROUGH).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + LEATHER_LIGHT).replace("#include <opaque_fragment>", LIFT("1.")); }
     if (kind === "frame") {
       /* tint on glasses, headphones and earrings: light, second colour, soft and dark (cushions, pads), metal. gloss > 1 = tortoiseshell with spots of colC */
       col = `if (gloss > 1.5) { float t = n3(vRest * vec3(150., 95., 150.)) * .65 + n3(vRest * vec3(330., 210., 330.)) * .35; diffuseColor.rgb = mix(diffuseColor.rgb, colC, smoothstep(.50, .72, t) * .85); }

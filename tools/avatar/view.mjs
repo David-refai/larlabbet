@@ -14,5 +14,5 @@ const js = (Array.isArray(r) ? r[0] : r).output[0].code, bin = (statSync(from).i
 const b = await chromium.launch({args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]}), p = await b.newPage();
 p.on("console", m => (m.type() === "error" || process.env.LOG) && console.log(m.text().slice(0, 1800))); p.on("pageerror", e => console.log("ERR", e.message));
 await p.setContent("<body></body>"); await p.addScriptTag({content: js});
-const url = await p.evaluate(([bin, spec, W, H, cols]) => Array.isArray(spec) ? P.sheet(bin, spec, W, H, cols) : spec.secs ? P.film(bin, spec, W, H, cols) : P.group(bin, spec.figs, W, H, spec), [bin, what, +W, +H, +cols]);
+const url = await p.evaluate(([bin, spec, W, H, cols]) => Array.isArray(spec) ? P.sheet(bin, spec, W, H, cols) : spec.pair ? P.pair(bin, spec, W, H) : spec.secs ? P.film(bin, spec, W, H, cols) : P.group(bin, spec.figs, W, H, spec), [bin, what, +W, +H, +cols]);
 if (url[0] === "[") JSON.parse(url).forEach((u, i) => writeFileSync(out.replace("%", String(i).padStart(4, "0")), Buffer.from(u.split(",")[1], "base64"))); else writeFileSync(out, Buffer.from(url.split(",")[1], "base64")); await b.close();
