@@ -286,7 +286,9 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
   const roots = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => bones[n + q]).filter(Boolean)), w = s.morphTargetInfluences!;
   /* a fist bends the roots about 1.5 radians (moves/hands.ts); from a hand half closed on the shape comes in */
   const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a /= l.length; const t = Math.min(1, Math.max(0, (a - .55) / .95)); return t * t * (3 - 2 * t); };
-  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); };
+  /* and how far each finger is bent at its root, for the shade a folded finger throws (shade.ts foldShade) */
+  const fold = (uni(s.material as THREE.Material)?.fold?.value || []) as number[], one = (b: THREE.Bone) => Math.min(1, Math.max(0, (2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) - .35) / 1.1));
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); roots.forEach((l, q) => l.forEach((b, i) => { fold[q * 4 + i] = one(b); })); };
   s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
 }
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
