@@ -373,13 +373,13 @@ function overHood(a: Float32Array, rim = [1.39, 1.26], whole?: {m: number; n: nu
 }
 /* a wide skirt, or trousers with a low crotch (`web`), is pressed in (only a little under a jacket that ends above that crotch: more makes a balloon of the leg), so that its folds don't come through: above the coat's hem no fold stands further out than `room`, and below the hem it opens again, slowly, or it looks like a bell */
 type Hips = {top: number; low: number; na: number; at: number[]; r: number[]};
-function underCoat(a: Float32Array, h: Hips, hem: number, room: number) {
+function underCoat(a: Float32Array, h: Hips, hem: number, room: number, run = .24) {
   const rows = h.r.length / h.na - 1;
   for (let i = 0; i < a.length; i += 3) {
-    const y = a[i + 1]; if (y < hem - .24) continue;
+    const y = a[i + 1]; if (y < hem - run) continue;
     const x = a[i] - h.at[0], z = a[i + 2] - h.at[1], r = Math.hypot(x, z), u = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * h.na, v = Math.min(rows - 1e-6, Math.max(0, (h.top - y) / (h.top - h.low) * rows)), j = Math.floor(u), k = Math.floor(v), f = u - j, g = v - k, at = (p: number, q: number) => h.r[q * h.na + p % h.na] * 1e-4;
     const lie = (at(j, k) * (1 - f) + at(j + 1, k) * f) * (1 - g) + (at(j, k + 1) * (1 - f) + at(j + 1, k + 1) * f) * g, out = r - lie; if (out <= 0) continue;
-    const s = 1 + (room * (1 - Math.exp(-out / room)) - out) * step(hem - .24, hem - .005, y) / r; a[i] = h.at[0] + x * s; a[i + 2] = h.at[1] + z * s;
+    const s = 1 + (room * (1 - Math.exp(-out / room)) - out) * step(hem - run, hem - .005, y) / r; a[i] = h.at[0] + x * s; a[i + 2] = h.at[1] + z * s;
   }
 }
 /* the band of a hat that is tipped back lies higher at the forehead and lower at the nape */
@@ -395,7 +395,7 @@ function form(d: Data, name: string, g: THREE.BufferGeometry, on: Record<string,
   if (!g.userData.key) { g.setAttribute("position", buf(new Float32Array(rest), 3)); if (soft) g.setAttribute("normal", buf(new Float32Array(rest.length), 3)); }
   const p = g.getAttribute("position"), a = p.array as Float32Array; a.set(rest);
   const move = ([k, w]: [string, number]) => { const [r, at, first, n] = m.mo![k], v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), s = r / 2047 * w; for (let i = 0; i < v.length; i++) a[first * 3 + i] += v[i] * s; };
-  const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && m.mo?.[q[0]] && move(q)); if (coat) underCoat(a, d.h.hips!, on.coat, on.room + (on.coat > (d.h.items[name]?.web ?? 1) ? .034 : 0)); if (on.sleeve && name === "skin") { const {at, way} = wristOf(d); at.forEach((i, j) => { for (let k = 0; k < 3; k++) a[i * 3 + k] += way[j * 3 + k]; }); } if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
+  const shut = own.find(q => q[0].startsWith("shut")); own.forEach(q => q !== shut && m.mo?.[q[0]] && move(q)); if (coat) underCoat(a, d.h.hips!, on.coat, on.room + (on.coat > (d.h.items[name]?.web ?? 1) ? .034 : 0), on.coat < (d.h.items[name]?.web ?? 0) ? .38 : .24); if (on.sleeve && name === "skin") { const {at, way} = wristOf(d); at.forEach((i, j) => { for (let k = 0; k < 3; k++) a[i * 3 + k] += way[j * 3 + k]; }); } if (shut) { const open = a.slice(); move(shut); if (shut[1] < 1) slide(a, open, shut[1], d.h.eyes[+shut[0].slice(4)], d.h.lean); }
   /* the eyelids move where no hair is pressed, so a blink asks for the same points */
   if (sunk.length) giveWay(a, back(d.h.items[hat]?.fit, tipped), d.h.skull, surface(d, hair), JSON.stringify([own.filter(q => q !== shut), B]), JSON.stringify([hat, tipped, sunk]));
   if (over) { const own = name.replace(/^(cap|tie)-/, "hair-"), rim = d.h.items[own]?.rim, plaits = d.h.meshes[own]?.locks; overHood(a, rim, rim && plaits && (m.locks ? m.locks.map(c => ({m: c.m, n: c.n, k: c.c ? 0 : c.k})) : plaits.map(() => ({m: 1, n: 1, k: a.length / 3 / plaits.length - 1})))); }      // one bead on each plait

@@ -16,16 +16,15 @@ GROUND = .004
 FALL = dict(floor=GROUND, last=True, rub=(2., 2., .1, .1, .6))          # long legs slide down over the shoe (the parts of tailor.hang: the legs, the shoes, the ground), so the hem lies on it in one clean line
 SHOE = {**FALL, "long": .034, "lift": .036, "hem": .062, "start": .110, "sit": (.098, .056)}      # the hem lies in one clean line on the shoe, and the leg is cut a little longer: that lies in folds above it, as in the jeans David approved
 WIDER = {"sit": (.080, .038), "hem": .044}      # a wide hem reaches further out on the shoe, where it is lower
-LOW = .545      # where the baggy ones part
-def slouch(half=((.03, .262), (.30, .247), (.45, .236), (.60, .212), (.70, .184), (.76, .157)), crotch=LOW, arch=.080, low=.009, slack=-.012, brk=.45, behind=.022, flush=.034, deep=.90, seams=.003, apart=.10, kneel=.6, **kw):
-    """baggy trousers that hang low, after David's three photos: half = how far out from the middle of the figure the leg reaches at each height, crotch = where the legs part (the body parts at .69), so seat and thighs are one wide, calm piece of cloth.
+def slouch(half, gap, crotch, arch=.080, low=.009, slack=-.012, brk=.45, behind=.022, flush=.034, deep=.90, seams=.003, apart=.10, kneel=.6, stack=None, **kw):
+    """baggy trousers that hang low, after David's three photos: half and gap = how far out from the middle of the figure the outside and the inside of the leg are at each height, crotch = where the legs part (the body parts at .69), so seat and thighs are one wide, calm piece of cloth.
     The hem is longer than the leg: it lies on the ground beside and behind the shoe, and in front it goes up over the laces in an arch (arch = its height there, low = beside the shoe). slack = how much longer the whole leg is cut, brk = how much of the arch is made of cloth that folds over the shoe (the rest is cut away), behind = how much shorter it is cut behind, or it sags in a loop there, flush = how far out the cloth between the legs is brought, so that it is plain there, deep = how deep a leg is for its width"""
     from tailor import Cut, moves, posed, legline, level, clear, hang, lasts, carried, inset, P0, ZB, STEP0
     START, WAIST = .110, .80; M = moves(0, 0, apart); k = inset(256, 257, 258, 288, 259) & (ZB < WAIST + .06) & (ZB > START - .03); c = Cut(k, STEP0, .012 * (1 - .5 * ss(.66, .74, ZB))).smooth(10, .9); c.refine(1)
-    s = np.where(c.home[:, 0] >= 0, 1., -1.); f = np.c_[s, np.ones((len(s), 2))]; hs, C = legline(); H, X = np.array(half).T
+    s = np.where(c.home[:, 0] >= 0, 1., -1.); f = np.c_[s, np.ones((len(s), 2))]; hs, C = legline(); H, X = np.array(half).T; G = np.interp(H, *np.array(gap).T); gx, gy = np.array(gap).T
     # as wide as it is cut: every leg goes from the middle of the figure out to `half`
-    A = c.v * f; z = A[:, 2]; mid = np.stack([np.interp(z, hs, C[:, 0]), np.interp(z, hs, C[:, 1])], 1); d = A[:, :2] - mid; w = 1 - ss(.66, .78, z); R = np.interp(z, H, X) / 2 - .003; r = np.linalg.norm(d, axis=1) + 1e-9; ph = -d[:, 1] / r
-    to = np.stack([R + .006 + d[:, 0] / r * R, mid[:, 1] + d[:, 1] / r * np.maximum(R * deep, .074)], 1); A[:, :2] += (to - A[:, :2]) * w[:, None]; c.v = A * f; c.smooth(3)
+    A = c.v * f; z = A[:, 2]; mid = np.stack([np.interp(z, hs, C[:, 0]), np.interp(z, hs, C[:, 1])], 1); d = A[:, :2] - mid; w = 1 - ss(.66, .78, z); g = np.interp(z, gx, gy); R = (np.interp(z, H, X) - g) / 2; r = np.linalg.norm(d, axis=1) + 1e-9; ph = -d[:, 1] / r
+    to = np.stack([R + g + d[:, 0] / r * R, mid[:, 1] + d[:, 1] / r * np.maximum(R * deep, .074)], 1); A[:, :2] += (to - A[:, :2]) * w[:, None]; c.v = A * f; c.smooth(3)
     loops = [next(l for l in c.rim(lambda p: p[:, 2] < .5) if q[l].all()) for q in (s > 0, s < 0)]
     for L, q in zip(loops, (s > 0, s < 0)): c.v[:, 2] += level(c, L, c.v[:, 2], START, START + .10) * q * (c.v[:, 2] < .45)
     # the legs part further down: the cloth between them is let down, the seam inside the leg gets shorter by as much
@@ -33,7 +32,7 @@ def slouch(half=((.03, .262), (.30, .247), (.45, .236), (.60, .212), (.70, .184)
     c.v[:, 1] += np.where(c.v[:, 1] < .027, -1, 1.1) * flush * inner * fall(np.abs(c.v[:, 2] - .65), .03, .11)      # and it goes nearly straight across from one leg to the other
     E = edges_of(c.q); c.v = lap(c.v, E, fall(np.hypot(c.v[:, 0], (c.v[:, 2] - crotch - .05) * .7), .03, .12) * .8, 12); c.v = clear(c.v, P0, .005, E, 4); z = c.v[:, 2]
     # the hem's own line round the shoe
-    v, t = lasts(); on = v[:, 0] > 0; tN = normals(v, t); tr = cKDTree(v[on]); a = np.linspace(0, 2 * np.pi, 181)[:-1]; rx = X[0] / 2 - .003; cx, cy = rx + .006, .066; ax = lambda y: np.interp(y, [-.117, .125], [.141, .115])
+    v, t = lasts(); on = v[:, 0] > 0; tN = normals(v, t); tr = cKDTree(v[on]); a = np.linspace(0, 2 * np.pi, 181)[:-1]; rx = (X[0] - G[0]) / 2; cx, cy = rx + G[0], .066; ax = lambda y: np.interp(y, [-.117, .125], [.141, .115])
     p = np.c_[cx + rx * np.sin(a), cy - rx * deep * np.cos(a), 0 * a]; front = ss(.045, -.020, p[:, 1]); u = (p[:, 0] - ax(p[:, 1])) / .070; over = (.5 + .5 * np.cos(np.pi * np.clip(np.abs(u) / 1.35, 0, 1))) ** .85 * front; p[:, 2] = low + (arch - low) * over; p[:, 1] += .018 * over
     for i in range(24):
         q, j = tr.query(p); n = tN[on][j]; g = ((p - v[on][j]) * n).sum(1); m = np.maximum(.0065 - g, 0) * (q < .06); p += n * m[:, None]; p[:, 2] = np.maximum(p[:, 2], low)
@@ -46,10 +45,24 @@ def slouch(half=((.03, .262), (.30, .247), (.45, .236), (.60, .212), (.70, .184)
         k_ = len(path) / (len(steps) - 1); Y = np.where(end[:, None], c.v * (1 - k_) + seat * k_, c.v + posed(c.home, c.w, S) - A0); path.append(carried(carried(Y, end & (s > 0), "shinL", STEP0, S), end & (s < 0), "shinR", STEP0, S))
     side_ = np.abs(A[:, 1] - np.interp(z, hs, C[:, 1])); kw["pull"] = np.maximum(seams * np.exp(-(side_ / .013) ** 2) * (1 - ss(.56, .64, z)), .03 * np.exp(-np.maximum(z - START - .008, 0) / .006)); c.v = path[0].copy()
     hang(c, steps, (c.flat[:, 2] > .752) | end, rest, path, legs=True, last=True, **kw); k = fall(np.hypot(c.flat[:, 0], (c.flat[:, 2] - crotch - .06) * .6), .025, .095); c.v, c.flat = lap(c.v, E, k, 30), lap(c.flat, E, k, 30)
-    x, y, z = c.flat.T; k = fall(np.abs(x), .06, .15) * ss(crotch - .01, crotch + .07, z) * (1 - ss(.715, .750, z)); n = normals(c.v, quads2tris(c.v, c.q)); n = unit(lap(n, E, 1., 40)); c.v += n * ((lap(c.v, E, k * .9, 160) - c.v) * n).sum(1, keepdims=True); return c      # straight in or out, so the pattern isn't pulled together; seat and lap are plain: no shape of what is under them
+    x, y, z = c.flat.T; k = fall(np.abs(x), .06, .15) * ss(crotch - .01, crotch + .07, z) * (1 - ss(.715, .750, z)); n = normals(c.v, quads2tris(c.v, c.q)); n = unit(lap(n, E, 1., 40)); c.v += n * ((lap(c.v, E, k * .9, 160) - c.v) * n).sum(1, keepdims=True); c = outlined(c, half, gap, crotch); return piled(c, *stack) if stack else c      # straight in or out, so the pattern isn't pulled together; seat and lap are plain: no shape of what is under them
+def outlined(c, half, gap, crotch, soft=.030):
+    """when it has fallen: the outline of each leg, outside and inside, is moved to where the photo has it. Only the slow change down the leg, so every fold stays"""
+    s = np.where(c.flat[:, 0] >= 0, 1., -1.); x, z = c.v[:, 0] * s, c.v[:, 2]; zs = np.arange(.0, .80, .01); at = lambda f, w: np.array([f(x[np.abs(z - q) < w]) if (np.abs(z - q) < w).sum() > 8 else np.nan for q in zs])
+    def calm(y, soft=soft): ok = ~np.isnan(y); y = np.interp(zs, zs[ok], y[ok]); k = np.exp(-((zs[:, None] - zs) / soft) ** 2 / 2); return k @ y / k.sum(1)
+    O, I = calm(at(lambda q: np.percentile(q, 99.5), .012)), calm(np.where(zs < crotch - .016, at(lambda q: max(np.percentile(q, .5), 0), .008), np.nan), .010); on = 1 - ss(.70, .76, z); o, i = np.interp(z, zs, O), np.interp(z, zs, I)
+    wide, in0 = np.interp(z, zs, calm(np.interp(zs, *np.array(half).T))), np.interp(z, zs, calm(np.interp(zs, *np.array(gap).T), .012)); out = (wide - o) * on; foot = z[(np.abs(x) < .002) & (z > crotch - .05)].min(); in_ = (in0 - i) * (1 - ss(foot, foot + .008, z)); k = ss(0, 1, (x - i) / np.maximum(o - i, .02)); new = x + out * k + in_ * (1 - k); c.v[:, 0] = s * np.where((x > .0006) | (z < foot), np.maximum(new, .0006), x); return c
+LOOSE = {**DENIM, "floor": GROUND, "rub": FALL["rub"], "bend": (26., 58.)}
+def piled(c, at, out=.015, tilt=.030):
+    """one large fold across the front of each shin, where cloth that is too long comes to rest on the cloth below: it hangs out over a sharp lower edge at the height `at` and rises to one side"""
+    E = edges_of(c.q); s = np.where(c.flat[:, 0] >= 0, 1., -1.); n = normals(lap(c.v, E, 1., 25), quads2tris(c.v, c.q)); n = unit(n * [1, 1, 0]); z = c.v[:, 2]; u = np.clip((c.v[:, 0] - s * .140) / .115, -1, 1); e = at + tilt * u + .006 * np.sin(u * 5 + s); w = .25 + .75 * ss(.2, -.5, n[:, 1])
+    up = ss(e - .009, e + .005, z) * (1 - ss(e + .010, e + .080, z)); under = ss(e - .055, e - .014, z) * (1 - ss(e - .010, e, z)); c.v += n * (w * (out * up - .006 * under))[:, None]; c.v[:, 2] -= w * out * .55 * up; c.v = lap(c.v, E, .5 * fall(np.abs(z - e), .02, .05), 2); return c
 CUTS = {
     "wide": lambda: tailor.trousers(width=(.090, .094, .098), crook=(.030, .010), thigh=.70, seams=.005, **{**DENIM, **SHOE, **WIDER, "long": .004, "bend": (30., 68.)}),       # 4: straight from the hip to the shoe, with a soft break on it
-    "baggy": lambda: slouch(**{**DENIM, "floor": GROUND, "rub": FALL["rub"], "bend": (26., 58.)}),      # David's three photos and his four remarks (2026-12-24): wider at the sides and between the legs, a low crotch, and a hem that lies round the shoe
+    # David's three photos, each measured on its own (2026-12-24): from the waistband to the floor they are cut quite differently
+    "baggy": lambda: slouch(((.03, .268), (.15, .256), (.30, .238), (.45, .219), (.58, .199), (.69, .168), (.76, .146)), ((.03, .020), (.15, .018), (.30, .014), (.45, .006), (.53, .001), (.575, .0)), .575, brk=.28, slack=-.018, **LOOSE),      # 1: a straight line from a narrow waist out to the widest hem, the legs part high
+    "ripbaggy": lambda: slouch(((.03, .226), (.12, .242), (.20, .264), (.34, .257), (.45, .245), (.58, .222), (.69, .186), (.76, .150)), ((.03, .028), (.12, .022), (.20, .014), (.34, .024), (.45, .018), (.51, .003), (.55, .0)), .550, brk=.30, slack=-.016, stack=(.175,), **LOOSE),      # 2: round legs that stand apart, a little too long, so that they pile up in one large fold above a narrow hem
+    "leopard": lambda: slouch(((.03, .226), (.16, .242), (.33, .248), (.50, .232), (.62, .202), (.69, .172), (.76, .146)), ((.03, .017), (.20, .012), (.35, .007), (.46, .001), (.505, .0)), .505, brk=.20, slack=-.024, **{**LOOSE, "bend": (40., 90.)}),      # 3: the longest seat, round and smooth, drawn in a little at the hem
     "flare": lambda: tailor.trousers(width=(.066, .058, .110), crook=(.026, .006), seams=.005, **{**DENIM, **SHOE, **WIDER, "sit": (.068, .030), "long": .002, "bend": (26., 60.)}),                    # 5: close over the thigh and the knee, wide from the knee down
     "chino": lambda: tailor.trousers(width=(.075, .067, .063), crook=(.026, .010), seams=.006, **{**CRISP, **SHOE, "long": .006, "bend": (26., 60.)}),                                              # 13: calm and slim, a few folds above the shoe
     "cargo": lambda: tailor.trousers(width=(.090, .088, .080), start=.128, cuff=.047, gather=1., long=.050, crook=(.050, .030), thigh=.70, full=.08, seams=.03, patch=(.468, .602, .050), **{**WASHED, "bend": (30., 68.)}),             # roomy, cut long, so that it falls in folds over the knee and the ankle, where a cord draws it in
@@ -109,9 +122,23 @@ def denimlegs(n, up=0, part=(.56, .66)):
     for l in legs_: out += [turnup(c.v, t, l, h=up)] if up else [hemin(p, l)]
     return glue(*out)
 def bot_wide(): return denimlegs("wide")
-def bot_baggy():
+# where the mouth of a front pocket runs on the baggy ones: metres from it, more than 0 on the front of the trousers. u = metres round from the middle (atan(x, .025 - y) * .135, as in shade.ts), z = height. Low enough to be seen under a top
+SCOOP = lambda u, z: (np.hypot((.215 - u) / .135, (.790 - z) / .122) - 1) * .126
+SLANT = lambda u, z: -((u - .082) * .6101 + (z - .755) * .7923)
+def sewn(P, N, e, lift, nu, nv, ok, face):
+    """a strip of cloth sewn on: e = metres from its free edge, which stands up `lift` and is round; it sinks into the cloth again 3 cm in"""
+    E = edges_of(grid(nu, nv)); P = lap(P, E, 1., 8); N = unit(lap(N, E, 1., 12)); t = np.clip(e / .0026, 0, 1); V = P + N * (-.0008 + (lift + .0008) * np.sqrt(t * (2 - t)) * (1 - ss(.012, .032, e)))[:, None]
+    T = grid(nu, nv); T = T[(e[T] > -1e-9).all(1) & ok[T].all(1)]; f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f @ face).sum() > 0 else T[:, ::-1]; u = np.unique(T); m = -np.ones(len(V), int); m[u] = np.arange(len(u))
+    return piece(V[u], m[T], uv=np.c_[np.minimum(np.maximum(e[u], 0), .06) / .06, np.zeros(len(u))])
+def front_pocket(sh, s, mouth, lift=.0032, low=.655):
+    """the edge of the front beside a pocket's mouth"""
+    r = Rays((sh["V"], sh["T"])); us, vs = np.arange(.060, .2090, .0018), np.arange(low, .775, .0018); U, Z = (q.ravel() for q in np.meshgrid(us, vs, indexing="ij")); a = U / .135; d = np.c_[np.sin(a) * s, -np.cos(a), 0 * a]; P, N, ok = r.hit(np.c_[0 * a, 0 * a + .025, Z] + d * .5, -d); e = mouth(U, Z); return sewn(P, N, e, lift * (1 - ss(.192, .208, U)), len(us), len(vs), ok & (e < .034), np.array([.6 * s, -.8, 0]))
+def fly(sh, lift=.0028, foot=.622):
+    """the fly: a straight strip over the zip, down the middle of the front, that ends in a curve. Flat: it is only cloth on cloth"""
+    r = Rays((sh["V"], sh["T"])); xs, zs = np.arange(0, .0361, .0018), np.arange(foot, .775, .0024); X, Z = (q.ravel() for q in np.meshgrid(xs, zs, indexing="ij")); P, N, ok = r.hit(np.c_[X, 0 * X - .6, Z], np.tile([0, 1., 0], (len(X), 1))); return sewn(P, N, X, lift, len(xs), len(zs), ok & (Z > foot + .034 * (X / .036) ** 2), np.array([0, -1., 0]))
+def baggy(n, crotch, mouth, zip_=True):
     """the whole hem goes with the shin, the inside of it too: it lies beside the shoe and would follow the foot, and the two sides of the cloth would cross each other in a step"""
-    p = denimlegs("baggy", part=(LOW - .03, LOW + .05)); a = p["at"].copy(); x = p["flat"][:, 0]; s = np.where(np.where(np.isnan(x), p["V"][:, 0], x) >= 0, 1., -1.); low = a[:, 2] < .30; a[low, 0] = np.maximum(a[low, 0] * s[low], .045) * s[low]; a[low, 2] = .20 + (a[low, 2] - .009) * .10 / .291; return p | dict(at=a)
+    q = denimlegs(n, part=(crotch - .03, crotch + .05)); p = glue(q, *[front_pocket(q, s, mouth) for s in (1, -1)], *([fly(q)] if zip_ else [])); a = p["at"].copy(); x = p["flat"][:, 0]; s = np.where(np.where(np.isnan(x), p["V"][:, 0], x) >= 0, 1., -1.); low = a[:, 2] < .30; a[low, 0] = np.maximum(a[low, 0] * s[low], .045) * s[low]; a[low, 2] = .20 + (a[low, 2] - .009) * .10 / .291; return p | dict(at=a)
 def bot_flare(): return denimlegs("flare")
 
 def plain(n):
@@ -188,9 +215,9 @@ PIECES = [
     ("bot-winter", bot_jog, "print", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 4, 0], stuff="sweat")),
     ("bot-check", None, "print", OVER, dict(of="bot-corduroy", seam=[0, 9, 0], stuff="flannel")),                              # 9
     # the baggy ones, after David's photos; they take the place of the first baggy cut
-    ("bot-baggy", bot_baggy, "denim", OVER, dict(seam=[1, 0, 9], web=LOW)),
-    ("bot-ripbaggy", bot_baggy, "denim", OVER, dict(of="bot-baggy", seam=[1, 0, 8])),
-    ("bot-leopard", bot_baggy, "print", OVER, dict(of="bot-baggy", seam=[0, 3, 0], stuff="drill")),
+    ("bot-baggy", lambda: baggy("baggy", .575, SCOOP), "denim", OVER, dict(seam=[1, 0, 9], web=.575)),
+    ("bot-ripbaggy", lambda: baggy("ripbaggy", .550, SLANT), "denim", OVER, dict(seam=[1, 0, 8], web=.550)),
+    ("bot-leopard", lambda: baggy("leopard", .505, SLANT, False), "print", OVER, dict(seam=[0, 3, 0], stuff="drill", web=.505)),
 ]
 
 if __name__ == "__main__":
