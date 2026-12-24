@@ -38,22 +38,6 @@ def swirls(sk, d, way, high, seed, long=(.085, .125), wide=(.0060, .0080), first
         X = X + U * (j * gap * r.uniform(.8, 1.2, (m, 1)) * (.55 + .45 * ss(0, .3, q)) * (1 - .80 * ss(.45, 1, q)))[..., None] + M * (r.uniform(-.0010, .0030, (m, 1)) - .0016 * abs(j))[..., None]; w = r.uniform(*wide, m)[:, None] * (.35 + .65 * ss(0, .35, s)) * (1 - .97 * ss(.50, 1, s) ** 1.1)
         G.append(dict(locks(X, w, w * thick, M, K=K, tone=r.uniform(*tone, m), tip=(.5, 1.5), roll=(r.uniform(.05, .30, m) * side)[:, None], rng=r), soft=.10))
     return G
-NECK = [[(180, 50, 12), (180, 68, 13), (180, 88, 13), (180, 106, 11), (0, .1385, 1.430, 0), (0, .1190, 1.402, 0), (0, .1045, 1.374, 0), (0, .1035, 1.343, 0)], [(164, 50, 12), (163, 68, 13), (161, 88, 13), (159, 106, 11), (.0480, .1290, 1.430, 0), (.0420, .1110, 1.402, 0), (.0370, .0965, 1.376, 0), (.0370, .0950, 1.346, 0)],
-    [(147, 50, 12), (145, 68, 13), (143, 88, 12), (141, 106, 10), (.0890, .1040, 1.430, 0), (.0740, .0880, 1.404, 0), (.0660, .0750, 1.380, 0), (.0640, .0710, 1.354, 0)], [(131, 50, 12), (129, 68, 12), (127, 88, 11), (126, 106, 8), (126, 122, 7), (127, 134, 6), (129, 142, 6), (132, 149, 6)],
-    [(114, 50, 12), (113, 66, 12), (113, 80, 9), (114, 96, 5), (113.5, 110, 4), (113, 124, 4), (113.5, 135, 4), (115, 145, 4)]]
-def only(groups, side):
-    """the locks that grow no further back than `side` degrees from the front; sheets are left as they are"""
-    G = []
-    for g in groups:
-        k = np.abs(angles(unit(g["P"][:, 0] - C))[0]) < side; m = len(k); G.append(g if g.get("sheet") else {q: v[k] if isinstance(v, np.ndarray) and v.shape[:1] == (m,) else v for q, v in g.items()})
-    return G
-def neck(sk, body, seed, layers=(((.56, .74), (.92, 1.), (.0002, .002), 24), ((.40, .60), (.78, .94), (.001, .0035), 22), ((.22, .42), (.60, .80), (.002, .0045), 20), ((.08, .26), (.42, .62), (.0025, .005), 14)), **k):
-    """short hair at the back that is long enough to lie down over the edge of the head and on to the neck, from close behind one ear to the other: whole locks, and on them layers that start further and further up. David on the first four: the edge of the head must not show at the nape"""
-    f = guided(sk, NECK, body=body, room=.007); g = guided(sk, mirror(NECK), body=body, room=.007); G = []; k = dict(dict(thick=.40, soft=.25, bend=(.001, .004), taper=(.50, .72), point=(.02, .05), roll=(.04, .16), K=5, swell=.6, tone=(.2, .85), pts=12), **k)
-    for i, (l, a, b) in enumerate(((f, f.p0, f.p1), (g, g.p0, g.p1))):
-        G += [under(l, .005, t=(.02, .82), cols=26), strew(l, 17, a=a, b=b, width=.0155, lift=(-.004, -.001), t0=(0, .06), t1=(.93, 1.), side=(-.009, .009), flick=(.000, .004), clump=(16, .5, .5), seed=seed + i, **{**k, "pts": 14})]
-        for q, (t0, t1, lift, n) in enumerate(layers): G.append(strew(l, n, a=a, b=b, width=.0115, lift=lift, t0=t0, t1=t1, side=(-.010, .010), flick=(.001, .005), seed=seed + 10 + 2 * q + i, **k))
-    return G
 CURLTOP = [[(180, 24, 5), (180, 36, 33), (180, 52, 38), (180, 66, 33), (180, 80, 16)], [(176, 24, 5), (164, 34, 33), (154, 50, 38), (151, 64, 33), (150, 79, 16)], [(175, 23, 5), (150, 28, 33), (134, 44, 38), (127, 59, 34), (125, 74, 17)], [(174, 22, 5), (136, 23, 34), (114, 37, 39), (105, 53, 36), (102, 70, 18)],
     [(174, 21, 5), (128, 17, 34), (90, 28, 40), (80, 47, 38), (77, 68, 20)], [(175, 20.5, 5), (130, 12, 34), (68, 21, 41), (57, 43, 38), (54, 67, 21)], [(177, 20, 5), (145, 8, 34), (40, 16, 42), (30, 41, 40), (28, 58, 32), (28, 73, 18)], [(180, 19.5, 5), (180, 6, 34), (0, 14, 42), (0, 41, 40), (0, 58, 32), (0, 74, 18)]]
 HIGH = dict(burn=112)
