@@ -8,7 +8,7 @@
 import {BufferAttribute, type BufferGeometry} from "three";
 import {soft} from "./moves/rig";
 
-/* n = how many of the piece's points belong to it (the straps come last in the piece, in this order), ends = 1 where it is sewn on the bag, else 0,
+/* n = how many of the piece's points belong to it (the straps come last in the piece, in this order), ends = how far from each end it may hang free of the clothes on its way to the bag (0 = that end isn't sewn on),
    hard = which of its points are metal or plastic (first, how many): each such piece keeps its shape,
    at = [x, y, z, way out x, y, z, half its width, half its thickness] for each place */
 export type Strap = {n: number; ends: number[]; hard?: number[][]; at: number[]};
@@ -99,8 +99,9 @@ function sleeves(g: BufferGeometry, arm: Set<number>) {
 /* ---- a strap on this figure ---- */
 /* a = the bag's points as they are now (the bag itself is in its place), shape = the build of this body, for points that are not in any piece. Returns the strap's new line with what the cloth has to do, for `press` */
 type Laid = {l: Line; P: Float32Array; T: Float32Array; B: Float32Array; N: Float32Array; sag: Float32Array; give: Float32Array; lift: Float32Array};
-function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, worn: Worn[], joints: number, shape: (p: Float32Array) => void) {
-  const {S, L} = l, C = l.C.slice(), O = new Float32Array(S * 3), D = new Float32Array(S * 3); for (let i = 0; i < O.length; i++) O[i] = C[i] - l.D[i] * DEEP; shape(C); shape(O);
+function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, worn: Worn[], arm: Set<number>, joints: number, shape: (p: Float32Array) => void) {
+  const {S, L} = l, C = l.C.slice(), O = new Float32Array(S * 3), D = new Float32Array(S * 3), end = (i: number) => Math.min(l.ends[0] ? L[i] : 9, l.ends[1] ? L[S - 1] - L[i] : 9), loose = (i: number) => Math.max(l.ends[0] && soft(l.ends[0], 0, L[i]), l.ends[1] && soft(l.ends[1], 0, L[S - 1] - L[i]));
+  for (let i = 0; i < O.length; i++) O[i] = C[i] - l.D[i] * (DEEP + .06 * loose(Math.floor(i / 3))); shape(C); shape(O);
   /* a sewn end stays where it is on the bag, and the strap beside it follows */
   l.ends.forEach((on, e) => {
     if (!on) return; const q = e ? S - 1 : 0, x = l.C[q * 3], y = l.C[q * 3 + 1], z = l.C[q * 3 + 2], near: [number, number][] = [];
@@ -119,9 +120,10 @@ function lay(l: Line, a: Float32Array, rest: Pts, body: number, cloth: Cloth, wo
     let j = -1; for (let q = 1; q < S && j < 0; q++) for (const m of [i - q, i + q]) if (m >= 0 && m < S && !Number.isNaN(known[m * 3 + e])) { j = m; break; }
     const c = i * 3 + 1, from = !Number.isNaN(known[c]) ? c : j < 0 ? -1 : j * 3 + e; top[i * 3 + e] = from < 0 ? r0[i] : from === c ? known[c] : r0[i] + known[from] - r0[j]; if (from >= 0) W.copyWithin((i * 3 + e) * joints, from * joints, (from + 1) * joints);
   }
+  /* under the arm the cloth goes along with it a little, but a strap that is pulled tight stays with the body when the arm goes up */
+  for (let k = 0; k < S * 3; k++) { const w = W.subarray(k * joints, (k + 1) * joints), under = l.C[Math.floor(k / 3) * 3 + 1] < 1.08; let sum = 0; for (let j = 0; j < joints; j++) { if (under && arm.has(j)) w[j] = 0; sum += w[j]; } if (sum > .05) for (let j = 0; j < joints; j++) w[j] /= sum; }
   /* pulled tight: every place goes straight between its neighbours, as far as the cloth lets it. It presses more into a thick jumper than into a T-shirt */
-  const end = (i: number) => Math.min(l.ends[0] ? L[i] : 9, l.ends[1] ? L[S - 1] - L[i] : 9);
-  for (let i = 0; i < S; i++) for (let e = 0; e < 3; e++) { const k = i * 3 + e, free = soft(.06, 0, end(i)); lo[k] = top[k] - .001 - Math.min(.006, Math.max(0, .4 * (top[k] - r0[i]))); hi[k] = top[k] + .002 + .06 * free; t[k] = free === 1 ? r0[i] : top[k]; if (end(i) === 0) lo[k] = hi[k] = t[k] = r0[i]; }
+  for (let i = 0; i < S; i++) for (let e = 0; e < 3; e++) { const k = i * 3 + e, free = loose(i); lo[k] = free > .3 && Number.isNaN(known[k]) ? 0 : top[k] - .001 - Math.min(.006, Math.max(0, .4 * (top[k] - r0[i]))); hi[k] = top[k] + .002 + .12 * free; t[k] = free === 1 ? r0[i] : top[k]; if (end(i) === 0) lo[k] = hi[k] = t[k] = Math.max(r0[i], Math.min(r0[i] + .03, Number.isNaN(known[k]) ? 0 : top[k])); }
   for (let n = 0; n < 160; n++) for (let e = 0; e < 3; e++) for (let q = 1; q < S - 1; q++) {
     const i = n & 1 ? S - 1 - q : q, k = i * 3 + e; let m = 0; for (let r = 0; r < 3; r++) m += ((at(i - 1, e, r) + D[i * 3 - 3 + r] * t[k - 3] + at(i + 1, e, r) + D[i * 3 + 3 + r] * t[k + 3]) / 2 - at(i, e, r)) * D[i * 3 + r]; t[k] = Math.max(lo[k], Math.min(hi[k], m));
   }
@@ -196,7 +198,7 @@ export function layStraps(bag: BufferGeometry, own: BufferGeometry, straps: Stra
   const all = made(own, straps), rest = own.getAttribute("rest").array, a = (bag.getAttribute("position") as BufferAttribute).array as Float32Array, body = all[0].first, n0 = own.getAttribute("normal") as BufferAttribute;
   const nor = new Float32Array(rest.length); for (let v = 0; v < nor.length / 3; v++) { nor[v * 3] = n0.getX(v); nor[v * 3 + 1] = n0.getY(v); nor[v * 3 + 2] = n0.getZ(v); }
   const ix = new Uint8Array(own.getAttribute("skinIndex").array), wt = new Uint8Array(own.getAttribute("skinWeight").array), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of all) for (let i = 0; i < l.C.length; i++) { lo[i % 3] = Math.min(lo[i % 3], l.C[i] - .16); hi[i % 3] = Math.max(hi[i % 3], l.C[i] + .16); }
-  const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, joints, shape); dress(to, W, end, joints, a, nor, ix, wt); return to; });
+  const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape); dress(to, W, end, joints, a, nor, ix, wt); return to; });
   for (const w of worn) if (!w.firm) press(w, laid, arm);
   bag.setAttribute("normal", new BufferAttribute(nor, 3)); bag.setAttribute("skinIndex", new BufferAttribute(ix, 4)); bag.setAttribute("skinWeight", new BufferAttribute(wt, 4, true)); (bag.getAttribute("position") as BufferAttribute).needsUpdate = true;
 }
