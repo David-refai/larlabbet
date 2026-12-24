@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import {liftBag, overBag} from "./bags";
 import {mate} from "./bagshade";
+import {beside} from "./beside";
 import {seat, setPhones, underCloth, underPhones, type Seat} from "./phones";
 import {seenRings} from "./rings";
 import {tip, tipFor, underPeak} from "./peak";
@@ -534,6 +535,7 @@ export class Figure3 {
     this.stride = Math.min(1, ...Object.keys(want).map(n => items[n]?.stride ?? 1)); /* a skirt makes the steps shorter */
     const bagArms = (bagn && items[bagn].arms) || [0, 0], wide = items[dress]?.arms || [0, 0]; this.spread = [0, 1].map(i => Math.max(bagArms[i], wide[i]));      /* a wide skirt holds them out too */
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.pose("idle", 0);
+    const more = beside(this.mesh.skin as THREE.SkinnedMesh, Object.keys(this.mesh).filter(n => /^(top|bot|dress|suit)-/.test(n)).map(n => this.mesh[n] as THREE.SkinnedMesh), this.names); if (Math.max(...more) > 0) { this.spread = this.spread.map((q, i) => q + more[i]); this.pose("idle", 0); }      /* and so does a wide coat (beside.ts) */
   }
   /* a bag under the arm holds it out a little (`arms` in the bag's row: radians for the left and the right arm) */ private spread = [0, 0]; private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a height on the start figure -> the same place on this one, and how much bigger it is there: a taller body lifts the head, but the head itself keeps nearly the same size */
