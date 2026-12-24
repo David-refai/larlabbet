@@ -157,23 +157,42 @@ def hipline():
 def legline(M=None):
     """the middle of the left leg from the hip to the ankle: heights and places, on the body in the pose M"""
     hs = np.linspace(.09, .62, 20); m = (P0[:, 0] > 0) & TRUNK; C = np.array([P0[m & (np.abs(ZB - max(h, .12)) < .03)].mean(0) for h in hs]); C[:, 2] = hs; return hs, C
-def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.0, .0), ease=.012, waist=.80, apart=.10, kneel=.7, cuff=0, gather=0., lift=.030, pinned=.735, thigh=.66, fine=1, last=False, **kw):
+def trousers(width=(.074, .068, .068), hem=.036, start=.100, long=.055, crook=(.0, .0), ease=.012, waist=.80, apart=.10, kneel=.7, cuff=0, gather=0., lift=.030, pinned=.735, thigh=.66, fine=1, last=False, full=0., close=False, sit=None, seams=0., patch=None, **kw):
     """trousers or jeans. width = the radius of a leg under the hip, at the knee and at the hem, hem = the height it reaches down to, long = how much longer it is cut (that much stacks on the shoe), crook = more cloth behind the knee and in front of it, cuff = the radius of a band at the ankle (0 = an open leg, which falls over the shoe), gather = how much of the leg's width is gathered into that band (0 = none, 1 = all),
-    lift = how much shorter an open leg is in front, where it lies on the shoe,
+    lift = how much shorter an open leg is in front, where it lies on the shoe, full = how much wider the legs are cut than they hang (.2 = a fifth), which gives folds that run down them, close = the cloth stretches: it lies on the leg as it is, and nothing falls,
+    sit = (how high the hem of an open leg is in front, behind): it is brought there in one clean line round the shoe, and what the leg is cut longer (`long`) lies in folds above it,
+    seams = how hard the side seams hold the cloth where it was cut (about .02): then the extra length is gathered all the way down the leg instead of sinking to the ankle, and the folds run out from the seams, patch = (from, to, half its width) a pocket sewn on the outside of the thigh, which keeps the cloth there flat,
     ease = how far it stands off the hips. They are put on with the legs `apart`, and the knees bend once by `kneel` on the way, which leaves the folds behind the knee. Legs that are wider than there is room for between them lie further out. Above `pinned` nothing moves: that part stays plain"""
     k = inset(256, 257, 258, 288, 259) & (ZB < waist + .06) & (ZB > max(start - .03, .055)); M = moves(0, 0, apart); off = ease * (1 - .5 * ss(.66, .74, ZB)); c = Cut(k, STEP0, off).smooth(10, .9); c.refine(fine); s = np.where(c.home[:, 0] >= 0, 1., -1.); z = c.home[:, 2]
-    hs, C = legline(); f = np.c_[s, np.ones((len(s), 2))]; A = c.v * f; mid = np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1); d = A[:, :2] - mid; r = np.linalg.norm(d, axis=1) + 1e-9; w = 1 - ss(thigh - .12, thigh, A[:, 2]); R = np.interp(A[:, 2], [.10, .45, .60], width[::-1]); d *= (1 + w * (np.maximum(R, r + .003) / r - 1))[:, None]; mid[:, 0] += w * np.maximum(R + .006 - mid[:, 0], 0); A[:, :2] = mid + d; c.v = A * f; c.smooth(3)
+    hs, C = legline(); f = np.c_[s, np.ones((len(s), 2))]; A = c.v * f; mid = np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1); d = A[:, :2] - mid; r = np.linalg.norm(d, axis=1) + 1e-9; w = 1 - ss(thigh - .12, thigh, A[:, 2]); R = np.interp(A[:, 2], [.10, .45, .60], width[::-1]); d *= (1 + w * (np.maximum(R, r + .003) / r - 1))[:, None]; mid[:, 0] += w * np.maximum(R * (1 + .6 * full * (not cuff)) + .006 - mid[:, 0], 0); A[:, :2] = mid + d; c.v = A * f; c.smooth(3)
     for q in (s > 0, s < 0): L = next(l for l in c.rim(lambda p: p[:, 2] < max(.5, start + .05)) if q[l].all()); c.v[:, 2] += level(c, L, c.v[:, 2], start, start + .10) * q * (c.v[:, 2] < max(.45, start + .11))
     wide = c.v[:, :2].copy()
     if cuff: k = 1 - ss(start + .008, start + .040, c.v[:, 2]); A = c.v * f; d = A[:, :2] - C[0, :2]; r = np.linalg.norm(d, axis=1) + 1e-9; A[:, :2] = C[0, :2] + d * (1 + k * (cuff / r - 1))[:, None]; c.v = A * f
-    c.v = clear(c.v, P0, .005, edges_of(c.q), 4); z = c.v[:, 2]; low = 1 - ss(start, .62, z); rest = c.v.copy(); rest[:, :2] += (wide - rest[:, :2]) * gather * bool(cuff); ph = -(d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-9)); rest[:, 2] -= (start - hem - lift * np.maximum(ph, 0) ** 2) * (1 - ss(start, start + .16, z)) * (not cuff) + long * low + (crook[0] * (.5 - .5 * ph) + crook[1] * (.5 + .5 * ph)) * (1 - ss(.385, .505, z)); A0 = posed(c.home, c.w, STEP0); c.flat = c.v.copy()
-    go = lambda S: c.v + posed(c.home, c.w, S) - A0; v0 = go(M); steps = [M, moves(0, 0, apart * .8, kneel), moves(0, 0, apart * .4, kneel * .5), moves()]; end = (z < start + .010) & bool(cuff); path = []
+    c.v = clear(c.v, P0, .005, edges_of(c.q), 4); z = c.v[:, 2]; low = 1 - ss(start, .62, z); rest = c.v.copy(); rest[:, :2] += (wide - rest[:, :2]) * gather * bool(cuff); rest[:, :2] += (rest[:, :2] - np.stack([np.interp(z, hs, C[:, 0]) * s, np.interp(z, hs, C[:, 1])], 1)) * (full * (1 - ss(thigh - .10, thigh + .04, z)))[:, None]; ph = -(d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-9)); rest[:, 2] -= (start - hem - lift * np.maximum(ph, 0) ** 2) * (1 - ss(start, start + .16, z)) * (not cuff) + long * low + (crook[0] * (.5 - .5 * ph) + crook[1] * (.5 + .5 * ph)) * (1 - ss(.385, .505, z)); A0 = posed(c.home, c.w, STEP0); c.flat = c.v.copy()
+    if close: E = edges_of(c.q); k = fall(np.hypot(c.v[:, 0], (c.v[:, 2] - .705) * .8), .025, .085); c.v = lap(c.v, E, k, 40); c.flat = c.v.copy(); return c
+    go = lambda S: c.v + posed(c.home, c.w, S) - A0; v0 = go(M); steps = [M, moves(0, 0, apart * .8, kneel), moves(0, 0, apart * .4, kneel * .5), moves()]; end = (z < start + .010) & bool(cuff or sit); path = []; seat = c.v
+    if sit:      # the hem's own place: an oval round the ankle, lower behind than in front, and nowhere inside the shoe
+        from geom import Rays
+        v, t = lasts(); r_ = Rays((v, t[(v[t][..., 0] > 0).all(1)])); A = c.v * f; q = A[:, :2] - C[0, :2]; rq = np.linalg.norm(q, axis=1) + 1e-9; u = q / rq[:, None]; h_ = -u[:, 1]; zt = sit[0] + (sit[1] - sit[0]) * (.5 - .5 * h_) ** .9 + (A[:, 2] - start); o = np.c_[C[0, :2] + u * .5, zt]; ds = r_.dist(o[end], -np.c_[u, 0 * rq][end], .5); R_ = rq.copy(); R_[end] = np.maximum(rq[end], .5 - ds + .0045)
+        i_ = np.where(end)[0]; an_ = np.arctan2(u[i_, 0], h_[i_]); qa = np.linspace(-np.pi, np.pi, 73)
+        for m_ in (s[i_] > 0, s[i_] < 0): g_ = np.array([np.max(R_[i_][m_][np.abs(np.angle(np.exp(1j * (an_[m_] - x)))) < .22], initial=0) for x in qa]); g_ = np.convolve(np.r_[g_[-5:-1], g_, g_[1:5]], np.ones(9) / 9, "valid"); R_[i_[m_]] = np.maximum(np.interp(an_[m_], qa, g_), R_[i_[m_]] * 0)
+        seat = np.where(end[:, None], np.c_[C[0, :2] + u * R_[:, None], zt] * f, c.v)
     for S in steps:
         X = go(S)
-        if cuff: X = carried(carried(np.where(end[:, None], c.v, X), end & (s > 0), "shinL", STEP0, S), end & (s < 0), "shinR", STEP0, S)
+        if cuff or sit: k_ = len(path) / (len(steps) - 1); X = carried(carried(np.where(end[:, None], c.v * (1 - k_) + seat * k_, X), end & (s > 0), "shinL", STEP0, S), end & (s < 0), "shinR", STEP0, S)
         path.append(X)
+    A = c.flat * f; side = np.abs(A[:, 1] - np.interp(A[:, 2], hs, C[:, 1])); kw["pull"] = np.maximum(seams * np.exp(-(side / .013) ** 2) * (1 - ss(.56, .64, A[:, 2])), .03 * np.exp(-np.maximum(A[:, 2] - start - .008, 0) / .006) * bool(sit))      # a hem is stiff with its seams
+    if patch: a_, b_, w_ = patch; kw["pull"] = np.maximum(kw["pull"], .04 * (1 - ss(w_, w_ + .016, side)) * ss(a_ - .014, a_, A[:, 2]) * (1 - ss(b_, b_ + .014, A[:, 2])) * (A[:, 0] > np.interp(A[:, 2], hs, C[:, 0])))
     c.v = v0; hang(c, steps, (z > pinned) | end, rest, path, legs=True, last=last, **kw); E = edges_of(c.q); k = fall(np.hypot(c.flat[:, 0], (c.flat[:, 2] - .705) * .8), .025, .085); c.v, c.flat = lap(c.v, E, k, 40), lap(c.flat, E, k, 40)      # calm where the legs meet
-    if not cuff: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < max(.4, start + .05))[:2]]
+    if cuff:      # where the cloth sags over the band it can be caught inside out: those places are smoothed until they lie right again
+        near_ = (c.flat[:, 2] > start + .004) & (c.flat[:, 2] < start + .10) & ~np.isin(np.arange(len(z)), np.concatenate(c.rim(lambda p: p[:, 2] < max(.4, start + .05))[:2]))
+        for _ in range(60):
+            A = c.v * f; o = np.c_[A[:, :2] - np.stack([np.interp(A[:, 2], hs, C[:, 0]), np.interp(A[:, 2], hs, C[:, 1])], 1), 0 * A[:, 2]] * f; bad = near_ & ((normals(c.v, quads2tris(c.v, c.q)) * unit(o)).sum(1) < -.25)
+            if not bad.any(): break
+            for _ in range(3): b_ = bad.copy(); b_[E[bad[E[:, 0]], 1]] = True; b_[E[bad[E[:, 1]], 0]] = True; bad = b_ & near_
+            c.v = lap(c.v, E, bad * .8, 3)
+        c.v = lap(c.v, E, near_ * .6 * (1 - ss(start + .016, start + .040, c.flat[:, 2])), 8)
+    if not cuff and not sit: [evened(c, l) for l in c.rim(lambda p: p[:, 2] < max(.4, start + .05))[:2]]
     return c
 DENIM = dict(bend=(16., 36.), rub=2., damp=4., still=8, calm=30); KNIT = dict(thick=.0050, bend=(9., 20.), rub=2., damp=4.); COATING = dict(thick=.0055, bend=(26., 56.), rub=2., damp=4.); JERSEY = dict(thick=.0032, bend=(20., 40.), rub=2., damp=4.); FLEECE = dict(thick=.0045, bend=(8., 18.), rub=2., damp=4.)           # how stiff the cloth is: denim bends in few, large folds
 def coat(tail=None): return top(fine=1, hem=.785, sleeve=.388, oval=(.072, .072, .060), ease=.026, drop=0., long=.020, crook=.026, arm=(.068, .055, .047), cuff=0, waist=None, tail=tail, **COATING)

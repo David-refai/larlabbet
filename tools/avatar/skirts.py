@@ -43,16 +43,16 @@ class Net:
         if under is not None: u, ut = under; body = [np.r_[b, u] for b in body]; T = np.r_[T, ut + len(P0) + len(v)]; parts.append(len(P0) + len(v) + np.arange(len(u)))
         s.v = weave.simulate(s.v, s.q, pin, path or [s.v], s.rest, body, T, parts, still=still, move=move, calm=calm, **kw); return s
     def smooth(s, it, w=1.): s.v = lap(s.v, edges_of(s.q), w, it); return s
-def cone(length, slope, n=240, rows=46, top=HIP, square=0., widen=None, wob=0., seed=3):
+def cone(length, slope, n=240, rows=46, top=HIP, square=0., widen=None, wob=0., seed=3, bell=None):
     """a skirt cut from a ring of cloth: from the hips it opens by `slope` radians out from the vertical (.35 = an A-line, .8 = half a circle or more) and is `length` metres long there; the wider it is cut, the more folds.
-    square = 1: cut from a square cloth, so that four corners hang down. widen = more cloth at a height: a function of the way down (0..1) that multiplies the width"""
+    square = 1: cut from a square cloth, so that four corners hang down. widen = more cloth at a height: a function of the way down (0..1) that multiplies the width, bell = the slope as such a function, for a skirt that lies close and opens low down"""
     a = 2 * np.pi * np.arange(n) / n; d = np.c_[np.sin(a), -np.cos(a)]; zt = np.linspace(TOP, top, 8)[:-1]; X, F = [], []
     for z in zt: X.append(np.c_[AXIS + d * hullr(a, z)[:, None], np.full(n, z)])
     r0 = hullr(a, top); t = np.linspace(0, 1, rows); L = np.full(n, length)
     if square: b = a - np.pi / 4 * (square < 0); L = length * (1 + (1 / np.maximum(np.abs(np.cos(b)), np.abs(np.sin(b))) - 1) * abs(square))
     rng = np.random.default_rng(seed); wd = np.ones(rows) if widen is None else widen(t); w = sum(np.cos(k * a + rng.uniform(0, 6.3)) / k ** .5 for k in (2, 3, 5, 7, 9, 11)) * wob; F = list(X); R = list(X); s_, r, z = 0., r0.copy(), np.full(n, top)
     for i, q in enumerate(t):
-        if i: k = slope * ss(0, .22, q); st = L / (rows - 1); r = r + st * np.sin(k); z = z - st * np.cos(k)
+        if i: k = bell(q) if bell else slope * ss(0, .22, q); st = L / (rows - 1); r = r + st * np.sin(k); z = z - st * np.cos(k)
         X.append(np.c_[AXIS + d * (r + w * q)[:, None], z + w * q * .5]); R.append(np.c_[AXIS + d * r[:, None], z]); F.append(np.c_[AXIS + d * (r * wd[i])[:, None], top - q * L])
     X, R, F = np.array(X), np.array(R), np.array(F)
     g = np.sqrt(np.r_[np.ones(7), wd] ** 2 - 1)[:, None] * np.linalg.norm(R[..., :2] - AXIS, axis=2) * np.pi / n; R[..., :2] += (d * np.where(np.arange(n) % 2, 1., -1.)[:, None]) * g[..., None]      # wider, but no longer: every other thread lies further in and further out
@@ -64,13 +64,34 @@ def gathered(s, waves, h, down=.10, seed=5):
     a = np.arange(s.n) / s.n; rng = np.random.default_rng(seed); ph = np.cumsum(rng.uniform(.6, 1.4, s.n)); ph = ph / ph[-1] * waves * 2 * np.pi; d = s.v[:, :2] - AXIS; r = np.linalg.norm(d, axis=1); t = np.clip((s.row - 7) / s.m, 0, 1); k = h * ss(0, .06, t); s.v[:, :2] += d / r[:, None] * (k * (1 + np.cos(np.tile(ph, s.m))) / 2)[:, None]; return s
 def maxi(): s = gathered(cone(.676, .19, n=272, rows=64, widen=lambda t: 1 + .32 * ss(0, .05, t)), 44, .012); return s.fall(held(s), calm=90, bend=(30., 60.), thick=.0055, gap=.007, rub=1., damp=3.).smooth(1)
 def aline(): s = cone(.372, .44, n=240, rows=44, wob=.006, seed=5); return s.fall(held(s), room=.016, calm=80, bend=(5., 11.), thick=.007, gap=.007, rub=1., damp=3.).smooth(1)      # stiff denim: a few wide waves
+def slit(s, at, wide=.0):
+    """opens a skirt in front from `at` metres below the hips, `wide` radians to each side at the hem, so that there is room for a step: one column of points is there twice, joined again above the slit"""
+    X, R, F = (q.reshape(s.m, s.n, 3) for q in (s.v, s.rest, s.flat)); X, R, F = (np.concatenate([q, q[:, :1]], 1) for q in (X, R, F)); up = (F[0, 0, 2] - F[:, 0, 2]) < at + TOP - HIP
+    k = wide * ss(0, .5, np.clip((F[0, 0, 2] - F[:, 0, 2] - at - TOP + HIP) / max(HIP - at - F[-1, 0, 2], 1e-3), 0, 1)) * (1 - np.linspace(0, 1, s.n + 1)[None] * 2)[0][:, None]      # the edges go apart, and the cloth beside them follows
+    for q in (X, R): x, y = q[..., 0] - AXIS[0], q[..., 1] - AXIS[1]; c_, s_ = np.cos(k.T), np.sin(k.T); q[..., 0], q[..., 1] = AXIS[0] + x * c_ - y * s_, AXIS[1] + x * s_ + y * c_
+    N = Net(X, R, F, closed=False); m, n = N.m, N.n; f = np.arange(m * n); f[(np.where(up)[0] * n + n - 1)] = np.where(up)[0] * n
+    q = f[N.q]; u = np.unique(q); k = -np.ones(m * n, int); k[u] = np.arange(len(u)); N.q = k[q]; N.v, N.rest, N.flat, N.arm = N.v[u], N.rest[u], N.flat[u], N.arm[u]; N.rows_ = (np.arange(m * n) // n)[u]; return N
+STIFF = dict(calm=80, thick=.007, gap=.007, rub=1., damp=3.)
 def long_denim():
-    """a straight, long denim skirt, open in front from the knee down so that there is room for a step"""
-    n = 241; s = cone(.640, .13, n=240, rows=66, wob=.004, seed=8); X, R, F = (q.reshape(s.m, 240, 3) for q in (s.v, s.rest, s.flat)); X, R, F = (np.concatenate([q, q[:, :1]], 1) for q in (X, R, F)); up = (F[0, 0, 2] - F[:, 0, 2]) < .42      # one column twice, joined again above the slit
-    N = Net(X, R, F, closed=False); m = N.m; same = {i * n + n - 1: i * n for i in range(m) if up[i]}; q = N.q.copy(); f = np.arange(m * n)
-    for a, b in same.items(): f[a] = b
-    q = f[q]; u = np.unique(q); k = -np.ones(m * n, int); k[u] = np.arange(len(u)); N.q = k[q]; N.v, N.rest, N.flat, N.arm = N.v[u], N.rest[u], N.flat[u], N.arm[u]; N.rows_ = (np.arange(m * n) // n)[u]
-    N.fall((N.rows_ < 8) * 1., room=.012, calm=80, bend=(6., 13.), thick=.007, gap=.007, rub=1., damp=3.).smooth(1); return N
+    """a straight, long denim skirt, open in front from the knee down"""
+    N = slit(cone(.640, .13, n=240, rows=66, wob=.004, seed=8), .344, .17); return N.fall((N.rows_ < 8) * 1., room=.012, bend=(6., 13.), **STIFF).smooth(1)
+# David's sheet of twenty skirts (2026-12-24): his numbers beside the cuts that were added for it
+FULLER = lambda k: lambda t: 1 + k * ss(0, .45, t)
+def straight(): s = cone(.500, .12, n=232, rows=52, wob=.010, seed=9, widen=FULLER(.09)); return s.fall(held(s), room=.012, bend=(12., 28.), **STIFF).smooth(1)                 # 3 and 10: straight down to the middle of the calf
+def knee(): s = cone(.345, .28, n=232, rows=38, wob=.008, seed=11, widen=FULLER(.07)); return s.fall(held(s), room=.014, bend=(8., 18.), **STIFF).smooth(1)                     # 4: a short A-line that ends at the knee
+def midi(): s = cone(.505, .29, n=232, rows=52, wob=.006, seed=12); return s.fall(held(s), room=.014, bend=(7., 16.), **STIFF).smooth(1)                    # 9 and 17: an A-line to the middle of the calf
+def hide_(): s = cone(.500, .42, n=232, rows=52, wob=.007, seed=13); return s.fall(held(s), room=.014, bend=(4., 9.), **STIFF).smooth(1)                    # 19: leather, wide and stiff: a few large waves
+def flared(): s = cone(.668, .40, n=272, rows=64, wob=.007, seed=14); return s.fall(held(s), room=.012, calm=90, bend=(20., 44.), thick=.0055, gap=.007, rub=1., damp=3.).smooth(1)      # 13: smooth over the hips, deep folds from there
+def satin(): s = cone(.560, 0., n=256, rows=60, wob=.003, seed=15, bell=lambda q: .06 + .46 * ss(.52, .92, q)); return s.fall(held(s), room=.010, calm=84, bend=(34., 80.), thick=.0045, gap=.006, rub=.7, damp=3.).smooth(1)      # 12: cut on the bias: close, and swinging out below the knee
+def ribbed(): s = cone(.530, .02, n=208, rows=54, wob=.002, seed=16); return s.fall(held(s), room=.010, bend=(8., 18.), **STIFF).smooth(2)                   # 16: a knitted tube
+def sweat(): s = cone(.440, .08, n=216, rows=46, wob=.010, seed=17, widen=FULLER(.08)); return s.fall(held(s), room=.012, bend=(14., 32.), **STIFF).smooth(1)                    # 18
+def pencil(): N = slit(cone(.420, .02, n=216, rows=46, wob=.007, seed=18, widen=FULLER(.05)), .315, .05); return N.fall((N.rows_ < 8) * 1., room=.010, bend=(10., 22.), **STIFF).smooth(1)      # 20
+def midpleat(): s = pleats(.500, count=22, rows=54, slope=.12); z = s.flat[:, 2]; return pressed(s.fall(held(s, 8), room=.004, pull=.0016 * (1 - .75 * ss(.68, .32, z)), calm=50, bend=(26., 60.), thick=.0030, gap=.006, rub=.6, damp=3., noise=.0001))      # 7 and 8
+def plisse(count=66, rows=56, length=.660, deep=.0085):
+    """11: sun-ray pleats: narrow ones like an accordion's, flat at the waist and deeper all the way down"""
+    per = 6; n = count * per; a = 2 * np.pi * np.arange(n) / n; d = np.c_[np.sin(a), -np.cos(a)]; w = np.abs((np.arange(n) % per) / per * 2 - 1); dn = np.r_[np.linspace(TOP, HIP, 8), HIP - np.linspace(0, length, rows)[1:]]; X, F = [], []; rng = np.random.default_rng(4); wave = sum(np.cos(k * a + rng.uniform(0, 6.3)) / k for k in (3, 5, 8)) * .010
+    for z in dn: q = max(0, HIP - z); r = hullr(a, z) + .150 * q + wave * q / length; X.append(np.c_[AXIS + d * (r + (w - .3) * (.0010 + deep * (q / length) ** .8))[:, None], np.full(n, z)]); F.append(np.c_[AXIS + d * r[:, None], np.full(n, z)])
+    s = Net(np.array(X), None, np.array(F)); return s.fall(held(s, 8), room=.004, pull=.0012, calm=46, bend=(30., 70.), thick=.0025, gap=.006, rub=.6, damp=3., noise=.0001)
 def pleats(length, count=22, deep=.62, n=None, rows=44, slope=.10, sew=.055, flat_=None, **kw):
     """knife pleats: the cloth is `1 + 2 deep` times as wide as the skirt and folded back on itself, sewn down at the top and pressed, so that it remembers its folds (`pull`) while it swings open below. flat_ = a function of the angle: how much of the pleat is left there (0 = a flat front, as on a kilt)"""
     per = 12; n = count * per; u = (np.arange(n) % per) / per; col = np.arange(n) // per; w = 2 * np.pi / count
@@ -86,13 +107,15 @@ def pressed(s, to=20, it=8):
     s.v = X.reshape(-1, 3); return s
 def pleat(): s = pleats(.385); z = s.flat[:, 2]; return pressed(s.fall(held(s, 8), room=.004, pull=.0016 * (1 - .75 * ss(.70, .42, z)), calm=46, bend=(26., 60.), thick=.0030, gap=.006, rub=.6, damp=3., noise=.0001))
 def kilt(): s = pleats(.360, count=24, flat_=lambda a: 1 - np.exp(-(np.angle(np.exp(1j * a)) / .62) ** 6)); z = s.flat[:, 2]; return pressed(s.fall(held(s, 8), room=.006, pull=.0016 * (1 - .75 * ss(.70, .44, z)), calm=46, bend=(16., 36.), thick=.0034, gap=.007, rub=.6, damp=3., noise=.0001))
-def tiered(tiers=((.0, 1.22), (.215, 1.62), (.445, 2.10)), length=.655, n=296, rows=68):
-    """a long skirt in three tiers sewn to one another: at every seam the next tier is wider and is gathered into it, which gives it its fullness"""
-    t = np.linspace(0, 1, rows); d = t * length; g = np.ones(rows); prev = 1.
-    for at, w in tiers: g = np.where(d > at, prev + (w - prev) * ss(at, at + .020, d), g); prev = w
-    s = cone(length, .115, n=n, rows=rows, widen=lambda q: g); rng = np.random.default_rng(6); a = np.arange(n) / n; dd = s.v[:, :2] - AXIS; r = np.linalg.norm(dd, axis=1); amp = np.zeros((rows + 7, n))
-    for j, (at, w) in enumerate(tiers): ph = np.cumsum(rng.uniform(.6, 1.4, n)); ph = ph / ph[-1] * (40, 58, 76)[j] * 2 * np.pi; k = ss(at, at + .035, d) * (1 - ss((tiers[j + 1][0] if j < 2 else 9) - .020, (tiers[j + 1][0] if j < 2 else 9.1), d)); amp[7:] += (k * (.006, .009, .011)[j])[:, None] * (.5 + .5 * np.cos(ph))
-    s.v[:, :2] += dd / r[:, None] * amp.ravel()[:, None]; return s.fall(held(s), room=.010, calm=80, bend=(36., 90.), thick=.0045, gap=.007, rub=1., damp=3.)
+TIERS = (.165, .335, .505)      # how far below the hips the seams between the tiers are (also in SEWN, shade.ts)
+def tiered(full=(1.24, 1.58, 1.94, 2.40), waves=(38, 52, 66, 84), high=(.006, .008, .009, .011), length=.655, n=304, rows=70, **kw):
+    """a long skirt in four tiers sewn to one another: at every seam the next tier is wider (`full` = how much more cloth than the skirt is wide) and is gathered into it in so many `waves`, which gives it its fullness"""
+    t = np.linspace(0, 1, rows); d = t * length; g = np.ones(rows); prev = 1.; ats = (0., *TIERS)
+    for at, w in zip(ats, full): g = np.where(d > at, prev + (w - prev) * ss(at, at + .020, d), g); prev = w
+    s = cone(length, .115, n=n, rows=rows, widen=lambda q: g); rng = np.random.default_rng(6); dd = s.v[:, :2] - AXIS; r = np.linalg.norm(dd, axis=1); amp = np.zeros((rows + 7, n))
+    for j, at in enumerate(ats): ph = np.cumsum(rng.uniform(.6, 1.4, n)); ph = ph / ph[-1] * waves[j] * 2 * np.pi; end = ats[j + 1] if j < 3 else 9; amp[7:] += (ss(at, at + .035, d) * (1 - ss(end - .020, end + .1 * (j > 2), d)) * high[j])[:, None] * (.5 + .5 * np.cos(ph))
+    s.v[:, :2] += dd / r[:, None] * amp.ravel()[:, None]; return s.fall(held(s), room=.010, **{**dict(calm=80, bend=(36., 90.), thick=.0045, gap=.007, rub=1., damp=3.), **kw})
+def tiers4(): return tiered(full=(1.14, 1.34, 1.54, 1.82), waves=(30, 40, 50, 64), high=(.004, .006, .007, .009), bend=(20., 48.), thick=.0055)      # 5: firmer cotton, less of it
 def zigzag():
     """two squares of thin cloth, one over the other and turned an eighth of a turn, each with a hole for the waist: their corners hang down as points"""
     a = cone(.415, .70, n=224, rows=42, square=1., wob=.003, seed=2); a.fall(held(a), room=.014, calm=76, bend=(24., 56.), thick=.0045, gap=.007, rub=.8, damp=3.).smooth(1)
@@ -119,8 +142,8 @@ def bot_longdenim():
     from trousers import pockets
     c, p = sewn_("longdenim"); return glue(p, *pockets(p))
 def bot_pleat(): return sewn_("pleat", .016)[1]
-def bot_tiered():
-    c, p = sewn_("tiered"); z = p["flat"][:, 2]; k = ~np.isnan(z); d = np.min([np.abs(np.where(k, z, 9) - (HIP - at)) for at in (.215, .445)], 0); p["uv"][:, 1] = np.minimum(d, .06) / .06; return p
+def bot_tiered(n="tiered"):
+    c, p = sewn_(n); z = p["flat"][:, 2]; k = ~np.isnan(z); d = np.min([np.abs(np.where(k, z, 9) - (HIP - at)) for at in TIERS], 0); p["uv"][:, 1] = np.minimum(d, .06) / .06; return p
 def bot_zigzag():
     from scipy.sparse.csgraph import connected_components
     c, p = sewn_("zigzag", .012); e = edges_of(c.q); lab = connected_components(adj(len(c.v), e), directed=False)[1]; under = lab == lab[0]; d, j = cKDTree(c.v).query(p["V"]); p["c"][:, 0] = np.where(under[j], 1., 0.)       # the lower layer in the second colour
@@ -128,33 +151,68 @@ def bot_zigzag():
 def bot_balloon():
     c = tucked(Shell("sk-balloon")); p = c.p(); p["uv"][:] = 1.; L = c.rim(LOW)[0]; return glue(p, plainband(c.v[L], [0, 0, 1.], .030, out=.0008, tight=.985, n=132))
 def rope(P, r, **k): return tube(np.asarray(P), r, **k)
+def round_(p):
+    """a way to find places on a skirt: at(angle from the front, height, how far out from the cloth); every height must lie on the skirt"""
+    r = Rays((p["V"], p["T"]))
+    def at(a, z, lift): a, z = np.broadcast_arrays(np.asarray(a, float), z); d = np.c_[np.sin(a), -np.cos(a), 0 * a]; o = np.c_[AXIS + d[:, :2] * .6, z]; P, N, ok = r.hit(o, -d); return P + N * lift, N
+    return at
+def facing(V, T): f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); return T if f[:, 1].sum() < 0 else T[:, ::-1]
+def overlap(at, a, zs, side=1, k=1.):
+    """the edge of the cloth that lies on top where a skirt is wrapped: a strip as thick as the cloth, along the angles a, that goes over into it on the side `side`"""
+    us = np.linspace(0, .11, 8); up = np.array([0., .0026, .0030, .0030, .0028, .0022, .0012, .0002]) * k; V = np.stack([at(a + side * u, zs, h)[0] for u, h in zip(us, up)], 1).reshape(-1, 3); return piece(V, facing(V, grid(len(zs), len(us))))
+def strap(at, a, z, lo=-.24, hi=.34, buckle=-.06, w=.0085, same=False):
+    """a leather strap that goes over the edge, with a buckle. same = the strap is of the skirt's own cloth and the buckle dark"""
+    k = dict(c=1., x=.15) if same else dict(b=1.)
+    an = np.linspace(a + lo, a + hi, 26); q = w / .0085; V = np.stack([at(an, np.full(26, z + h * q), l)[0] for h, l in ((-.0085, -.0010), (-.0078, .0036), (-.004, .0044), (.004, .0044), (.0078, .0036), (.0085, -.0010))], 1).reshape(-1, 3); out = [piece(V, facing(V, grid(26, 6)), 0., 0. if same else 1.)]
+    t = np.linspace(0, 2 * np.pi, 25); u, v = np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .5, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .5; P = np.concatenate([at(np.array([a + buckle + .062 * i]), np.array([z + .0125 * q * j]), .0066)[0] for i, j in zip(u, v)]); out.append(rope(P, .0016, seg=6, **k)); return out + [rope(np.concatenate([at(np.array([a + buckle + i]), np.array([z]), .0074)[0] for i in np.linspace(-.062, .062, 6)]), .0012, seg=5, **k)]
 def bot_kilt():
     """a kilt: a flat front that is wrapped over from one side, pleats round the back, two leather straps with buckles and a big pin"""
-    c, p = sewn_("kilt", .016); r = Rays((p["V"], p["T"])); a = -.52; out = [p]; zs = np.linspace(.862, c.v[c.rim(LOW)[0], 2].max() + .001, 90)
-    def at(a, z, lift): a, z = np.broadcast_arrays(np.asarray(a, float), z); d = np.c_[np.sin(a), -np.cos(a), 0 * a]; o = np.c_[AXIS + d[:, :2] * .6, z]; P, N, ok = r.hit(o, -d); return P + N * lift, N      # every z must lie on the skirt
-    # the edge of the cloth that lies on top: a strip as thick as the wool
-    us = np.linspace(0, .11, 8); up = np.array([0., .0026, .0030, .0030, .0028, .0022, .0012, .0002]); V = np.stack([at(a + u, zs, h)[0] for u, h in zip(us, up)], 1).reshape(-1, 3); T = grid(len(zs), len(us)); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; out.append(piece(V, T))
-    for z in (.742, .690):      # straps: leather over the edge, with a buckle
-        an = np.linspace(a - .24, a + .34, 26); rows = []
-        for h, l in ((-.0085, -.0010), (-.0078, .0036), (-.004, .0044), (.004, .0044), (.0078, .0036), (.0085, -.0010)): rows.append(at(an, np.full(26, z + h), l)[0])
-        V = np.stack(rows, 1).reshape(-1, 3); T = grid(26, 6); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if f[:, 1].sum() < 0 else T[:, ::-1]; out.append(piece(V, T, 0., 1.))
-        t = np.linspace(0, 2 * np.pi, 25); x, y = np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .5, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .5; fr = np.concatenate([at(np.array([a - .06 + .062 * u]), np.array([z + .0125 * v]), .0066)[0] for u, v in zip(x, y)]); out.append(rope(fr, .0016, seg=6, b=1.)); pr = np.concatenate([at(np.array([a - .06 + u]), np.array([z]), .0074)[0] for u in np.linspace(-.062, .062, 6)]); out.append(rope(pr, .0012, seg=5, b=1.))
-    pin = [(0, .565), (0, .525), (.0, .490), (.018, .480), (.036, .490), (.036, .530), (.034, .566), (.017, .578), (0, .565)]; P = np.array([at(np.array([a + .06 + u]), np.array([z]), .0052)[0][0] for u, z in pin]); from scipy.interpolate import CubicSpline; k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; P = np.stack([np.interp(np.linspace(0, k[-1], 60), k, P[:, j]) for j in range(3)], 1); P[1:-1] = .25 * P[:-2] + .5 * P[1:-1] + .25 * P[2:]; out.append(rope(P, .0014, seg=6, b=1.)); return glue(*out)
+    c, p = sewn_("kilt", .016); at = round_(p); a = -.52; out = [p, overlap(at, a, np.linspace(.862, c.v[c.rim(LOW)[0], 2].max() + .001, 90)), *strap(at, a, .742), *strap(at, a, .690)]
+    pin = [(0, .565), (0, .525), (.0, .490), (.018, .480), (.036, .490), (.036, .530), (.034, .566), (.017, .578), (0, .565)]; P = np.array([at(np.array([a + .06 + u]), np.array([z]), .0052)[0][0] for u, z in pin]); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; P = np.stack([np.interp(np.linspace(0, k[-1], 60), k, P[:, j]) for j in range(3)], 1); P[1:-1] = .25 * P[:-2] + .5 * P[1:-1] + .25 * P[2:]; out.append(rope(P, .0014, seg=6, b=1.)); return glue(*out)
+def bot_wrap():
+    """wrapped over to one side and held by a strap with a buckle, just below the tops"""
+    c, p = sewn_("straight"); at = round_(p); zs = np.linspace(.862, c.v[c.rim(LOW)[0], 2].max() + .001, 96); return glue(p, overlap(at, .50 + .10 * ss(.40, .80, zs), zs, -1, 1.2), *strap(at, .56, .738, lo=-.20, hi=.26, buckle=.04, w=.0095, same=True))
+def bot_cargoskirt():
+    from trousers import side_pocket, pockets
+    c, p = sewn_("straight"); return glue(p, *[side_pocket(p, s, z0=.470, z1=.612) for s in (1, -1)], *pockets(p))
+def bot_chinoskirt():
+    from trousers import pockets
+    c, p = sewn_("knee"); return glue(p, *pockets(p))
+def bot_cordskirt():
+    """buttons all the way down the front, and pockets behind"""
+    from trousers import pockets
+    c, p = sewn_("midi"); r = Rays((p["V"], p["T"])); P, N = front(r, np.zeros(9), np.linspace(.744, .330, 9), .0006); return glue(p, *pockets(p), *[copper(button(a, b, r=.0062, h=.0026, seg=18)) for a, b in zip(P, N)])
+def simple(n, deep=.024): return lambda: sewn_(n, deep)[1]
 
 LEGS, FREE = ["legs"], []
-PIECES = [      # seam: z 4 on cloth and z 2 on denim and prints = a skirt, whose threads run round the whole of it
-    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.5)),
-    ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, stuff="flannel", worn=1.5)),
-    ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75, worn=1.3)),
-    ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45, worn=1.3)),
-    ("bot-kilt", bot_kilt, "print", FREE, dict(hang=.10, seam=[0, 2, 2], stride=.75, stuff="flannel", worn=1.5)),
+W, W2 = dict(stuff="flannel", worn=1.5), dict(worn=1.3)
+PIECES = [      # seam: z 4 on cloth and z 2 on denim, corduroy and prints = a skirt, whose threads run round the whole of it; y = what is sewn or printed on it (shade.ts). The numbers are those of David's sheet
+    ("bot-longdenim", bot_longdenim, "denim", LEGS, dict(hang=.12, seam=[0, 0, 2], stride=.45, **W2)),                                      # 1
+    ("bot-aline", bot_aline, "denim", FREE, dict(hang=.10, seam=[0, 0, 2], stride=.75, **W2)),                                              # 2
+    ("bot-cargoskirt", bot_cargoskirt, "cloth", FREE, dict(hang=.12, seam=[.016, -3, 4], stride=.45, stuff="canvas", **W2)),                # 3
+    ("bot-chinoskirt", bot_chinoskirt, "cloth", FREE, dict(hang=.10, seam=[.018, -3, 4], stride=.65, stuff="twill", **W2)),                 # 4
+    ("bot-tiers", lambda: bot_tiered("tiers4"), "cloth", LEGS, dict(hang=.12, seam=[.012, -1, 4], stride=.55, stuff="gauze", worn=1.3)),    # 5
+    ("bot-pleat", bot_pleat, "cloth", FREE, dict(hang=.10, seam=[.012, 0, 4], stride=.75, **W)),                                            # 6
+    ("bot-midpleat", simple("midpleat", .016), "cloth", FREE, dict(hang=.11, seam=[.012, 0, 4], stride=.60, **W)),                          # 8
+    ("bot-tartan", None, "print", FREE, dict(of="bot-midpleat", seam=[0, 7, 2], stride=.60, stuff="flannel")),                              # 7
+    ("bot-cordskirt", bot_cordskirt, "cord", FREE, dict(hang=.11, seam=[.016, 0, 2], stride=.60, worn=1.5)),                                # 17
+    ("bot-tweed", simple("midi"), "print", FREE, dict(hang=.11, seam=[.022, 8, 2], stride=.60, **W)),                                       # 9
+    ("bot-wrap", bot_wrap, "cloth", FREE, dict(hang=.12, seam=[.020, 0, 4], stride=.45, **W)),                                              # 10
+    ("bot-plisse", simple("plisse", .010), "cloth", LEGS, dict(hang=.12, seam=[.005, 0, 4], stride=.55, stuff="chiffon", worn=1.5)),        # 11
+    ("bot-satin", simple("satin", .012), "cloth", FREE, dict(hang=.12, seam=[.006, 0, 4], stride=.50, stuff="satin", worn=1.5)),            # 12
+    ("bot-flared", simple("flared"), "cloth", LEGS, dict(hang=.12, seam=[.020, 0, 4], stride=.55, **W)),                                    # 13
+    ("bot-tiered", bot_tiered, "cloth", LEGS, dict(hang=.12, seam=[.010, -1, 4], stride=.55, stuff="gauze", worn=1.5)),                     # 15 (14 is bot-maxi, build.py)
+    ("bot-ribskirt", simple("ribbed"), "cloth", FREE, dict(hang=.12, seam=[.014, 0, 4], stride=.45, stuff="ribbed", worn=1.3)),             # 16
+    ("bot-sweatskirt", simple("sweat"), "cloth", FREE, dict(hang=.11, seam=[.018, -6, 4], stride=.55, stuff="fleece")),           # 18
+    ("bot-leatherskirt", simple("hide"), "cloth", FREE, dict(hang=.11, seam=[.018, -4, 4], stride=.60, stuff="leather", worn=1.3)),         # 19
+    ("bot-pencil", simple("pencil", .016), "cloth", FREE, dict(hang=.11, seam=[0, -5, 4], stride=.45, stuff="suiting")),            # 20
+    ("bot-kilt", bot_kilt, "print", FREE, dict(hang=.10, seam=[0, 2, 2], stride=.75, **W)),
     ("bot-balloon", bot_balloon, "cloth", FREE, dict(hang=.10, seam=[0, 0, 4], stride=.65, stuff="taffeta", worn=1.)),
     ("bot-zigzag", bot_zigzag, "cloth", ["legs", "sock"], dict(hang=.10, seam=[.0035, 0, 4], stride=.75, stuff="gauze", worn=1.5)),
-    ("bot-tartan", bot_pleat, "print", FREE, dict(of="bot-pleat", seam=[0, 2, 2], stride=.75, stuff="flannel")),
-    ("bot-ombre", bot_tiered, "print", LEGS, dict(of="bot-tiered", seam=[.010, 6, 2], stride=.55, stuff="gauze")),
+    ("bot-ombre", None, "print", LEGS, dict(of="bot-tiered", seam=[.010, 6, 2], stride=.55, stuff="gauze")),
 ]
 
-ALL = dict(short=short, maxi=maxi, aline=aline, longdenim=long_denim, pleat=pleat, kilt=kilt, tiered=tiered, zigzag=zigzag, balloon=balloon)
+ALL = dict(short=short, maxi=maxi, aline=aline, longdenim=long_denim, pleat=pleat, kilt=kilt, tiered=tiered, tiers4=tiers4, straight=straight, knee=knee, midi=midi, hide=hide_, flared=flared, satin=satin, ribbed=ribbed, sweat=sweat, pencil=pencil, midpleat=midpleat, plisse=plisse, zigzag=zigzag, balloon=balloon)
 if __name__ == "__main__":
     import time
     for n in sys.argv[1:] or ALL: t = time.time(); c = ALL[n](); keep("sk-" + n, c); L = c.v[-240:, 2]; print(n, len(c.v), "points, hem", L.min().round(3), L.mean().round(3), L.max().round(3), f"{time.time() - t:.0f}s", flush=True)
