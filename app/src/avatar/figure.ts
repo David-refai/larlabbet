@@ -699,7 +699,7 @@ export class Figure3 {
   private rig: Rig = (() => {
     const S = this, rx = (n: string, x: number, y = 0, z = 0) => { S.bones[n].rotation.set(x, y, z); };
     const foot = () => ({way: new THREE.Vector3(), turn: new THREE.Quaternion()});
-    return {b: this.bones, rest: this.rest, g: 0, m: 0, near: 0, wide: 0, stride: 1, you: 0, rx, foot: {L: foot(), R: foot()}, out: (side: "L" | "R") => S.rig.wide + S.spread[side === "L" ? 0 : 1],
+    return {b: this.bones, rest: this.rest, g: 0, m: 0, near: 0, wide: 0, stride: 1, you: 0, rx, foot: {L: foot(), R: foot()}, worn: () => Object.fromEntries(Object.keys(S.mesh).map(n => [n, S.geo[n]])), get skull() { return S.tall.head / S.tall.k; }, out: (side: "L" | "R") => S.rig.wide + S.spread[side === "L" ? 0 : 1],
       bend: (n: "foreL" | "foreR", x: number, inn = 0) => { const b = S.bones[n]; b.quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b.quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); },
       arm: (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1, w = S.rig.wide; rx("arm" + side, x, y * s, s * ((out < 0 ? out + w : out) + S.spread[side === "L" ? 0 : 1])); }};
   })();

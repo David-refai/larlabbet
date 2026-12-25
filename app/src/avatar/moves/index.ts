@@ -26,3 +26,6 @@ export {HALF, MORE, along, lifted, twist} from "./twist";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
 export {Life} from "./life";
+/* posing by hand, for stills: every part of the arm and the hand by its number, or a hand brought to a place by name ("Arms and hands by hand" in docs/avatar.md) */
+export {FINGER_LIMITS, HANDS, LIMITS, POSES, THUMB_LIMITS, grip, readArm, setArm, setHand, type ArmPose, type HandShape, type Shape} from "./arm";
+export {PLACES, checkHands, reach as touch, type Part as HandPart, type Place, type Reached, type Touch} from "./touch";
