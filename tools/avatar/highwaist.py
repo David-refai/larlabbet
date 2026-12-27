@@ -5,7 +5,7 @@ import sys
 from clothes import *
 import tailor
 from tailor import DENIM
-from trousers import LOOSE, WASHED, CRISP, OVER, ANKLE, own, onfoot, evenly, hemin, seat_pocket, welt, HIGHSEAT, slouch, spread, middle, lapfront, fitted, undented, creased, roomier, other, WORN, KNEES, LONG, ROUND
+from trousers import EASY, calmer, LOOSE, WASHED, CRISP, OVER, ANKLE, own, onfoot, evenly, hemin, seat_pocket, welt, HIGHSEAT, slouch, spread, middle, lapfront, fitted, undented, creased, roomier, shallower, other, WORN, KNEES, LONG, ROUND
 from skirts import round_, buckle, belt, rope, facing, copper
 TOP, LOW = .900, .862            # the waistband: its upper and its lower edge
 _BLOCK = None
@@ -37,15 +37,15 @@ def loose(n, half, gap, ease=.008, crease=0., folds=(), **kw):
     c.flat += (c.v - c.flat) * ss(.46, .64, c.v[:, 2])[:, None]; return c
 CROTCH = dict(wide=.660, straight=.662, flare=.664, cord=.662, pleat=.658, paper=.660, culotte=.660, soft=.656, rib=.658)      # where the legs part
 CUTS = {
-    "wide": lambda: loose("wide", ((.03, .236), (.15, .228), (.30, .212), (.45, .194), (.58, .172), (.69, .157), (.76, .148)), ((.03, .018), (.15, .016), (.30, .014), (.45, .010), (.60, .005)), folds=WORN, brk=.26, slack=-.004, seams=.005),
+    "wide": lambda: loose("wide", ((.03, .236), (.15, .228), (.30, .212), (.45, .194), (.58, .172), (.69, .157), (.76, .148)), ((.03, .018), (.15, .016), (.30, .014), (.45, .010), (.60, .005)), folds=calmer(WORN), **EASY, slack=-.006, seams=.005),
     "straight": lambda: high("straight", folds=other(KNEES, 31), width=(.088, .078, .068), hem=.118, start=.118, lift=0., long=.016, crook=(.030, .012), thigh=.70, seams=.008, **{**DENIM, "bend": (24., 54.)}),   # roomy at the top, straight, ends above the ankle and is turned up
-    "flare": lambda: loose("flare", ((.03, .246), (.12, .232), (.22, .204), (.34, .174), (.45, .162), (.58, .158), (.69, .153), (.76, .145)), ((.03, .012), (.15, .018), (.30, .026), (.45, .020), (.60, .006)), folds=KNEES, brk=.26, slack=-.002, seams=.005, bend=(30., 66.)),
-    "cord": lambda: loose("cord", ((.03, .238), (.12, .226), (.22, .205), (.34, .186), (.45, .172), (.58, .164), (.69, .155), (.76, .147)), ((.03, .013), (.15, .017), (.30, .022), (.45, .016), (.60, .005)), folds=ROUND, brk=.30, slack=.004, seams=.005, bend=(44., 96.)),
-    "pleat": lambda: loose("pleat", ((.03, .234), (.15, .228), (.30, .216), (.45, .200), (.58, .179), (.69, .161), (.76, .150)), ((.03, .018), (.15, .015), (.30, .013), (.45, .010), (.60, .005)), ease=.011, crease=.0035, folds=LONG, brk=.26, slack=-.006, seams=.004, bend=(34., 80.)),
+    "flare": lambda: loose("flare", ((.03, .246), (.12, .232), (.22, .204), (.34, .174), (.45, .162), (.58, .158), (.69, .153), (.76, .145)), ((.03, .012), (.15, .018), (.30, .026), (.45, .020), (.60, .006)), folds=calmer(KNEES), **EASY, slack=-.006, seams=.005, bend=(30., 66.)),
+    "cord": lambda: loose("cord", ((.03, .238), (.12, .226), (.22, .205), (.34, .186), (.45, .172), (.58, .164), (.69, .155), (.76, .147)), ((.03, .013), (.15, .017), (.30, .022), (.45, .016), (.60, .005)), folds=calmer(ROUND), **EASY, slack=-.002, seams=.005, bend=(44., 96.)),
+    "pleat": lambda: loose("pleat", ((.03, .234), (.15, .228), (.30, .216), (.45, .200), (.58, .179), (.69, .161), (.76, .150)), ((.03, .018), (.15, .015), (.30, .013), (.45, .010), (.60, .005)), ease=.011, crease=.0035, folds=calmer(LONG), **EASY, slack=-.008, seams=.004, bend=(34., 80.)),
     "paper": lambda: high("paper", folds=other(ROUND, 32), width=(.086, .080, .066), hem=.118, start=.118, lift=0., long=.018, crook=(.030, .014), thigh=.72, kneel=.40, full=.10, seams=.008, ease=.015, **{**WASHED, "bend": (26., 58.)}),      # full under the gathers, narrower down to the ankle
     "culotte": lambda: high("culotte", folds=[(1, (.125, .640), (.030, .500), .0034, .017), (-1, (.120, .600), (.010, .470), .0040, .018), (1, (.170, .590), (.330, .470), .0036, .018), (-1, (.180, .560), (.340, .640), .0030, .017)], width=(.088, .101, .112), hem=.270, start=.270, lift=0., long=-.004, crook=(.0, .0), thigh=.73, kneel=.15, full=.16, ease=.015, crease=.003, **{**CRISP, "bend": (26., 56.)}),      # as wide as a skirt, ends in the middle of the shin
-    "soft": lambda: loose("soft", ((.03, .240), (.15, .232), (.30, .220), (.45, .204), (.58, .182), (.69, .162), (.76, .150)), ((.03, .015), (.15, .013), (.30, .011), (.45, .008), (.60, .005)), ease=.014, folds=LONG, brk=.24, slack=.002, seams=.004, bend=(44., 100.), thick=.0034),
-    "rib": lambda: loose("rib", ((.03, .222), (.15, .222), (.30, .210), (.45, .195), (.58, .176), (.69, .160), (.76, .149)), ((.03, .020), (.15, .016), (.30, .012), (.45, .008), (.60, .005)), ease=.013, folds=ROUND, brk=.26, slack=.002, seams=.004, bend=(24., 54.)),
+    "soft": lambda: loose("soft", ((.03, .240), (.15, .232), (.30, .220), (.45, .204), (.58, .182), (.69, .162), (.76, .150)), ((.03, .015), (.15, .013), (.30, .011), (.45, .008), (.60, .005)), ease=.014, folds=calmer(LONG), **EASY, slack=-.004, seams=.004, bend=(44., 100.), thick=.0034),
+    "rib": lambda: loose("rib", ((.03, .222), (.15, .222), (.30, .210), (.45, .195), (.58, .176), (.69, .160), (.76, .149)), ((.03, .020), (.15, .016), (.30, .012), (.45, .008), (.60, .005)), ease=.013, folds=calmer(ROUND), **EASY, slack=-.004, seams=.004, bend=(24., 54.)),
 }
 def waves(t, n, p): return np.sin(n * t + 1.3 * np.sin(3 * t + p) + .8 * np.sin(7 * t + 2 * p))
 def gathers(t, h):
@@ -53,7 +53,7 @@ def gathers(t, h):
     return (waves(t, 19, .4) * .62 + waves(t, 31, 1.7) * .38 * np.exp(-h / .030)) * (.66 + .34 * np.sin(5 * t + .8))
 def shell(n, gather=0., fade=.070, draw=.883):
     """gather = how deep the cloth lies in small folds under a waist that is drawn together at the height `draw`"""
-    c = Shell("hw-" + n, like=0); top = draw + .006 if gather and draw > LOW + .010 else LOW + .010
+    c = shallower(Shell("hw-" + n, like=0), "hw-" + n); top = draw + .006 if gather and draw > LOW + .010 else LOW + .010
     if gather: a, r, d = polar(c.v); h = np.maximum(draw - c.v[:, 2], 0); c.v[:, :2] += d / r[:, None] * ((gathers(a, h) + .4) * gather * np.exp(-h / fade) * ss(0, .010, h) * ss(.62, .72, c.v[:, 2]))[:, None]
     c.cut(c.v[:, 2] < top); return c
 def ring(a, z, out, ease=.010): return np.c_[AXIS + np.c_[np.sin(a), -np.cos(a)] * (blockr(a, z, ease) + out)[:, None], np.broadcast_to(z, np.shape(a))]
