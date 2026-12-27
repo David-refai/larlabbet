@@ -188,7 +188,7 @@ const HANDS = `
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
 const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3561, 0.7273, 0.0510), vec3(0.3473, 0.7054, 0.0494), vec3(0.3417, 0.6867, 0.0481), vec3(0.3619, 0.7656, 0.0286), vec3(0.3604, 0.7260, 0.0258), vec3(0.3515, 0.7014, 0.0227), vec3(0.3451, 0.6821, 0.0193), vec3(0.3591, 0.7716, 0.0085), vec3(0.3605, 0.7349, -0.0010), vec3(0.3545, 0.7122, -0.0069), vec3(0.3507, 0.6941, -0.0124), vec3(0.3606, 0.7813, -0.0099), vec3(0.3545, 0.7508, -0.0214), vec3(0.3494, 0.7335, -0.0264), vec3(0.3470, 0.7198, -0.0306));
-const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3227, 0.7416, 0.0959));
+const vec3 TJ[3] = vec3[3](vec3(0.3341, 0.7894, 0.0669), vec3(0.3284, 0.7670, 0.0797), vec3(0.3231, 0.7435, 0.0949));
 /* the nails of the hand, drawn per pixel so they are sharp from close up too (David 2026-12-27 13:10, his reference: natural, short, a pale edge at the tip). half the width and half the length (m) of each,
    index to little finger, then the thumb. The thumb's looks away from the back of the hand (ROLL in tools/avatar/hands.py) */
 const vec2 NAILS[5] = vec2[5](vec2(.0074, .0068), vec2(.0076, .0071), vec2(.0073, .0068), vec2(.0062, .0056), vec2(.0100, .0103));
@@ -238,7 +238,7 @@ float between(vec3 p, vec2 F) {
 }
 /* the palm where the ends of the folded fingers press into it is darker, so that they lie in the hand and not on it (David 2026-12-27 14:36 and 16:14: the depth of the palm and the pressing). REST = the palm just below
    each nail, height and forwards, index to little finger: beside a pointing finger and in the peace sign (the first four), and in the fist. x = a wide, soft shade, y = the narrow one right at the fingertips */
-const vec2 REST[8] = vec2[8](vec2(.7955, .0455), vec2(.7975, .0280), vec2(.7985, .0085), vec2(.8015, -.0105), vec2(.7940, .0462), vec2(.7992, .0275), vec2(.7990, .0080), vec2(.8030, -.0105));
+const vec2 REST[8] = vec2[8](vec2(.7955, .0455), vec2(.7975, .0280), vec2(.7985, .0085), vec2(.8015, -.0105), vec2(.7955, .0462), vec2(.7992, .0275), vec2(.7990, .0080), vec2(.8030, -.0105));
 vec2 under(vec3 p, vec2 F) {
   p.x = abs(p.x); if (p.x < .29 || p.x > .356 || p.y < .755 || p.y > .835) return vec2(0.); vec4 on = foldedOf(F); vec2 o = vec2(1.); float fist = smoothstep(.6, 1., F.y);
   vec2 a = mix(REST[0], REST[4], fist), z = mix(REST[3], REST[7], fist); float h = p.z > a.y ? a.x : z.x, k = p.z > a.y ? on.x * exp(-(p.z - a.y) * (p.z - a.y) / mix(.000200, .000050, smoothstep(-.010, 0., p.y - a.x))) : on.w * exp(-(p.z - z.y) * (p.z - z.y) / .000050);

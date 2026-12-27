@@ -9,15 +9,15 @@ import {soft, type Rig, type Side} from "./rig";
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 /* in a closed fist (from .8 to 1.3) the shares change: the root bends a little less than a right angle, so that the middle joints stand up as round arches, and the last joint bends in, so that the fingers are
    tucked into the palm and one sees the nails go into it (David 2026-12-27 16:14; before, the ends lay flat on the palm) */
-const FIST: Record<string, [number, number, number]> = {index: [1.074, 1.114, .403], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.083, 1.323, .702]};
+const FIST: Record<string, [number, number, number]> = {index: [1.074, 1.114, .510], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.083, 1.323, .702]};
 /* beside a stretched finger (pointing, peace) the folded ones keep their middle joint up, as round arches over the thumb, and the last joint bends in, so that the ends go into the hand and the nails still
    show (David's arcs and lines of 2026-12-27 14:36): shares as in FIST, and the spread that keeps them side by side */
 const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.157], little: [1.007, 1.323, .458, -.009]};
 /* and the thumb over it (radians): its first part turned a little in, its end across the index and the middle finger with the nail up and out. It bends in corners at its joints (the same drawing) */
 const FOLDED = {
-  fist: {away: .328, across: 1.141, turn: -.204, fold: 1.262, base: {away: .084, across: .108, turn: -.155}},
-  point: {away: .412, across: 1.148, turn: -.087, fold: 1.244, base: {away: .084, across: .115, turn: -.166}},      // closer in, as no index finger lies under it
-  peace: {away: .728, across: 1.045, turn: .164, fold: 1.227, base: {away: .178, across: .154, turn: -.202}},
+  fist: {away: .419, across: 1.066, turn: -.208, fold: 1.133, base: {away: .002, across: .215, turn: -.187}},
+  point: {away: .447, across: 1.136, turn: -.105, fold: 1.129, base: {away: .038, across: .150, turn: -.202}},      // closer in, as no index finger lies under it
+  peace: {away: .688, across: 1.210, turn: .147, fold: 1.152, base: {away: .161, across: .073, turn: -.265}},
 };
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
 /* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */

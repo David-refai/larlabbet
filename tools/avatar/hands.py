@@ -24,7 +24,7 @@ OUTER = np.array([-.026, -.018, -.010, 0., .010, .020, .038]), np.array([.0146, 
 PINKY = (.318, .324, .330, .336, .342, .351), (.0150, .0162, .0167, .0171, .0173, .0174)          # and the outer edge of the folded little finger, from its middle joint to its root: how far out of the palm, how far back. One thickness, so that its folded end doesn't stand out below it as a bump (17:56)
 THUMB_EDGES = (-.024, -.015, -.006, 0., .006, .012, .018, .023), (.0093, .0095, .0096, .0096, .0096, .0095, .0089, .0076), (.0151, .0132, .0122, .0118, .0112, .0102, .0088, .0069)     # the thumb's edges in the open hand: place from the joint before the nail along the thumb, how far out on the side of the index finger, and on the other
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
-CMC, MCP = (.335, -.036, .838), (.3362, -.062, .798)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints())
+CMC, MCP = (.335, -.036, .838), (.3341, -.0668, .7895)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints()). The two outer parts are nearly as long as each other, about a quarter and a bit more of the hand's width, as measured in David's reference (2026-12-27 18:33: the folded thumb was a third too long, most of it in the middle part)
 WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0126, .0124, .0122, .0119, .0115, .0112, .0105, .0090, .0066)     # half the thumb's width, at places along it from the joint before the nail (m): one even width with a slim end, no waist at the joint (David 2026-12-27 14:36: nothing crooked)
 FILL = (-.020, .0190, -.0034)                            # and on the side toward the index finger: where along it, how long, how much fuller. Slimmer at the root, so that this edge runs in one straight line from the hand to the end and doesn't look swollen (David's lines of 14:36 and 17:56)
 LEAN = .0016                                             # and its end leans that much to the same side (m), so that the straight edge runs on to the tip and the other edge curves in to it
@@ -34,14 +34,14 @@ VALLEY = (.788, .034), (.816, .025), .0080, .0024
 CUP = {"index": (-.0027, .0014), "middle": (.0035, 0.), "grip": (.0010, -.0016), "little": (.0104, -.0060)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
-TOUCH = {"index": (.797, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
+TOUCH = {"index": (.7985, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
 PRESS = .0016, .0016                                     # there the palm gives way, and swells below the fingertips (m)
 WIDE, SQUARE = (.0098, .0101, .0096, .0082), 3.           # half the width of the folded fingers, index to little: where the seam between two of them lies; and how square a finger is on the side that lies against the next (2 = round)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .0045, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
-LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.10}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
+LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.06}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 3.0                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.665, .305)                                    # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length (nailAt() in shade.ts paints it there)
 ROLL = 45.                                             # the thumb's nail looks this much (degrees) away from the back of the hand, towards the free side of the thumb
@@ -302,9 +302,9 @@ def _rot(axis, a):
     return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
 
 
-THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
-THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 41.7, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
-FIST_CURL = {"index": (1.074, 1.114, .403), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.083, 1.323, .702)}   # as FIST there
+THUMB_FIST = {"baseAway": 0.1, "baseAcross": 12.3, "baseTurn": -10.7, "away": 24.0, "across": 61.1, "turn": -11.9, "fold": 64.9}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
+THUMB_PEACE = {"baseAway": 9.2, "baseAcross": 4.2, "baseTurn": -15.2, "away": 39.4, "across": 69.3, "turn": 8.4, "fold": 66.0}   # and in the peace sign
+FIST_CURL = {"index": (1.074, 1.114, .510), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.083, 1.323, .702)}   # as FIST there
 CLOSE, LITTLE = {"index": -.056, "middle": -.052, "grip": -.150, "little": -.087}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
@@ -494,19 +494,20 @@ def folded(P, W, T, IX):
 # wiggles, and in the fist a round, full corner). How far along the hand from the index finger's root joint (- = towards the wrist) and how far out from it the edge is, seen from 15 degrees less than the pupil's view of the palm,
 # from that view itself, and from 15 degrees more (mm). The thumb is folded in all three; index = how the finger stands (degrees back, spread)
 SIGNS = {
-    "point": (THUMB_FIST, (-8, 2), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.8, 19.9, 16.9, 14.1, 12.0, 10.8, 10.2, 9.9, 9.8, 9.7), (17., 14.1, 12.3, 11.1, 10.4, 10., 9.8, 9.7, 9.6, 9.5), (12.7, 11.8, 11.1, 10.7, 10.5, 10.3, 10., 9.6, 9.3, 9.1)),
-    "peace": (THUMB_PEACE, (-8, -13), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (19.2, 16., 13.4, 11.8, 11., 10.9, 11.5, 12.8, 14.3, 15.4), (13.2, 11.7, 10.9, 10.5, 10.4, 10.6, 11.3, 12.5, 13.9, 14.9), (10.8, 10.6, 10.4, 10.3, 10.3, 10.6, 11.1, 12., 13.1, 14.)),
-    "fist": (THUMB_FIST, None, (-32, -26, -20, -14, -8, -2, 4, 8), (22.8, 20.4, 18.5, 16.9, 15.9, 14.9, 13.4, 12.0), (17., 15.8, 15.1, 14.8, 14.7, 14.2, 12.9, 11.3), (12.7, 12.4, 12.3, 12.6, 13.1, 12.9, 11.4, 9.6))}
+    "point": (THUMB_FIST, (-8, 2), (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.1, 25.1, 26.6, 26.6, 24.4, 20, 15.2, 12.2, 10.8, 10.2, 9.9, 9.8, 9.7), (17.2, 18.8, 19.7, 19.8, 18.4, 15.4, 12.4, 10.7, 10.1, 9.8, 9.7, 9.6, 9.5), (12.6, 14.2, 15.1, 15.2, 14.2, 12.8, 11.6, 10.6, 10.3, 10, 9.6, 9.3, 9.1)),
+    "peace": (THUMB_PEACE, (-8, -13), (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (17.5, 19.8, 21.3, 21, 18.8, 15.4, 12.4, 11, 10.9, 11.5, 12.8, 14.3, 15.4), (13.2, 14.2, 14.5, 14.2, 13.1, 11.7, 10.8, 10.4, 10.6, 11.3, 12.5, 13.9, 14.9), (9.7, 11.1, 11.7, 11.7, 11.3, 10.7, 10.4, 10.3, 10.6, 11.1, 12, 13.1, 14)),
+    "fist": (THUMB_FIST, None, (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 8), (22.3, 25.2, 26.6, 26.6, 24.6, 20.8, 17.9, 16.2, 14.9, 13.4, 12), (17.6, 19.2, 20, 20.2, 19.2, 16.8, 15.2, 14.7, 14.2, 12.9, 11.3), (12.9, 14.5, 15.4, 15.5, 14.6, 13.4, 13, 13.1, 12.9, 11.4, 9.6))}
 def settle(P, W, T, IX, F):
     """the last touch on the shapes from fist() and folded(): the hand is posed in each of the three signs with its shapes on, its edge on the thumb's side is drawn along SIGNS, and what that takes goes into the thumb's shape
-    (half from pointing, half from the peace sign) and then into the fist's"""
+    (a third from each sign) and then, away from the thumb, into the fist's: what the fist needs on the thumb stays out of the fist's own shape, or it would show as a step on the thumb of a thumbs-up"""
     E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); F = {k: v.copy() for k, v in F.items()}; from scipy.sparse import coo_matrix
     A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(P), len(P))).tocsr(); deg = np.asarray(A.sum(1)).ravel()
     for sg, q in ((1., "L"), (-1., "R")):
         J = [np.array(p) * [sg, 1, 1] for p in joints()["index"]]; on = (P[:, 0] * sg > .29) & (P[:, 2] < .86); a = unit(np.array([sg * .155, .013, -.988])); o = np.array([sg * .264, -.964, .029]); o = unit(o - a * (a @ o)); v = unit(np.array([sg, 0, 0]) - a * (sg * a[0]) - o * (sg * o[0]))
-        near = on & (np.linalg.norm((P - J[0]) - np.outer((P - J[0]) @ a, a), axis=1) < .05); Th = T[near[T].all(1) & (np.linalg.norm(P[T].mean(1) - J[0], axis=1) < .035)]; H = np.flatnonzero(on); AH, dH, EH = A[H], deg[H, None], E[on[E].all(1)]
-        def bring(sign, D, share, last=False):
-            thumb, index, t, *lines = SIGNS[sign]; pose = {b: p for b, p in fist_pose(sg, thumb=thumb).items() if sign == "fist" or b.startswith("thumb")}
+        near = on & (np.linalg.norm((P - J[0]) - np.outer((P - J[0]) @ a, a), axis=1) < .05); Th = T[near[T].all(1) & (np.linalg.norm(P[T].mean(1) - J[0], axis=1) < .055)]; H = np.flatnonzero(on); AH, dH, EH = A[H], deg[H, None], E[on[E].all(1)]
+        own = (ss(.35, .75, W[:, [IX[b + q] for b in ("thumbBase", "thumb", "thumbTip")]].sum(1)) * ss(.10, .0, W[:, IX["index" + q]]))[:, None]
+        def bring(sign, D, share, last=False, below=99):
+            thumb, index, t, *lines = SIGNS[sign]; m_ = np.array(t) <= below; t, *lines = (np.array(v)[m_] for v in (t, *lines)); pose = {b: p for b, p in fist_pose(sg, thumb=thumb).items() if sign == "fist" or b.startswith("thumb")}
             if index:
                 R = _rot([1, 0, 0], np.radians(index[1])) @ _rot(np.cross(unit(J[1] - J[0]), [-sg, 0, 0]), np.radians(index[0])); pose["index" + q] = (R, J[0], J[0]); R2 = R @ _rot(np.cross(unit(J[2] - J[1]), [-sg, 0, 0]), np.radians(-19)); at = J[0] + R @ (J[1] - J[0]); pose["indexTip" + q] = (R2, at, J[1]); pose["indexEnd" + q] = (R2, at + R2 @ (J[2] - J[1]), J[2])
             X = P + F["thumb" + q] + F["side" + q] + (F["fist" + q] if sign == "fist" else 0); Y = np.zeros_like(P); M = np.zeros((len(P), 3, 3)); tw = np.zeros(len(P))
@@ -514,7 +515,7 @@ def settle(P, W, T, IX, F):
                 w = W[:, IX[b]]; i = np.flatnonzero(w > 1e-6); Y[i] += w[i, None] * ((X[i] - j) @ R.T + at); M[i] += w[i, None, None] * R; tw[i] += w[i]
             Y += (1 - tw)[:, None] * X; M += (1 - tw)[:, None, None] * np.eye(3); Z = Y
             for turn, l in zip((-15, 0, 15), lines):
-                c = np.radians(turn); n = o * np.cos(c) + v * np.sin(c); Z = fair(Z, EH, on, a, n, (np.array(t) / 1e3 + J[0] @ a, np.array(l) / 1e3 + J[0] @ n), reach=.008, ends=(.004, .004), rounds=1); S_ = Z - Y
+                c = np.radians(turn); n = o * np.cos(c) + v * np.sin(c); Z = fair(Z, EH, on, a, n, (t / 1e3 + J[0] @ a, l / 1e3 + J[0] @ n), reach=.008, ends=(.004, .004), rounds=1); S_ = Z - Y
                 for _ in range(2): S_[H] = S_[H] * .5 + .5 * (AH @ S_) / dH
                 Z = Y + S_
             if last:
@@ -523,7 +524,7 @@ def settle(P, W, T, IX, F):
                     k = (.6 * near * ss(.017, .010, np.linalg.norm(P - J[0] - a * .006 - o * .008, axis=1)))[:, None]
                     for _ in range(12):
                         for lam in (1., -1.03): Z = Z + lam * k * ((A @ Z) / deg[:, None] - Z)
-            i = np.flatnonzero(np.abs(Z - Y).max(1) > 1e-6); D[i] += share * np.linalg.solve(M[i], (Z - Y)[i][:, :, None])[:, :, 0]
-        for k in range(10): D = np.zeros_like(P); bring("point", D, .5, k > 7); bring("peace", D, .5, k > 7); F["thumb" + q] += D
-        for k in range(8): D = np.zeros_like(P); bring("fist", D, 1., k > 6); F["fist" + q] += D
+            Z = Y + (Z - Y) * share; i = np.flatnonzero(np.abs(Z - Y).max(1) > 1e-7); D[i] += np.linalg.solve(M[i], (Z - Y)[i][:, :, None])[:, :, 0]
+        for k in range(10): D = np.zeros_like(P); bring("point", D, 1 / 3, k > 7); bring("peace", D, 1 / 3, k > 7); bring("fist", D, own / 3, k > 7, -20); F["thumb" + q] += D
+        for k in range(8): D = np.zeros_like(P); bring("fist", D, 1 - own, k > 6); F["fist" + q] += D
     return F
