@@ -292,7 +292,9 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
   const th = f.length > 2 ? ["L", "R"].map(q => [bones["thumb" + q], bones["thumbTip" + q]]) : [], over = (l: THREE.Bone[]) => { let m = 1; l.forEach((b, i) => { const a = 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))), t = Math.min(1, Math.max(0, (a - .45) / (i ? .7 : .6))); m = Math.min(m, t * t * (3 - 2 * t)); }); return m; };
   /* and where the ring and the little finger are both folded they lie flat against each other (sideL, sideR), in the peace sign too, where the other two stand */
   const two = f.length > 4 ? roots.map(l => l.slice(2)) : [], both = (l: THREE.Bone[]) => { let m = 1; for (const b of l) { const t = Math.min(1, Math.max(0, (2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) - .64) / .45)); m = Math.min(m, t * t * (3 - 2 * t)); } return m; };
-  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l)); };
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l));
+    /* where the thumbs are, for the shade they throw on the fingers under them (shade.ts overlaid()) */
+    for (const m of [s.material].flat()) { const at = uni(m)?.thumbs.value as THREE.Vector3[] | undefined; if (at) th.forEach((l, i) => { if (!l[1]) return; at[i * 3].setFromMatrixPosition(l[0].matrixWorld); at[i * 3 + 1].setFromMatrixPosition(l[1].matrixWorld); at[i * 3 + 2].set(i ? .0035 : -.0035, -.0153, .0099).applyMatrix4(l[1].matrixWorld); }); } };
   s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
 }
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
