@@ -237,7 +237,15 @@ float calm(vec3 p) { float a = elbow(p).x; bool left = p.x > 0.; return .92 * ma
    forearm, and not end in a round ball at the elbow). Each half of it becomes a smooth tube round the arm, before the two are fitted together: widest at the shoulder, narrower at the elbow and narrowest above the cuff. `wide` = how wide
    the garment's own sleeve hangs there, metres (calm), so a thick coat stays thicker than a shirt; 0 = no long sleeve */
 const TAUT = `{ float t = step(1e-4, wide) * on * smoothstep(.25, .8, left ? air.x : air.y) * smoothstep(.42, 1.5, left ? bent.x : bent.y) * smoothstep(-.17, -.11, e.x) * smoothstep(.17, .13, e.x), a = max(dot(p, X), 0.), h = dot(p, Y) - .15 * a, k = dot(p, b), r = max(1e-4, length(vec2(h, k)));
-  vec3 o = (Y * h + b * k) / r; p += o * .85 * t * clamp(wide * stout * mix(.86, s < 0. ? mix(1.10, .80, smoothstep(-.3, .7, h / r)) : .72, smoothstep(0., .14, a)) - r, -.05, .03); transformed = J + p; objectNormal = normalize(mix(objectNormal, o * (dot(objectNormal, o) < -.3 ? -1. : 1.), .8 * t)); }`, SLEEVE = FOLD.replace("TAUT", TAUT);
+  vec3 o = (Y * h + b * k) / r; p += o * .85 * t * clamp(wide * stout * mix(.86, s < 0. ? mix(1.10, .80, smoothstep(-.3, .7, h / r)) : .72, smoothstep(0., .14, a)) - r, -.05, .03); transformed = J + p; objectNormal = normalize(mix(objectNormal, o * (dot(objectNormal, o) < -.3 ? -1. : 1.), .8 * t)); }`;
+/* The cloth in the armpit of a lifted arm hangs between the sleeve and the side, and came out there like a small pouch (David 2026-12-27, on the knitted sweater: "it still needs a slight pull at the armpit"). So it is drawn in to the
+   body, across the line from the arm to the side, most where a point goes half with the arm and near the armpit, and the outline runs on from the sleeve into the side */
+const PIT = `
+#ifdef USE_SKINNING
+  { bool left = rest.x > 0.; float w = limb().x, side = left ? 1. : -1., t = smoothstep(0., .5, w) * smoothstep(1., .92, w) * smoothstep(.08, .02, length(vec3(abs(rest.x), rest.yz) - vec3(.140, 1.106, -.045))) * smoothstep(.25, .8, left ? air.x : air.y);
+    transformed += normalize(mat3(bindMatrixInverse * getBoneMatrix(left ? bent.z : bent.w) * bindMatrix) * vec3(-.2 * side, 1., 0.) + vec3(-.9 * side, .5, 0.)) * .022 * t; }
+#endif
+`, SLEEVE = PIT + FOLD.replace("TAUT", TAUT);
 /* a sleeve throws the shadow of what is drawn: smooth on a lifted shoulder and with its elbow. The folds of the hanging arm, which lie in a heap there and are not seen (`calm`), threw a grey patch beside the neck. u = the uniforms of the piece */
 export function shadowOf(u: U): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking}); m.customProgramCacheKey = () => "sleeve";
