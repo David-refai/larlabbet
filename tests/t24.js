@@ -47,7 +47,7 @@ for(const [w,h,tag] of [[1280,720,'laptop'],[390,844,'phone']]){
  const st=await p.evaluate(()=>S.exams.prov4kropp);ok(st&&st.tries===1&&st.n===21,tag+' result saved '+JSON.stringify(st));
  await p.click('#exagain');await p.waitForTimeout(300);ok((await p.$$eval('#prog i',e=>e.length))===21,tag+' test can be taken again');
  await p.evaluate(()=>map());await p.waitForTimeout(200);
- await p.evaluate(()=>parents());await p.waitForTimeout(300);ok(!!(await p.$('#pexams')),tag+' parents page lists the test');
+ await p.evaluate(()=>parents());await p.waitForTimeout(300);if(await p.$('#pptab-prov')){await p.click('#pptab-prov');await p.waitForTimeout(200)}ok(!!(await p.$('#pexams')),tag+' parents page lists the test');
  await p.screenshot({path:`${D}/${tag}-parents.png`,fullPage:true});
  ok(!p.errs.length,tag+' no page errors '+p.errs.join(' | '));await p.close()}
 await b.close()})();

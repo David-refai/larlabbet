@@ -36,7 +36,7 @@ for(const [w,h,tag,rm] of [[1366,768,'laptop','no-preference'],[390,844,'phone',
  ok((await p.$$eval('#prog i',e=>e.length))===8,tag+' chapter test has 8 questions');
  await p.evaluate(()=>map());await p.waitForTimeout(200);
  /* the parents page: unlock a test early, make an own test */
- await p.evaluate(()=>parents());await p.waitForTimeout(300);
+ await p.evaluate(()=>parents());await p.waitForTimeout(300);if(await p.$('#pptab-prov')){await p.click('#pptab-prov');await p.waitForTimeout(200)}
  ok(!!(await p.$('#padmin')),tag+' parents page has the tests section');
  await p.click('#padmin button[data-u="prov-sv4-ord"]');await p.waitForTimeout(150);
  ok(await p.evaluate(()=>!!S.unlock['prov-sv4-ord']),tag+' parent unlocked a Svenska test');

@@ -3,6 +3,7 @@ import {showReact} from "./mount";
 import {YearSeg} from "./YearSeg";
 import {SETS} from "../little/glyphs";
 import {useState} from "react";
+import {showPortal, portalOn} from "./horisont/parents/Portal";
 import {SUBJ, chapters, examsOf, examOpen, examLeft, setUnlock, register, ownExam} from "../content/courses";
 import {
   T, L, S, LESSONS, BADGES, CLOUD, lang, setPicked, map, parents, useKid, kidList,
@@ -45,7 +46,7 @@ function Chart({mins, recs, days}: {mins: number[]; recs: {q: number}[]; days: s
 /* Year 1 (Lilla labbet): what the child has traced and played, and the time spent */
 const LT1 = {stars: "Stjärnor", big: "Bokstäver", nums: "Siffror", games: "Spel", words: "Ordspelet", pop: "Ballonger", count: "Räkna djur",
   times: "gånger", next: "Nästa att öva", allDone: "Alla är spårade. Bra jobbat!", tapHint: "Grön = spårad. Siffran visar hur många gånger."};
-function LittleReport({mins, recs, days}: {mins: number[]; recs: {q: number}[]; days: string[]}) {
+export function LittleReport({mins, recs, days}: {mins: number[]; recs: {q: number}[]; days: string[]}) {
   const t: Record<string, number> = (S.little && S.little.t) || {};
   const sets = [["ABC", LT1.big], ["123", LT1.nums]] as const;
   /* a letter counts whether it was traced in the letter lesson (capital key) or as a small letter */
@@ -74,7 +75,7 @@ function LittleReport({mins, recs, days}: {mins: number[]; recs: {q: number}[]; 
 const PA = {t: "Prov", note: "Ett kapitelprov öppnas när lektionerna i kapitlet är klara. Här kan du öppna det tidigare.",
   open: "Öppet", openNow: "Lås upp", lockAgain: "Lås igen", left: (n: number) => `🔒 ${n} lektioner kvar`,
   own: "Eget prov", ownNote: "Välj kapitel. Provet blandar frågor från dem och syns under Prov.", n: "Antal frågor", save: "Spara provet", del: "Ta bort", saved: "Provet är sparat"};
-function ProvAdmin() {
+export function ProvAdmin() {
   const Y: number = S.grade, ex = SUBJ.flatMap(s => examsOf(s.id, Y));
   const chs = SUBJ.flatMap(s => chapters(s.id, Y).map(c => ({c, s}))).filter(x => x.c.lessons.some(id => { const l = LESSONS.find((q: {id: string}) => q.id === id); return l && l.gen; }));
   const cur = (S.ownExam || {ids: [], n: 10}) as {ids: string[]; n: number};
@@ -148,4 +149,5 @@ function Parents() {
 }
 
 export const showBadges = () => showReact(<Badges />);
-export const showParents = () => showReact(<Parents />);
+/* the Föräldraportal (Horisont look) unless "Gamla vyn" is on for this device */
+export const showParents = () => portalOn() ? showPortal() : showReact(<Parents />);
