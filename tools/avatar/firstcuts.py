@@ -7,5 +7,5 @@ def gridhem(p, m, n, k=2):
     V, N = p["V"], p["N"]; L = np.arange((m - 1) * n, m * n); U = L - k * n; P, Q = V[L], V[U] - N[U] * .0042; R1 = P - N[L] * .0024 + unit(Q - P) * .002
     return inside(p, L, [(lambda q: R1, .30), (lambda q: (R1 + Q) / 2 - N[L] * .0006, .18), (lambda q: Q, .12)])
 PIECES = [
-    ("bot-jshorts", bot_shorts, "denim", [], dict(of="bot-shorts", seam=[0, 0, 0])),
+    ("bot-jshorts", bot_shorts, "denim", [], dict(of="bot-shorts", seam=[0, 0, 17])),
 ]
