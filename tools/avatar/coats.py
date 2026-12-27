@@ -19,6 +19,9 @@ def puffed(c, pitch=.070, arm=.060, depth=.0095, base=.0065, top=1.215, z0=.80, 
     lift = (base + depth * b) * k; lift *= np.where(c.arm, 1., 1 - .35 * ss(1.12, 1.20, z))           # less over the shoulders, where long hair and head cloths lie
     ang = np.arctan2(c.v[:, 0], c.v[:, 1] - .02) + 3 * a; near = np.exp(-((np.abs((ph + .5) % 1 - .5)) * np.where(c.arm, arm, pitch) / .010) ** 2); lift = lift * (1 - .30 * near * (.5 + .5 * np.sin(ang * 26)))      # the padding is pulled into small puckers along each stitched line
     c.v = c.v + n * lift[:, None]; c.lines = .58 + .42 * ss(.0, .55, b); c.stitch = np.clip(.030 + np.where(c.arm, arm, pitch) / np.pi * np.sin(np.pi * ph), 0, .06) / .06; return c
+def quilted_at(c, v, was, pitch, z0):
+    """the shade and the stitched lines of a padded vest at its points v, that were at `was` when it was padded: round the armhole they have been moved, and there the lines run on level"""
+    k = cKDTree(c.v).query(was)[1]; m = ss(.001, .005, np.linalg.norm(v - was, axis=1)); p = np.sin(np.pi * (v[:, 2] - z0) / pitch); return c.lines[k] + (.58 + .42 * ss(.0, .55, np.abs(p) ** .38) - c.lines[k]) * m, c.stitch[k] + (np.clip(.030 + pitch / np.pi * p, 0, .06) / .06 - c.stitch[k]) * m
 def frontline(sh, top, low, w=.0055, lift=.0026, n=150, metal=0.):
     """the zip down the middle of the front: a narrow raised strip with a dark groove in its middle. It runs straight on over the grooves of a padded jacket"""
     r = Rays((sh["V"], sh["T"])); u = np.array([-1.6, -1., -.6, -.15, 0, .15, .6, 1., 1.6]); z = np.linspace(low, top, n); X, Z = np.meshgrid(u * w, z, indexing="ij"); p, m = onfront(r, X, Z, 0); p, m = p.reshape(len(u), n, 3), m.reshape(len(u), n, 3); k = .0040 / (z[1] - z[0])
@@ -42,13 +45,16 @@ def under_sleeves(inn=.100):
 def binding(L, s, h=.014):
     """a soft edge round an armhole, turned in towards the body"""
     P = np.asarray(L); q = P - P.mean(0); d = np.linalg.svd(q)[2][2]; d = d if d[0] * s > 0 else -d; return plainband(P, d, h, out=.005, tight=1., n=72)
+def over_shirt(vest, shirt):
+    """a vest and what is worn under it, as two parts: the edge of the vest lies on the shoulder, and a lifted arm turns it less than the sleeve that comes out of it (app/src/avatar/moves/yoke.ts)"""
+    n = len(vest["T"]) * 3; return dict(glue(vest, shirt), parts=[["vest", 0, n], ["shirt", n, -1]])
 def top_vest():
     """a padded vest, zipped up, over a long-sleeved shirt"""
-    c = room(calm(loose(Shell("coat"), least=.024), .388), arm=0, elbow=0, cuff=0); S = toneck(c); hem = c.v[c.rim(HEMSIDE)[0]]; puffed(c, base=.0085); lines, stitch = c.lines, c.stitch
-    v, t, n, holes = cutsleeves(c); k = cKDTree(c.v).query(v)[1]; s = piece(v, t, N=n, uv=np.c_[stitch[k], np.ones(len(v))], ao=lines[k]); s["at"] = beside(v)
+    c = room(calm(loose(Shell("coat"), least=.024), .388), arm=0, elbow=0, cuff=0); S = toneck(c); hem = c.v[c.rim(HEMSIDE)[0]]; puffed(c, base=.0085)
+    v, t, n, holes, was = vestholes(c); lines, stitch = quilted_at(c, v, was, .070, .80); s = piece(v, t, N=n, uv=np.c_[stitch, np.ones(len(v))], ao=lines); s["at"] = beside(v)
     col, dark = upright(S, s, back=.046, front=.038); zp, mid, mn = frontline(glue(s, col), S[:, 2].min() + .032, hem[:, 2].mean() + .012)
     hemb = plainband(hem, [0, 0, 1], .026, out=.011, tight=.97, n=110); arms = [binding(v[l], q) for l, q in zip(holes, (1, -1))]
-    return glue(s, dark, zp, col, hemb, *arms, pull(mid[-1], mn[-1]), beneath(under_sleeves(), glue(s, *arms)))
+    return over_shirt(glue(s, dark, zp, col, hemb, *arms, pull(mid[-1], mn[-1])), beneath(under_sleeves(), glue(s, *arms)))
 
 def sleevezip(sh, s=1, a=.090, L=.060):
     """a small zipped pocket on the upper sleeve (bomber jackets): a dark strip that runs down the arm on its outer side"""
@@ -154,7 +160,7 @@ def top_sweat():
 def top_polo():
     """a polo shirt: short sleeves with a knitted band, a soft knitted collar folded down round the neck and a short strip with two buttons"""
     c = calm(loose(Shell("tee")), .170); S = toneck(c); s = c.p(); s = glue(s, lining(s, c.rim(HEMSIDE)[0], .020, .0026)); top = S[:, 2].min(); strip = plait(s, top - .001, top - .105, w=.0135, lift=.0016, seam=.016); on = glue(s, strip)
-    return put(s, *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .022, out=-.0015, tight=.95, n=56, prof=CREW) for q in (1, -1)], strip, *collar(S, on, s, back=.026, front=.018, fall_=.040, point=.054, spread=.62, thick=.0026, stitch=None), *buttons(on, [top - .026, top - .062], r=.0050, tone=2))
+    return put(s, *[band(c.v[c.rim(side(q))[0]], FORE * [q, 1, 1], .022, out=-.0015, tight=.95, n=56, prof=[(.42, -.0030), *CREW]) for q in (1, -1)], strip, *collar(S, on, s, back=.026, front=.018, fall_=.040, point=.054, spread=.62, thick=.0026, stitch=None), *buttons(on, [top - .026, top - .062], r=.0050, tone=2))
 
 PIECES = [
     ("top-puffer", top_puffer, "cloth", ["upper", "fore", "yoke"], dict(seam=[.030, 0], stuff="nylon")),
