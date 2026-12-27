@@ -9,7 +9,7 @@ import {soft, type Rig, type Side} from "./rig";
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 /* in a closed fist (from .8 to 1.3) the shares change: the root bends a little less than a right angle, so that the middle joints stand up as round arches, and the last joint bends in, so that the fingers are
    tucked into the palm and one sees the nails go into it (David 2026-12-27 16:14; before, the ends lay flat on the palm) */
-const FIST: Record<string, [number, number, number]> = {index: [1.074, 1.114, .510], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.083, 1.323, .702]};
+const FIST: Record<string, [number, number, number]> = {index: [0.973, 1.215, .510], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.083, 1.323, .702]};
 /* beside a stretched finger (pointing, peace) the folded ones keep their middle joint up, as round arches over the thumb, and the last joint bends in, so that the ends go into the hand and the nails still
    show (David's arcs and lines of 2026-12-27 14:36): shares as in FIST, and the spread that keeps them side by side */
 const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.157], little: [1.007, 1.323, .458, -.009]};

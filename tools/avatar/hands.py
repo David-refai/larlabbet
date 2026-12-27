@@ -34,7 +34,7 @@ VALLEY = (.788, .034), (.816, .025), .0080, .0024
 CUP = {"index": (-.0027, .0014), "middle": (.0035, 0.), "grip": (.0010, -.0016), "little": (.0104, -.0060)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
-TOUCH = {"index": (.7985, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
+TOUCH = {"index": (.8038, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
 PRESS = .0016, .0016                                     # there the palm gives way, and swells below the fingertips (m)
 WIDE, SQUARE = (.0098, .0101, .0096, .0082), 3.           # half the width of the folded fingers, index to little: where the seam between two of them lies; and how square a finger is on the side that lies against the next (2 = round)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
@@ -304,7 +304,7 @@ def _rot(axis, a):
 
 THUMB_FIST = {"baseAway": 0.1, "baseAcross": 12.3, "baseTurn": -10.7, "away": 24.0, "across": 61.1, "turn": -11.9, "fold": 64.9}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
 THUMB_PEACE = {"baseAway": 9.2, "baseAcross": 4.2, "baseTurn": -15.2, "away": 39.4, "across": 69.3, "turn": 8.4, "fold": 66.0}   # and in the peace sign
-FIST_CURL = {"index": (1.074, 1.114, .510), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.083, 1.323, .702)}   # as FIST there
+FIST_CURL = {"index": (0.973, 1.215, .510), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.083, 1.323, .702)}   # as FIST there
 CLOSE, LITTLE = {"index": -.056, "middle": -.052, "grip": -.150, "little": -.087}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
