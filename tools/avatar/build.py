@@ -5,7 +5,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "app"
 T1 = time.time(); pk = Pack(); items, WORN = {}, {}
 def log(n, v, t): print(f"{n:14s} {len(v):6d} v {len(t):6d} t  {time.time() - T1:5.1f}s", flush=True)
 W0 = weights(P0); c = V0[Q].mean(1); fine = (c[:, 2] > 1.33) & (c[:, 1] < .03) | feet.FINE | hands.FINE; S, T, src = subdivide(N0, Q, fine); P, NAILS, TOESHADE = feet.toes(S @ P0, S, T)
-P, HNAILS, HSHADE = hands.shape(P, S, T); NAILS = np.maximum(NAILS, HNAILS); W = hands.corner(S @ W0, P, IX)                  # the toes (feet.py), then the fingers (hands.py)
+P, HNAILS, HSHADE = hands.shape(P, S, T); NAILS = np.maximum(NAILS, HNAILS); W = hands.corner(S @ W0, P, IX, T)                  # the toes (feet.py), then the fingers (hands.py)
 FIST = hands.fist(P, W, T, IX, S)                                                                     # the corrective shape of the closed fist (hands.py), blended in by the app
 N = normals(P, T); skin = (P, T); sk = Skull(P, T, neck=True); LINE.update(nape=sk.nape - NAPE, ear=sk.ear)
 ao = ambient(Rays(skin), P, N, far=.12); q = S @ finish(girl(), 2); k_ = S @ (fall(AROUND, 7, 9) * 1.); ao += (ambient(Rays((q, T)), q, normals(q, T), far=.12) - ao) * k_             # round the eyes the light of the calmest kind, as the folds are painted for each kind

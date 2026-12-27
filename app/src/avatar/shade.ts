@@ -188,24 +188,39 @@ const HANDS = `
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
 const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3561, 0.7273, 0.0510), vec3(0.3473, 0.7054, 0.0494), vec3(0.3417, 0.6867, 0.0481), vec3(0.3619, 0.7656, 0.0286), vec3(0.3604, 0.7260, 0.0258), vec3(0.3515, 0.7014, 0.0227), vec3(0.3451, 0.6821, 0.0193), vec3(0.3591, 0.7716, 0.0085), vec3(0.3605, 0.7349, -0.0010), vec3(0.3545, 0.7122, -0.0069), vec3(0.3507, 0.6941, -0.0124), vec3(0.3606, 0.7813, -0.0099), vec3(0.3548, 0.7522, -0.0208), vec3(0.3497, 0.7349, -0.0259), vec3(0.3473, 0.7212, -0.0301));
-const vec3 TJ[3] = vec3[3](vec3(0.3380, 0.8050, 0.0580), vec3(0.3290, 0.7696, 0.0783), vec3(0.3243, 0.7479, 0.0926));
+const vec3 TJ[3] = vec3[3](vec3(0.3380, 0.8050, 0.0580), vec3(0.3281, 0.7661, 0.0803), vec3(0.3225, 0.7408, 0.0965));
+/* the nails of the hand, drawn per pixel so they are sharp from close up too (David 2026-12-27 13:10, his reference: natural, short, a pale edge at the tip). half the width and half the length (m) of each,
+   index to little finger, then the thumb. The thumb's looks away from the back of the hand (ROLL in tools/avatar/hands.py) */
+const vec2 NAILS[5] = vec2[5](vec2(.0074, .0068), vec2(.0076, .0071), vec2(.0073, .0068), vec2(.0062, .0056), vec2(.0082, .0082));
+const float RN[5] = float[5](.0094, .0097, .0092, .0078, .0104);                                        /* half the finger's width at the nail: across a nail is measured by angle, so that its sides don't run together over the round end */
+/* x = how far inside the nail's edge (m, below 0 outside), y = how far from its free edge (m), z = across it, -1 to 1 */
+vec3 nailAt(vec3 p) {
+  p.x = abs(p.x); vec3 o = vec3(-1., 1., 0.); if (p.x < .29 || p.y > .80) return o;
+  for (int f = 0; f < 5; f++) { vec3 a = f < 4 ? HJ[f * 4 + 2] : TJ[1], b = f < 4 ? HJ[f * 4 + 3] : TJ[2], d = normalize(b - a), r = p - b; float t = dot(r, d); if (t < -.030 || t > .004) continue;
+    vec3 rp = r - t * d; if (dot(rp, rp) > .00025) continue; vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk); if (f == 4) { float s = sign(sd.z), ro = .5236; vec3 k = bk * cos(ro) + sd * s * sin(ro); sd = sd * cos(ro) - bk * s * sin(ro); bk = k; }
+    if (dot(rp, bk) < .001) continue; vec2 h = NAILS[f], q = vec2(atan(dot(rp, sd), dot(rp, bk)) * RN[f], t + h.y + (f < 4 ? .0014 : .0024)); float x = q.x / h.x; q.y += .0011 * x * x * sign(q.y);
+    float c = q.y > 0. ? h.x * .42 : h.x * .66; vec2 e = abs(q) - h + c; float g = c - length(max(e, 0.)) - min(max(e.x, e.y), 0.); if (g > o.x) o = vec3(g, h.y - q.y, x); }
+  return o;
+}
 float hln(float t, float w) { return exp(-t * t / (w * w)); }
 float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
   vec3 r = p - c; float t = dot(r, d); vec3 rp = r - t * d; float rl = length(rp); if (rl > R || abs(t) > .006) return 0.;
   vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x); float cs = dot(rp, bk) / max(rl, 1e-5), palm = smoothstep(-.15, -.55, cs), back = smoothstep(.40, .85, cs), side = 1. - smoothstep(.75, 1., abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
   if (k == 0) return 0.;                                                    /* no fold where a finger leaves the palm: it read as a step there (David 21:37); his reference has two creases on each finger, at its joints */
+  /* on the back: two faint folds over the middle joint and one over the last (his reference) */
+  float fold = back * side * (k == 1 ? .38 * hln(abs(t - .0004) - .0013, .0007) : .28 * hln(t, .0008));
   float mid = 1. - smoothstep(.45, .85, abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
-  if (k == 1) return hln(t, .0011) * palm * mid;
-  return hln(t, .0009) * palm * mid * .6;
+  if (k == 1) return hln(t, .0011) * palm * mid + fold;
+  return hln(t, .0009) * palm * mid * .6 + fold;
 }
 vec2 handLines(vec3 p) {
   p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.;
   for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016)); }
-  vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017));
+  vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017) * .6);
   /* two faint creases on the palm (David's reference 2026-12-24 21:16): the one that curves round the thumb's muscle, and one across below the fingers */
   if (p.x < .349 && p.y > .765 && p.y < .835) { vec2 q = p.yz - vec2(.800, .043); float r = length(q), side = smoothstep(-.1, .5, dot(q / max(r, 1e-5), normalize(vec2(.004, -.022))));
-    L = max(L, hln(r - .019, .0010) * side * .55 * smoothstep(.835, .815, p.y));
-    float h = .783 - p.z * .12; L = max(L, hln(p.y - h, .0009) * .45 * smoothstep(-.034, -.024, p.z) * smoothstep(.034, .022, p.z)); }
+    L = max(L, hln(r - .019, .0010) * side * .28 * smoothstep(.835, .812, p.y));
+    float h = .783 - p.z * .12; L = max(L, hln(p.y - h, .0009) * .32 * smoothstep(-.034, -.020, p.z) * smoothstep(.034, .022, p.z)); }
   return vec2(-L * .00018, L);
 }
 `;
@@ -244,7 +259,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       if (edgeK.x > 0.) { float far = mvPosition.z - .07 * smoothstep(.000, -.008, below(position)); gl_Position.z = (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w; }`);
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
-      head += HANDS + "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl; vec2 hl;\n" + BRISTLES;
+      head += HANDS + "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl; vec2 hl; vec3 nv;\n" + BRISTLES;
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
@@ -263,13 +278,17 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        hl = vRest.y < .9 ? handLines(vRest) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.);
+        nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.);
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
-        else { /* below the head it is a nail (the fingers: tools/avatar/hands.py, the toes: feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)), fh = step(.5, vRest.y); /* fh: a finger nail, shown a little clearer than a toe nail (David 21:16: short oval nails seen on the back of the hand); the toes are as they were */ diffuseColor.rgb = mix(diffuseColor.rgb * (1. - mix(.22, .38, fh) * rim), min(diffuseColor.rgb * mix(1.22, 1.30, fh) + mix(vec3(.030, .035, .040), vec3(.045, .045, .050), fh), vec3(1.)), nl); }
+        else if (vRest.y > .5) { /* a finger's nail (nailAt): a little lighter and pinker than the skin round it, whatever the skin's colour, a thin soft shade along its edge, a pale free edge */
+          nv = nailAt(vRest); float aa = max(length(fwidth(vRest)) * .6, .00008), nl = smoothstep(-aa, aa, nv.x), rim = smoothstep(-.0011, -.0001, nv.x) * (1. - nl), tipE = nl * (1. - smoothstep(.0009 - aa, .0009 + aa, nv.y - .0003 * nv.z * nv.z));
+          vec3 pl = min(diffuseColor.rgb * vec3(1.06, 1.05, 1.12) + vec3(.030, .032, .050), vec3(1.)); pl = mix(pl, min(pl * 1.05 + .035, vec3(1.)), smoothstep(.65, 1., nv.y * 60.) * .5);
+          diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .20 * rim), mix(pl, min(pl * 1.08 + vec3(.17, .22, .22), vec3(1.)), tipE), nl); nv.x = nl; hl.x += (nl * .00012 - rim * .00010); }
+        else { /* a toe's nail (tools/avatar/feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
         float ao = vTint.r * under(); if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
       nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd + hl.x * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35 - max(nv.x, 0.) * .20, .08, 1.);");
     }
     if (cloth) {
       /* patterns are worked out per pixel from the place on the cloth, so they stay sharp. extra: 0 body, .15 a button or another hard thing, .5 sleeve, 1 ribbing; on hems uv = how far (6 cm = 1) the edge and the neck are */
