@@ -34,7 +34,7 @@ export function along(bones: [string, string | null, number[]][], g: BufferGeome
   /* a hood and a vest lie on the shoulder and are no part of the sleeve beside them */
   const lying = (parts || []).filter(q => LIES[q[0]]), lies = lying.length ? new Uint8Array(ix.length / 4) : null; if (lies) for (const [name, from, m] of lying) for (let i = from; i < from + m; i++) lies[g.index!.array[i]] = LIES[name];
   for (const {q, u, l, e0, d, past, share, end} of arms) {
-    for (let v = 0; v < a.length; v++) a[v] = past(v); if (loose && even && end >= LONG) calm(p, laid!, v => lies?.[v] ? 0 : share(v), loose, even, a, q === "L" ? 1 : -1, e0, d);
+    for (let v = 0; v < a.length; v++) a[v] = past(v); if (loose && even && end >= LONG) g.userData.wide = calm(p, laid!, v => lies?.[v] ? 0 : share(v), loose, even, a, q === "L" ? 1 : -1, e0, d);
     for (let v = 0; v < ix.length; v += 4) {
       let sum = 0, one = -1; for (let k = v; k < v + 4; k++) if (wt[k] && (ix[k] === u || ix[k] === l)) { if (one < 0) one = k; else { wt[one] += wt[k]; wt[k] = 0; ix[k] = 0; } sum = wt[one]; }
       if (sum) ix[one] = end < SHORT || a[v / 4] < 0 ? u : l;

@@ -40,9 +40,9 @@ export function finer(g: BufferGeometry, parts: Part[] | undefined, near: (v: nu
    one: `loose` = the way from where each point is to its place on that one, in metres, and `even` the light there, which comes in as it is now (shade.ts takes as much of both as the arm is bent or lifted).
    A fold lies over itself, so it can't just be pressed flat. But the pattern of the cloth is known: `cut` is where each point lay before the cloth fell, without folds. So a point goes to its place on the pattern, moved as far as the cloth
    round it has moved on the average (a grid of boxes of CELL metres, made soft). Round the elbow the smooth sleeve is a straight tube, the one that comes nearest to the sleeve as it hangs: narrower towards the wrist, without bulges.
-   `a` gets how far along the arm from the elbow each point is then (+ = the forearm) */
+   `a` gets how far along the arm from the elbow each point is then (+ = the forearm). Returns how wide that tube is at the elbow, metres */
 const ROWS = 29, STEP = .012, HALF = (ROWS - 1) / 2, REACH = .14, LAYER = .35, CELL = .015, LOW = -.27, NA = 34, NB = 20, LIES = [.064, .050];
-export function calm(p: ArrayLike<number>, cut: ArrayLike<number>, share: (v: number) => number, loose: Float32Array, even: Int8Array, a: Float32Array, sg: number, e0: number[], d: number[]) {
+export function calm(p: ArrayLike<number>, cut: ArrayLike<number>, share: (v: number) => number, loose: Float32Array, even: Int8Array, a: Float32Array, sg: number, e0: number[], d: number[]): number {
   const f = [-.038 * sg, .158, .987], b = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], dot = (x: number, y: number, z: number, b: number[]) => x * b[0] + y * b[1] + z * b[2];
   /* along the arm, to the side and to the front of its middle, which goes a little to the front on both sides of the elbow */
   const place = (q: ArrayLike<number>, v: number) => { const x = q[v * 3] - e0[0], y = q[v * 3 + 1] - e0[1], z = q[v * 3 + 2] - e0[2], t = dot(x, y, z, d); return [t, dot(x, y, z, b), dot(x, y, z, f) - .15 * Math.abs(t)]; };
@@ -73,4 +73,5 @@ export function calm(p: ArrayLike<number>, cut: ArrayLike<number>, share: (v: nu
       const n = even[v * 3 + k] / 127, e = side * (m[4 + k] / l * (1 - tube) + (Math.cos(h) * b[k] + Math.sin(h) * f[k]) * tube); even[v * 3 + k] = Math.round(127 * Math.max(-1, Math.min(1, n + (e - n) * near)));
     }
   }
+  return wide;
 }

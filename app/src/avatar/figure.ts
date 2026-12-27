@@ -557,7 +557,7 @@ export class Figure3 {
     });
   }
   private put(name: string, kind: Kind, stuff?: Stuff) {
-    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, stuff); uni(mt).air = this.air; uni(mt).bent = this.bent; uni(mt).joint = this.joint; uni(mt).stout = this.stout; uni(mt).first = this.first; uni(mt).past.value = geometry(this.d, name).userData.past ?? 1; let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
+    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, stuff); uni(mt).air = this.air; uni(mt).bent = this.bent; uni(mt).joint = this.joint; uni(mt).stout = this.stout; uni(mt).first = this.first; uni(mt).past.value = geometry(this.d, name).userData.past ?? 1; uni(mt).wide.value = geometry(this.d, name).userData.wide ?? 0; let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
     if (it?.carry) { m = new THREE.Mesh(g, mt); this.root.add(m); }
     else if (info.bone === "head" && /^(hair|cap|tie)-/.test(name) && falls(this.d, name, g)) { const s = new THREE.SkinnedMesh(g, mt); this.root.add(s); s.bind(this.tress, this.bind); m = s; }
     else if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
