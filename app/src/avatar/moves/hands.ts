@@ -2,8 +2,8 @@
    little finger go with it where nothing else is said, as in every recorded movement. Said by themselves they make signs: {middle: 0, grip: 1.25, little: 1.25} is a peace sign.
    0 = straight as at rest, 1 = curled well in, 1.3 = a fist (more and the fingertips come through the palm). The thumb: 1 = along the index finger, 2 = folded over the fist.
    Files made before the finger joints have none, and then the hand stays as it is */
-import {Quaternion, Vector3} from "three";
-import type {Rig, Side} from "./rig";
+import {Bone, Quaternion, Vector3} from "three";
+import {soft, type Rig, type Side} from "./rig";
 
 /* how much of a finger's curl each joint takes: root, middle, tip. 1.3 (a fist) makes about 90, 105 and 45 degrees, so the fingertips lie tucked against the palm */
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
@@ -12,7 +12,7 @@ const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 const FIST: Record<string, [number, number, number]> = {index: [1.21, .98, .03], middle: [1.21, 1.02, .01], grip: [1.21, 1.09, .03], little: [1.29, 1.23, .01]};
 /* beside a stretched finger (pointing, peace) the folded ones keep their middle joint up, as round arches over the thumb, and the last joint bends in, so that the ends go into the hand and the nails still
    show (David's arcs and lines of 2026-12-27 14:36): shares as in FIST, and the spread that keeps them side by side */
-const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.164], little: [.99, 1.54, .43, -.126]};
+const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.136], little: [.99, 1.33, .43, -.084]};
 /* and the thumb over it (radians): its first part turned a little in, its end across the index and the middle finger with the nail up and out. It bends in corners at its joints (the same drawing) */
 const FOLDED = {
   fist: {away: .328, across: 1.141, turn: -.204, fold: 1.262, base: {away: .084, across: .108, turn: -.155}},
@@ -38,6 +38,13 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
   D.copy(to).sub(from).normalize(); AX.crossVectors(D, PALM.set(-s, 0, 0)).normalize(); j.quaternion.setFromAxisAngle(AX, bend);
   if (i === 0 && spread) j.quaternion.premultiply(QA.setFromAxisAngle(PALM.set(1, 0, 0), spread));
   return true;
+}
+/* in a closing hand its outer edge folds forward too, so that the little finger's knuckle stands in one line with the others and not outside the fist (David 2026-12-27 14:53): the root of the little finger moves out of the
+   palm by up to CUP (m, the same as in tools/avatar/hands.py) as it bends. It follows the bone itself, so every way to pose the hand gets it */
+const CUP = .005;
+export function cupped(b: Rig["b"], rest: Rig["rest"]) {
+  for (const [q, s] of [["L", 1], ["R", -1]] as const) { const l = b["little" + q], at = rest["little" + q], hand = rest["hand" + q]; if (!l || !hand || !b["littleEnd" + q]) continue;
+    l.updateMatrix = () => { l.position.x = at.x - hand.x - s * CUP * soft(.75, 1.45, 2 * Math.acos(Math.min(1, Math.abs(l.quaternion.w)))); Bone.prototype.updateMatrix.call(l); }; }
 }
 /* the thumb has three joints, as a real one (David 2026-12-27: it has joints and is not bent like a hose). `base` = the one at the wrist, which takes the muscle at the thumb's root with it (`across` = over the palm toward
    the little finger, `away` = out of the palm's plane, `turn` = round its own length). Then the one where it leaves the hand (`across`, `away`, `turn`, the same way), and `fold` = the one before the nail, a hinge:

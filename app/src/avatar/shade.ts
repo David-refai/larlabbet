@@ -229,9 +229,11 @@ vec2 foldLines(vec3 p, float k, float shut) {
 /* the depth between two folded fingers that lie against each other (David 2026-12-27 14:24: close together, but keep the depth between them): the side of each that faces the next one is darker.
    F tells which fingers are folded (foldedOf): a pair counts when both are */
 float between(vec3 p, vec2 F) {
-  p.x = abs(p.x); if (p.x < .29 || p.y > .775) return 0.; float near = .013, o = 0.; vec3 on = foldedOf(F).xyw;
+  p.x = abs(p.x); if (p.x < .29 || p.y > .778) return 0.; float near = .013, o = 0.; vec3 on = foldedOf(F).xyw;
   for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 a = HJ[f * 4 + k], e = HJ[f * 4 + k + 1] - a, r = p - a; r -= e * clamp(dot(r, e) / dot(e, e), 0., 1.); float l = length(r); if (l > near) continue; near = l;
-    vec3 d = normalize(e); float s = dot(r, normalize(vec3(0., 0., 1.) - d * d.z)) / max(l, 1e-5); o = smoothstep(.62, .99, abs(s)) * (s < 0. ? (f < 3 ? on[f] : 0.) : (f > 0 ? on[f - 1] : 0.)); }
+    vec3 d = normalize(e); float s = dot(r, normalize(vec3(0., 0., 1.) - d * d.z)) / max(l, 1e-5); o = smoothstep(mix(.62, .80, on.x), .99, abs(s)) * (s < 0. ? (f < 3 ? on[f] : 0.) : (f > 0 ? on[f - 1] : 0.)); }
+  /* and the skin between two knuckles, at the bottom of the fold, or it lies there as a light spot */
+  const vec3 WEB[3] = vec3[3](vec3(.3650, .7560, .0390), vec3(.3650, .7592, .0172), vec3(.3622, .7645, -.0027)); for (int f = 0; f < 3; f++) { vec3 r = p - WEB[f]; o = max(o, on[f] * .85 * exp(-dot(r, r) / .000014)); }
   return o;
 }
 /* the palm where the ends of the folded fingers rest on it is darker, softly, so that they lie in the hand and not on it (David 2026-12-27 14:36: the depth of the hand). REST = where, height and forwards, index to little
@@ -242,16 +244,27 @@ float under(vec3 p, vec2 F) {
   for (int f = 0; f < 4; f++) { vec2 q = p.yz - mix(REST[f], REST[f + 4], fist); q.y *= .8; o *= 1. - on[f] * exp(-dot(q, q) / .000080); }
   return (1. - o) * smoothstep(.352, .345, p.x) * smoothstep(.772, .782, p.y);
 }
+/* the open palm (David's lines and words of 2026-12-27 14:53: bends that show its depth, in different shades): the line under the fingers, the two that run from beside the thumb down round its muscle, and the one at the wrist,
+   each thin in a soft shade. The pads are lighter and the valley between them darker, at the same places as PADS and VALLEY in tools/avatar/hands.py. x = how dark a line is, y = the shade round it and in the valley, z = the light on the pads */
+const vec3 PALM[24] = vec3[24](vec3(.7890, -.0170, 0.), vec3(.7886, -.0114, .8), vec3(.7877, .0003, 1.), vec3(.7835, .0133, 1.), vec3(.7765, .0286, .6), vec3(.7710, .0350, 0.),
+  vec3(.7735, .0610, .5), vec3(.7762, .0514, 1.), vec3(.7820, .0421, 1.), vec3(.7923, .0326, .9), vec3(.7997, .0229, .6), vec3(.8045, .0150, 0.),
+  vec3(.7775, .0505, .3), vec3(.7819, .0470, .9), vec3(.7882, .0435, 1.), vec3(.7997, .0343, 1.), vec3(.8074, .0316, .9), vec3(.8165, .0275, 0.),
+  vec3(.8205, .0000, 0.), vec3(.8222, .0070, .5), vec3(.8222, .0125, .7), vec3(.8228, .0237, .7), vec3(.8275, .0340, .6), vec3(.8377, .0452, 0.));   // height, forwards, how strong
+float pad(vec2 q, float a, float b, float w) { q -= vec2(a, b); return exp(-dot(q, q) / (w * w)); }
+vec3 palmOf(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.x > .354 || p.y < .755 || p.y > .845) return vec3(0.); vec2 q = p.yz; float a = 0., b = 0.;
+  for (int l = 0; l < 4; l++) { float near = 1., s = 0.; for (int i = 0; i < 5; i++) { vec3 u = PALM[l * 6 + i], v = PALM[l * 6 + i + 1]; vec2 e = v.xy - u.xy, r = q - u.xy; float t = clamp(dot(r, e) / dot(e, e), 0., 1.), d = length(r - t * e); if (d < near) { near = d; s = mix(u.z, v.z, t); } }
+    a = max(a, hln(near, .0009) * s); b = max(b, hln(near, .0042) * s); }
+  vec2 e = vec2(.028, -.009), r = q - vec2(.788, .034); float t = clamp(dot(r, e) / dot(e, e), 0., 1.), valley = hln(length(r - t * e), .0095);
+  float up = max(max(pad(q, .803, .053, .0130), pad(q, .806, -.002, .0125)), max(max(pad(q, .771, .046, .0070), pad(q, .769, .027, .0065)), max(pad(q, .7705, .008, .0065), pad(q, .776, -.006, .0060))));
+  return vec3(a, b * .45 + valley * .70, up) * smoothstep(.354, .347, p.x) * (1. - .75 * max(F.x, F.y));
+}
 vec2 handLines(vec3 p, vec2 F) {
-  p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0., k_ = F.x; vec4 on = foldedOf(F);
+  p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.; vec4 on = foldedOf(F);
   for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016, on[f])); }
   vec3 d = normalize(TJ[2] - TJ[0]); /* the thumb's joint before the nail: one line all round but for the nail's side, where it is faint (his lines of 2026-12-27 14:24) */
   vec3 r = p - TJ[1]; float t = dot(r, d); r -= t * d; float rl = length(r); vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk); float pad = -dot(r, normalize(bk + sd * sign(sd.z))) / max(rl, 1e-5), th = step(rl, .017);
   L = max(L, th * (hln(t - .0008, .0010) * 1.1 + hln(t - .0008, .0036) * .40) * mix(.30, 1., smoothstep(-.75, .1, pad)));
-  /* two faint creases on the palm (David's reference 2026-12-24 21:16): the one that curves round the thumb's muscle, and one across below the fingers */
-  if (p.x < .349 && p.y > .765 && p.y < .835) { vec2 q = p.yz - vec2(.800, .043); float r = length(q), side = smoothstep(-.1, .5, dot(q / max(r, 1e-5), normalize(vec2(.004, -.022))));
-    L = max(L, hln(r - .019, .0010) * side * .28 * (1. - k_) * smoothstep(.835, .812, p.y));
-    float h = .783 - p.z * .12; L = max(L, hln(p.y - h, .0009) * .32 * (1. - k_) * smoothstep(-.034, -.020, p.z) * smoothstep(.034, .022, p.z)); }
   return vec2(-L * .00018, L);
 }
 `;
@@ -314,6 +327,7 @@ vFold = rest.x > 0. ? vec2(morphTargetInfluences[2], morphTargetInfluences[0]) :
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest, vFold) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.7); if (vFold.x > .01 && vRest.y < .9) { vec2 fo = foldLines(vRest, vFold.x, vFold.y); diffuseColor.rgb *= 1. - fo.x * vec3(.16, .27, .30); hl.x -= fo.y * .00022; }
+        if (vRest.y < .85) { vec3 pa = palmOf(vRest, vFold); diffuseColor.rgb *= (1. - pa.x * vec3(.13, .22, .24)) * (1. - pa.y * vec3(.16, .27, .30)) * (1. + pa.z * vec3(.085, .060, .050)); hl.x -= pa.x * .00020; }
         if (vFold.x + vFold.y > .02 && vRest.y < .9) { diffuseColor.rgb *= 1. - between(vRest, vFold) * vec3(.26, .40, .44); diffuseColor.rgb *= 1. - under(vRest, vFold) * vec3(.33, .49, .53); }
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
         else if (vRest.y > .5) { /* a finger's nail (nailAt): a little lighter and pinker than the skin round it, whatever the skin's colour, a thin soft shade along its edge, a pale free edge */

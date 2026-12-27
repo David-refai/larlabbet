@@ -25,4 +25,5 @@ export {Skirt} from "./skirt";
 export {HALF, MORE, along, lifted, twist} from "./twist";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
+export {cupped} from "./hands";
 export {Life} from "./life";

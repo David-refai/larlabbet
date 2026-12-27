@@ -23,7 +23,7 @@ import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {Lashes, MASCARA} from "./lashes";
 import {markPicture} from "./brands";
-import {AWAY, BASES, GESTURES, HALF, MORE, PART, PLAIN, along, breathe, carry, feeling, gripAt, hangFrom, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
+import {AWAY, BASES, GESTURES, HALF, MORE, PART, PLAIN, along, breathe, carry, cupped, feeling, gripAt, hangFrom, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
@@ -522,6 +522,7 @@ export class Figure3 {
     /* all of them first: a joint may hang on one that comes later in the list (the thumb on thumbBase) */
     for (const [n, p] of d.h.bones) { const b = this.bones[n]; b.position.copy(this.rest[n]); if (p) { b.position.sub(this.rest[p]); this.bones[p].add(b); } else this.root.add(b); }
     /* the joints along the arms (moves/twist.ts) sit where the arm's own joint is, and the one in the elbow where the forearm begins; they are not in the files */
+    cupped(this.bones, this.rest);
     for (const [n, on] of MORE) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[on].clone(); this.bones[n] = b; this.bones[on].add(b); }
     for (const [n, on, to] of HALF) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[to].clone(); b.position.copy(this.rest[to]).sub(this.rest[on]); this.bones[n] = b; this.bones[on].add(b); }
     this.root.updateMatrixWorld(true);
