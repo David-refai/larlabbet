@@ -286,8 +286,8 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
   const all = geometry(d, "skin"), f = (all.userData.fist ||= FISTS.filter(k => mo[k]).map(k => fistTarget(d, all, k))) as {p: THREE.BufferAttribute; n: THREE.BufferAttribute}[];
   g.morphAttributes.position = f.map(q => q.p); g.morphAttributes.normal = f.map(q => q.n); g.morphTargetsRelative = true; s.updateMorphTargets();
   const roots = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => bones[n + q]).filter(Boolean)), w = s.morphTargetInfluences!;
-  /* a fist bends the roots about 1.4 radians (moves/hands.ts); from a hand half closed on the shape comes in */
-  const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a /= l.length; const t = Math.min(1, Math.max(0, (a - .64) / .73)); return t * t * (3 - 2 * t); };
+  /* a fist bends the roots about 1.4 radians (moves/hands.ts); from a hand half closed on the shape comes in, and never while the index finger (the first) stands: half of it made that finger's edge wavy when it points */
+  const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a = Math.min(a / l.length, 2 * Math.acos(Math.min(1, Math.abs(QF.copy(l[0].quaternion).w)))); const t = Math.min(1, Math.max(0, (a - .64) / .73)); return t * t * (3 - 2 * t); };
   /* the thumb's own shape (hands.py folded()) comes in as it folds over the fingers: both its last joint and the one where it leaves the hand must bend */
   const th = f.length > 2 ? ["L", "R"].map(q => [bones["thumb" + q], bones["thumbTip" + q]]) : [], over = (l: THREE.Bone[]) => { let m = 1; l.forEach((b, i) => { const a = 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))), t = Math.min(1, Math.max(0, (a - .45) / (i ? .7 : .6))); m = Math.min(m, t * t * (3 - 2 * t)); }); return m; };
   /* and where the ring and the little finger are both folded they lie flat against each other (sideL, sideR), in the peace sign too, where the other two stand */

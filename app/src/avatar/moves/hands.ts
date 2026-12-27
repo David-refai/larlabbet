@@ -12,7 +12,7 @@ const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
 const FIST: Record<string, [number, number, number]> = {index: [1.074, 1.114, .403], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.083, 1.323, .702]};
 /* beside a stretched finger (pointing, peace) the folded ones keep their middle joint up, as round arches over the thumb, and the last joint bends in, so that the ends go into the hand and the nails still
    show (David's arcs and lines of 2026-12-27 14:36): shares as in FIST, and the spread that keeps them side by side */
-const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.157], little: [1.007, 1.323, .458, -.052]};
+const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.157], little: [1.007, 1.323, .458, -.009]};
 /* and the thumb over it (radians): its first part turned a little in, its end across the index and the middle finger with the nail up and out. It bends in corners at its joints (the same drawing) */
 const FOLDED = {
   fist: {away: .328, across: 1.141, turn: -.204, fold: 1.262, base: {away: .084, across: .108, turn: -.155}},
@@ -21,7 +21,7 @@ const FOLDED = {
 };
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
 /* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */
-const CLOSE: Record<string, number> = {index: -.056, middle: -.052, grip: -.150, little: -.105};
+const CLOSE: Record<string, number> = {index: -.056, middle: -.052, grip: -.150, little: -.087};
 /* at rest a little closer than the mesh is made (David 2026-12-24 21:16, his reference: the fingers side by side with small gaps); it fades as they curl into CLOSE */
 const EASE: Record<string, number> = {index: .07, middle: 0, grip: -.05, little: -.11};
 const D = new Vector3(), AX = new Vector3(), PALM = new Vector3(), QA = new Quaternion();
@@ -42,7 +42,7 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
 /* in a closing hand the bones at the roots of the fingers move too, as in a real one: each root goes out of the palm and across it toward the middle finger (CUP, m, the same as in tools/avatar/hands.py) as its finger
    bends. So the folded fingers lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others and not
    outside the fist (14:53). It follows the bone itself, so every way to pose the hand gets it */
-const CUP: Record<Finger, [number, number]> = {index: [-.0027, .0014], middle: [.0035, 0], grip: [.0010, -.0016], little: [.0084, -.0052]};
+const CUP: Record<Finger, [number, number]> = {index: [-.0027, .0014], middle: [.0035, 0], grip: [.0010, -.0016], little: [.0104, -.0060]};
 export function cupped(b: Rig["b"], rest: Rig["rest"]) {
   for (const [q, s] of [["L", 1], ["R", -1]] as const) for (const n of Object.keys(CUP) as Finger[]) { const l = b[n + q], at = rest[n + q], hand = rest["hand" + q]; if (!l || !hand || !b[n + "End" + q]) continue;
     l.updateMatrix = () => { const k = soft(.65, 1.30, 2 * Math.acos(Math.min(1, Math.abs(l.quaternion.w)))); l.position.x = at.x - hand.x - s * CUP[n][0] * k; l.position.z = at.z - hand.z - CUP[n][1] * k; Bone.prototype.updateMatrix.call(l); }; }
