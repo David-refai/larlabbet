@@ -257,7 +257,7 @@ vec3 palmOf(vec3 p, vec2 F) {
     a = max(a, hln(near, .0009) * s); b = max(b, hln(near, .0042) * s); }
   vec2 e = vec2(.028, -.009), r = q - vec2(.788, .034); float t = clamp(dot(r, e) / dot(e, e), 0., 1.), valley = hln(length(r - t * e), .0095);
   float up = max(max(pad(q, .803, .053, .0130), pad(q, .806, -.002, .0125)), max(max(pad(q, .771, .046, .0070), pad(q, .769, .027, .0065)), max(pad(q, .7705, .008, .0065), pad(q, .776, -.006, .0060))));
-  return vec3(a, b * .45 + valley * .70, up) * smoothstep(.354, .347, p.x) * (1. - .75 * max(F.x, F.y));
+  return vec3(a, b * .42 + valley * .85, up) * smoothstep(.354, .347, p.x) * (1. - .75 * max(F.x, F.y));
 }
 vec2 handLines(vec3 p, vec2 F) {
   p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.; vec4 on = foldedOf(F);
@@ -327,7 +327,7 @@ vFold = rest.x > 0. ? vec2(morphTargetInfluences[2], morphTargetInfluences[0]) :
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
         nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest, vFold) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.7); if (vFold.x > .01 && vRest.y < .9) { vec2 fo = foldLines(vRest, vFold.x, vFold.y); diffuseColor.rgb *= 1. - fo.x * vec3(.16, .27, .30); hl.x -= fo.y * .00022; }
-        if (vRest.y < .85) { vec3 pa = palmOf(vRest, vFold); diffuseColor.rgb *= (1. - pa.x * vec3(.13, .22, .24)) * (1. - pa.y * vec3(.16, .27, .30)) * (1. + pa.z * vec3(.085, .060, .050)); hl.x -= pa.x * .00020; }
+        if (vRest.y < .85) { vec3 pa = palmOf(vRest, vFold); diffuseColor.rgb *= (1. - pa.x * vec3(.13, .22, .24)) * (1. - pa.y * vec3(.19, .33, .36)) * (1. + pa.z * vec3(.105, .080, .065)); hl.x -= pa.x * .00020; }
         if (vFold.x + vFold.y > .02 && vRest.y < .9) { diffuseColor.rgb *= 1. - between(vRest, vFold) * vec3(.26, .40, .44); diffuseColor.rgb *= 1. - under(vRest, vFold) * vec3(.33, .49, .53); }
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
         else if (vRest.y > .5) { /* a finger's nail (nailAt): a little lighter and pinker than the skin round it, whatever the skin's colour, a thin soft shade along its edge, a pale free edge */
