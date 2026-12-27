@@ -188,7 +188,7 @@ const HANDS = `
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
 const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3561, 0.7273, 0.0510), vec3(0.3473, 0.7054, 0.0494), vec3(0.3417, 0.6867, 0.0481), vec3(0.3619, 0.7656, 0.0286), vec3(0.3604, 0.7260, 0.0258), vec3(0.3515, 0.7014, 0.0227), vec3(0.3451, 0.6821, 0.0193), vec3(0.3591, 0.7716, 0.0085), vec3(0.3605, 0.7349, -0.0010), vec3(0.3545, 0.7122, -0.0069), vec3(0.3507, 0.6941, -0.0124), vec3(0.3606, 0.7813, -0.0099), vec3(0.3545, 0.7508, -0.0214), vec3(0.3494, 0.7335, -0.0264), vec3(0.3470, 0.7198, -0.0306));
-const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3229, 0.7429, 0.0952));
+const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3227, 0.7416, 0.0959));
 /* the nails of the hand, drawn per pixel so they are sharp from close up too (David 2026-12-27 13:10, his reference: natural, short, a pale edge at the tip). half the width and half the length (m) of each,
    index to little finger, then the thumb. The thumb's looks away from the back of the hand (ROLL in tools/avatar/hands.py) */
 const vec2 NAILS[5] = vec2[5](vec2(.0074, .0068), vec2(.0076, .0071), vec2(.0073, .0068), vec2(.0062, .0056), vec2(.0100, .0103));

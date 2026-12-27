@@ -22,11 +22,13 @@ EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
 OUTER = np.array([-.026, -.018, -.010, 0., .010, .020, .038]), np.array([.0148, .0136, .0124, .0111, .0105, .0101, .0098])     # the same edge of the index finger drawn smooth at the end (fair()): places from its root joint out along the finger, how far out from its line
 PINKY = (.318, .324, .330, .336, .342, .351), (.0150, .0162, .0167, .0171, .0173, .0174)          # and the outer edge of the folded little finger, from its middle joint to its root: how far out of the palm, how far back. One thickness, so that its folded end doesn't stand out below it as a bump (17:56)
+THUMB_EDGES = (-.024, -.015, -.006, 0., .006, .012, .018, .023), (.0093, .0095, .0096, .0096, .0096, .0095, .0089, .0076), (.0151, .0132, .0122, .0118, .0112, .0102, .0088, .0069)     # the thumb's edges in the open hand: place from the joint before the nail along the thumb, how far out on the side of the index finger, and on the other
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
 CMC, MCP = (.335, -.036, .838), (.3362, -.062, .798)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints())
-WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0126, .0124, .0122, .0119, .0115, .0112, .0106, .0092, .0070)     # half the thumb's width, at places along it from the joint before the nail (m): one even width with a slim end, no waist at the joint (David 2026-12-27 14:36: nothing crooked)
-FILL = (-.030, .0120, -.0032)                            # and on the side toward the index finger: where along it, how long, how much fuller. Slimmer at the root, so that this edge runs in one straight line from the hand to the end and doesn't look swollen (David's lines of 14:36 and 17:56)
-END = -.0025                                           # the thumb's last part this much shorter (m)
+WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0126, .0124, .0122, .0119, .0115, .0112, .0105, .0090, .0066)     # half the thumb's width, at places along it from the joint before the nail (m): one even width with a slim end, no waist at the joint (David 2026-12-27 14:36: nothing crooked)
+FILL = (-.020, .0190, -.0034)                            # and on the side toward the index finger: where along it, how long, how much fuller. Slimmer at the root, so that this edge runs in one straight line from the hand to the end and doesn't look swollen (David's lines of 14:36 and 17:56)
+LEAN = .0016                                             # and its end leans that much to the same side (m), so that the straight edge runs on to the tip and the other edge curves in to it
+END = -.0010                                           # the thumb's last part this much shorter (m)
 PADS = (.772, .046, .0075, .0014), (.770, .027, .0070, .0013), (.7715, .008, .0070, .0013), (.777, -.006, .0060, .0010), (.805, -.001, .0135, .0026)
 VALLEY = (.788, .034), (.816, .025), .0080, .0024
 CUP = {"index": (-.0027, .0014), "middle": (.0035, 0.), "grip": (.0010, -.0016), "little": (.0104, -.0060)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
@@ -147,7 +149,7 @@ def shape(P, S, T):
             q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1); q = _prox(name, sg, q)
             if name == "thumb":
                 t_ = a - Aj[-1]; di = np.cross(d, [sg, 0., 0.]); di = unit(di); di *= np.sign(di[:, 1:2]); side = np.clip(((q - q.mean(0)) * 0 + sd * x[:, None] + b * y[:, None]) @ di.mean(0) / np.maximum(np.hypot(x, y), 1e-6), 0, 1)
-                q = q + np.outer(FILL[2] * np.exp(-((t_ - FILL[0]) / FILL[1]) ** 2) * side, di.mean(0)) + d * (END * np.clip(t_ / L3, 0, 1) * (t_ > 0))[:, None]
+                q = q + np.outer(FILL[2] * np.exp(-((t_ - FILL[0]) / FILL[1]) ** 2) * side + LEAN * ss(.35, 1., t_ / L3), di.mean(0)) + d * (END * np.clip(t_ / L3, 0, 1) * (t_ > 0))[:, None]
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
@@ -215,6 +217,9 @@ def shape(P, S, T):
                 else:                                                                                    # a straight line from joint to joint, and wider in one soft curve where the finger goes over into the web
                     on = own & (P[:, 0] * sg > 0); t_ = np.array([.006, .009, .013, .018, .024, L_] if k_ == 0 else [0, L_]); ln = t_ + c, np.interp(t_, (0, L_), [(w[0] * .985, w[0] * .955), (w[0] * .955, w[0] * .935)][k_]) / 2 + m + ([.0017, .0012, .0007, .0003, .0001, 0] if k_ == 0 else 0)
                 P = fair(P, E, on, a, o, ln)
+        # and the thumb's two edges, as the open hand is seen: straight from the web to the tip on the side of the index finger, a little fuller over the joint on the other (17:56)
+        J = [np.array(p) * [sg, 1, 1] for p in JT["thumb"]]; a = unit(J[2] - J[0]); o = unit(np.cross(unit(np.array([-.952 * sg, -.265, -.153])), a)); o *= np.sign(o @ [0, 1, -1]); on = thumb & (P[:, 0] * sg > 0)
+        for o_, l in ((o, THUMB_EDGES[1]), (-o, THUMB_EDGES[2])): P = fair(P, E, on, a, o_, (np.array(THUMB_EDGES[0]) + J[1] @ a, np.array(l) + J[1] @ o_), ends=(.005, .004))
     # the shade of the hand blended a little, so no line shows where a finger's own shade meets the palm (the base of the thumb)
     h = np.flatnonzero(HANDP); Ah = A_[h]
     for _ in range(6): shade[h] = shade[h] * .5 + .5 * (Ah @ shade) / deg[h, None]
@@ -491,7 +496,7 @@ def folded(P, W, T, IX):
 SIGNS = {
     "point": (THUMB_FIST, (-8, 2), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.8, 20.2, 17.5, 14.9, 12.9, 11.7, 11.0, 10.6, 10.4, 10.2), (17., 14.5, 13.1, 12.2, 11.5, 11.1, 10.75, 10.4, 10.15, 9.95), (12.7, 12., 11.6, 11.4, 11.4, 11.2, 10.8, 10.2, 9.75, 9.5)),
     "peace": (THUMB_PEACE, (-8, -13), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (19.2, 16.2, 13.8, 12.3, 11.6, 11.5, 12., 13.3, 14.8, 15.9), (13.2, 11.9, 11.3, 11., 10.9, 11.1, 11.7, 12.95, 14.4, 15.4), (10.8, 10.7, 10.6, 10.6, 10.8, 11.1, 11.6, 12.5, 13.6, 14.5)),
-    "fist": (THUMB_FIST, None, (-32, -26, -20, -14, -8, -2, 4, 8), (22.8, 20.3, 18.2, 16.4, 15.2, 14., 12.4, 11.0), (17., 15.6, 14.7, 14.2, 13.9, 13.2, 11.8, 10.2), (12.7, 12.4, 12.3, 12.6, 13.1, 12.9, 11.4, 9.6))}
+    "fist": (THUMB_FIST, None, (-32, -26, -20, -14, -8, -2, 4, 8), (22.8, 20.4, 18.5, 16.9, 15.9, 14.9, 13.4, 12.0), (17., 15.8, 15.1, 14.8, 14.7, 14.2, 12.9, 11.3), (12.7, 12.4, 12.3, 12.6, 13.1, 12.9, 11.4, 9.6))}
 def settle(P, W, T, IX, F):
     """the last touch on the shapes from fist() and folded(): the hand is posed in each of the three signs with its shapes on, its edge on the thumb's side is drawn along SIGNS, and what that takes goes into the thumb's shape
     (half from pointing, half from the peace sign) and then into the fist's"""
