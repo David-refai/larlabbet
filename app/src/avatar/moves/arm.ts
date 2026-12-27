@@ -11,6 +11,7 @@
 import {Matrix4, Quaternion, Vector3} from "three";
 import {joint, thumbJoint, type Finger} from "./hands";
 import type {Rig, Side} from "./rig";
+import {rise} from "./twist";
 
 /* a finger: its three joints from the knuckle to the tip, + into the palm, and how far it is spread to the side of the little finger. root 0 = as the hand rests, a little into the palm (-20 = flat with it), middle 0 = in one line with the part
    before it, so 0 is a straight finger. The thumb: over the palm, out of the palm's plane, round its own length, and its tip */
@@ -92,8 +93,8 @@ function frame(r: Rig, s: Side): Frame {
     return {arm: basis(DOWN, FRONT).multiply(basis(u, front).invert()), hinge, bent, fore: v, hand: basis(v, t1).multiply(basis(w, t0).invert()), way: v, palm: p1, thumb: t1, upper, lower};
   }; const both = {L: make("L"), R: make("R")}; frames.set(r.rest, both); return both[s];
 }
-/* the shoulder blade goes with the arm: 27 degrees up when it is level, as the reach of the selfies has it (`shrug` in twist.ts), and a little to the front when the arm goes across. The higher it is already, the less of `shrug` is left to give */
-const RISE = 27, risen = (lift: number) => { const x = held((.85 - Math.cos(lift * RAD)) / .9, [0, 1]); return RISE * x * x * (3 - 2 * x); }, left = (up: number) => 1 - .8 * up / RISE;
+/* the shoulder blade goes with the arm, exactly as in every movement (`rise` in twist.ts: 27 degrees up when the arm is level), and a little to the front when the arm goes across. The higher it is already, the less of `shrug` is left to give */
+const risen = (lift: number) => rise(-Math.cos(lift * RAD)) / RAD, TOP = risen(180), left = (up: number) => 1 - .8 * up / TOP;
 const blade = (p: ArmPose, s: Side, out: Quaternion) => { const k = s === "L" ? 1 : -1, own = risen(p.lift), up = own + p.shrug * left(own), on = p.side < 20 ? .12 * Math.min(60, p.lift) * (20 - p.side) / 80 : 0; return out.setFromAxisAngle(FRONT, k * up * RAD).multiply(q0.setFromAxisAngle(UP, -k * on * RAD)); };
 const q0 = new Quaternion(), q1 = new Quaternion(), q2 = new Quaternion(), v0 = new Vector3(), v1 = new Vector3();
 const swing = (p: Pick<ArmPose, "lift" | "side">, s: Side, out: Quaternion) => out.setFromAxisAngle(v0.crossVectors(DOWN, v1.set((s === "L" ? 1 : -1) * Math.sin(p.side * RAD), 0, Math.cos(p.side * RAD))).normalize(), p.lift * RAD);
