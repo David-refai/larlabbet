@@ -18,7 +18,7 @@ const FOLDED = {
 };
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
 /* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */
-const CLOSE: Record<string, number> = {index: .14, middle: -.04, grip: -.24, little: -.24};
+const CLOSE: Record<string, number> = {index: -.041, middle: -.064, grip: -.176, little: -.230};
 /* at rest a little closer than the mesh is made (David 2026-12-24 21:16, his reference: the fingers side by side with small gaps); it fades as they curl into CLOSE */
 const EASE: Record<string, number> = {index: .07, middle: 0, grip: -.05, little: -.11};
 const D = new Vector3(), AX = new Vector3(), PALM = new Vector3(), QA = new Quaternion();

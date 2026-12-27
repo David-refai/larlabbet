@@ -22,7 +22,9 @@ EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
 CMC, MCP = (.335, -.036, .838), (.3362, -.062, .798)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints())
-WAIST = (-.034, -.022, -.014, -.0045, .0035, .011, .020, .030), (.0116, .0101, .0094, .0116, .0116, .0103, .0104, .0098)     # half the thumb's width, at places along it from the joint before the nail (m)
+WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0116, .0107, .0107, .0109, .0103, .0108, .0108, .0099, .0086)     # half the thumb's width, at places along it from the joint before the nail (m): round between its joints, narrower at the joint itself, slim at the end
+BULGE = (-.011, .0060, .0022), (0., .0028, -.0008), (.011, .0065, .0014)   # and on the side toward the index finger: where along it, how long, how much (David's lines of 2026-12-27 14:24: two soft bends with a notch at the joint)
+END = .0030                                            # the thumb's last part this much longer (m)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
@@ -114,6 +116,9 @@ def shape(P, S, T):
             # the middle line: as it was, and at the tip on along the last direction
             ce = c + d * (along - a)[:, None]
             q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1); q = _prox(name, sg, q)
+            if name == "thumb":
+                t_ = a - Aj[-1]; di = np.cross(d, [sg, 0., 0.]); di = unit(di); di *= np.sign(di[:, 1:2]); side = np.clip(((q - q.mean(0)) * 0 + sd * x[:, None] + b * y[:, None]) @ di.mean(0) / np.maximum(np.hypot(x, y), 1e-6), 0, 1)
+                q = q + np.outer(sum(v * np.exp(-((t_ - m) / l) ** 2) for m, l, v in BULGE) * side, di.mean(0)) + d * (END * np.clip(t_ / L3, 0, 1) * (t_ > 0))[:, None]
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
@@ -185,6 +190,7 @@ def joints():
         out[name] = [cen[1] - d * (np.linalg.norm(cen[1] - cen[0]) + .006), at(js[0]), at(js[1]), cen[-1]] if name != "thumb" else [np.array(MCP), at(js[0]), cen[-1]]
     for k, v in out.items(): c0, ax = _stretch(k, 1.); out[k] = [p + ax * max((p - c0) @ ax, 0) * (LONGER[k] - 1) for p in v]
     for k, v in out.items(): out[k] = [_prox(k, 1., p[None])[0] for p in v]
+    out["thumb"][2] = out["thumb"][2] + unit(out["thumb"][2] - out["thumb"][1]) * END
     return {k: [tuple(round(float(x), 4) for x in p) for p in v] for k, v in out.items()}
 
 
@@ -248,7 +254,7 @@ def _rot(axis, a):
 THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
 THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 31.2, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
 FIST_CURL = {"index": (1.21, .98, .03), "middle": (1.21, 1.02, .01), "grip": (1.21, 1.09, .03), "little": (1.29, 1.23, .01)}   # as FIST there
-CLOSE, LITTLE = {"index": .14, "middle": -.04, "grip": -.24, "little": -.24}, .88   # as fingers() in app/src/avatar/moves/hands.ts
+CLOSE, LITTLE = {"index": -.041, "middle": -.064, "grip": -.176, "little": -.230}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
     JT = joints(); out = {}; q = "L" if sg > 0 else "R"; m = lambda p: np.array(p) * [sg, 1, 1]

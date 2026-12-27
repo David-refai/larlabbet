@@ -188,7 +188,7 @@ const HANDS = `
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
 const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3561, 0.7273, 0.0510), vec3(0.3473, 0.7054, 0.0494), vec3(0.3417, 0.6867, 0.0481), vec3(0.3619, 0.7656, 0.0286), vec3(0.3604, 0.7260, 0.0258), vec3(0.3515, 0.7014, 0.0227), vec3(0.3451, 0.6821, 0.0193), vec3(0.3591, 0.7716, 0.0085), vec3(0.3605, 0.7349, -0.0010), vec3(0.3545, 0.7122, -0.0069), vec3(0.3507, 0.6941, -0.0124), vec3(0.3606, 0.7813, -0.0099), vec3(0.3548, 0.7522, -0.0208), vec3(0.3497, 0.7349, -0.0259), vec3(0.3473, 0.7212, -0.0301));
-const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3225, 0.7408, 0.0965));
+const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3219, 0.7383, 0.0981));
 /* the nails of the hand, drawn per pixel so they are sharp from close up too (David 2026-12-27 13:10, his reference: natural, short, a pale edge at the tip). half the width and half the length (m) of each,
    index to little finger, then the thumb. The thumb's looks away from the back of the hand (ROLL in tools/avatar/hands.py) */
 const vec2 NAILS[5] = vec2[5](vec2(.0074, .0068), vec2(.0076, .0071), vec2(.0073, .0068), vec2(.0062, .0056), vec2(.0100, .0103));
@@ -216,16 +216,28 @@ float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
 }
 /* the lines of a thumb folded over the fingers (k = how far, from the corrective shape thumbL/thumbR; shut = how closed the fist is: the fingertips then lie over the palm, and the second line shows less): the fold under its joint before the nail, and the one round the muscle at its root, which runs from
    where the thumb leaves the palm down into it (David's red lines of 2026-12-27 14:07). A narrow line in a wide, soft shade: x = how dark, y = the line for the bump */
+const vec3 ROOT[8] = vec3[8](vec3(.7908, .0772, .5), vec3(.7919, .0500, .9), vec3(.7960, .0403, 1.), vec3(.8035, .0360, 1.), vec3(.8090, .0347, .85), vec3(.8130, .0368, .45), vec3(.8163, .0450, .15), vec3(.8215, .0584, 0.));   // height, forwards, how strong
 vec2 foldLines(vec3 p, float k, float shut) {
   p.x = abs(p.x); if (k < .01 || p.x < .29 || p.y > .83 || p.y < .74) return vec2(0.);
   vec3 d = normalize(TJ[2] - TJ[0]), r = p - TJ[1]; float t = dot(r, d); r -= t * d; vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk), pad = -normalize(bk + sd * sign(sd.z)); float on = smoothstep(.15, .75, dot(r, pad) / max(length(r), 1e-5)) * step(length(r), .017);
-  float a = hln(t, .0010) * on, b = hln(t, .0032) * on, h = p.y - .807, q = (p.z - .0374 - 88. * h * h) / sqrt(1. + 30976. * h * h), in_ = (1. - .75 * shut) * smoothstep(.350, .340, p.x) * smoothstep(.788, .794, p.y) * smoothstep(.818, .806, p.y);
-  a = max(a, hln(q, .0010) * in_); b = max(b, hln(q + .0014, .0042) * in_); return vec2(a * .42 + b * .50, a) * k;
+  float a = hln(t, .0010) * on, b = hln(t, .0032) * on, near = 1., s = 0.;
+  for (int i = 0; i < 7; i++) { vec2 e = ROOT[i + 1].xy - ROOT[i].xy, q = p.yz - ROOT[i].xy; float u = clamp(dot(q, e) / dot(e, e), 0., 1.), l = length(q - u * e); if (l < near) { near = l; s = mix(ROOT[i].z, ROOT[i + 1].z, u); } }
+  s *= (1. - .75 * smoothstep(.75, 1., shut)) * smoothstep(.350, .340, p.x); a = max(a, hln(near, .0010) * s); b = max(b, hln(near, .0040) * s); return vec2(a * .30 + b * .50, a * .8) * k;
+}
+/* the depth between two folded fingers that lie against each other (David 2026-12-27 14:24: close together, but keep the depth between them): the side of each that faces the next one is darker.
+   F.x = the thumb folded, F.y = how closed the fist is, which tells which pairs are folded: ring and little in every sign, middle and ring from pointing on, index and middle only in the fist */
+float between(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.y > .775) return 0.; float near = .013, o = 0.; vec3 on = vec3(smoothstep(.85, 1., F.y), smoothstep(.40, .65, F.y), max(F.x, F.y));
+  for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 a = HJ[f * 4 + k], e = HJ[f * 4 + k + 1] - a, r = p - a; r -= e * clamp(dot(r, e) / dot(e, e), 0., 1.); float l = length(r); if (l > near) continue; near = l;
+    vec3 d = normalize(e); float s = dot(r, normalize(vec3(0., 0., 1.) - d * d.z)) / max(l, 1e-5); o = smoothstep(.62, .99, abs(s)) * (s < 0. ? (f < 3 ? on[f] : 0.) : (f > 0 ? on[f - 1] : 0.)); }
+  return o;
 }
 vec2 handLines(vec3 p, float k_) {
   p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.;
   for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016)); }
-  vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017) * .6);
+  vec3 d = normalize(TJ[2] - TJ[0]); /* the thumb's joint before the nail: one line all round but for the nail's side, where it is faint (his lines of 2026-12-27 14:24) */
+  vec3 r = p - TJ[1]; float t = dot(r, d); r -= t * d; float rl = length(r); vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk); float pad = -dot(r, normalize(bk + sd * sign(sd.z))) / max(rl, 1e-5), th = step(rl, .017);
+  L = max(L, th * (hln(t - .0008, .0010) * 1.1 + hln(t - .0008, .0036) * .40) * mix(.30, 1., smoothstep(-.75, .1, pad)));
   /* two faint creases on the palm (David's reference 2026-12-24 21:16): the one that curves round the thumb's muscle, and one across below the fingers */
   if (p.x < .349 && p.y > .765 && p.y < .835) { vec2 q = p.yz - vec2(.800, .043); float r = length(q), side = smoothstep(-.1, .5, dot(q / max(r, 1e-5), normalize(vec2(.004, -.022))));
     L = max(L, hln(r - .019, .0010) * side * .28 * (1. - k_) * smoothstep(.835, .812, p.y));
@@ -291,7 +303,8 @@ vFold = rest.x > 0. ? vec2(morphTargetInfluences[2], morphTargetInfluences[0]) :
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest, vFold.x) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.); if (vFold.x > .01 && vRest.y < .9) { vec2 fo = foldLines(vRest, vFold.x, vFold.y); diffuseColor.rgb *= 1. - fo.x * vec3(.16, .27, .30); hl.x -= fo.y * .00022; }
+        nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest, vFold.x) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.7); if (vFold.x > .01 && vRest.y < .9) { vec2 fo = foldLines(vRest, vFold.x, vFold.y); diffuseColor.rgb *= 1. - fo.x * vec3(.16, .27, .30); hl.x -= fo.y * .00022; }
+        if (vFold.x + vFold.y > .02 && vRest.y < .9) diffuseColor.rgb *= 1. - between(vRest, vFold) * vec3(.26, .40, .44);
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
         else if (vRest.y > .5) { /* a finger's nail (nailAt): a little lighter and pinker than the skin round it, whatever the skin's colour, a thin soft shade along its edge, a pale free edge */
           nv = nailAt(vRest, vFold.x); float aa = max(length(fwidth(vRest)) * .6, .00008), nl = smoothstep(-aa, aa, nv.x), rim = smoothstep(-.0011, -.0001, nv.x) * (1. - nl), tipE = nl * (1. - smoothstep(.0009 - aa, .0009 + aa, nv.y - .0003 * nv.z * nv.z));
