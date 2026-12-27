@@ -219,6 +219,11 @@ float near_(float D, float A) { float w = .012 * min(A / .06, 1.); return A <= 0
 vec2 mitre(float A, float h, float a, float cs, float sn, float in_) { float as_ = max(abs(sn), 1e-4), k = max(h * sign(sn), 0.) * as_ / cs / .045, x = 1. - pow(1. - min(abs(a) / .15, 1.), 1.2 + 1.8 * exp(-k * k)), D = near_(A * cs - h * sn * (A < 0. ? -x : x), A), d = abs(D), o = -h * sign(sn), R = in_ + (past > 1.5 ? .40 : POINT) * .5 * (o + sqrt(o * o + .00004));
   return vec2(D, (h + sign(sn) * (d < R * as_ ? R - cs * sqrt(max(0., R * R - d * d)) : d * as_)) / cs); }
 `, CALM = `attribute vec3 loose, even; uniform vec2 air; uniform float wide;
+/* how wide a tight sleeve is, metres: on a thick arm wider than on a thin one, but far from as much as the arm, or the sleeves of a stout figure look huge (David 2026-12-27). There it also gets slimmer again from the muscle to the armpit, a metres from
+   the elbow, or it hangs under the arm like a belly. lower() = which way is down from the middle of a lifted arm */
+float full() { return wide * min(stout, .75 + .25 * stout); }
+float slim(float a) { return .42 * max(0., stout - 1.) * max(0., a - .12); }
+vec3 lower(vec3 X, float side) { vec3 D = vec3(.5 * side, -1., 0.); return normalize(D - X * dot(D, X)); }
 /* how much of its folds a sleeve has lost (calm in moves/sleeve.ts): round the elbow as it is bent, and from there up to the shoulder as the arm is lifted */
 float calm(vec3 p) { float a = elbow(p).x; bool left = p.x > 0.; return .92 * max((1. - smoothstep(.07, .14, abs(a))) * smoothstep(.35, 1.1, left ? bent.x : bent.y), (1. - smoothstep(-.11, -.05, a)) * smoothstep(.25, .8, left ? air.x : air.y)); }
 `, FOLD = `
@@ -236,14 +241,19 @@ float calm(vec3 p) { float a = elbow(p).x; bool left = p.x > 0.; return .92 * ma
 /* A sleeve is drawn tight when the arm is lifted and the elbow bent (David 2026-12-27: "the clothes are pulled tight when it bends back", and then: it is to run straight from under the armpit, be wider at the muscle than on the
    forearm, and not end in a round ball at the elbow). Each half of it becomes a smooth tube round the arm, before the two are fitted together: widest at the shoulder, narrower at the elbow and narrowest above the cuff. `wide` = how wide
    the garment's own sleeve hangs there, metres (calm), so a thick coat stays thicker than a shirt; 0 = no long sleeve */
-const TAUT = `{ float t = step(1e-4, wide) * on * smoothstep(.25, .8, left ? air.x : air.y) * smoothstep(.42, 1.5, left ? bent.x : bent.y) * smoothstep(-.17, -.11, e.x) * smoothstep(.17, .13, e.x), a = max(dot(p, X), 0.), h = dot(p, Y) - .15 * a, k = dot(p, b), r = max(1e-4, length(vec2(h, k)));
-  vec3 o = (Y * h + b * k) / r; p += o * .85 * t * clamp(wide * stout * mix(.86, s < 0. ? mix(1.10, .80, smoothstep(-.3, .7, h / r)) : .72, smoothstep(0., .14, a)) - r, -.05, .03); transformed = J + p; objectNormal = normalize(mix(objectNormal, o * (dot(objectNormal, o) < -.3 ? -1. : 1.), .8 * t)); }`;
-/* The cloth in the armpit of a lifted arm hangs between the sleeve and the side, and came out there like a small pouch (David 2026-12-27, on the knitted sweater: "it still needs a slight pull at the armpit"). So it is drawn in to the
-   body, across the line from the arm to the side, most where a point goes half with the arm and near the armpit, and the outline runs on from the sleeve into the side */
+const TAUT = `{ float t = step(1e-4, wide) * on * smoothstep(.25, .8, left ? air.x : air.y) * smoothstep(.42, 1.5, left ? bent.x : bent.y) * smoothstep(-.17, -.13, e.x) * smoothstep(.17, .13, e.x), a = max(dot(p, X), 0.), h = dot(p, Y) - .15 * a, k = dot(p, b), r = max(1e-4, length(vec2(h, k)));
+  vec3 o = (Y * h + b * k) / r; p += o * .9 * t * clamp(full() * mix(.86, s < 0. ? mix(1.0, .80, smoothstep(-.3, .7, h / r)) : .72, smoothstep(0., .14, a)) - (s < 0. ? slim(a) * smoothstep(-.1, .5, dot(o, lower(X, left ? 1. : -1.))) : 0.) - r, -.05, .03); transformed = J + p; objectNormal = normalize(mix(objectNormal, o * (dot(objectNormal, o) < -.3 ? -1. : 1.), .8 * t)); }`;
+/* The cloth in the armpit of a lifted arm hangs between the sleeve and the side, and came out there like a small pouch (David 2026-12-27, on the knitted sweater: "it still needs a slight pull at the armpit"; then: "a bit more, and what
+   is behind it looks like a black line"). So it is drawn in to the body, across the line from the arm to the side, most where a point goes half with the arm and near the armpit, until the back of the armpit lies behind the front and
+   the outline runs on from the sleeve into the side. A short sleeve (wide = 0) is drawn in less, or the bare arm in it would come out. Then the upper half of a long sleeve is held in to `full`: under the arm on everybody, and on a stout
+   arm (stout > 1) above it too, where the cloth stood up like a step before the shoulder. Never the forearm: folded back it lies as near the line of the upper arm */
 const PIT = `
 #ifdef USE_SKINNING
-  { bool left = rest.x > 0.; float w = limb().x, side = left ? 1. : -1., t = smoothstep(0., .5, w) * smoothstep(1., .92, w) * smoothstep(.08, .02, length(vec3(abs(rest.x), rest.yz) - vec3(.140, 1.106, -.045))) * smoothstep(.25, .8, left ? air.x : air.y);
-    transformed += normalize(mat3(bindMatrixInverse * getBoneMatrix(left ? bent.z : bent.w) * bindMatrix) * vec3(-.2 * side, 1., 0.) + vec3(-.9 * side, .5, 0.)) * .022 * t; }
+  { bool left = rest.x > 0.; vec2 part = limb(); float w = part.x, side = left ? 1. : -1., on = smoothstep(.25, .8, left ? air.x : air.y) * step(part.y, 0.), own = step(1e-4, wide); vec3 k = vec3(side, 1., 1.);
+    if (on > 0. && w > 0.) { mat4 M = bindMatrixInverse * getBoneMatrix(left ? bent.z : bent.w) * bindMatrix; float t = on * smoothstep(0., .5, w) * mix(own * .6, 1., smoothstep(1., .92, w)) * smoothstep(mix(.08, .11, own), .02, length(vec3(abs(rest.x), rest.yz) - vec3(.140, 1.106, -.045)));
+      transformed += normalize(mat3(M) * vec3(-.2 * side, 1., 0.) + vec3(-.9 * side, .5, 0.)) * mix(.022, .050 * max(1., stout), own) * t;
+      vec3 X = -normalize(mat3(M) * (k * ALONG)), D = lower(X, side), d = transformed - (M * vec4(k * joint, 1.)).xyz, q = d - X * dot(d, X); float a = dot(d, X), r = max(1e-4, length(q)), R = mix(.86, .97, smoothstep(-.1, .5, dot(q / r, D))) * full() - slim(a) + 2. * wide * max(0., a - .12) * smoothstep(1.2, 1., stout);
+      transformed -= q / r * max(0., r - R) * .85 * own * on * smoothstep(.4, .95, w) * smoothstep(.07, .12, a) * mix(smoothstep(1., 1.15, stout) * smoothstep(-.205, -.165, elbow(rest).x), 1., smoothstep(-.1, .5, dot(q / r, D))); } }
 #endif
 `, SLEEVE = PIT + FOLD.replace("TAUT", TAUT);
 /* a sleeve throws the shadow of what is drawn: smooth on a lifted shoulder and with its elbow. The folds of the hanging arm, which lie in a heap there and are not seen (`calm`), threw a grey patch beside the neck. u = the uniforms of the piece */
