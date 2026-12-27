@@ -13,7 +13,7 @@ Longer documents, to read for your own part:
 **Nothing is merged before David has said yes to it.**
 
 1. Start your own branch from the newest `david/project-thread-z5qvqf` (the avatar branch, PR 9). Never rebase or force-push.
-2. Make the piece, then a picture of it **beside David's reference**, from the same angle and in the same light. For a movement, make a video.
+2. Make the piece, then a picture of it **beside David's reference**, from the same angle and in the same light. For a movement, make a video. For a 3D shape, go through the rounds in section 7 first.
 3. **The coordinator checks** the picture against the reference.
 4. **David says yes.** His yes covers the version he saw. If the look changes afterwards, show him again.
 5. **The coordinator gives the word** to merge.
@@ -93,3 +93,19 @@ To see your own pieces without touching the shared files, from the repository ro
 (cd tools/avatar && python3 build.py /tmp/my.bin [pieces])
 node tools/avatar/view.mjs out.png '[shots]' W H cols /tmp/my.bin
 ```
+
+## 7. 3D shapes: look, compare, correct
+
+David's rules (2026-12-27) for every new or changed 3D shape: figure, clothes, shoes, islands. The shape comes first. **No materials and no movement before David has approved the shape.**
+
+1. **Keep a copy** of the model as it is before you change it.
+2. **Render four views:** front, side, back and 3/4, always with the same camera, scale and light.
+3. **Open the renders and look at them,** beside the reference pictures.
+4. **Lay the outlines over each other** and write down what differs in proportions, curves and anatomical details.
+5. **Correct the model** where it differs, then render and compare again.
+6. **At most three rounds for each task.** Then stop and hand over what you have.
+7. **Hand over** a board with Reference / Before / After, the updated Blender file, and a plain list of what still differs.
+
+**Never say that it matches because the code or the render ran without errors.** Only what you have seen in the pictures counts. If you can't open the pictures and judge them by eye, tell David so.
+
+The board and the Blender files go in the project's shared files, never in the repository (section 4). A part that our scripts build has no Blender file of its own: export the finished mesh to one, so that David can open it.
