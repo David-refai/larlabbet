@@ -27,15 +27,16 @@ FILL = (-.014, .0130, .0040)                             # and fuller on the sid
 END = -.0040                                           # the thumb's last part this much shorter (m)
 PADS = (.772, .046, .0075, .0014), (.770, .027, .0070, .0013), (.7715, .008, .0070, .0013), (.777, -.006, .0060, .0010), (.805, -.001, .0135, .0026)
 VALLEY = (.788, .034), (.816, .025), .0080, .0024
-CUP = .0050                                             # how far the little finger's root comes forward in a closed fist, as the outer edge of a real hand folds too: its knuckle then stands in one line with the others (m; cupped() in figure.ts)
+CUP = {"index": (-.0022, .0014), "middle": (.0026, 0.), "grip": (.0010, -.0016), "little": (.0084, -.0052)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
-TOUCH = {"index": (.797, .0472), "middle": (.799, .0297), "grip": (.8005, .0125), "little": (.807, -.002)}   # where the nails of a closed fist go into the palm (height, forwards)
+TOUCH = {"index": (.797, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
 PRESS = .0016, .0016                                     # there the palm gives way, and swells below the fingertips (m)
+WIDE, SQUARE = (.0098, .0101, .0096, .0082), 3.           # half the width of the folded fingers, index to little: where the seam between two of them lies; and how square a finger is on the side that lies against the next (2 = round)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
-PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
+PROX = {"index": .004, "middle": .004, "grip": .004, "little": .0045, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.10}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 3.0                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.665, .305)                                    # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length (nailAt() in shade.ts paints it there)
@@ -266,13 +267,13 @@ def _rot(axis, a):
 
 THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
 THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 41.7, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
-FIST_CURL = {"index": (1.074, 1.114, .403), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.19, 1.291, .641)}   # as FIST there
-CLOSE, LITTLE = {"index": -.091, "middle": -.052, "grip": -.080, "little": .017}, .88   # as fingers() in app/src/avatar/moves/hands.ts
+FIST_CURL = {"index": (1.074, 1.114, .403), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.083, 1.323, .702)}   # as FIST there
+CLOSE, LITTLE = {"index": -.056, "middle": -.052, "grip": -.150, "little": -.105}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
     JT = joints(); out = {}; q = "L" if sg > 0 else "R"; m = lambda p: np.array(p) * [sg, 1, 1]
     for n in ("index", "middle", "grip", "little"):
-        J = [m(p) for p in JT[n]]; R = np.eye(3); at = J[0] - [sg * CUP * (n == "little"), 0, 0]; kk = k * (LITTLE if n == "little" else 1)
+        J = [m(p) for p in JT[n]]; R = np.eye(3); at = J[0] + [-sg * CUP[n][0], CUP[n][1], 0]; kk = k * (LITTLE if n == "little" else 1)
         for i, e in enumerate(("", "Tip", "End")):
             d = unit(J[i + 1] - J[i]); r = _rot(np.cross(d, [-sg, 0, 0]), kk * FIST_CURL[n][i])
             if i == 0: r = _rot([1, 0, 0], CLOSE[n] * min(1, max(0, k) / 1.3)) @ r
@@ -338,19 +339,25 @@ def fist(P, W, T, IX, S):
             for a_, b_ in zip(l[:-1], l[1:]):
                 e = b_ - a_; c = a_ + np.outer(np.clip((p - a_) @ e / (e @ e), 0, 1), e); d_ = np.linalg.norm(p - c, axis=1); m = d_ < best; best[m] = d_[m]; at_[m] = c[m]
             return best, at_
-        mv = np.zeros((n, 3))
-        for g in range(4):
-            me = np.flatnonzero(part == g + 1); own_d, foot = line(Y[me], ax_[g]); r0 = P[me] - line(P[me], [np.array(p) * [sg, 1, 1] for p in JT[("index", "middle", "grip", "little")[g]]])[1]
-            flank = ss(.75, .30, r0[:, 0] * -sg / np.maximum(np.linalg.norm(r0, axis=1), 1e-6))                 # not the side that folds in
-            for o in (g - 1, g + 1):
-                if not 0 <= o < 4: continue
-                od, of = line(Y[me], ax_[o]); to = of - foot; ln = np.linalg.norm(to, axis=1); to = to / ln[:, None]; cs = ((Y[me] - foot) * to).sum(1) / np.maximum(own_d, 1e-6)
-                mv[me] += to * (np.clip((od - own_d) / 2 - .0002, 0, .0030) * ss(.55, .95, cs) * ss(.026, .021, ln) * flank)[:, None]
-        for _ in range(3): mv[H] = mv[H] * .5 + .5 * (A[H] @ mv) / deg[H, None]
-        Y = Y + mv
+        #    and it is square there rather than round, so that the seam between two folded fingers lies near the surface, as a thin line and not as a wide dark groove (17:35)
+        def flanks(Y, pairs):
+            mv = np.zeros((n, 3))
+            for g, o in pairs:
+                me = np.flatnonzero(part == g + 1); own_d, foot = line(Y[me], ax_[g]); r0 = P[me] - line(P[me], [np.array(p) * [sg, 1, 1] for p in JT[("index", "middle", "grip", "little")[g]]])[1]
+                flank = ss(.75, .30, r0[:, 0] * -sg / np.maximum(np.linalg.norm(r0, axis=1), 1e-6))             # not the side that folds in
+                J = [np.array(p) * [sg, 1, 1] for p in JT[("index", "middle", "grip", "little")[g]]]; along = lambda k: (P[me] - J[k]) @ (J[k + 1] - J[k]) / ((J[k + 1] - J[k]) @ (J[k + 1] - J[k])); flank = flank * ss(.15, .45, along(0)) * ss(.60, .05, along(2))      # nor the skin between the knuckles, nor the round tip with the nail
+                of = line(Y[me], ax_[o])[1]; to = of - foot; ln = np.linalg.norm(to, axis=1); to = to / ln[:, None]; cs = ((Y[me] - foot) * to).sum(1) / np.maximum(own_d, 1e-6)
+                half = ln * WIDE[g] / (WIDE[g] + WIDE[o]) - .0002; want = half * np.maximum(1 - (1 - np.clip(cs, 0, 1) ** 2) ** (SQUARE / 2), 0) ** (1 / SQUARE)
+                mv[me] += to * (np.clip(want - cs * own_d, 0, .0035) * ss(.05, .35, cs) * ss(.026, .021, ln) * flank)[:, None]
+            for _ in range(3): mv[H] = mv[H] * .5 + .5 * (A[H] @ mv) / deg[H, None]
+            return mv
+        beside = flanks(X, ((2, 3), (3, 2), (2, 1)))                                                                # the ring and the little finger, for every sign that folds these two: a shape of its own (sideL, sideR), blended in with their bend
+        Y = Y + flanks(Y, ((0, 1), (1, 0), (1, 2), (2, 1), (2, 3), (3, 2)))
         web = (roots[:-1] + roots[1:]) / 2; kw = ss(.016, .009, cKDTree(np.r_[web, web + [0, 0, -.010]]).query(P)[0]) * hand          # the skin between two knuckles without small points
         for _ in range(26):
             for lam in (.55, -.57): Y = Y + (lam * kw)[:, None] * ((A @ Y) / deg[:, None] - Y)
+        kw = ss(.010, .005, cKDTree(np.r_[web[2:], web[2:] + [0, 0, -.005], web[2:] + [0, 0, -.010]]).query(P)[0]) * hand                              # and between the ring and the little finger, which come closest together, without a fold in it
+        for _ in range(14): Y = Y + (.5 * kw)[:, None] * ((A @ Y) / deg[:, None] - Y)
         # 2) the root of the little finger a little fuller, so it fills the hollow between it and the edge of the palm (the root of a curled finger seen from the side)
         Nn2 = _nm(Y, T); fl = .0032 * own_l * (1 - ss(2., 4.5, ring_l))
         for _ in range(6): fl = fl * .5 + .5 * (A @ fl) / deg
@@ -368,7 +375,17 @@ def fist(P, W, T, IX, S):
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
-        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D + knuckles(P, W, IX, sg, index=(1.7, 1), middle=(.7, 1), grip=(.7, 0), little=(.5, 0)) + knuckles(P, W, IX, sg, at=2, **{f: LAST for f in ("index", "middle", "grip", "little")}) + pressed(P, W, IX, sg)
+        back_ = lambda Z: np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; D = np.zeros_like(P); D[i] = back_(Z - beside); out["side" + q] = np.zeros_like(P); out["side" + q][i] = back_(beside)
+        D = D + knuckles(P, W, IX, sg, index=(.7, 1), middle=(1.5, 1), grip=(.8, 0), little=(.6, 0)) + knuckles(P, W, IX, sg, at=2, **{f: LAST for f in ("index", "middle", "grip", "little")}) + pressed(P, W, IX, sg)
+        # where the skin is pressed together at the roots a few triangles still turn over and show as light specks: they are drawn out flat, with what lies round them
+        Y = X + (M @ (D + out["side" + q])[:, :, None])[:, :, 0]; Y0 = Y.copy(); Th = T[(hand[T].all(1)) & (part[T] != 5).all(1)]
+        for _ in range(40):
+            f = np.cross(Y[Th[:, 1]] - Y[Th[:, 0]], Y[Th[:, 2]] - Y[Th[:, 0]]); f /= np.maximum(np.linalg.norm(f, axis=1), 1e-12)[:, None]; v = np.zeros_like(P)
+            for k_ in range(3): np.add.at(v, Th[:, k_], f)
+            v = v + A @ v; v /= np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]; over = (v[Th].sum(1) * f).sum(1) < .2
+            if not over.any(): break
+            m = np.zeros(n); m[Th[over].ravel()] = 1; m = np.maximum(m, (A @ m > 0) * .5); Y = Y + (.6 * m)[:, None] * ((A @ Y) / deg[:, None] - Y)
+        D[i] += back_(Y - Y0); out["fist" + q] = D
     return out
 
 
