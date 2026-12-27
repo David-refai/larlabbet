@@ -21,3 +21,8 @@ export const startTwin: Move = (r, t) => gait(r, START, t, true), strollTwin: Mo
 export const arrive: Move = (r, t) => gait(r, ARRIVE, t), arriveTwin: Move = (r, t) => gait(r, ARRIVE, t, true);
 /* seconds for one round */
 export const ROUND = {walk: lasts(WALK), run: lasts(RUN)};
+/* a start goes on into the run and a stop comes out of it, at `on` in its round: the move as it goes on before its beginning and after its end */
+export const joined = (mv: string): Move | null => {
+  const twin = mv.endsWith("Twin"), name = twin ? mv.slice(0, -4) : mv, c = {start: START, stop: STOP, arrive: ARRIVE}[name]; if (!c) return null; const long = lasts(c), at = (c.on! + (twin ? .5 : 0)) * lasts(RUN);
+  return (r, t) => name === "start" ? t > long ? run(r, at + t - long) : gait(r, c, Math.max(0, t), twin) : t < 0 ? run(r, at + t) : gait(r, c, Math.min(long, t), twin);
+};
