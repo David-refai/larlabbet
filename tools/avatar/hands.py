@@ -22,9 +22,10 @@ EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
 CMC, MCP = (.335, -.036, .838), (.3362, -.062, .798)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints())
-WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0116, .0107, .0107, .0109, .0103, .0108, .0108, .0099, .0086)     # half the thumb's width, at places along it from the joint before the nail (m): round between its joints, narrower at the joint itself, slim at the end
-BULGE = (-.011, .0060, .0022), (0., .0028, -.0008), (.011, .0065, .0014)   # and on the side toward the index finger: where along it, how long, how much (David's lines of 2026-12-27 14:24: two soft bends with a notch at the joint)
-END = .0030                                            # the thumb's last part this much longer (m)
+WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0126, .0124, .0122, .0119, .0115, .0112, .0108, .0099, .0086)     # half the thumb's width, at places along it from the joint before the nail (m): one even width with a slim end, no waist at the joint (David 2026-12-27 14:36: nothing crooked)
+FILL = (-.014, .0130, .0040)                             # and fuller on the side toward the index finger: where along it, how long, how much, so that its edge runs in one straight line from the hand to the end (David's line of 14:36)
+END = -.0040                                           # the thumb's last part this much shorter (m)
+KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
@@ -99,7 +100,7 @@ def shape(P, S, T):
                 rb, rs = dot(r, b0), dot(r, sd0); lv = np.unique(np.round(s * 2) / 2); ext = lambda v: np.interp(s, lv, [np.abs(v[np.round(s * 2) / 2 == x]).max() for x in lv]); th = np.arctan2(rb / np.maximum(ext(rb), 1e-5), rs / np.maximum(ext(rs), 1e-5)) + turn; th = (th + np.pi) % (2 * np.pi) - np.pi
             a = np.interp(s, np.arange(top + 1), A)                                                         # how far along
             u = a / A[-1]; hw = (w0 + (w1 - w0) * ss(0, 1, u)) / 2
-            if name == "thumb": hw = np.interp(a - np.interp(joints[0], np.arange(top + 1), A), *WAIST)   # widest at the joint before the nail and slimmer on each side of it, so the joint shows as a corner on both edges (his drawing of 2026-12-27)
+            if name == "thumb": hw = np.interp(a - np.interp(joints[0], np.arange(top + 1), A), *WAIST)   # one even width, slim at the end: only the line shows where its joint is
             # knuckles on the back over each joint and the root, pads on the palm side between them
             Aj = [np.interp(j, np.arange(top + 1), A) for j in joints]; up = np.clip(np.sin(th), 0, 1) ** 2; dn = np.clip(-np.sin(th), 0, 1) ** 1.5
             bump = sum(knk * np.exp(-((a - x) / .0042) ** 2) for x in Aj) * up
@@ -118,7 +119,7 @@ def shape(P, S, T):
             q = ce + sd * x[:, None] + b * y[:, None]; c0, ax = _stretch(name, sg); q = q + np.outer(np.maximum((q - c0) @ ax, 0), ax) * (LONGER[name] - 1); q = _prox(name, sg, q)
             if name == "thumb":
                 t_ = a - Aj[-1]; di = np.cross(d, [sg, 0., 0.]); di = unit(di); di *= np.sign(di[:, 1:2]); side = np.clip(((q - q.mean(0)) * 0 + sd * x[:, None] + b * y[:, None]) @ di.mean(0) / np.maximum(np.hypot(x, y), 1e-6), 0, 1)
-                q = q + np.outer(sum(v * np.exp(-((t_ - m) / l) ** 2) for m, l, v in BULGE) * side, di.mean(0)) + d * (END * np.clip(t_ / L3, 0, 1) * (t_ > 0))[:, None]
+                q = q + np.outer(FILL[2] * np.exp(-((t_ - FILL[0]) / FILL[1]) ** 2) * side, di.mean(0)) + d * (END * np.clip(t_ / L3, 0, 1) * (t_ > 0))[:, None]
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
@@ -252,7 +253,7 @@ def _rot(axis, a):
 
 
 THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
-THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 31.2, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
+THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 41.7, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
 FIST_CURL = {"index": (1.21, .98, .03), "middle": (1.21, 1.02, .01), "grip": (1.21, 1.09, .03), "little": (1.29, 1.23, .01)}   # as FIST there
 CLOSE, LITTLE = {"index": -.041, "middle": -.064, "grip": -.176, "little": -.230}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
@@ -335,8 +336,19 @@ def fist(P, W, T, IX, S):
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
-        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D
+        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D + knuckles(P, W, IX, sg, index=(1, 1), middle=(0, 1))
     return out
+
+
+def knuckles(P, W, IX, sg, **how):
+    """the middle joint of a folded finger stands out as a round arch, not a square corner (David's arcs over the folded fingers, 2026-12-27 14:36): a low ridge over the middle of its back, and less on
+    both sides of it. how = {finger: (ridge, sides)}, in shares of KNOB; returns moves of the points of the hand at rest (m)"""
+    JT = joints(); D = np.zeros_like(P); q = "L" if sg > 0 else "R"
+    for f, (ridge, sides) in how.items():
+        a, b, c = (np.array(JT[f][k]) * [sg, 1, 1] for k in (0, 1, 2)); d = unit(c - a); r = P - b; t = r @ d; r = r - np.outer(t, d); rl = np.maximum(np.linalg.norm(r, axis=1), 1e-6)
+        bk = unit(np.array([sg, 0, 0]) - d * (sg * d[0])); cs = r @ bk / rl; k = np.exp(-(t / .0062) ** 2) * ss(.4, .8, W[:, [IX[f + e + q] for e in ("", "Tip", "End")]].sum(1))
+        D += (r / rl[:, None]) * ((KNOB[0] * ridge * np.clip(cs, 0, 1) ** 4 - KNOB[1] * sides * np.exp(-((cs - .55) / .32) ** 2)) * k)[:, None]
+    return D
 
 
 BACK = (0., .5, 1.), (.0155, .0184, .0202)               # how far the back of the folded thumb's first part is from the line through its joints, from the joint before the nail to the one at the edge of the hand (m)
@@ -373,5 +385,5 @@ def folded(P, W, T, IX):
         # the muscle at the thumb's root is pressed together when the thumb is folded: it rounds up beside its fold in the palm (the same line as foldLines() in shade.ts), and the fold is a shallow furrow
         h_ = P[:, 2] - .807; dd = (-P[:, 1] - .0374 - 88 * h_ ** 2) / np.sqrt(1 + 30976 * h_ ** 2); k = ss(.350, .340, P[:, 0] * sg) * ss(.786, .796, P[:, 2]) * ss(.822, .808, P[:, 2]) * mine * (P[:, 0] * sg > .29)
         D[:, 0] -= sg * (.0013 * ss(.0005, .007, dd) * ss(.026, .012, dd) - .0012 * np.exp(-((dd + .0005) / .0030) ** 2)) * k
-        out["thumb" + q] = D
+        out["thumb" + q] = D + knuckles(P, W, IX, sg, grip=(1, 1), little=(1, 1), middle=(1, 0))             # the ring and the little finger are folded in every sign with a folded thumb; the middle one stands in the peace sign
     return out
