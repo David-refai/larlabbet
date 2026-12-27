@@ -27,7 +27,7 @@ FILL = (-.014, .0130, .0040)                             # and fuller on the sid
 END = -.0040                                           # the thumb's last part this much shorter (m)
 PADS = (.772, .046, .0075, .0014), (.770, .027, .0070, .0013), (.7715, .008, .0070, .0013), (.777, -.006, .0060, .0010), (.805, -.001, .0135, .0026)
 VALLEY = (.788, .034), (.816, .025), .0080, .0024
-CUP = {"index": (-.0022, .0014), "middle": (.0026, 0.), "grip": (.0010, -.0016), "little": (.0084, -.0052)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
+CUP = {"index": (-.0027, .0014), "middle": (.0035, 0.), "grip": (.0010, -.0016), "little": (.0084, -.0052)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
 TOUCH = {"index": (.797, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
@@ -376,7 +376,7 @@ def fist(P, W, T, IX, S):
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
         back_ = lambda Z: np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; D = np.zeros_like(P); D[i] = back_(Z - beside); out["side" + q] = np.zeros_like(P); out["side" + q][i] = back_(beside)
-        D = D + knuckles(P, W, IX, sg, index=(.7, 1), middle=(1.5, 1), grip=(.8, 0), little=(.6, 0)) + knuckles(P, W, IX, sg, at=2, **{f: LAST for f in ("index", "middle", "grip", "little")}) + pressed(P, W, IX, sg)
+        D = D + knuckles(P, W, IX, sg, index=(.6, 1), middle=(1.9, 1), grip=(.8, 0), little=(.6, 0)) + knuckles(P, W, IX, sg, at=2, **{f: LAST for f in ("index", "middle", "grip", "little")}) + pressed(P, W, IX, sg)
         # where the skin is pressed together at the roots a few triangles still turn over and show as light specks: they are drawn out flat, with what lies round them
         Y = X + (M @ (D + out["side" + q])[:, :, None])[:, :, 0]; Y0 = Y.copy(); Th = T[(hand[T].all(1)) & (part[T] != 5).all(1)]
         for _ in range(40):

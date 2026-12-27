@@ -42,7 +42,7 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
 /* in a closing hand the bones at the roots of the fingers move too, as in a real one: each root goes out of the palm and across it toward the middle finger (CUP, m, the same as in tools/avatar/hands.py) as its finger
    bends. So the folded fingers lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others and not
    outside the fist (14:53). It follows the bone itself, so every way to pose the hand gets it */
-const CUP: Record<Finger, [number, number]> = {index: [-.0022, .0014], middle: [.0026, 0], grip: [.0010, -.0016], little: [.0084, -.0052]};
+const CUP: Record<Finger, [number, number]> = {index: [-.0027, .0014], middle: [.0035, 0], grip: [.0010, -.0016], little: [.0084, -.0052]};
 export function cupped(b: Rig["b"], rest: Rig["rest"]) {
   for (const [q, s] of [["L", 1], ["R", -1]] as const) for (const n of Object.keys(CUP) as Finger[]) { const l = b[n + q], at = rest[n + q], hand = rest["hand" + q]; if (!l || !hand || !b[n + "End" + q]) continue;
     l.updateMatrix = () => { const k = soft(.65, 1.30, 2 * Math.acos(Math.min(1, Math.abs(l.quaternion.w)))); l.position.x = at.x - hand.x - s * CUP[n][0] * k; l.position.z = at.z - hand.z - CUP[n][1] * k; Bone.prototype.updateMatrix.call(l); }; }
