@@ -53,7 +53,7 @@ await p.selectOption('#hzyear','7');
 
 /* the older pages under the bar */
 await p.click('.hznav button[data-v="prov"]');await p.waitForTimeout(300);
-ok(!!(await p.$('.excard'))&&!!(await p.$('#hzbar .hzbar')),'Prov opens the tests, under the bar');
+ok(!!(await p.$('.pxprov'))&&!!(await p.$('#hzbar .hzbar')),'Övningar & Prov opens under the bar');
 await p.click('.hznav button[data-v="home"]');await p.waitForTimeout(300);
 await p.click('.hzsubj[data-s="english"]');await p.waitForTimeout(300);
 ok(!!(await p.$('.qtopic')),'Engelska opens the grammar');
