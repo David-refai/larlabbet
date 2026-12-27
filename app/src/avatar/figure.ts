@@ -457,6 +457,7 @@ const TEETH: [string, string] = ["#fbf6f0", "#c4605f"]; // and the tongue
 const scarf = (m: THREE.MeshPhysicalMaterial, c: string, checks: boolean, cap = 0) => { const l = new THREE.Color(c).getHSL({h: 0, s: 0, l: 0}).l; setCol(m, checks ? "#f3f0ea" : c, checks ? shade(c, .14) : (cap > 0 && l < .7) || l < .14 ? shade(c, Math.abs(cap), "#ffffff") : shade(c, Math.abs(cap)), "#25262b"); uni(m).seam.value.x = checks ? 1 : 0; };
 const drop = (m: THREE.Mesh) => ([] as THREE.Material[]).concat(m.material, m.name.startsWith("skin") ? [] : m.customDepthMaterial || []).forEach(x => x.dispose());
 /* the elbows bend forwards round the arm's own cross axis (the arms are modelled held a little out from the body) */
+const UPPER = new THREE.Vector3(-.479, .878, -.009).normalize();      // the left upper arm at rest, from the elbow to the shoulder; the same on every build
 const ELBOW = {foreL: new THREE.Vector3(.878, .479, -.042).normalize(), foreR: new THREE.Vector3(.878, -.479, .042).normalize()};
 /* long hair hangs: down to the chin it goes with the head, and from the shoulders down it lies on the chest, so a tilted head doesn't swing the ends out in the air as if they were a board.
    Each point gets its share of the two (`tress` in Figure3); false = the hair ends above the shoulders and goes with the head alone. With the head straight and the arms down nothing moves.
@@ -557,7 +558,7 @@ export class Figure3 {
     });
   }
   private put(name: string, kind: Kind, stuff?: Stuff) {
-    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, stuff); uni(mt).air = this.air; uni(mt).bent = this.bent; uni(mt).joint = this.joint; uni(mt).stout = this.stout; uni(mt).first = this.first; uni(mt).past.value = geometry(this.d, name).userData.past ?? 1; uni(mt).wide.value = geometry(this.d, name).userData.wide ?? 0; let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
+    const info = this.d.h.meshes[name], g = this.geo[name] ||= copy(geometry(this.d, name)); if (kind === "logo" && !g.getAttribute("uv")) g.setAttribute("uv", g.getAttribute("huv")); const it = this.d.h.items[name], mt = material(kind, it?.seam, stuff); uni(mt).air = this.air; uni(mt).bent = this.bent; uni(mt).joint = this.joint; uni(mt).stout = this.stout; uni(mt).girth = this.girth; uni(mt).first = this.first; uni(mt).past.value = geometry(this.d, name).userData.past ?? 1; uni(mt).wide.value = geometry(this.d, name).userData.wide ?? 0; let m: THREE.Mesh; uni(mt).gloss.value = this.d.h.items[name]?.shine ?? 1;
     if (it?.carry) { m = new THREE.Mesh(g, mt); this.root.add(m); }
     else if (info.bone === "head" && /^(hair|cap|tie)-/.test(name) && falls(this.d, name, g)) { const s = new THREE.SkinnedMesh(g, mt); this.root.add(s); s.bind(this.tress, this.bind); m = s; }
     else if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
@@ -676,7 +677,7 @@ export class Figure3 {
     g(this.rig, t);
     if (w < 1) { names.forEach((n, i) => b[n].quaternion.slerpQuaternions(q[i], this.tmp.copy(b[n].quaternion), w)); ways.forEach((v, i) => v.lerpVectors(this.ways[i], this.tmp3.copy(v), w)); turns.forEach((v, i) => v.slerpQuaternions(this.turns[i], this.tmp.copy(v), w)); }
   }
-  private names: string[] = []; private held: THREE.Quaternion[] = []; private ways = [0, 1, 2].map(() => new THREE.Vector3()); private turns = [0, 1].map(() => new THREE.Quaternion()); private tmp = new THREE.Quaternion(); private tmp3 = new THREE.Vector3(); private feet = stance(); private air = {value: new THREE.Vector2()}; private bent = {value: new THREE.Vector4()}; private first = {value: 0}; private joint = {value: new THREE.Vector3()}; private stout = {value: 1};
+  private names: string[] = []; private held: THREE.Quaternion[] = []; private ways = [0, 1, 2].map(() => new THREE.Vector3()); private turns = [0, 1].map(() => new THREE.Quaternion()); private tmp = new THREE.Quaternion(); private tmp3 = new THREE.Vector3(); private feet = stance(); private air = {value: new THREE.Vector2()}; private bent = {value: new THREE.Vector4()}; private first = {value: 0}; private joint = {value: new THREE.Vector3()}; private stout = {value: 1}; private girth = {value: .0436};
   private rig: Rig = (() => {
     const S = this, rx = (n: string, x: number, y = 0, z = 0) => { S.bones[n].rotation.set(x, y, z); };
     const foot = () => ({way: new THREE.Vector3(), turn: new THREE.Quaternion()});
@@ -754,6 +755,8 @@ export class Figure3 {
     for (const [n, p] of LINE) { const q = [...p]; if (this.body) build(q, BUILD[this.body]); this.rest[n].set(q[0], q[1], q[2]); }
     for (const [n, on, to] of CAPS) { this.rest[n].copy(at[to]); this.bones[n].rotation.set(0, 0, 0); this.bones[n].position.copy(at[to]).sub(at[on]); this.bones[n].updateMatrix(); }
     this.joint.value.copy(at.foreL); const side = [.289, 1, -.036]; if (this.body) build(side, BUILD[this.body]); this.stout.value = (side[0] - at.foreL.x) / .04;      /* a place 4 cm beside the elbow: how much thicker the arm is than on the first body */
+    /* and how thick the upper arm is, metres from its own line (HELD in shade.ts), at the back, where it is thickest: 6 cm above the elbow on some builds, 11 cm above it on others. Never under 39 mm: by the armpit a thin arm is not much thinner */
+    this.girth.value = Math.max(.039, ...[[.06, .0466], [.11, .0425]].map(([a, r]) => { const q = [.249 - .479 * a, 1 + .878 * a, -.036 - r]; if (this.body) build(q, BUILD[this.body]); const d = new THREE.Vector3(q[0], q[1], q[2]).sub(at.foreL), up = Math.max(0, d.dot(UPPER) - .08); return -d.addScaledVector(UPPER, -d.dot(UPPER)).z - .003 + .06 * up; }));
     for (const [n, m] of Object.entries(this.mesh)) { const b = this.d.h.meshes[n].bone; if (b && !this.d.h.items[n]?.carry) m.position.copy(this.rest[b]).negate(); }
     this.root.scale.setScalar(1); const m = this.root.parent, r = this.root.rotation.y; m?.remove(this.root); this.root.rotation.y = 0; this.root.updateMatrixWorld(true); this.skel.calculateInverses(); this.root.rotation.y = r; m?.add(this.root);
   }
