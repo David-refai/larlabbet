@@ -141,12 +141,14 @@ export function reach(r: Rig, side: Side, t: Touch): Reached {
   if (point && palm) point.addScaledVector(palm, -point.dot(palm)).normalize();
   const skin = BODY.filter(([a]) => r.b[a + side]).map(([a, b, u, thick]) => { const v = new Vector3(); if (a !== "fore" && a !== "hand") v.copy(inHand(r, side, a + side).p); else if (a === "hand" && b) v.copy(r.b[b + side].position).multiplyScalar(u); return {a, u, thick, v}; });
   const o: Arm = {hand: new Vector3(), q: new Quaternion(), elbow: new Vector3(), shoulder: new Vector3(), fq: new Quaternion()}, v = new Vector3(), e = new Vector3(), b_ = new Vector3(), away = typeof t.gap === "number" || spot?.gap ? 1 : .35;
+  /* to a place no higher than the chin nobody lifts the elbow over the shoulder */
+  const low = goal.y < head.p.y + .03;
   const cost = (x: number[]): number[] => {
     const p = Object.fromEntries(NAMES.map((n, i) => [n, x[i]])) as ArmPose, c: number[] = [], vec = (a: Vector3, b: Vector3, m: number) => c.push((a.x - b.x) / m, (a.y - b.y) / m, (a.z - b.z) / m); follow(r, side, p, chest, o);
     vec(v.copy(tip).applyQuaternion(o.q).add(o.hand), goal, .0015);
     if (point) vec(v.copy(w).applyQuaternion(o.q), point, soft); if (palm) vec(v.copy(flat).applyQuaternion(o.q), palm, .10); if (out && !palm && by !== "wrist") vec(v.copy(face).applyQuaternion(o.q), e.copy(out).negate(), away);
     NAMES.forEach((n, i) => { const [a, b] = n === "lift" ? [0, highest(p.side)] : LIMITS[n], u = (x[i] - EASY[n]) / (n === "side" && x[i] < EASY.side ? ACROSS : FELT[n]), m = Math.abs(x[i] - (a + b) / 2) / ((b - a) / 2); c.push(.30 * u * (n === "side" ? Math.min(1, p.lift / 40) : 1), n === "elbow" || n === "lift" ? 0 : Math.max(0, m - .8) * 1.5); });
-    const h = (o.elbow.y - o.shoulder.y) / upper; c.push(t.elbow === undefined ? .9 * Math.max(0, h + .75) : 4 * (h - Math.sin((t.elbow * 170 - 85) * RAD)));
+    const h = (o.elbow.y - o.shoulder.y) / upper; c.push(t.elbow === undefined ? .9 * Math.max(0, h + .75) + (low ? 3 * Math.max(0, h - .1) : 0) : 4 * (h - Math.sin((t.elbow * 170 - 85) * RAD)));
     for (const b of skin) { if (b.a === "fore") v.copy(o.elbow).lerp(o.hand, b.u); else v.copy(b.v).applyQuaternion(o.q).add(o.hand);
       const d = deep(S.face, back(head, headI, r.rest.head, v, e)) + b.thick, g = deep(S.head, e) + b.thick, f = deep(S.body, back(chest, hi, r.rest.chest, v, b_)) + b.thick; c.push(Math.max(0, d) / .003, Math.max(0, g) / (g > 0 && outer(S.head, e) === CLOTH ? .014 : .05), Math.max(0, f) / (f > 0 && outer(S.body, b_) === CLOTH ? .014 : .006)); }
     return c;

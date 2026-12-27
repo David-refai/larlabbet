@@ -674,8 +674,8 @@ export class Figure3 {
     rig.wide = BUILD[this.body]?.out || 0; rig.g = +(this.who === 1); rig.m = +(this.who === 2); rig.near = rig.g * .032 - rig.m * .026;
     const hold = this.hold; if (hold && !hold.stance.length) stanceOf(rig, hold);
     const none = () => { for (const n in b) b[n].rotation.set(0, 0, 0); b.hips.position.copy(this.rest.hips); for (const s of ["L", "R"] as const) { b["shoulder" + s].position.copy(this.rest["shoulder" + s]).sub(this.rest.chest); rig.foot[s].way.set(0, 0, 0); rig.foot[s].turn.identity(); } };
-    /* the arms go round the body and what is worn, not through it (clear.ts): what that takes is worked out the first time a move is used in an outfit */
-    const trunk = this.trunk; for (const n of [mv, ...layers.map(l => l.mv)]) if (trunk && n !== "idle" && !trunk.has(n)) trunk.make(rig, n, {long: LOOPS[n as "run"] || LAST[n as "wave"] || 1, round: n in LOOPS, at: joined(n) || BASES[n as Base] || GESTURES[n as Gesture]}, () => { none(); BASES.idle(rig); });
+    /* the arms go round the body and what is worn, not through it (clear.ts): what that takes is worked out the first time a move is used in an outfit. Only for the recorded moves: an arm that is posed by hand (arm.ts) stays as it was put */
+    const trunk = this.trunk; for (const n of [mv, ...layers.map(l => l.mv)]) if (trunk && (n in LOOPS || n in LAST) && !trunk.has(n)) trunk.make(rig, n, {long: LOOPS[n as "run"] || LAST[n as "wave"] || 1, round: n in LOOPS, at: joined(n) || BASES[n as Base] || GESTURES[n as Gesture]}, () => { none(); BASES.idle(rig); });
     none();
     /* standing: the feet stay where they are in the stance (`stands`), whatever the body above them does */
     const base = mv in BASES ? mv as Base : "idle", stand = base === "idle"; BASES[base](rig, t); trunk?.put(rig, base, t); if (stand) { stands(rig, this.feet); if (t > 0 && base === mv) breathe(rig, t); }
