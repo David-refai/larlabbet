@@ -1,6 +1,6 @@
 """Small geometry toolbox: smooth steps, smoothing brush, subdivision, ambient light. Coordinates are Blender's: x = the figure's left, -y = forward, z = up, metres."""
 import numpy as np, os
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.sparse import coo_matrix, diags, csr_matrix, vstack
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
@@ -53,6 +53,27 @@ def subdivide(n, Q, fine=None):
             k = mid or 0; P = P[k:] + P[:k]
             for i in range(1, len(P) - 1): T.append((P[0], P[i], P[i + 1])); src.append(f)
     T = np.array(T); src = np.array(src); used = np.unique(T); m = -np.ones(S.shape[0], int); m[used] = np.arange(len(used)); return S[used], m[T], src
+
+def finer(S, T, src, fine, near):
+    """one more step of subdivide(), only on the quads of the fine part where near is true (one for each, in the order of quadsof()): a joint that bends far would show its corners. Round the edge the points stay, and the triangles beside it take in the extra ones"""
+    at, Q = quadsof(T, src, fine); Q = Q[near]; n, nq = S.shape[0], len(Q); H = np.concatenate([Q[:, [i, (i + 1) % 4]] for i in range(4)]); key, inv, cnt = np.unique(np.sort(H, 1), axis=0, return_inverse=True, return_counts=True); ne = len(key); inv = inv.reshape(4, nq).T
+    F = coo_matrix((np.full(nq * 4, .25), (np.repeat(np.arange(nq), 4), Q.ravel())), shape=(nq, n)).tocsr(); ef = coo_matrix((np.ones(nq * 4), (inv.ravel(), np.repeat(np.arange(nq), 4))), shape=(ne, nq)).tocsr(); ev = coo_matrix((np.ones(ne * 2), (np.repeat(np.arange(ne), 2), key.ravel())), shape=(ne, n)).tocsr(); on = cnt == 1
+    E = diags(np.where(on, .5, .25)) @ ev + diags(np.where(on, 0, .25)) @ ef @ F; used = np.unique(np.r_[T[~np.isin(np.arange(len(T)), at[near])].ravel(), key[on].ravel()]); inner = np.zeros(n, bool); inner[Q.ravel()] = True; inner[used] = False
+    vf = coo_matrix((np.ones(nq * 4), (Q.ravel(), np.repeat(np.arange(nq), 4))), shape=(n, nq)).tocsr(); val = np.maximum(np.asarray(vf.sum(1)).ravel(), 1)
+    V = diags(np.where(inner, 1 / val, 0)) @ (diags(1 / val) @ vf @ F + diags(1 / val) @ ev.T @ ev + diags(val - 3.)) + diags(np.where(inner, 0, 1.))
+    e, c = n + inv, n + ne + np.arange(nq); new = np.concatenate([np.stack([np.c_[Q[:, i], e[:, i], c], np.c_[Q[:, i], c, e[:, i - 1]]], 1) for i in range(4)], 1).reshape(-1, 3)
+    mid = {tuple(k): n + i for i, k in enumerate(key) if on[i]}; keep = np.ones(len(T), bool); keep[at[near].ravel()] = False; T2, src2 = [], []
+    for t, w in zip(T[keep].tolist(), src[keep].tolist()):
+        p, k = [], 0
+        for i in range(3):
+            p.append(t[i]); m = mid.get((min(t[i], t[(i + 1) % 3]), max(t[i], t[(i + 1) % 3])))
+            if m is not None: k = len(p); p.append(m)
+        p = p[k:] + p[:k]
+        for i in range(1, len(p) - 1): T2.append((p[0], p[i], p[i + 1])); src2.append(w)
+    return (vstack([V, E, F]) @ S).tocsr(), np.r_[np.array(T2), new], np.r_[np.array(src2), np.repeat(src[at[near][:, 0]], 8)]
+def quadsof(T, src, fine):
+    """the quads that subdivide() made on the fine faces: which two triangles each one is, and its corners"""
+    at = np.where(fine[src])[0].reshape(-1, 2); return at, np.c_[T[at[:, 0]], T[at[:, 1], 2]]
 
 def normals(V, T):
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V)

@@ -7,6 +7,7 @@
    Points are x = across, y = up, z = forward, in metres. */
 import {BufferAttribute, type BufferGeometry} from "three";
 import {soft} from "./moves/rig";
+import {armOf} from "./moves/yoke";
 
 /* n = how many of the piece's points belong to it (the straps come last in the piece, in this order), ends = how far from each end it may hang free of the clothes on its way to the bag (0 = that end isn't sewn on),
    hard = which of its points are metal or plastic (first, how many): each such piece keeps its shape,
@@ -60,9 +61,9 @@ function made(own: BufferGeometry, straps: Strap[]) {
 /* ---- what the figure wears, to be measured along straight lines ---- */
 class Cloth {
   private at: number[] = []; private from: number[] = []; private kind: number[] = []; private map = new Map<number, number[]>(); private stamp: Int32Array | null = null; private round = 0;
-  constructor(worn: Worn[], arm: Set<number>, lo: number[], hi: number[]) {
+  constructor(worn: Worn[], lo: number[], hi: number[]) {
     worn.forEach(({g, hood}, w) => {
-      const p = g.getAttribute("position").array, ix = g.index!.array, over = sleeves(g, arm);
+      const p = g.getAttribute("position").array, ix = g.index!.array, over = sleeves(g);
       for (let q = 0; q < ix.length; q += 3) {
         const a = ix[q], b = ix[q + 1], c = ix[q + 2]; if (over[a] + over[b] + over[c] > 1) continue; let out = false; const l = [0, 0, 0], h = [0, 0, 0];
         for (let r = 0; r < 3; r++) { l[r] = Math.min(p[a * 3 + r], p[b * 3 + r], p[c * 3 + r]); h[r] = Math.max(p[a * 3 + r], p[b * 3 + r], p[c * 3 + r]); if (h[r] < lo[r] || l[r] > hi[r]) out = true; } if (out) continue;
@@ -91,9 +92,9 @@ class Cloth {
 /* 1 for each point of a sleeve: one that follows the arm more than the body. The front of the shoulder does so too, but there the strap lies on it.
    Under the arm the cloth of the body follows it hardly at all, so what does so even a little is the inside of the sleeve */
 const sleeve = new WeakMap<object, Uint8Array>();
-function sleeves(g: BufferGeometry, arm: Set<number>) {
+function sleeves(g: BufferGeometry) {
   const w = g.getAttribute("skinWeight")?.array, b = g.getAttribute("skinIndex")?.array, n = g.getAttribute("position").count; if (!w || !b) return new Uint8Array(n); let s = sleeve.get(w as object); if (s) return s;
-  const rest = g.getAttribute("rest").array; s = new Uint8Array(n); for (let i = 0; i < n; i++) { let q = 0; for (let k = 0; k < 4; k++) if (arm.has(b[i * 4 + k])) q += w[i * 4 + k]; const y = rest[i * 3 + 1]; s[i] = +(q > (y < 1.08 ? 90 : 140) && !(y > 1.09 && Math.abs(rest[i * 3]) < .148)); } sleeve.set(w as object, s); return s;
+  const rest = g.getAttribute("rest").array; s = new Uint8Array(n); for (let i = 0; i < n; i++) { const q = (armOf.get(w as object)?.[i] || 0) * 255, y = rest[i * 3 + 1]; s[i] = +(q > (y < 1.08 ? 90 : 140) && !(y > 1.09 && Math.abs(rest[i * 3]) < .148)); } sleeve.set(w as object, s); return s;
 }
 
 /* ---- a strap on this figure ---- */
@@ -216,8 +217,8 @@ function even(a: Pts, isHood: Uint8Array, by: Map<number, number[]>) {
     const own = by.get(v) || [0, 0, 0, 0], to = o.map((c, r) => w ? own[r] * (1 - f) + c / w * f : own[r]); if (Math.hypot(...to) > 1e-5) by.set(v, to); else by.delete(v);
   }
 }
-function press({g, hood}: Worn, all: Laid[], arm: Set<number>) {
-  const a = g.getAttribute("position").array, n = a.length / 3, over = sleeves(g, arm), isHood = hooded(g, hood);
+function press({g, hood}: Worn, all: Laid[]) {
+  const a = g.getAttribute("position").array, n = a.length / 3, over = sleeves(g), isHood = hooded(g, hood);
   const sum = new Map<number, number[]>();
   for (const {l, P, T, B, N, sag, give, lift} of all) {
     const {S, hw, L} = l, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < S * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i] - .08); hi[i % 3] = Math.max(hi[i % 3], P[i] + .08); }
@@ -257,8 +258,8 @@ export function layStraps(bag: BufferGeometry, own: BufferGeometry, straps: Stra
   const ix = new Uint8Array(own.getAttribute("skinIndex").array), wt = new Uint8Array(own.getAttribute("skinWeight").array), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of all) for (let i = 0; i < l.C.length; i++) { lo[i % 3] = Math.min(lo[i % 3], l.C[i] - .16); hi[i % 3] = Math.max(hi[i % 3], l.C[i] + .16); }
   const back = !!size?.length && size[1] < -.9; let top = 0;
   if (back) { let best = 9; for (let v = 0; v < body; v++) { const d = Math.abs(rest[v * 3 + 1] - size[5]); if (d < best) { best = d; top = a[v * 3 + 1]; } } worn.forEach(w => gather(w, top)); }
-  const cloth = new Cloth(worn, arm, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape, !back); dress(to, W, end, joints, a, nor, ix, wt); return to; });
-  for (const w of worn) if (!w.firm) press(w, laid, arm);
+  const cloth = new Cloth(worn, lo, hi), laid = all.map(l => { const {to, W, end} = lay(l, a, rest, body, cloth, worn, arm, joints, shape, !back); dress(to, W, end, joints, a, nor, ix, wt); return to; });
+  for (const w of worn) if (!w.firm) press(w, laid);
   /* the loop under a hood goes down into the bag, or it would stick out through the folds */
   if (back) { const loop = loopOf(own, body, size[5]), up = loop.filter(v => a[v * 3 + 1] > top + .004); if (worn.some(w => hides(w, up.map(v => [a[v * 3], a[v * 3 + 1], a[v * 3 + 2]])))) { const down = Math.max(...up.map(v => a[v * 3 + 1])) - top + .008; for (const v of loop) a[v * 3 + 1] -= down; } }
   bag.setAttribute("normal", new BufferAttribute(nor, 3)); bag.setAttribute("skinIndex", new BufferAttribute(ix, 4)); bag.setAttribute("skinWeight", new BufferAttribute(wt, 4, true)); (bag.getAttribute("position") as BufferAttribute).needsUpdate = true;
