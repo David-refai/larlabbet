@@ -20,7 +20,7 @@ SHAPE = {"index": (.0204, .0188, .86, .0003, .0002, 40.), "middle": (.0210, .019
 LOW, BESIDE, DEEP = .86, .14, 1.4                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106, .0118, .0142, .0190)),
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
-OUTER = np.array([-.026, -.018, -.010, 0., .010, .020, .038]), np.array([.0148, .0136, .0124, .0111, .0105, .0101, .0098])     # the same edge of the index finger drawn smooth at the end (fair()): places from its root joint out along the finger, how far out from its line
+OUTER = np.array([-.026, -.018, -.010, 0., .010, .020, .038]), np.array([.0146, .0132, .0118, .0104, .0099, .0097, .0096])     # the same edge of the index finger drawn smooth at the end (fair()): places from its root joint out along the finger, how far out from its line
 PINKY = (.318, .324, .330, .336, .342, .351), (.0150, .0162, .0167, .0171, .0173, .0174)          # and the outer edge of the folded little finger, from its middle joint to its root: how far out of the palm, how far back. One thickness, so that its folded end doesn't stand out below it as a bump (17:56)
 THUMB_EDGES = (-.024, -.015, -.006, 0., .006, .012, .018, .023), (.0093, .0095, .0096, .0096, .0096, .0095, .0089, .0076), (.0151, .0132, .0122, .0118, .0112, .0102, .0088, .0069)     # the thumb's edges in the open hand: place from the joint before the nail along the thumb, how far out on the side of the index finger, and on the other
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
@@ -494,8 +494,8 @@ def folded(P, W, T, IX):
 # wiggles, and in the fist a round, full corner). How far along the hand from the index finger's root joint (- = towards the wrist) and how far out from it the edge is, seen from 15 degrees less than the pupil's view of the palm,
 # from that view itself, and from 15 degrees more (mm). The thumb is folded in all three; index = how the finger stands (degrees back, spread)
 SIGNS = {
-    "point": (THUMB_FIST, (-8, 2), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.8, 20.2, 17.5, 14.9, 12.9, 11.7, 11.0, 10.6, 10.4, 10.2), (17., 14.5, 13.1, 12.2, 11.5, 11.1, 10.75, 10.4, 10.15, 9.95), (12.7, 12., 11.6, 11.4, 11.4, 11.2, 10.8, 10.2, 9.75, 9.5)),
-    "peace": (THUMB_PEACE, (-8, -13), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (19.2, 16.2, 13.8, 12.3, 11.6, 11.5, 12., 13.3, 14.8, 15.9), (13.2, 11.9, 11.3, 11., 10.9, 11.1, 11.7, 12.95, 14.4, 15.4), (10.8, 10.7, 10.6, 10.6, 10.8, 11.1, 11.6, 12.5, 13.6, 14.5)),
+    "point": (THUMB_FIST, (-8, 2), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.8, 19.9, 16.9, 14.1, 12.0, 10.8, 10.2, 9.9, 9.8, 9.7), (17., 14.1, 12.3, 11.1, 10.4, 10., 9.8, 9.7, 9.6, 9.5), (12.7, 11.8, 11.1, 10.7, 10.5, 10.3, 10., 9.6, 9.3, 9.1)),
+    "peace": (THUMB_PEACE, (-8, -13), (-32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (19.2, 16., 13.4, 11.8, 11., 10.9, 11.5, 12.8, 14.3, 15.4), (13.2, 11.7, 10.9, 10.5, 10.4, 10.6, 11.3, 12.5, 13.9, 14.9), (10.8, 10.6, 10.4, 10.3, 10.3, 10.6, 11.1, 12., 13.1, 14.)),
     "fist": (THUMB_FIST, None, (-32, -26, -20, -14, -8, -2, 4, 8), (22.8, 20.4, 18.5, 16.9, 15.9, 14.9, 13.4, 12.0), (17., 15.8, 15.1, 14.8, 14.7, 14.2, 12.9, 11.3), (12.7, 12.4, 12.3, 12.6, 13.1, 12.9, 11.4, 9.6))}
 def settle(P, W, T, IX, F):
     """the last touch on the shapes from fist() and folded(): the hand is posed in each of the three signs with its shapes on, its edge on the thumb's side is drawn along SIGNS, and what that takes goes into the thumb's shape
