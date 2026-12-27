@@ -5,7 +5,7 @@ import {BufferAttribute, type BufferGeometry} from "three";
 import {soft} from "./rig";
 
 /* closer than NEAR a point lies on the cloth, further away than FAR it hangs free (m); nothing below LOW lies on a shoulder. The cloth under it is seen as one point for every STEP, and what lies WIDTH further away than the nearest says a third as much */
-const NEAR = .018, FAR = .055, LOW = 1.0, STEP = .015, WIDTH = .006, PART = /^(shoulder|cap\d|ball|arm|turn|low)[LR]$/, STEM = /^(spine|chest|neck|head)$/;
+const NEAR = .018, FAR = .055, LOW = 1.0, STEP = .008, WIDTH = .003, PART = /^(shoulder|cap\d|ball|arm|turn|low)[LR]$/, STEM = /^(spine|chest|neck|head)$/;
 const cell = (x: number, y: number, z: number, s: number) => (Math.floor(x / s) + 128) * 65536 + (Math.floor(y / s) + 128) * 256 + Math.floor(z / s) + 128;
 type Under = {joints: number[]; at: number[][]; near: Map<number, number[]>};
 /* the clothes around the shoulders: places, each with its share of the joints that are asked for */
