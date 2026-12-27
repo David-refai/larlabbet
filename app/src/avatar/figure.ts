@@ -270,7 +270,7 @@ function gown(p: Float32Array, was: Float32Array, arm: Float32Array) {
 /* the corrective shape of the closed fist (tools/avatar/hands.py fist()): two relative morph targets on the skin, fistL and fistR, with their normals. Each is blended in
    by how far that hand's four fingers are bent at their roots, read from the bones before the skin is drawn, so every movement, clip or still pose gets it.
    A file without them draws the hand as before */
-const FISTS = ["fistL", "fistR"] as const, QF = new THREE.Quaternion();
+const FISTS = ["fistL", "fistR", "thumbL", "thumbR"], QF = new THREE.Quaternion();
 function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
   const [r, at, first, n] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
   for (let i = 0; i < v.length; i++) dp[first * 3 + i] = v[i] * sc;
@@ -281,12 +281,14 @@ function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
 }
 function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: Record<string, THREE.Bone>) {
   const mo = d.h.meshes.skin.mo; if (!mo?.fistL || !mo.fistR) return;
-  const all = geometry(d, "skin"), f = (all.userData.fist ||= FISTS.map(k => fistTarget(d, all, k))) as {p: THREE.BufferAttribute; n: THREE.BufferAttribute}[];
+  const all = geometry(d, "skin"), f = (all.userData.fist ||= FISTS.filter(k => mo[k]).map(k => fistTarget(d, all, k))) as {p: THREE.BufferAttribute; n: THREE.BufferAttribute}[];
   g.morphAttributes.position = f.map(q => q.p); g.morphAttributes.normal = f.map(q => q.n); g.morphTargetsRelative = true; s.updateMorphTargets();
   const roots = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => bones[n + q]).filter(Boolean)), w = s.morphTargetInfluences!;
   /* a fist bends the roots about 1.5 radians (moves/hands.ts); from a hand half closed on the shape comes in */
   const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a /= l.length; const t = Math.min(1, Math.max(0, (a - .55) / .95)); return t * t * (3 - 2 * t); };
-  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); };
+  /* the thumb's own shape (hands.py folded()) comes in as it folds over the fingers: both its last joint and the one where it leaves the hand must bend */
+  const th = f.length > 2 ? ["L", "R"].map(q => [bones["thumb" + q], bones["thumbTip" + q]]) : [], over = (l: THREE.Bone[]) => { let m = 1; l.forEach((b, i) => { const a = 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))), t = Math.min(1, Math.max(0, (a - .45) / (i ? .7 : .6))); m = Math.min(m, t * t * (3 - 2 * t)); }); return m; };
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); };
   s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
 }
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }

@@ -246,9 +246,10 @@ def _rot(axis, a):
 
 
 THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
+THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 31.2, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
 FIST_CURL = {"index": (1.21, .98, .03), "middle": (1.21, 1.02, .01), "grip": (1.21, 1.09, .03), "little": (1.29, 1.23, .01)}   # as FIST there
 CLOSE, LITTLE = {"index": .14, "middle": -.04, "grip": -.24, "little": -.24}, .88   # as fingers() in app/src/avatar/moves/hands.ts
-def fist_pose(sg, k=1.3, thumb=2.):
+def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
     JT = joints(); out = {}; q = "L" if sg > 0 else "R"; m = lambda p: np.array(p) * [sg, 1, 1]
     for n in ("index", "middle", "grip", "little"):
@@ -258,7 +259,7 @@ def fist_pose(sg, k=1.3, thumb=2.):
             if i == 0: r = _rot([1, 0, 0], CLOSE[n] * min(1, max(0, k) / 1.3)) @ r
             if i: at = out[n + NAMES_[i - 1] + q][1] + out[n + NAMES_[i - 1] + q][0] @ (J[i] - J[i - 1])
             R = R @ r; out[n + e + q] = (R, at, J[i])
-    J = [m(p) for p in JT["thumb"]]; C = m(CMC); th = {k: np.radians(v) for k, v in THUMB_FIST.items()}
+    J = [m(p) for p in JT["thumb"]]; C = m(CMC); th = {k: np.radians(v) for k, v in (thumb or THUMB_FIST).items()}
     B = _rot([1, 0, 0], th["baseAway"]) @ _rot([0, 0, 1], -sg * th["baseAcross"]) @ _rot([0, 1, 0], -sg * th["baseTurn"]); at = C + B @ (J[0] - C); out["thumbBase" + q] = (B, C, C)
     R = B @ _rot([1, 0, 0], th["away"]) @ _rot([0, 0, 1], -sg * th["across"]) @ _rot([0, 1, 0], -sg * th["turn"]); out["thumb" + q] = (R, at, J[0])
     out["thumbTip" + q] = (R @ _rot(hinge(sg), th["fold"]), at + R @ (J[1] - J[0]), J[1]); return out
@@ -329,4 +330,42 @@ def fist(P, W, T, IX, S):
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
         D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D
+    return out
+
+
+BACK = (0., .5, 1.), (.0155, .0184, .0202)               # how far the back of the folded thumb's first part is from the line through its joints, from the joint before the nail to the one at the edge of the hand (m)
+def folded(P, W, T, IX):
+    """the corrective shape of the thumb folded over the fingers, one for each hand (thumbL, thumbR), blended in with its bend (David's red lines of 2026-12-27 14:07). The bend alone leaves a dip where the
+    thumb goes out of the hand: here its back runs in one straight line from the joint before the nail to the joint at the edge of the hand, with a corner at each, and its underside goes in at the joint
+    before the nail. Made on the thumb of the fist and of the peace sign, half of each"""
+    from scipy.sparse import coo_matrix
+    n = len(P); E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0)
+    A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A.sum(1)).ravel(); out = {}
+    for sg, q in ((1., "L"), (-1., "R")):
+        D = np.zeros_like(P); fingers = W[:, [IX[f + e + q] for f in ("index", "middle", "grip", "little") for e in ("", "Tip", "End")]].sum(1); mine = W[:, [IX[b + q] for b in ("hand", "thumbBase", "thumb", "thumbTip")]].sum(1) * (P[:, 0] * sg > 0)
+        th = W[:, IX["thumb" + q]] + W[:, IX["thumbTip" + q]]
+        for thumb in (THUMB_FIST, THUMB_PEACE):
+            pose = {b: v for b, v in fist_pose(sg, thumb=thumb).items() if b.startswith("thumb")}; X = np.zeros_like(P); M = np.zeros((n, 3, 3)); tw = np.zeros(n)
+            for b, (R, at, J) in pose.items():
+                w = W[:, IX[b]]; i = np.flatnonzero(w > 1e-6); X[i] += w[i, None] * ((P[i] - J) @ R.T + at); M[i] += w[i, None, None] * R; tw[i] += w[i]
+            rest = 1 - tw; X += rest[:, None] * P; M += rest[:, None, None] * np.eye(3)
+            I_, M_ = pose["thumbTip" + q][1], pose["thumb" + q][1]; L = np.linalg.norm(M_ - I_); ax = (M_ - I_) / L; out_ = np.array([-sg, 0, 0])
+            up = np.cross(ax, out_) ; up = unit(up - ax * (up @ ax)); up *= -np.sign(up[2]); out_ = unit(out_ - ax * (out_ @ ax)); no = unit(up + .35 * out_)        # up = across the thumb in the palm's plane, towards the fingertips
+            r = X - I_; a = r @ ax; t = a / L; rv = r - np.outer(np.clip(a, 0, L), ax); rho = np.linalg.norm(rv, axis=1); c = (rv @ no) / np.maximum(rho, 1e-6)
+            near = ss(.25, .90, mine) * ss(-.30, -.05, t)
+            want = np.interp(t, *BACK) * (1 - .22 * ss(1., 1.5, a / L)); push = np.maximum(want - rho, 0) * ss(.15, .75, c) * near * ss(-.004, .004, rho)
+            Z = rv / np.maximum(rho, 1e-6)[:, None] * push[:, None]
+            Z += np.outer(.0060 * np.exp(-((a - .001) / .0042) ** 2) * ss(-.2, -.8, c) * near * th, no)
+            on = np.flatnonzero(mine > .3)
+            for _ in range(7): Z[on] = Z[on] * .5 + .5 * (A[on] @ Z) / deg[on, None]
+            # the edge of the hand beside the corner drawn smooth (Taubin), from the root of the index finger to the thumb's muscle: the push alone leaves small steps in the outline there
+            Y = X + Z; g_ = (ss(.034, .024, np.linalg.norm(X - M_ - .008 * up, axis=1)) * ss(.55, .95, t) * ss(.2, .5, mine + W[:, IX["index" + q]]))[on, None]
+            for _ in range(14):
+                for lam in (.55, -.57): Y[on] += lam * g_ * ((A[on] @ Y) / deg[on, None] - Y[on])
+            Z = Y - X
+            D[on] += .5 * np.linalg.solve(M[on], Z[on][:, :, None])[:, :, 0]
+        # the muscle at the thumb's root is pressed together when the thumb is folded: it rounds up beside its fold in the palm (the same line as foldLines() in shade.ts), and the fold is a shallow furrow
+        h_ = P[:, 2] - .807; dd = (-P[:, 1] - .0374 - 88 * h_ ** 2) / np.sqrt(1 + 30976 * h_ ** 2); k = ss(.350, .340, P[:, 0] * sg) * ss(.786, .796, P[:, 2]) * ss(.822, .808, P[:, 2]) * mine * (P[:, 0] * sg > .29)
+        D[:, 0] -= sg * (.0013 * ss(.0005, .007, dd) * ss(.026, .012, dd) - .0012 * np.exp(-((dd + .0005) / .0030) ** 2)) * k
+        out["thumb" + q] = D
     return out
