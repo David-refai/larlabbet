@@ -22,9 +22,11 @@ export {swell} from "./rig";
 export {reach, stance, stands} from "./legs";
 export {onRoad, type Asks, type Foot, type Under} from "./road";
 export {Skirt} from "./skirt";
-export {HALF, MORE, along, lifted, twist} from "./twist";
+export {MORE, along, folded, lifted, shrug, twist} from "./twist";
+export {CAPS, LINE, armOf} from "./yoke";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
+export {cupped} from "./hands";
 export {Life} from "./life";
 /* posing by hand, for stills: every part of the arm and the hand by its number, or a hand brought to a place by name ("Arms and hands by hand" in docs/avatar.md) */
 export {FINGER_LIMITS, HANDS, LIMITS, POSES, THUMB_LIMITS, grip, readArm, setArm, setHand, type ArmPose, type HandShape, type Shape} from "./arm";

@@ -188,30 +188,171 @@ const HANDS = `
    joint and where the fingers grow out of the palm, fading out before the sides, and the thumb's (David's reference: they hardly show; form and shade do the work).
    Returns the height (m, for the bump) and how dark the line is */
 const vec3 HJ[16] = vec3[16](vec3(0.3580, 0.7651, 0.0493), vec3(0.3561, 0.7273, 0.0510), vec3(0.3473, 0.7054, 0.0494), vec3(0.3417, 0.6867, 0.0481), vec3(0.3619, 0.7656, 0.0286), vec3(0.3604, 0.7260, 0.0258), vec3(0.3515, 0.7014, 0.0227), vec3(0.3451, 0.6821, 0.0193), vec3(0.3591, 0.7716, 0.0085), vec3(0.3605, 0.7349, -0.0010), vec3(0.3545, 0.7122, -0.0069), vec3(0.3507, 0.6941, -0.0124), vec3(0.3606, 0.7813, -0.0099), vec3(0.3548, 0.7522, -0.0208), vec3(0.3497, 0.7349, -0.0259), vec3(0.3473, 0.7212, -0.0301));
-const vec3 TJ[3] = vec3[3](vec3(0.3380, 0.8050, 0.0580), vec3(0.3290, 0.7696, 0.0783), vec3(0.3243, 0.7479, 0.0926));
+const vec3 TJ[3] = vec3[3](vec3(0.3362, 0.7980, 0.0620), vec3(0.3281, 0.7661, 0.0803), vec3(0.3232, 0.7441, 0.0944));
+/* the nails of the hand, drawn per pixel so they are sharp from close up too (David 2026-12-27 13:10, his reference: natural, short, a pale edge at the tip). half the width and half the length (m) of each,
+   index to little finger, then the thumb. The thumb's looks away from the back of the hand (ROLL in tools/avatar/hands.py) */
+const vec2 NAILS[5] = vec2[5](vec2(.0074, .0068), vec2(.0076, .0071), vec2(.0073, .0068), vec2(.0062, .0056), vec2(.0100, .0103));
+const float RN[5] = float[5](.0094, .0097, .0092, .0078, .0104);                                        /* half the finger's width at the nail: across a nail is measured by angle, so that its sides don't run together over the round end */
+/* x = how far inside the nail's edge (m, below 0 outside), y = how far from its free edge (m), z = across it, -1 to 1 */
+vec3 nailAt(vec3 p, float k) {   // k = how far the thumb is folded over the fingers: its nail then turns up a little, to the upper edge of the thumb (his red lines of 2026-12-27 14:07)
+ 
+  p.x = abs(p.x); vec3 o = vec3(-1., 1., 0.); if (p.x < .29 || p.y > .80) return o;
+  for (int f = 0; f < 5; f++) { vec3 a = f < 4 ? HJ[f * 4 + 2] : TJ[1], b = f < 4 ? HJ[f * 4 + 3] : TJ[2], d = normalize(b - a), r = p - b; float t = dot(r, d); if (t < -.030 || t > .004) continue;
+    vec3 rp = r - t * d; if (dot(rp, rp) > .00025) continue; vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk); if (f == 4) { float s = sign(sd.z), ro = .7854 - .26 * k; vec3 k = bk * cos(ro) + sd * s * sin(ro); sd = sd * cos(ro) - bk * s * sin(ro); bk = k; }
+    if (dot(rp, bk) < .001) continue; vec2 h = NAILS[f], q = vec2(atan(dot(rp, sd), dot(rp, bk)) * RN[f], t + h.y + (f < 4 ? .0009 : .0010)); float x = q.x / h.x; q.y += .0011 * x * x * sign(q.y);
+    float c = q.y > 0. ? h.x * .42 : h.x * .66; vec2 e = abs(q) - h + c; float g = c - length(max(e, 0.)) - min(max(e.x, e.y), 0.); if (g > o.x) o = vec3(g, h.y - q.y, x); }
+  return o;
+}
 float hln(float t, float w) { return exp(-t * t / (w * w)); }
-float crease(vec3 p, vec3 c, vec3 d, int k, float R) {
+/* which fingers are folded, index to little, 0 to 1. F.x = the thumb folded, F.y = how closed the fist is (the weights of the corrective shapes): ring and little are in every sign with a folded thumb, the middle one from pointing on, the index finger only in the fist */
+vec4 foldedOf(vec2 F) { return vec4(smoothstep(.85, 1., F.y), smoothstep(.26, .36, F.y), vec2(max(F.x, F.y))); }
+float crease(vec3 p, vec3 c, vec3 d, int k, float R, float bent) {   // bent = this finger is folded: the line over its last joint then shows (David's lines over the nails, 2026-12-27 14:36)
   vec3 r = p - c; float t = dot(r, d); vec3 rp = r - t * d; float rl = length(rp); if (rl > R || abs(t) > .006) return 0.;
   vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x); float cs = dot(rp, bk) / max(rl, 1e-5), palm = smoothstep(-.15, -.55, cs), back = smoothstep(.40, .85, cs), side = 1. - smoothstep(.75, 1., abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
   if (k == 0) return 0.;                                                    /* no fold where a finger leaves the palm: it read as a step there (David 21:37); his reference has two creases on each finger, at its joints */
+  /* on the back: two faint folds over the middle joint and one over the last (his reference) */
+  float fold = back * side * (k == 1 ? .38 * hln(abs(t - .0004) - .0013, .0007) : .28 * hln(t, .0008) + bent * (.55 * hln(t, .0009) + .30 * hln(t, .0030)));
   float mid = 1. - smoothstep(.45, .85, abs(dot(rp, normalize(cross(d, bk))) / max(rl, 1e-5)));
-  if (k == 1) return hln(t, .0011) * palm * mid;
-  return hln(t, .0009) * palm * mid * .6;
+  if (k == 1) return hln(t, .0011) * palm * mid + fold;
+  return hln(t, .0009) * palm * mid * .6 + fold;
 }
-vec2 handLines(vec3 p) {
-  p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.;
-  for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016)); }
-  vec3 d = normalize(TJ[2] - TJ[0]); L = max(L, crease(p, TJ[1], d, 1, .017));
-  /* two faint creases on the palm (David's reference 2026-12-24 21:16): the one that curves round the thumb's muscle, and one across below the fingers */
-  if (p.x < .349 && p.y > .765 && p.y < .835) { vec2 q = p.yz - vec2(.800, .043); float r = length(q), side = smoothstep(-.1, .5, dot(q / max(r, 1e-5), normalize(vec2(.004, -.022))));
-    L = max(L, hln(r - .019, .0010) * side * .55 * smoothstep(.835, .815, p.y));
-    float h = .783 - p.z * .12; L = max(L, hln(p.y - h, .0009) * .45 * smoothstep(-.034, -.024, p.z) * smoothstep(.034, .022, p.z)); }
+/* the lines of a thumb folded over the fingers (k = how far, from the corrective shape thumbL/thumbR; shut = how closed the fist is: the fingertips then lie over the palm, and the second line shows less): the fold under its joint before the nail, and the one round the muscle at its root, which runs from
+   where the thumb leaves the palm down into it (David's red lines of 2026-12-27 14:07). A narrow line in a wide, soft shade: x = how dark, y = the line for the bump */
+const vec3 ROOT[8] = vec3[8](vec3(.7908, .0772, .5), vec3(.7919, .0500, .9), vec3(.7960, .0403, 1.), vec3(.8035, .0360, 1.), vec3(.8090, .0347, .85), vec3(.8130, .0368, .45), vec3(.8163, .0450, .15), vec3(.8215, .0584, 0.));   // height, forwards, how strong
+vec2 foldLines(vec3 p, float k, float shut) {
+  p.x = abs(p.x); if (k < .01 || p.x < .29 || p.y > .83 || p.y < .74) return vec2(0.);
+  vec3 d = normalize(TJ[2] - TJ[0]), r = p - TJ[1]; float t = dot(r, d); r -= t * d; vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk), pad = -normalize(bk + sd * sign(sd.z)); float on = smoothstep(.15, .75, dot(r, pad) / max(length(r), 1e-5)) * step(length(r), .017);
+  float a = hln(t, .0010) * on, b = hln(t, .0032) * on, near = 1., s = 0.;
+  for (int i = 0; i < 7; i++) { vec2 e = ROOT[i + 1].xy - ROOT[i].xy, q = p.yz - ROOT[i].xy; float u = clamp(dot(q, e) / dot(e, e), 0., 1.), l = length(q - u * e); if (l < near) { near = l; s = mix(ROOT[i].z, ROOT[i + 1].z, u); } }
+  s *= (1. - .75 * smoothstep(.75, 1., shut)) * smoothstep(.350, .340, p.x); a = max(a, hln(near, .0010) * s); b = max(b, hln(near, .0040) * s); return vec2(a * .30 + b * .50, a * .8) * k;
+}
+/* the depth between two folded fingers that lie against each other (David 2026-12-27 14:24: close together, but keep the depth between them): the side of each that faces the next one is darker.
+   F tells which fingers are folded (foldedOf): a pair counts when both are */
+float between(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.y > .778) return 0.; float near = .013, o = 0.; vec3 on = foldedOf(F).xyw;
+  for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 a = HJ[f * 4 + k], e = HJ[f * 4 + k + 1] - a, r = p - a; r -= e * clamp(dot(r, e) / dot(e, e), 0., 1.); float l = length(r); if (l > near) continue; near = l;
+    vec3 d = normalize(e); float s = dot(r, normalize(vec3(0., 0., 1.) - d * d.z)) / max(l, 1e-5); o = smoothstep(mix(.62, .80, on.x), .99, abs(s)) * (s < 0. ? (f < 3 ? on[f] : 0.) : (f > 0 ? on[f - 1] : 0.)); }
+  /* and the skin between two knuckles, at the bottom of the fold, or it lies there as a light spot */
+  const vec3 WEB[3] = vec3[3](vec3(.3650, .7560, .0390), vec3(.3650, .7592, .0172), vec3(.3622, .7645, -.0027)); for (int f = 0; f < 3; f++) { vec3 r = p - WEB[f]; o = max(o, on[f] * .85 * exp(-dot(r, r) / .000014)); }
+  return o;
+}
+/* the palm where the ends of the folded fingers rest on it is darker, softly, so that they lie in the hand and not on it (David 2026-12-27 14:36: the depth of the hand). REST = where, height and forwards, index to little
+   finger: beside a pointing finger and in the peace sign (the first four), and in the fist */
+const vec2 REST[8] = vec2[8](vec2(.7925, .0450), vec2(.7925, .0265), vec2(.7945, .0060), vec2(.7975, -.0120), vec2(.7980, .0467), vec2(.8030, .0246), vec2(.8020, .0068), vec2(.8050, -.0102));
+float under(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.x > .352 || p.y < .772 || p.y > .835) return 0.; vec4 on = foldedOf(F); float o = 1., fist = smoothstep(.6, 1., F.y);
+  for (int f = 0; f < 4; f++) { vec2 q = p.yz - mix(REST[f], REST[f + 4], fist); q.y *= .8; o *= 1. - on[f] * exp(-dot(q, q) / .000080); }
+  return (1. - o) * smoothstep(.352, .345, p.x) * smoothstep(.772, .782, p.y);
+}
+/* the open palm (David's lines and words of 2026-12-27 14:53: bends that show its depth, in different shades): the line under the fingers, the two that run from beside the thumb down round its muscle, and the one at the wrist,
+   each thin in a soft shade. The pads are lighter and the valley between them darker, at the same places as PADS and VALLEY in tools/avatar/hands.py. x = how dark a line is, y = the shade round it and in the valley, z = the light on the pads */
+const vec3 PALM[24] = vec3[24](vec3(.7890, -.0170, 0.), vec3(.7886, -.0114, .8), vec3(.7877, .0003, 1.), vec3(.7835, .0133, 1.), vec3(.7765, .0286, .6), vec3(.7710, .0350, 0.),
+  vec3(.7735, .0610, .5), vec3(.7762, .0514, 1.), vec3(.7820, .0421, 1.), vec3(.7923, .0326, .9), vec3(.7997, .0229, .6), vec3(.8045, .0150, 0.),
+  vec3(.7775, .0505, .3), vec3(.7819, .0470, .9), vec3(.7882, .0435, 1.), vec3(.7997, .0343, 1.), vec3(.8074, .0316, .9), vec3(.8165, .0275, 0.),
+  vec3(.8205, .0000, 0.), vec3(.8222, .0070, .5), vec3(.8222, .0125, .7), vec3(.8228, .0237, .7), vec3(.8275, .0340, .6), vec3(.8377, .0452, 0.));   // height, forwards, how strong
+float pad(vec2 q, float a, float b, float w) { q -= vec2(a, b); return exp(-dot(q, q) / (w * w)); }
+vec3 palmOf(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.x > .354 || p.y < .755 || p.y > .845) return vec3(0.); vec2 q = p.yz; float a = 0., b = 0.;
+  for (int l = 0; l < 4; l++) { float near = 1., s = 0.; for (int i = 0; i < 5; i++) { vec3 u = PALM[l * 6 + i], v = PALM[l * 6 + i + 1]; vec2 e = v.xy - u.xy, r = q - u.xy; float t = clamp(dot(r, e) / dot(e, e), 0., 1.), d = length(r - t * e); if (d < near) { near = d; s = mix(u.z, v.z, t); } }
+    a = max(a, hln(near, .0009) * s); b = max(b, hln(near, .0042) * s); }
+  vec2 e = vec2(.028, -.009), r = q - vec2(.788, .034); float t = clamp(dot(r, e) / dot(e, e), 0., 1.), valley = hln(length(r - t * e), .0095);
+  float up = max(max(pad(q, .803, .053, .0130), pad(q, .806, -.002, .0125)), max(max(pad(q, .771, .046, .0070), pad(q, .769, .027, .0065)), max(pad(q, .7705, .008, .0065), pad(q, .776, -.006, .0060))));
+  return vec3(a, b * .42 + valley * .85, up) * smoothstep(.354, .347, p.x) * (1. - .75 * max(F.x, F.y));
+}
+vec2 handLines(vec3 p, vec2 F) {
+  p.x = abs(p.x); if (p.x < .29 || p.y > .86) return vec2(0.); float L = 0.; vec4 on = foldedOf(F);
+  for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) { vec3 J = HJ[f * 4 + k], d = normalize(HJ[f * 4 + min(k + 1, 3)] - HJ[f * 4 + max(k - 1, 0)]); L = max(L, crease(p, k == 0 ? J + d * .011 : J, d, k, .016, on[f])); }
+  vec3 d = normalize(TJ[2] - TJ[0]); /* the thumb's joint before the nail: one line all round but for the nail's side, where it is faint (his lines of 2026-12-27 14:24) */
+  vec3 r = p - TJ[1]; float t = dot(r, d); r -= t * d; float rl = length(r); vec3 bk = normalize(vec3(1., 0., 0.) - d * d.x), sd = cross(d, bk); float pad = -dot(r, normalize(bk + sd * sign(sd.z))) / max(rl, 1e-5), th = step(rl, .017);
+  L = max(L, th * (hln(t - .0008, .0010) * 1.1 + hln(t - .0008, .0036) * .40) * mix(.30, 1., smoothstep(-.75, .1, pad)));
   return vec2(-L * .00018, L);
 }
 `;
+/* THE ARM. The upper arm and the forearm are two straight tubes, each with its own joint (`low` and `fore`, moves/twist.ts), and here they are fitted together at the elbow like the two sides of a picture frame: they meet in
+   the plane between them. On the inside every point is pushed along its own tube as far as the other tube needs, less and less up to REACH metres from the elbow, and on the outside they are drawn out to the corner. So nothing
+   goes through anything, whatever the bend, and the fold on the inside is only the line where the two round tubes meet: sharp at the inner corner, and gone by itself in the middle of the arm. (Before, the skin was only
+   turned by the joints and then cut, and the fold ended in a dent. David 2026-12-24: "the inside of the elbow and the muscles need to be tidied")
+   `bent` = how far the left and the right elbow are bent, radians, and the numbers of the joints armL and armR (fore and hand are the next two); `first` = the number of the first joint of twist.ts (turn, low, roll); `joint` =
+   where the left elbow is; `stout` = how thick the arm is there, 1 on the first body; `past` = 1 when the piece goes on past the elbow (a short sleeve only stops at the plane), 2 when it ends just below it: there the corner of the bare elbow is under it and needs more room. elbow() = metres along the arm from there (+ = the forearm), metres to the front, metres from the middle of the arm, at rest.
+   vFold = metres from the plane between the halves (+ = the forearm's side), how much the surface looks at the other half, and how much of the point is arm */
+/* the folds of a bent sleeve. The cloth on the inside of the elbow has nowhere to go, so it stands up in a few rounded folds that go out from the inner corner over the side of the arm, wider and lower the further they get, and end before
+   the back. No two are alike. at = metres along the arm from the elbow, to the front of its middle and to the side -> how high the cloth lies, 0 in the crease between two folds to 1 on the highest */
+const GATHERS = `float gathers(vec3 at) {
+  float w = clamp(at.y / .045, -1., 1.), up = step(at.x, 0.), n = abs(at.x) / (mix(.031, .027, up) * (1. + .26 * (1. - w) + .10 * sin(at.z * 62. + up * 2.4))), i = floor(n), s = sin(3.14159 * n);
+  float tall = i < .5 ? 1. : i < 1.5 ? mix(.55, .80, up) : i < 2.5 ? .40 * up : 0., end = (i < .5 ? -.42 : i < 1.5 ? -.06 : .30) + .22 * sin(at.z * 48. + i * 2.1 + up);
+  return tall * (sqrt(s * s + .03) - .1732) / .8417 * smoothstep(end, end + .75, w); }
+`;
+const ELBOW = `const vec3 ALONG = vec3(.479, -.864, .157), FRONT = vec3(-.038, .158, .987); vec3 elbow(vec3 p) { vec3 e = vec3(abs(p.x), p.yz) - vec3(.249, 1., -.036); float a = dot(e, ALONG), f = dot(e, FRONT); return vec3(a, f, length(e - a * ALONG - .15 * abs(a) * FRONT)); }
+vec3 round_(vec3 p) { vec3 e = vec3(abs(p.x), p.yz) - vec3(.249, 1., -.036); float a = dot(e, ALONG); return vec3(a, dot(e, FRONT) - .15 * abs(a), dot(e, cross(ALONG, FRONT))); }
+uniform vec4 bent; varying vec3 vFold;
+`, SWELL = `uniform vec3 joint; uniform float first, past, stout;
+/* the shape of the arm, for the skin and for what is worn over it: a soft swell on the upper arm and on the forearm, narrower at the elbow and at the wrist. More of the first when the arm is bent */
+vec3 swell(vec3 p) { vec3 e = elbow(p); if (e.z > .11 || e.x < -.17 || e.x > .19) return vec3(0.); vec3 q = vec3(abs(p.x), p.yz) - vec3(.249, 1., -.036) - e.x * ALONG - .15 * abs(e.x) * FRONT; float on = smoothstep(.45, 1.9, p.x > 0. ? bent.x : bent.y), front = smoothstep(-.03, .03, dot(q, FRONT)); q.x *= sign(p.x);
+  float up = (e.x + .092) / .040, fo = (e.x - .050) / .034, el = e.x / .022, wr = (e.x - .158) / .020;
+  return normalize(q) * (exp(-up * up) * mix(.0012, .0026 + .0024 * on, front) + exp(-fo * fo) * (.0008 + .0008 * on) - .0022 * exp(-el * el) - .0022 * exp(-wr * wr)); }
+/* which half of the arm a joint belongs to: -1 the upper arm, 1 the forearm and the hand, 0 neither */
+float half_(float i, float arm, float more) { return abs(i - arm) < .5 || abs(i - more) < .5 || abs(i - more - 1.) < .5 || i > first + 5.5 ? -1. : i > arm && i < arm + 2.5 || abs(i - more - 2.) < .5 ? 1. : 0.; }
+/* how much of a point is arm, and which half it goes with */
+#ifdef USE_SKINNING
+vec2 limb() { float arm = rest.x > 0. ? bent.z : bent.w, more = rest.x > 0. ? first : first + 3.; vec4 to = vec4(half_(skinIndex.x, arm, more), half_(skinIndex.y, arm, more), half_(skinIndex.z, arm, more), half_(skinIndex.w, arm, more)); return vec2(dot(abs(to), skinWeight), dot(to, skinWeight) > 0. ? 1. : -1.); }
+#else
+vec2 limb() { return vec2(0.); }
+#endif
+/* no point goes through the plane between the halves: on a thick, short upper arm those near the shoulder did, and stood out of the sleeve like a tongue. A = metres from the elbow along its half */
+float near_(float D, float A) { float w = .012 * min(A / .06, 1.); return A <= 0. ? D : .5 * (D + sqrt(D * D + w * w)); }
+/* A metres from the elbow along a half (a = the same, but near the shoulder as it is at rest, because a lifted arm pushes the cloth together there) and h metres to the front of its middle, when the halves are bent by twice the angle of cs and sn -> metres from the plane between them, metres to the front. in_ = how round the inside is. */
+vec2 mitre(float A, float h, float a, float cs, float sn, float in_) { float as_ = max(abs(sn), 1e-4), k = max(h * sign(sn), 0.) * as_ / cs / .045, x = 1. - pow(1. - min(abs(a) / .15, 1.), 1.2 + 1.8 * exp(-k * k)), D = near_(A * cs - h * sn * (A < 0. ? -x : x), A), d = abs(D), o = -h * sign(sn), R = in_ + (past > 1.5 ? .40 : POINT) * .5 * (o + sqrt(o * o + .00004));
+  return vec2(D, (h + sign(sn) * (d < R * as_ ? R - cs * sqrt(max(0., R * R - d * d)) : d * as_)) / cs); }
+`, CALM = `attribute vec3 loose, even; uniform vec2 air; uniform float wide;
+/* how wide a tight sleeve is, metres: on a thick arm wider than on a thin one, but far from as much as the arm, or the sleeves of a stout figure look huge (David 2026-12-27). There it also gets slimmer again from the muscle to the armpit, a metres from
+   the elbow, or it hangs under the arm like a belly. lower() = which way is down from the middle of a lifted arm */
+float full() { return wide * min(stout, .75 + .25 * stout); }
+float slim(float a) { return .42 * max(0., stout - 1.) * max(0., a - .12); }
+vec3 lower(vec3 X, float side) { vec3 D = vec3(.5 * side, -1., 0.); return normalize(D - X * dot(D, X)); }
+/* how much of its folds a sleeve has lost (calm in moves/sleeve.ts): round the elbow as it is bent, and from there up to the shoulder as the arm is lifted */
+float calm(vec3 p) { float a = elbow(p).x; bool left = p.x > 0.; return .92 * max((1. - smoothstep(.07, .14, abs(a))) * smoothstep(.35, 1.1, left ? bent.x : bent.y), (1. - smoothstep(-.11, -.05, a)) * smoothstep(.25, .8, left ? air.x : air.y)); }
+`, FOLD = `
+#ifdef USE_SKINNING
+  { vec3 e = elbow(rest); vFold = vec3(e.x, 0., 0.); if (e.z < .11 && abs(e.x) < .17) {
+    bool left = rest.x > 0.; vec2 part = limb(); float on = part.x * smoothstep(-.17, -.145, e.x), s = part.y; vFold.z = on; vec3 k = vec3(left ? 1. : -1., 1., 1.);
+    mat4 F = bindMatrixInverse * getBoneMatrix((left ? bent.z : bent.w) + 1.) * bindMatrix, U = bindMatrixInverse * getBoneMatrix(left ? first + 1. : first + 4.) * bindMatrix; vec3 J = (F * vec4(k * joint, 1.)).xyz, u = normalize(mat3(U) * (k * ALONG)), v = normalize(mat3(F) * (k * ALONG)), fu = normalize(mat3(U) * (k * FRONT)), fv = normalize(mat3(F) * (k * FRONT));
+    vec3 n = normalize(u + v), f = fu + fv; f = normalize(f - n * dot(f, n)); vec3 b = cross(n, f), p = transformed - J, X = s > 0. ? v : -u, Y = s > 0. ? fv : fu; float cs = dot(v, n), sn = dot(v, f);
+    if (on > .01 && abs(sn) > .001) { TAUT float A = dot(p, X), h = dot(p, Y), in_ = mix(.045, INNER, smoothstep(.34, .78, sn)); float a = mix(A, abs(e.x), smoothstep(.07, .13, abs(e.x))); vec2 at = mitre(A, h, a, cs, sn, in_); if (past < .5) { float D = A * cs - h * sn, o = -h * sign(sn), up = .5 * (D + sqrt(D * D + .0002)); transformed += on * (n * (s * (up - D)) - f * (sign(sn) * .020 * stout * sn * sn * smoothstep(.030 * stout * stout, -.005, A) * smoothstep(-.02, .03, o))); vFold.x = s * up; } else { vec2 dA = (mitre(A + .0004, h, a + .0004, cs, sn, in_) - at) / .0004, dh = (mitre(A, h + .0004, a, cs, sn, in_) - at) / .0004;
+      transformed += on * (n * (s * at.x - dot(p, n)) + f * (at.y - dot(p, f)));
+      vec3 N = normalize(objectNormal); float nA = dot(N, X), nh = dot(N, Y); vec2 to_ = vec2(dh.y * nA - dA.y * nh, dA.x * nh - dh.x * nA) / max(.12, dA.x * dh.y - dh.x * dA.y); vec3 N1 = normalize(n * s * to_.x + f * to_.y + b * dot(N, b));
+      objectNormal = normalize(mix(N, N1, on)); transformedNormal = normalMatrix * objectNormal; vNormal = normalize(transformedNormal); vFold = vec3(s * at.x, -s * dot(N1, n), on); } } } }
+#endif
+`;
+/* A sleeve is drawn tight when the arm is lifted and the elbow bent (David 2026-12-27: "the clothes are pulled tight when it bends back", and then: it is to run straight from under the armpit, be wider at the muscle than on the
+   forearm, and not end in a round ball at the elbow). Each half of it becomes a smooth tube round the arm, before the two are fitted together: widest at the shoulder, narrower at the elbow and narrowest above the cuff. `wide` = how wide
+   the garment's own sleeve hangs there, metres (calm), so a thick coat stays thicker than a shirt; 0 = no long sleeve */
+const TAUT = `{ float t = step(1e-4, wide) * on * smoothstep(.25, .8, left ? air.x : air.y) * smoothstep(.42, 1.5, left ? bent.x : bent.y) * smoothstep(-.17, -.13, e.x) * smoothstep(.17, .13, e.x), a = max(dot(p, X), 0.), h = dot(p, Y) - .15 * a, k = dot(p, b), r = max(1e-4, length(vec2(h, k)));
+  vec3 o = (Y * h + b * k) / r; p += o * .9 * t * clamp(full() * mix(.86, s < 0. ? mix(1.0, .80, smoothstep(-.3, .7, h / r)) : .72, smoothstep(0., .14, a)) - (s < 0. ? slim(a) * smoothstep(-.1, .5, dot(o, lower(X, left ? 1. : -1.))) : 0.) - r, -.05, .03); transformed = J + p; objectNormal = normalize(mix(objectNormal, o * (dot(objectNormal, o) < -.3 ? -1. : 1.), .8 * t)); }`;
+/* The cloth in the armpit of a lifted arm hangs between the sleeve and the side, and came out there like a small pouch (David 2026-12-27, on the knitted sweater: "it still needs a slight pull at the armpit"; then: "a bit more, and what
+   is behind it looks like a black line"). So it is drawn in to the body, across the line from the arm to the side, most where a point goes half with the arm and near the armpit, until the back of the armpit lies behind the front and
+   the outline runs on from the sleeve into the side. A short sleeve (wide = 0) is drawn in less, or the bare arm in it would come out. Then the upper half of a long sleeve is held in to `full`: under the arm on everybody, and on a stout
+   arm (stout > 1) above it too, where the cloth stood up like a step before the shoulder. Never the forearm: folded back it lies as near the line of the upper arm */
+const PIT = `
+#ifdef USE_SKINNING
+  { bool left = rest.x > 0.; vec2 part = limb(); float w = part.x, side = left ? 1. : -1., on = smoothstep(.25, .8, left ? air.x : air.y) * step(part.y, 0.), own = step(1e-4, wide); vec3 k = vec3(side, 1., 1.);
+    if (on > 0. && w > 0.) { mat4 M = bindMatrixInverse * getBoneMatrix(left ? bent.z : bent.w) * bindMatrix; float t = on * smoothstep(0., .5, w) * mix(own * .6, 1., smoothstep(1., .92, w)) * smoothstep(mix(.08, .11, own), .02, length(vec3(abs(rest.x), rest.yz) - vec3(.140, 1.106, -.045)));
+      transformed += normalize(mat3(M) * vec3(-.2 * side, 1., 0.) + vec3(-.9 * side, .5, 0.)) * mix(.022, .050 * max(1., stout), own) * t;
+      vec3 X = -normalize(mat3(M) * (k * ALONG)), D = lower(X, side), d = transformed - (M * vec4(k * joint, 1.)).xyz, q = d - X * dot(d, X); float a = dot(d, X), r = max(1e-4, length(q)), R = mix(.86, .97, smoothstep(-.1, .5, dot(q / r, D))) * full() - slim(a) + 2. * wide * max(0., a - .12) * smoothstep(1.2, 1., stout);
+      transformed -= q / r * max(0., r - R) * .85 * own * on * smoothstep(.4, .95, w) * smoothstep(.07, .12, a) * mix(smoothstep(1., 1.15, stout) * smoothstep(-.205, -.165, elbow(rest).x), 1., smoothstep(-.1, .5, dot(q / r, D))); } }
+#endif
+`, SLEEVE = PIT + FOLD.replace("TAUT", TAUT);
+/* a sleeve throws the shadow of what is drawn: smooth on a lifted shoulder and with its elbow. The folds of the hanging arm, which lie in a heap there and are not seen (`calm`), threw a grey patch beside the neck. u = the uniforms of the piece */
+export function shadowOf(u: U): THREE.MeshDepthMaterial {
+  const m = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking}); m.customProgramCacheKey = () => "sleeve";
+  m.onBeforeCompile = s => {
+    for (const k of ["air", "bent", "first", "past", "joint", "stout", "wide"]) s.uniforms[k] = u[k];
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 rest; const float INNER = .008, POINT = .28;\n" + ELBOW).replace("#include <skinning_pars_vertex>", "#include <skinning_pars_vertex>\n" + SWELL + CALM)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 objectNormal = vec3(0., 0., 1.), transformedNormal, vNormal; transformed += limb().x * swell(rest) + calm(rest) * loose;").replace("#include <skinning_vertex>", "#include <skinning_vertex>" + SLEEVE);
+  }; return m;
+}
 export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({roughness: .8});
-  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}, ...noVeil()};
+  const u: U = {colB: {value: new THREE.Color("#fff")}, colC: {value: new THREE.Color("#222")}, face: {value: null}, surf: {value: null}, buzz: {value: 0}, beard: {value: new THREE.Vector3()}, burn: {value: new THREE.Vector2()}, grow: {value: new THREE.Vector4(0, .2, 0, 0)}, stub: {value: null}, dim: {value: null as THREE.DataTexture | null}, dimK: {value: 0}, line: {value: null as THREE.DataTexture | null}, seam: {value: new THREE.Vector3(...(seam || [0, 0, 0]))}, gloss: {value: 1}, edge: {value: new Array(24).fill(0)}, edgeK: {value: new THREE.Vector2()}, air: {value: new THREE.Vector2()}, bent: {value: new THREE.Vector4()}, first: {value: 0}, past: {value: 1}, wide: {value: 0}, joint: {value: new THREE.Vector3()}, stout: {value: 1}, ...noVeil()};
   if (kind === "skin") { u.line.value = new THREE.DataTexture(new Uint8Array(128), 128, 1, THREE.RedFormat); u.dim.value = new THREE.DataTexture(new Uint8Array(128 * 48), 128, 48, THREE.RedFormat); u.dim.value.wrapS = THREE.RepeatWrapping; for (const t of [u.line.value, u.dim.value]) { t.magFilter = t.minFilter = THREE.LinearFilter; m.addEventListener("dispose", () => t.dispose()); } m.roughness = .52; m.sheen = .35; m.sheenRoughness = .5; m.sheenColor.set("#ff9d7a"); }
   if (kind === "hair") { m.roughness = .85; m.specularIntensity = .5; m.side = THREE.DoubleSide; u.strand = {value: strandPicture()}; }
   const cloth = CLOTHS.includes(kind), stuff = stuffOf(kind, made), fab = FABRICS[stuff], sz = seam?.[2] || 0, skirt = sz === (kind === "cloth" ? 4 : 2) && ["cloth", "denim", "print", "cord"].includes(kind), more = kind === "denim" ? JEANS_MORE[sz] || "" : "", baggy = kind === "denim" && sz > 7 || kind === "print" && seam?.[1] === 3;
@@ -231,20 +372,26 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 tint; attribute vec3 rest; attribute vec2 huv; varying vec3 vRest; varying vec4 vTint; varying vec2 vUvH; varying vec3 vPlace; attribute float lining;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position; vRest = rest; vTint = tint; vUvH = huv;").replace("#include <project_vertex>", "#include <project_vertex>\n" + LINING);
-    if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line;").replace("vUvH = huv;", `vUvH = huv;
+    if (kind === "skin") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float buzz; uniform vec4 grow; uniform sampler2D line; varying vec2 vFist; const float INNER = .0010, POINT = .46;\n" + ELBOW).replace("#include <skinning_pars_vertex>", "#include <skinning_pars_vertex>\n" + SWELL).replace("#include <skinning_vertex>", "#include <skinning_vertex>" + FOLD.replace("TAUT", "")).replace("vUvH = huv;", `vUvH = huv; vFist = vec2(0.);
+#if defined(USE_MORPHTARGETS) && MORPHTARGETS_COUNT > 3
+vFist = rest.x > 0. ? vec2(morphTargetInfluences[2], morphTargetInfluences[0]) : vec2(morphTargetInfluences[3], morphTargetInfluences[1]);   // the thumb folded, and how closed the fist is (figure.ts fistOn)
+#endif
+ transformed += limb().x * swell(rest);
       if (buzz * grow.w > 0. && rest.y > 1.34) { vec3 q = rest - vec3(0., 1.520, -.012); float az = abs(atan(q.x, q.z)) / 3.14159, hg = (texture2D(line, vec2(az, .5)).r * 180. - degrees(acos(clamp(q.y / length(q), -1., 1.)))) / 30.; transformed += normal * grow.w * tint.b * smoothstep(0., mix(mix(.12, grow.y, smoothstep(.22, .33, az)), min(grow.y, .62), smoothstep(.55, .74, az)), hg); }   // hair cut to a few millimetres has a thickness`);
     if (kind === "hair") s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 along; varying vec4 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 hairWay = along.xyz;\n#ifdef USE_SKINNING\nhairWay = mat3(bindMatrixInverse) * mat3(skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW) * hairWay;\n#endif\nvAlong = vec4(mat3(modelViewMatrix) * hairWay, along.w);");
     /* the stored light is dark under the arm, where the arm hangs beside the body. When the arm is lifted (air: how far the left and the right one are) that dark goes away, or it would be a patch between the arm and the body */
-    if (cloth) s.vertexShader = s.vertexShader.replace("attribute vec3 rest;", "attribute vec3 cut; uniform vec2 air;").replace("vRest = rest;", "vRest = cut;")
+    if (cloth) s.vertexShader = s.vertexShader.replace("attribute vec3 rest;", "attribute vec3 rest; attribute vec3 cut; varying vec3 vBow; varying float vGather; const float INNER = .008, POINT = .28;\n" + ELBOW + GATHERS).replace("#include <skinning_pars_vertex>", "#include <skinning_pars_vertex>\n" + SWELL + CALM).replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nfloat still = calm(rest) * min(1., limb().x * 8.); objectNormal = normalize(mix(objectNormal, even, still));").replace("#include <skinning_vertex>", "#include <skinning_vertex>" + SLEEVE).replace("vRest = rest;", "vRest = cut;")
       .replace("vUvH = huv;", `vUvH = huv; float up = cut.x > 0. ? air.x : air.y;
-      if (up > 0.) { vec3 q = vec3(abs(cut.x), cut.yz) - vec3(.150, 1.12, -.037), d = vec3(.055, -.28, 0.); vTint.r = mix(vTint.r, 1., up * .8 * smoothstep(.12, .045, length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)))); }`)
+      if (up > 0.) { vec3 q = vec3(abs(rest.x), rest.yz) - vec3(.150, 1.12, -.037), d = vec3(.055, -.28, 0.); vTint.r = mix(vTint.r, 1., up * .8 * smoothstep(.12, .045, length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)))); }
+      vBow = round_(rest + loose); vGather = limb().x * min(past, 1.) * smoothstep(.42, 1.6, rest.x > 0. ? bent.x : bent.y) * smoothstep(.10, .085, abs(vBow.x)) * TALL * (1. - .85 * smoothstep(.25, .8, up)) * clamp((length(vBow.yz) - .037) / .014, .3, 1.);
+      transformed += limb().x * swell(rest) + still * loose + objectNormal * vGather * gathers(vBow);`.replace("TALL", ["worsted", "suitcheck", "pile"].includes(stuff) ? ".0022" : ".0065"))
       .replace("#include <shadowmap_vertex>", THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g, "shadowNormalBias * .35"));      // so that a fold throws its shadow on the cloth beside it
     /* what lies above the hem of the piece worn over it is never seen: it is drawn a little further back than it is, so that a pocket or a fold that stands out can't show through a coat, whatever the build and the move */
     if (cloth) s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + HEM).replace("#include <project_vertex>", `#include <project_vertex>
       if (edgeK.x > 0.) { float far = mvPosition.z - .07 * smoothstep(.000, -.008, below(position)); gl_Position.z = (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w; }`);
     let head = "uniform vec3 colB; uniform vec3 colC;\n" + NOISE + UNDER, col = "", nrm = "", f = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOWS);
     if (kind === "skin") {
-      head += HANDS + "uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl; vec2 hl;\n" + BRISTLES;
+      head += HANDS + ELBOW + "varying vec2 vFist; uniform sampler2D face; uniform sampler2D surf; uniform float buzz; uniform vec3 beard; uniform vec2 burn; uniform vec4 grow; uniform sampler2D line; uniform sampler2D stub; uniform sampler2D dim; uniform float dimK; vec4 sf; float bz; float bh; float bl; vec2 hl; vec3 nv;\n" + BRISTLES;
       col = `sf = mix(vec4(.5, 0., 0., 1.), texture2D(surf, vUvH), vTint.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(face, vUvH).rgb, vTint.g);
         /* short hair on the skin itself: single dark hairs that get denser higher up */
@@ -263,18 +410,27 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        hl = vRest.y < .9 ? handLines(vRest) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.);
+        nv = vec3(0.); hl = vRest.y < .9 ? handLines(vRest, vFist) : vec2(0.); diffuseColor.rgb *= 1. - .10 * min(hl.y, 1.7); if (vFist.x > .01 && vRest.y < .9) { vec2 fo = foldLines(vRest, vFist.x, vFist.y); diffuseColor.rgb *= 1. - fo.x * vec3(.16, .27, .30); hl.x -= fo.y * .00022; }
+        if (vRest.y < .85) { vec3 pa = palmOf(vRest, vFist); diffuseColor.rgb *= (1. - pa.x * vec3(.13, .22, .24)) * (1. - pa.y * vec3(.19, .33, .36)) * (1. + pa.z * vec3(.105, .080, .065)); hl.x -= pa.x * .00020; }
+        if (vFist.x + vFist.y > .02 && vRest.y < .9) { diffuseColor.rgb *= 1. - between(vRest, vFist) * vec3(.26, .40, .44); diffuseColor.rgb *= 1. - under(vRest, vFist) * vec3(.33, .49, .53); }
         if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
-        else { /* below the head it is a nail (the fingers: tools/avatar/hands.py, the toes: feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)), fh = step(.5, vRest.y); /* fh: a finger nail, shown a little clearer than a toe nail (David 21:16: short oval nails seen on the back of the hand); the toes are as they were */ diffuseColor.rgb = mix(diffuseColor.rgb * (1. - mix(.22, .38, fh) * rim), min(diffuseColor.rgb * mix(1.22, 1.30, fh) + mix(vec3(.030, .035, .040), vec3(.045, .045, .050), fh), vec3(1.)), nl); }
-        float ao = vTint.r * under(); if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
+        else if (vRest.y > .5) { /* a finger's nail (nailAt): a little lighter and pinker than the skin round it, whatever the skin's colour, a thin soft shade along its edge, a pale free edge */
+          nv = nailAt(vRest, vFist.x); float aa = max(length(fwidth(vRest)) * .6, .00008), nl = smoothstep(-aa, aa, nv.x), rim = smoothstep(-.0011, -.0001, nv.x) * (1. - nl), tipE = nl * (1. - smoothstep(.0009 - aa, .0009 + aa, nv.y - .0003 * nv.z * nv.z));
+          vec3 pl = min(diffuseColor.rgb * vec3(1.06, 1.05, 1.12) + vec3(.030, .032, .050), vec3(1.)); pl = mix(pl, min(pl * 1.05 + .035, vec3(1.)), smoothstep(.65, 1., nv.y * 60.) * .5);
+          diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .20 * rim), mix(pl, min(pl * 1.08 + vec3(.17, .22, .22), vec3(1.)), tipE), nl); nv.x = nl; hl.x += (nl * .00012 - rim * .00010); }
+        else { /* a toe's nail (tools/avatar/feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
+        float ao = vTint.r * under();
+        /* the elbow: soft shade where the two halves look at each other, which goes away by itself towards the middle of the arm; and the point of the elbow is a little darker and redder than the rest of the arm */
+        { float on = smoothstep(.42, 1.8, vRest.x > 0. ? bent.x : bent.y), d = abs(vFold.x), look = vFold.y * vFold.z; vec3 e = elbow(vRest); ao *= 1. - smoothstep(.12, .85, look) * (.30 * exp(-d / .004) + .22 * exp(-d / .016)) - .50 * on * max(smoothstep(.05, .35, look), vFold.z * step(e.z, .11) * smoothstep(.012, .030, e.y)) * exp(-d * d / .0000030);
+          if (e.z < .075) diffuseColor.rgb *= mix(vec3(1.), vec3(.88, .72, .67), (.25 + .65 * on) * exp(-(e.x * e.x + pow(max(0., e.y + .038), 2.) * 1.4) / .00062) * smoothstep(-.008, -.026, e.y)); } if (dimK > 0. && vRest.y > 1.28) { vec3 q = vRest - vec3(0., 1.520, -.012); ao *= mix(1., texture2D(dim, vec2(atan(q.x, q.z) / 6.28319 + .5, (degrees(acos(clamp(q.y / length(q), -1., 1.))) - 30.) / 135.)).r, smoothstep(1.28, 1.34, vRest.y)); } diffuseColor.rgb *= mix(vec3(.56, .33, .28), vec3(1.), smoothstep(.08, .90, ao));`;
       nrm = `float fd = clamp(1.2 - length(fwidth(vRest)) * 900., 0., 1.); float pore = (n3(vRest * 1700.) * .6 + n3(vRest * 800.) * .4) * .00006 * fd; normal = bumped(normal, -vViewPosition, pore + (sf.r - .5) * .0045 + (bh > 0. ? bh * .0006 : bz * n3(vRest * 620.) * .0009) * fd + hl.x * fd, 1.);`;
       f = f.replace("#include <lights_physical_pars_fragment>", lights(c => c.replace(DIRECT, `vec3 wr = vec3(.38, .24, .18); vec3 irradiance = pow(saturate((dot(geometryNormal, directLight.direction) + wr) / (1. + wr)), vec3(1.15)) * directLight.color;`).replace(SPEC, SPEC.replace("irradiance", "dotNL * directLight.color"))))
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35, .08, 1.);");
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness - sf.g * .30 + bz * .35 - max(nv.x, 0.) * .20, .08, 1.);");
     }
     if (cloth) {
       /* patterns are worked out per pixel from the place on the cloth, so they stay sharp. extra: 0 body, .15 a button or another hard thing, .5 sleeve, 1 ribbing; on hems uv = how far (6 cm = 1) the edge and the neck are */
-      head += "uniform vec3 seam; float hb, hard;\n" + (skirt ? PLACE_SKIRT : baggy ? PLACE_BAGGY : PLACE) + FABRIC_HEAD + (sz === 5 && more ? EMB : "");
-      col = `place(); px = length(fwidth(vRest)); hc = 0.; float rib = step(.8, vTint.a), ink = 0.; hb = 0.; hard = step(.1, vTint.a) * step(vTint.a, .2) * step(fwidth(vTint.a), .0004); diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, ${kind === "jacket" || kind === "sewn" ? "smoothstep(.5 - fwidth(vTint.g), .5 + fwidth(vTint.g), vTint.g)" : "vTint.g"}), colC, ${kind === "sewn" ? "smoothstep(.4999 - fwidth(vTint.b), .5 + fwidth(vTint.b), vTint.b)" : "vTint.b"}); vec3 bare = diffuseColor.rgb;`;
+      head += "uniform vec3 seam; float hb, hard, slack, hf, turned; varying vec3 vBow; varying float vGather; uniform vec2 air; uniform float wide;\nfloat pit(){ return smoothstep(.030, .066, length((vec3(abs(vRest.x), vRest.y - .6 * step(1.5265, vRest.y), vRest.z) - vec3(.140, 1.106, -.045)) * vec3(1., 1., .8))); }\n" + ELBOW + GATHERS + (skirt ? PLACE_SKIRT : baggy ? PLACE_BAGGY : PLACE) + FABRIC_HEAD + (sz === 5 && more ? EMB : "");
+      col = `place(); px = length(fwidth(vRest)); hc = 0.; hf = 0.; float rib = step(.8, vTint.a), ink = 0.; hb = 0.; hard = step(.1, vTint.a) * step(vTint.a, .2) * step(fwidth(vTint.a), .0004); diffuseColor.rgb = mix(mix(diffuseColor.rgb, colB, ${kind === "jacket" || kind === "sewn" ? "smoothstep(.5 - fwidth(vTint.g), .5 + fwidth(vTint.g), vTint.g)" : "vTint.g"}), colC, ${kind === "sewn" ? "smoothstep(.4999 - fwidth(vTint.b), .5 + fwidth(vTint.b), vTint.b)" : "vTint.b"}); vec3 bare = diffuseColor.rgb;`;
       if (kind === "stripe") col += `{ float ea = fwidth(sA), eb = fwidth(vRest.y), e = (arm ? ea : eb) / .066 * 2., p = abs(fract((arm ? sA + .030 : 1.21 - vRest.y) / .066) - .5) * 2.; diffuseColor.rgb = mix(diffuseColor.rgb, colB, smoothstep(.52 - e, .52 + e, p) * (1. - rib)); }`;
       if (kind === "denim") col += `{ /* jeans: twill, faded thighs and knees, and everything that is sewn: side seams, inseams, pockets, yoke. Worked out from the place on the body; tint.a = .5 is the lighter inside of the cloth (turned-up legs) */
           float X = abs(vRest.x), H = vRest.y, F = vRest.z, rev = step(.4, vTint.a) * step(vTint.a, .75), on = 1. - rev, st = 0., tw = n3(vec3(wuv * vec2(520., 90.), 1.)) * .5 + n3(vec3(wuv * vec2(1100., 260.), 4.)) * .5;
@@ -376,12 +532,23 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
           if (k == 6.) LINE(st, hm - seam.x - .0050, .0005, .9);
           diffuseColor.rgb *= 1. - .30 * ink; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.22 + .02, st * .75); hb -= ink * .0005; ink = 0.; }`;
       if (kind === "cord" && skirt) col += `{ float fr = step(0., vRest.z + .026), st = 0., ax = abs(vRest.x), sd = abs(wuv.x) - 1.5708 * length(vRest.xz + vec2(0., .026)), da = vRest.y / .0042, dash = mix(.7, smoothstep(.14, .26, abs(fract(da) - .5)), clamp(1.5 - fwidth(da) * 2., 0., 1.)); LINE(ink, vRest.x - .0165, .0009, fr); LINE(st, ax - .0130, .0006, fr * dash); LINE(ink, sd, .0008, 1.); diffuseColor.rgb *= 1. - .34 * ink; diffuseColor.rgb = mix(diffuseColor.rgb, colB, st * .55); hb -= ink * .0006; ink = 0.; }`;      /* a button band down the front of a corduroy skirt */
-      col += `if (seam.x > 0.) { float d = vUvH.x * .06 - seam.x; LINE(ink, d, .0006, 1. - rib); if (seam.y > 0.) LINE(ink, vUvH.y * .06 - seam.y, .0006, 1. - rib); diffuseColor.rgb *= 1. - .20 * ink; hb -= ink * .0005; }
+      /* the line beside a hem and beside the seam of the sleeve. Under a lifted arm the cloth is pulled out many times: there the line stays as thin as it is elsewhere, and fades */
+      col += `if (seam.x > 0.) { float out_ = 0.; for (int k = 0; k < 2; k++) if (seam[k] > 0.) { float d = vUvH[k] * .06 - seam[k], thin = min(1., length(vec2(dFdx(d), dFdy(d))) * 1.42 / max(1e-7, length(fwidth(vViewPosition.xy)))), e_ = fwidth(d) * .8 + .0002 * thin, l_ = (1. - rib) * pit() * smoothstep(.04, .34, thin) * smoothstep(.0006 * thin + e_, .0006 * thin - e_ * .3, abs(d)); ink = max(ink, l_); out_ = max(out_, l_ * (1. - thin)); } diffuseColor.rgb *= 1. - .20 * ink; hb -= (ink - out_) * .0005; }
         if (rib > .5) { float r = cos(vUvH.x * 1608.495), fade = clamp(1.5 - fwidth(vUvH.x) * 256. * 3.2, 0., 1.); r = mix(.3, r, fade); diffuseColor.rgb *= mix(.78, 1.04, smoothstep(-1., .5, r)); hb = r * .0009; }
         /* the inside of a sleeve, a leg or a hood lies in the shade, but not where the cloth only just turns away: there a fold would get a dotted outline */
-        float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition)));
-        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * under() * (1. - .60 * inside)));` + (fab.own ? "" : MATT);
-      nrm = `{ float fd = clamp(1.25 - px * 330., 0., 1.); normal = bumped(normal, -vViewPosition, hb * fd + hc * (1. - rib) * (1. - hard) * F(.012), 1.); }`;
+        /* gathers that a lifted arm turns over on the shoulder: they show their other side, but lie in the light as the cloth round them */
+        turned = gl_FrontFacing ? 0. : smoothstep(.25, .8, vRest.x > 0. ? air.x : air.y) * step(length(vec3(abs(vRest.x), vRest.yz) - vec3(.172, 1.245, -.045)), .095);
+        float inside = gl_FrontFacing ? 0. : smoothstep(.1, .5, -dot(normalize(vNormal), normalize(vViewPosition))) * (1. - turned);
+        /* a bent elbow: dark where the two halves of the sleeve lie against each other, and creases that go out from the inner end of the fold over the side of the arm */
+        slack = max(1., length(fwidth(vRest)) / max(1e-6, length(fwidth(vViewPosition.xy)))); float press = 1.; { float on = smoothstep(.42, 1.8, vRest.x > 0. ? bent.x : bent.y), look = vFold.y * vFold.z, away = abs(vFold.x), w = smoothstep(.0, .15, on) * smoothstep(.14, .11, abs(vBow.x)) * step(.25, vTint.a), lost = w * smoothstep(2.0, 4.2, slack);
+          float tight = max(1., .75 * slack); slack = mix(1., slack * slack, w); diffuseColor.rgb = mix(diffuseColor.rgb, bare, lost);      /* where the cloth is pressed together its threads would stand as many times steeper, and flicker */
+          float g = gathers(vBow), k = clamp(vGather / .006, 0., 1.); hf = vGather * g / tight; press = (1. - smoothstep(.12, .85, look) * (.46 * exp(-away / .006) + .30 * exp(-away / .022))) * (1. - .30 * k * pow(1. - g, 3.) * smoothstep(-.9, .4, vBow.y / .045) * smoothstep(.095, .06, abs(vBow.x))) * (1. - .30 * lost);
+          /* a sleeve that is drawn tight: a few long, shallow folds run slantwise round the arm from the armpit towards the elbow, and fainter ones on along the forearm */
+          float pull = smoothstep(.25, .8, vRest.x > 0. ? air.x : air.y) * smoothstep(.3, .9, on) * step(.001, wide) * smoothstep(.095, .070, length(vBow.yz)), ph = atan(vBow.z, vBow.y), al = vBow.x, rib_ = .5 + .5 * sin(ph * 4. + al * 30. + .8 * sin(al * 38. + ph)), l3 = pull * (smoothstep(-.18, -.13, al) * smoothstep(-.02, -.09, al) + .45 * smoothstep(.02, .06, al) * smoothstep(.15, .10, al)) * ${["worsted", "suitcheck", "pile"].includes(stuff) ? ".35" : "1."};
+          hf += l3 * .0030 * rib_ * rib_ / tight; press *= 1. - l3 * .18 * (1. - rib_) * (1. - rib_); }
+        diffuseColor.rgb *= mix(vec3(.34, .32, .38), vec3(1.), smoothstep(.0, .92, vTint.r * press * under() * (1. - .60 * inside)));` + (fab.own ? "" : MATT);
+            /* deep in the armpit the net is folded while the light goes over it as over smooth cloth: where a triangle lies across its own light, threads and seams would flash white */
+            nrm = `{ if (turned > .5) normal = -normal; float fd = clamp(1.25 - px * 330., 0., 1.); vec3 lie = cross(dFdx(vViewPosition), dFdy(vViewPosition)); float true_ = smoothstep(.15, .60, abs(dot(lie, normal)) / max(1e-12, length(lie))); normal = normalize(mix(normal, bumped(normal, -vViewPosition, (hb * fd + hc * (1. - rib) * (1. - hard) * F(.012)) / slack + hf, 1.), true_)); }`;
       f = f.replace("#include <roughnessmap_fragment>", `float roughnessFactor = mix(roughness, ${["worsted", "suitcheck", "pile"].includes(stuff) ? ".80" : ".42"}, hard);`);      /* buttons shine a little; on a blazer they are of old, matt brass */
     }
     if (kind === "shoe") {

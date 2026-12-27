@@ -144,7 +144,7 @@ PIECES = [("top-cropknit", top_cropknit, "knit", GIRL, {}),
           ("top-teddy", top_teddy, "sewn", [*GIRL, "yoke"], dict(seam=[6, 0, 1], hood=1, stuff="twill", dye=["#a98a6c", "#f3f0ea"])),
           ("top-puffbelt", top_puffbelt, "sewn", [*GIRL, "yoke"], dict(seam=[3, 0, 1], hood=1, stuff="nylon")),
           ("top-biker", top_biker, "sewn", [*GIRL, "yoke"], dict(seam=[2, 0, 1], hood=1, stuff="aviator", dye=["#b4b8bf", "#f3f0ea"]))]
-PIECES = [(n, (lambda f: lambda: onarms(f()))(f), mat, hides, {"pit": int(n[4:] not in ("peplum", "princess", "bowblouse")), **more}) for n, f, mat, hides, more in PIECES]
+PIECES = [(n, (lambda f: lambda: onarms(f()))(f), mat, hides, more) for n, f, mat, hides, more in PIECES]
 
 if __name__ == "__main__":
     for k in sys.argv[1:] or [*SHELLS, *("open-" + k for k in OPENED)]: c = saved(k[5:], OPENED[k[5:]]()) if k[:5] == "open-" else SHELLS[k](); k[:5] == "open-" or tailor.keep(k, c); print(k, len(c.v), "points", flush=True)

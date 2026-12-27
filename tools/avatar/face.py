@@ -63,7 +63,7 @@ def headscale(X):
         i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i]; h = p[np.argmin(p[:, 1])]; w = ss(.009, .030, _ROOT[i])[:, None]
         dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
         t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
-    return chinbreak(X)
+    return chinbreak(X) + taut()
 BREAK = dict(dent=.0095, pad=.0045, down=.0040, tuck=.0090)
 def chinbreak(X, dent=None, pad=None, down=None, tuck=None):
     """the soft break between the cheek and the chin (David 2026-12-23, from a Snapchat girl): seen at an angle the cheek comes down and in, the outline turns a little
@@ -77,6 +77,28 @@ def chinbreak(X, dent=None, pad=None, down=None, tuck=None):
     D = n * (pad * c - dent * g)[:, None]; D[:, 2] -= down * ss(1.364, 1.338, z) * fall(X0, .022, .050) * front
     u = ss(-.25, -.65, n[:, 2]) * ss(-.02, -.07, V0[:, 1]) * ss(1.300, 1.318, z) * ss(1.352, 1.338, z) * fall(X0, .055, .080) * ~EAR; D[:, 2] += tuck * u; D[:, 1] += tuck * .5 * u
     lips = ss(1.360, 1.368, z) * ss(1.402, 1.394, z) * fall(X0, .032, .044); return X + lap(D, E0, ~INMOUTH * (1 - lips) * .7, 6) * ss(1.300, 1.322, z + .4 * np.maximum(-V0[:, 1] - .03, 0))[:, None]
+TAUT = dict(edge=(-14., -5.), corner=(1.3535, 1.3600), low=1.310, slim=.0020, sharp=2.6); _TAUT = []
+def taut():
+    """the neck and the skin under the chin drawn tight (David 2026-12-27: a straight, even line there and no swelling). In every plane out from the middle of the neck the skin went from the jaw to the neck in one
+    slack bend that hung lower towards the throat. Here it goes straight in from the edge of the jaw, turns in a small bend and goes straight down. edge = where that begins, in degrees seen from the middle of the head,
+    corner = how high the bend lies (m), both as (at the chin, under the ear); slim = how much narrower the neck is (m); sharp = how tight the bend is.
+    It is worked out once, on the head that all faces come from, so faces, chins and jaws keep what is their own"""
+    if _TAUT: return _TAUT[0]
+    from geom import Rays
+    _TAUT.append(0.); X = headscale(onbody(smile(G, 1.3))); O = np.array([0, .045, 1.392]); d = X - O; r = np.hypot(d[:, 0], d[:, 1]); a = np.degrees(np.arctan2(np.abs(d[:, 0]), -d[:, 1])); f = np.degrees(np.arctan2(d[:, 2], r))
+    tri = quads2tris(X, Q); tri = tri[(~EAR & ~INMOUTH)[tri].all(1)]; ray = Rays((X, tri)); A = np.arange(0, 131, 5.); n = 60; far = np.zeros((len(A), n + 1)); way = np.zeros((len(A), n + 1, 2)); F = np.zeros((len(A), n + 1))
+    for i, q in enumerate(A):
+        k = float(ss(15, 85, q)); h = np.radians(q); aim = lambda t: np.c_[np.cos(t) * np.sin(h), -np.cos(t) * np.cos(h), np.sin(t)]; first = TAUT["edge"][0] * (1 - k) + TAUT["edge"][1] * k
+        t = np.radians(np.linspace(first, -75, 300)); low = np.degrees(t[np.argmax(ray.dist(O + aim(t) * 0., aim(t), .30) * np.sin(t) < TAUT["low"] - O[2])])      # down to where the neck is only neck
+        F[i] = np.linspace(first, low, n + 1); t = np.radians(F[i]); l = ray.dist(O + aim(t) * 0., aim(t), .30); P = np.c_[l * np.cos(t), l * np.sin(t)]; C, B = P[0], P[-1]; E = np.array([B[0] - TAUT["slim"], TAUT["corner"][0] * (1 - k) + TAUT["corner"][1] * k - O[2]])
+        w = np.linspace(0, 1, 400)[:, None]; b = ((1 - w) ** 2 * C + 2 * w * (1 - w) * TAUT["sharp"] * E + w ** 2 * B) / ((1 - w) ** 2 + 2 * w * (1 - w) * TAUT["sharp"] + w ** 2)
+        along = lambda p: np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; g, m = along(P), along(b); way[i] = np.c_[[np.interp(g / g[-1] * m[-1], m, b[:, j]) for j in (0, 1)]].T - P; far[i] = l
+    i = np.clip(a / 5, 0, len(A) - 1.001); i0 = i.astype(int); x = i - i0; M = np.zeros((len(X), 2)); L = np.zeros(len(X)); inside = np.zeros(len(X))
+    for j, w in ((i0, 1 - x), (i0 + 1, x)):
+        u = (f - F[j, 0]) / (F[j, -1] - F[j, 0]) * n; v = np.clip(u, 0, n - 1e-3); k = v.astype(int); y = v - k; M += (w * ((u > 0) & (u < n)))[:, None] * (way[j, k] * (1 - y)[:, None] + way[j, k + 1] * y[:, None]); L += w * (far[j, k] * (1 - y) + far[j, k + 1] * y)
+    M *= (ss(125, 95, a) * ~EAR * ~INMOUTH * (np.abs(np.linalg.norm(d, axis=1) - L) < .012))[:, None]
+    D = np.c_[d[:, :2] / np.maximum(r, 1e-6)[:, None] * M[:, :1], M[:, 1]]; _TAUT[0] = lap(even_(D), E0, .5 * ~INMOUTH, 3) * ss(1.288, 1.300, X[:, 2])[:, None]
+    _TAUT[0][:, 1] += .028 * INMOUTH * ss(-.045, -.012, X[:, 1]) * ss(1.366, 1.350, X[:, 2]); return _TAUT[0]                      # the back of the mouth lies behind the skin of the neck
 def unscale(p): return (np.asarray(p, float) - NECK) / HS + NECK
 def onbody(X): X = K * (1 - JOIN[:, None]) + X * JOIN[:, None]; near = fall(np.abs(_zw - 1.335 - .05 * ss(-.03, .05, V0[:, 1])), .02, .06) * (V0[:, 2] > 1.25) * ~EAR * ~(INMOUTH); return lap(X, E0, near * .6 * (_front < .06), 10)
 
