@@ -7,9 +7,9 @@ import {soft, type Rig, type Side} from "./rig";
 
 /* how much of a finger's curl each joint takes: root, middle, tip. 1.3 (a fist) makes about 90, 105 and 45 degrees, so the fingertips lie tucked against the palm */
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
-/* in a closed fist (from .8 to 1.3) the shares change: the middle joint a little less and the tip hardly at all, so the fingers' ends lie flat on the palm and their nails show (David's drawing of 2026-12-27).
-   With the shares above the ends stood into the palm */
-const FIST: Record<string, [number, number, number]> = {index: [1.21, .98, .03], middle: [1.21, 1.02, .01], grip: [1.21, 1.09, .03], little: [1.29, 1.23, .01]};
+/* in a closed fist (from .8 to 1.3) the shares change: the root bends a little less than a right angle, so that the middle joints stand up as round arches, and the last joint bends in, so that the fingers are
+   tucked into the palm and one sees the nails go into it (David 2026-12-27 16:14; before, the ends lay flat on the palm) */
+const FIST: Record<string, [number, number, number]> = {index: [1.074, 1.114, .403], middle: [1.074, 1.155, .403], grip: [1.087, 1.198, .403], little: [1.19, 1.291, .641]};
 /* beside a stretched finger (pointing, peace) the folded ones keep their middle joint up, as round arches over the thumb, and the last joint bends in, so that the ends go into the hand and the nails still
    show (David's arcs and lines of 2026-12-27 14:36): shares as in FIST, and the spread that keeps them side by side */
 const RAISED: Record<string, [number, number, number, number]> = {middle: [.97, 1.19, .31, -.052], grip: [1.02, 1.26, .32, -.136], little: [.99, 1.33, .43, -.084]};
@@ -21,7 +21,7 @@ const FOLDED = {
 };
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
 /* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */
-const CLOSE: Record<string, number> = {index: -.041, middle: -.064, grip: -.176, little: -.230};
+const CLOSE: Record<string, number> = {index: -.091, middle: -.052, grip: -.080, little: .017};
 /* at rest a little closer than the mesh is made (David 2026-12-24 21:16, his reference: the fingers side by side with small gaps); it fades as they curl into CLOSE */
 const EASE: Record<string, number> = {index: .07, middle: 0, grip: -.05, little: -.11};
 const D = new Vector3(), AX = new Vector3(), PALM = new Vector3(), QA = new Quaternion();

@@ -29,6 +29,9 @@ PADS = (.772, .046, .0075, .0014), (.770, .027, .0070, .0013), (.7715, .008, .00
 VALLEY = (.788, .034), (.816, .025), .0080, .0024
 CUP = .0050                                             # how far the little finger's root comes forward in a closed fist, as the outer edge of a real hand folds too: its knuckle then stands in one line with the others (m; cupped() in figure.ts)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
+LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
+TOUCH = {"index": (.797, .0472), "middle": (.799, .0297), "grip": (.8005, .0125), "little": (.807, -.002)}   # where the nails of a closed fist go into the palm (height, forwards)
+PRESS = .0016, .0016                                     # there the palm gives way, and swells below the fingertips (m)
 CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
@@ -263,8 +266,8 @@ def _rot(axis, a):
 
 THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
 THUMB_PEACE = {"baseAway": 10.2, "baseAcross": 8.8, "baseTurn": -11.6, "away": 41.7, "across": 59.9, "turn": 9.4, "fold": 70.3}   # and in the peace sign
-FIST_CURL = {"index": (1.21, .98, .03), "middle": (1.21, 1.02, .01), "grip": (1.21, 1.09, .03), "little": (1.29, 1.23, .01)}   # as FIST there
-CLOSE, LITTLE = {"index": -.041, "middle": -.064, "grip": -.176, "little": -.230}, .88   # as fingers() in app/src/avatar/moves/hands.ts
+FIST_CURL = {"index": (1.074, 1.114, .403), "middle": (1.074, 1.155, .403), "grip": (1.087, 1.198, .403), "little": (1.19, 1.291, .641)}   # as FIST there
+CLOSE, LITTLE = {"index": -.091, "middle": -.052, "grip": -.080, "little": .017}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=None):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
     JT = joints(); out = {}; q = "L" if sg > 0 else "R"; m = lambda p: np.array(p) * [sg, 1, 1]
@@ -365,17 +368,25 @@ def fist(P, W, T, IX, S):
         Y = Y + Nn3 * ((hump - dip) * on)[:, None]
         Z = Y - X
         for _ in range(3): Z[i] = Z[i] * .5 + .5 * (A[i] @ Z) / deg[i, None]                                  # no small steps in the shape (they shine)
-        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D + knuckles(P, W, IX, sg, index=(1, 1), middle=(0, 1))
+        D = np.zeros_like(P); D[i] = np.linalg.solve(M[i], Z[i][:, :, None])[:, :, 0]; out["fist" + q] = D + knuckles(P, W, IX, sg, index=(1.7, 1), middle=(.7, 1), grip=(.7, 0), little=(.5, 0)) + knuckles(P, W, IX, sg, at=2, **{f: LAST for f in ("index", "middle", "grip", "little")}) + pressed(P, W, IX, sg)
     return out
 
 
-def knuckles(P, W, IX, sg, **how):
+def pressed(P, W, IX, sg):
+    """the palm under the ends of a closed fist: it gives way where they press into it and swells toward the wrist beside that. Returns moves of the points of the hand at rest (m)"""
+    D = np.zeros_like(P); q = "L" if sg > 0 else "R"; k = ss(.352, .344, P[:, 0] * sg) * W[:, [IX["hand" + q], IX["thumbBase" + q]]].sum(1) * (P[:, 0] * sg > .29); dent, swell = np.zeros(len(P)), np.zeros(len(P))
+    for h, f in TOUCH.values():
+        z, y = P[:, 2] - h, P[:, 1] + f; dent = np.maximum(dent, np.exp(-(z / .0045) ** 2 - (y / .0075) ** 2)); swell = np.maximum(swell, np.exp(-((z - .0100) / .0050) ** 2 - (y / .0110) ** 2))
+    D[:, 0] = sg * (PRESS[0] * dent - PRESS[1] * swell) * k; return D
+
+
+def knuckles(P, W, IX, sg, at=1, **how):
     """the middle joint of a folded finger stands out as a round arch, not a square corner (David's arcs over the folded fingers, 2026-12-27 14:36): a low ridge over the middle of its back, and less on
-    both sides of it. how = {finger: (ridge, sides)}, in shares of KNOB; returns moves of the points of the hand at rest (m)"""
+    both sides of it. how = {finger: (ridge, sides)}, in shares of KNOB; at = 2: the last joint instead, over the nail. Returns moves of the points of the hand at rest (m)"""
     JT = joints(); D = np.zeros_like(P); q = "L" if sg > 0 else "R"
     for f, (ridge, sides) in how.items():
-        a, b, c = (np.array(JT[f][k]) * [sg, 1, 1] for k in (0, 1, 2)); d = unit(c - a); r = P - b; t = r @ d; r = r - np.outer(t, d); rl = np.maximum(np.linalg.norm(r, axis=1), 1e-6)
-        bk = unit(np.array([sg, 0, 0]) - d * (sg * d[0])); cs = r @ bk / rl; k = np.exp(-(t / .0062) ** 2) * ss(.4, .8, W[:, [IX[f + e + q] for e in ("", "Tip", "End")]].sum(1))
+        a, b, c = (np.array(JT[f][k]) * [sg, 1, 1] for k in (at - 1, at, at + 1)); d = unit(c - a); r = P - b; t = r @ d; r = r - np.outer(t, d); rl = np.maximum(np.linalg.norm(r, axis=1), 1e-6)
+        bk = unit(np.array([sg, 0, 0]) - d * (sg * d[0])); cs = r @ bk / rl; k = np.exp(-(t / (.0062, .0042)[at - 1]) ** 2) * ss(.4, .8, W[:, [IX[f + e + q] for e in ("", "Tip", "End")]].sum(1))
         D += (r / rl[:, None]) * ((KNOB[0] * ridge * np.clip(cs, 0, 1) ** 4 - KNOB[1] * sides * np.exp(-((cs - .55) / .32) ** 2)) * k)[:, None]
     return D
 
