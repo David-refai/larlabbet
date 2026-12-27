@@ -54,6 +54,16 @@ def subdivide(n, Q, fine=None):
             for i in range(1, len(P) - 1): T.append((P[0], P[i], P[i + 1])); src.append(f)
     T = np.array(T); src = np.array(src); used = np.unique(T); m = -np.ones(S.shape[0], int); m[used] = np.arange(len(used)); return S[used], m[T], src
 
+def finest(S, T, src, near):
+    """every triangle with all its points near gets a point halfway along each side, and those beside it take in the extra ones: for a crease, which can't be narrower than the triangles that lie across it. near = one yes or no for each point"""
+    e = np.sort(np.r_[T[:, :2], T[:, 1:], T[:, [2, 0]]], 1); on = near[e].all(1); key = np.unique(e[on], axis=0); n = S.shape[0]; new = {(a, b): n + i for i, (a, b) in enumerate(key.tolist())}; T2, src2 = [], []
+    for t, k in zip(T.tolist(), src.tolist()):
+        m = [new.get((min(t[i], t[(i + 1) % 3]), max(t[i], t[(i + 1) % 3]))) for i in range(3)]; c = [i for i in range(3) if m[i] is not None]
+        if len(c) == 3: q = [[t[0], m[0], m[2]], [m[0], t[1], m[1]], [m[2], m[1], t[2]], m]
+        elif c: i = c[0]; q = [[t[i], m[i], t[(i + 2) % 3]], [m[i], t[(i + 1) % 3], t[(i + 2) % 3]]]
+        else: q = [t]
+        T2 += q; src2 += [k] * len(q)
+    return vstack([S, (S[key[:, 0]] + S[key[:, 1]]) * .5]).tocsr(), np.array(T2, T.dtype), np.array(src2, src.dtype)
 def finer(S, T, src, fine, near):
     """one more step of subdivide(), only on the quads of the fine part where near is true (one for each, in the order of quadsof()): a joint that bends far would show its corners. Round the edge the points stay, and the triangles beside it take in the extra ones"""
     at, Q = quadsof(T, src, fine); Q = Q[near]; n, nq = S.shape[0], len(Q); H = np.concatenate([Q[:, [i, (i + 1) % 4]] for i in range(4)]); key, inv, cnt = np.unique(np.sort(H, 1), axis=0, return_inverse=True, return_counts=True); ne = len(key); inv = inv.reshape(4, nq).T
