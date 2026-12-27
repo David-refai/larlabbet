@@ -1,4 +1,4 @@
-/* the fingers (finger joints from tools/avatar/rig.py): each finger bends in two joints, the thumb in one. `grip` is the ring finger, and the middle and the
+/* the fingers (finger joints from tools/avatar/rig.py): each finger bends in three joints, and so does the thumb. `grip` is the ring finger, and the middle and the
    little finger go with it where nothing else is said, as in every recorded movement. Said by themselves they make signs: {middle: 0, grip: 1.25, little: 1.25} is a peace sign.
    0 = straight as at rest, 1 = curled well in, 1.3 = a fist (more and the fingertips come through the palm). The thumb: 1 = along the index finger, 2 = folded over the fist.
    Files made before the finger joints have none, and then the hand stays as it is */
@@ -7,6 +7,15 @@ import type {Rig, Side} from "./rig";
 
 /* how much of a finger's curl each joint takes: root, middle, tip. 1.3 (a fist) makes about 90, 105 and 45 degrees, so the fingertips lie tucked against the palm */
 const CURL = [1.22, 1.38, .62], OLD = [1.3, 1.3, 0];
+/* in a closed fist (from .8 to 1.3) the shares change: the middle joint a little less and the tip hardly at all, so the fingers' ends lie flat on the palm and their nails show (David's drawing of 2026-12-27).
+   With the shares above the ends stood into the palm */
+const FIST: Record<string, [number, number, number]> = {index: [1.21, .98, .03], middle: [1.21, 1.02, .01], grip: [1.21, 1.09, .03], little: [1.29, 1.23, .01]};
+/* and the thumb over it (radians): its first part turned a little in, its end across the index and the middle finger with the nail up and out. It bends in corners at its joints (the same drawing) */
+const FOLDED = {
+  fist: {away: .328, across: 1.141, turn: -.204, fold: 1.262, base: {away: .084, across: .108, turn: -.155}},
+  point: {away: .438, across: 1.148, turn: -.087, fold: 1.244, base: {away: .084, across: .115, turn: -.166}},      // closer in, as no index finger lies under it
+  peace: {away: .545, across: 1.045, turn: .164, fold: 1.227, base: {away: .178, across: .154, turn: -.202}},
+};
 /* at rest the fingers spread like a fan; as they curl they come together, so a fist is one shape with the four fingers side by side (radians at a full fist) */
 /* the little finger curls a little less, as it is shorter, or its tip comes out between the ring finger and the palm */
 const CLOSE: Record<string, number> = {index: .14, middle: -.04, grip: -.24, little: -.24};
@@ -27,11 +36,14 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
   if (i === 0 && spread) j.quaternion.premultiply(QA.setFromAxisAngle(PALM.set(1, 0, 0), spread));
   return true;
 }
-/* the thumb: a ball joint at its base (`across` = over the palm toward the little finger, `away` = out of the palm's plane, `turn` = round its own length, radians,
-   safe about -.3 to 1.6, -.3 to 1.2 and -.6 to .6) and one bending joint (`tip`, 0 to about 1.3, + toward the palm). These are the same turns fingers() uses for `thumb` */
-export function thumbJoint(r: Rig, side: Side, {across = 0, away = 0, turn = 0, tip = 0}: {across?: number; away?: number; turn?: number; tip?: number}) {
-  const s = side === "L" ? 1 : -1, t = r.b["thumbTip" + side]; r.b["thumb" + side]?.rotation.set(away, -s * across, s * turn);
-  if (t) t.rotation.set(0, -s * tip, 0);
+/* the thumb has three joints, as a real one (David 2026-12-27: it has joints and is not bent like a hose). `base` = the one at the wrist, which takes the muscle at the thumb's root with it (`across` = over the palm toward
+   the little finger, `away` = out of the palm's plane, `turn` = round its own length). Then the one where it leaves the hand (`across`, `away`, `turn`, the same way), and `fold` = the one before the nail, a hinge:
+   it bends the thumb's end toward its pad, 0 to about 1.4. `tip` turns the end round the hand's own length instead, as every recorded movement has it. All in radians, 0 = as at rest */
+export type Thumb = {across?: number; away?: number; turn?: number; tip?: number; fold?: number; base?: {across?: number; away?: number; turn?: number}};
+const HINGE: Record<Side, Vector3> = {L: new Vector3(.6951, -.4904, -.5256), R: new Vector3(.6951, .4904, .5256)};     // the line across the thumb's nail (tools/avatar/hands.py hinge())
+export function thumbJoint(r: Rig, side: Side, {across = 0, away = 0, turn = 0, tip = 0, fold = 0, base = {}}: Thumb) {
+  const s = side === "L" ? 1 : -1, t = r.b["thumbTip" + side]; r.b["thumbBase" + side]?.rotation.set(base.away || 0, -s * (base.across || 0), s * (base.turn || 0)); r.b["thumb" + side]?.rotation.set(away, -s * across, s * turn);
+  if (t) { t.rotation.set(0, -s * tip, 0); if (fold) t.quaternion.multiply(QA.setFromAxisAngle(HINGE[side], fold)); }
 }
 /* how much a finger is bent at rest in its middle joint (i = 1) or its tip joint (i = 2), round the same line as joint() turns it (radians) */
 const BENT: Record<string, number> = {}, E1 = new Vector3(), E2 = new Vector3();
@@ -46,20 +58,22 @@ export function fingers(r: Rig, side: Side, {index = 0, grip = 0, thumb = 0, mid
   const {b} = r, s = side === "L" ? 1 : -1; if (!b["index" + side]) return;
   /* beside a pointing finger the middle one folds a little further in than the others, as in a real hand, or it stands half out */
   const pointing = index < .4 && grip > .6 && (middle ?? grip) > .6;
-  middle ??= pointing ? Math.min(1.45, grip * 1.18) : grip;
+  middle ??= pointing ? Math.min(1.35, grip * 1.04) : grip;
   /* and the thumb lies over the folded middle finger, or it stands out beside the pointing one like a pistol */
-  if (pointing) thumb = Math.max(thumb, 1.9);
+  if (pointing) thumb = 2;
   /* two fingers up (peace) stand apart in a V, the thumb over the folded ones */
-  const peace = index < .4 && (middle ?? grip) < .4 && grip > .6; if (peace) thumb = Math.max(thumb, 1.9);
+  const peace = index < .4 && (middle ?? grip) < .4 && grip > .6; if (peace) thumb = 2;
   /* since 2026-12-24 a finger has three joints (rig.py): the curl is shared as in a real hand, most in the middle and the root joint and least at the tip (joint()).
      As they curl the fingers come together (CLOSE). A file with only two (no …End joint) bends as before: round the front-to-back line, 1.3 in each */
   for (const [n, k] of [["index", index], ["middle", middle], ["grip", grip], ["little", little]] as const) {
     if (!b[n + "End" + side]) { [b[n + side], b[n + "Tip" + side]].forEach((j, i) => j?.rotation.set(0, 0, -s * k * OLD[i])); continue; }
     const c = Math.min(1, Math.max(0, k) / 1.3), toward = CLOSE[n] * c + EASE[n] * (1 - c) + (peace && n === "index" ? -.13 : peace && n === "middle" ? .13 : 0);
     /* a stretched finger is straight (his reference): the small bend the mesh has at rest in the middle joints is taken away, and comes back as it curls */
-    for (const i of [0, 1, 2] as const) joint(r, side, n, i, k * CURL[i] * (n === "little" ? .88 : 1) - (i ? restBend(r, side, n, i) * (1 - c) : 0), i ? 0 : toward);
+    const shut = Math.min(1, Math.max(0, (k - .8) / .5));
+    for (const i of [0, 1, 2] as const) joint(r, side, n, i, k * (CURL[i] + (FIST[n][i] - CURL[i]) * shut) * (n === "little" ? .88 : 1) - (i ? restBend(r, side, n, i) * (1 - c) : 0), i ? 0 : toward);
   }
   /* at rest the thumb stands out at about 45 degrees from the fingers (his reference), not wider */
-  const along = Math.min(1, thumb), over = Math.max(0, thumb - 1);
-  thumbJoint(r, side, {away: along * .6 + over * .2, across: over * 1.5 + (1 - along) * .22, turn: along * .25 - over * .35, tip: along * .25 + over * 1.1});
+  const along = Math.min(1, thumb), over = Math.min(1, Math.max(0, thumb - 1));
+  const m = (a: number, b: number) => a + (b - a) * over, q = FOLDED[pointing ? "point" : peace ? "peace" : "fist"], o = {away: m(along * .6, q.away), across: m((1 - along) * .22, q.across), turn: m(along * .25, q.turn), tip: along * .25 * (1 - over), fold: m(.2, q.fold)};
+  thumbJoint(r, side, {...o, base: {away: over * q.base.away, across: over * q.base.across, turn: over * q.base.turn}});
 }

@@ -16,19 +16,21 @@ FINE = HAND.copy()                                     # the hand gets the extra
 # for each finger: its width at the root and at the tip (m), depth as part of the width, how far the knuckles stand out on the back,
 # the pads on the palm side, and half the angle the nail takes up (degrees)
 SHAPE = {"index": (.0204, .0188, .86, .0003, .0002, 40.), "middle": (.0210, .0193, .86, .0003, .0002, 40.), "grip": (.0200, .0184, .86, .0003, .0002, 40.),
-         "little": (.0172, .0156, .87, .0003, .0002, 40.), "thumb": (.0224, .0200, .88, .0004, .0006, 42.)}   # David 21:16 and 2026-12-27 13:10 (his reference sheets): round, slightly tapered fingers, the little one thinnest; the thumb thicker than all of them
+         "little": (.0172, .0156, .87, .0003, .0002, 40.), "thumb": (.0224, .0200, .88, .0014, .0008, 42.)}   # David 21:16 and 2026-12-27 13:10 (his reference sheets): round, slightly tapered fingers, the little one thinnest; the thumb thicker than all of them
 LOW, BESIDE, DEEP = .86, .14, 1.4                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106, .0118, .0142, .0190)),
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
 HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
-SOFTTIP = 24
-SOFT = 40                                              # how far the thumb's share of the skin runs into the palm (rounds of blending, corner())
+CMC, MCP = (.335, -.036, .838), (.3362, -.062, .798)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints())
+WAIST = (-.034, -.022, -.014, -.0045, .0035, .011, .020, .030), (.0116, .0101, .0094, .0116, .0116, .0103, .0104, .0098)     # half the thumb's width, at places along it from the joint before the nail (m)
+CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
+THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .003, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
 LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.10}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 3.0                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.665, .305)                                    # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length (nailAt() in shade.ts paints it there)
-ROLL = 30.                                             # the thumb's nail looks this much (degrees) away from the back of the hand, towards the free side of the thumb
+ROLL = 45.                                             # the thumb's nail looks this much (degrees) away from the back of the hand, towards the free side of the thumb
 
 
 def _rings(q):
@@ -95,6 +97,7 @@ def shape(P, S, T):
                 rb, rs = dot(r, b0), dot(r, sd0); lv = np.unique(np.round(s * 2) / 2); ext = lambda v: np.interp(s, lv, [np.abs(v[np.round(s * 2) / 2 == x]).max() for x in lv]); th = np.arctan2(rb / np.maximum(ext(rb), 1e-5), rs / np.maximum(ext(rs), 1e-5)) + turn; th = (th + np.pi) % (2 * np.pi) - np.pi
             a = np.interp(s, np.arange(top + 1), A)                                                         # how far along
             u = a / A[-1]; hw = (w0 + (w1 - w0) * ss(0, 1, u)) / 2
+            if name == "thumb": hw = np.interp(a - np.interp(joints[0], np.arange(top + 1), A), *WAIST)   # widest at the joint before the nail and slimmer on each side of it, so the joint shows as a corner on both edges (his drawing of 2026-12-27)
             # knuckles on the back over each joint and the root, pads on the palm side between them
             Aj = [np.interp(j, np.arange(top + 1), A) for j in joints]; up = np.clip(np.sin(th), 0, 1) ** 2; dn = np.clip(-np.sin(th), 0, 1) ** 1.5
             bump = sum(knk * np.exp(-((a - x) / .0042) ** 2) for x in Aj) * up
@@ -153,6 +156,8 @@ def shape(P, S, T):
         hh = (P[:, 0] * sg > .28) & (P[:, 1] > HEEL[0]) & (P[:, 2] > HEEL[1][0]) & (P[:, 2] < HEEL[1][-1]); zb = np.arange(HEEL[1][0], HEEL[1][-1] + .001, .0025); cu = np.array([P[hh & (np.abs(P[:, 2] - z_) < .003), 1].max() for z_ in zb])
         cu = np.convolve(np.pad(cu, 1, "edge"), [.25, .5, .25], "valid") - HEEL[0]; zz = P[hh, 2]; k = ss(HEEL[1][0], HEEL[1][0] + .008, zz) * ss(HEEL[1][-1], HEEL[1][-1] - .008, zz)
         P[hh, 1] = HEEL[0] + (P[hh, 1] - HEEL[0]) * (1 + ((np.interp(zz, *HEEL[1:]) - HEEL[0]) / np.interp(zz, zb, cu) - 1) * k)
+        # the thumb's middle joint stands out a little at the edge of the hand
+        M_ = np.array(MCP) * [sg, 1, 1]; o_ = unit(np.array([.35 * sg, -.85, -.35])); r = P - M_; m = HANDP & (P[:, 0] * sg > .25); P[m] += np.outer((CORNER * np.exp(-(np.linalg.norm(r - np.outer(r @ o_, o_), axis=1) / .0085) ** 2) * ss(.002, .009, r @ o_))[m], o_)
     # the webs between the fingers: the skin round the roots is drawn smooth, so the gap between two fingers ends in a soft saddle and not in a cut
     from scipy.sparse import coo_matrix; from scipy.spatial import cKDTree
     E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
@@ -177,13 +182,13 @@ def joints():
     for name in FINGER:
         lev, top, js = _finger(name, 1.); cen = np.array([P0[[v for v, k in lev.items() if k == i]].mean(0) for i in range(top + 1)])
         at = lambda r: np.array([np.interp(r, np.arange(top + 1), cen[:, i]) for i in range(3)]); d = unit(cen[3] - cen[1])
-        out[name] = [cen[1] - d * (np.linalg.norm(cen[1] - cen[0]) + .006), at(js[0]), at(js[1]), cen[-1]] if name != "thumb" else [np.array([.338, -.058, .805]), at(js[0]), cen[-1]]
+        out[name] = [cen[1] - d * (np.linalg.norm(cen[1] - cen[0]) + .006), at(js[0]), at(js[1]), cen[-1]] if name != "thumb" else [np.array(MCP), at(js[0]), cen[-1]]
     for k, v in out.items(): c0, ax = _stretch(k, 1.); out[k] = [p + ax * max((p - c0) @ ax, 0) * (LONGER[k] - 1) for p in v]
     for k, v in out.items(): out[k] = [_prox(k, 1., p[None])[0] for p in v]
     return {k: [tuple(round(float(x), 4) for x in p) for p in v] for k, v in out.items()}
 
 
-FINGERS_ALL = [n + e for n in ("index", "middle", "grip", "little") for e in ("", "Tip", "End")] + ["thumb", "thumbTip"]
+FINGERS_ALL = [n + e for n in ("index", "middle", "grip", "little") for e in ("", "Tip", "End")] + ["thumb", "thumbTip", "thumbBase"]
 def weights(W, P, IX):
     """the fingers take their part of the hand's weight, each part of a finger from the base mesh's own part of it (the face sets in FINGER), and they run
     softly into each other over a ring of the mesh at each joint. Where a finger meets the palm the palm goes with it over 8 mm. The thumb takes the ball of the
@@ -220,18 +225,18 @@ def corner(W, P, IX, T):
             fb = [IX[name + e + q] for e in ("", "Tip", "End")]; tot = W[:, h] + W[:, fb].sum(1); want = ss(-.004, .006, t) * tot
             F = W[:, fb[0]]; new = F + (want - W[:, fb[1]] - W[:, fb[2]] - F).clip(-F, None) * k
             new = np.minimum(new, tot - W[:, fb[1]] - W[:, fb[2]]); W[:, h] = tot - new - W[:, fb[1]] - W[:, fb[2]]; W[:, fb[0]] = new
-    # the thumb's root: in the base mesh its share of the skin ends within a few millimetres, and a thumb laid over the palm folded there like a flap (David's reference is one soft muscle)
+    # the thumb has three joints (David 2026-12-27: it has joints and is not bent like a hose): at the wrist (CMC), where it leaves the hand (MCP) and before the nail. Each part is stiff, and the skin
+    # goes from one to the next within a few millimetres, so a bent thumb shows corners. The first part is the muscle at the thumb's base, which goes softly over into the palm
     from scipy.sparse import coo_matrix
     n = len(P); E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A.sum(1)).ravel()
     for sg, q in ((1., "L"), (-1., "R")):
-        t, h = IX["thumb" + q], IX["hand" + q]; J = np.array(JT["thumb"][0]) * [sg, 1, 1]; tot = W[:, t] + W[:, h]; f = np.where(tot > 1e-6, W[:, t] / np.maximum(tot, 1e-6), 0.); near = np.linalg.norm(P - J, axis=1); k = ss(.045, .030, near) * (W[:, IX["thumbTip" + q]] < .01) * (tot > .02)
-        i = np.flatnonzero(k > 0); Ai = A[i]
-        for _ in range(SOFT): f[i] += ((Ai @ f) / deg[i] - f[i]) * k[i] * .8
-        W[:, t] = tot * f; W[:, h] = tot - W[:, t]
-        # and its last part turns over a longer piece of the thumb: laid over the fingers it turns up to 75 degrees there, which made a sharp step on its underside
-        e = IX["thumbTip" + q]; tot = W[:, t] + W[:, e]; i = np.flatnonzero(tot > .5); Ai = A[i]; f = np.where(tot > .02, W[:, e] / np.maximum(tot, 1e-6), 0.)
-        for _ in range(SOFTTIP): f[i] += ((Ai @ f) / deg[i] - f[i]) * .8
-        W[:, e] = tot * f; W[:, t] = tot - W[:, e]
+        C, M, I, Z = (np.array(p) * [sg, 1, 1] for p in (CMC, *JT["thumb"])); a0, a1, a2 = unit(M - C), unit(I - M), unit(Z - I); ib = [IX[k + q] for k in ("hand", "thumbBase", "thumb", "thumbTip")]
+        tot = W[:, ib].sum(1) * (P[:, 0] * sg > 0); on = np.flatnonzero(tot > 1e-6); f = np.zeros(n); f[on] = W[on][:, ib[1:]].sum(1) / tot[on]
+        t = np.clip((P - C) @ (M - C) / ((M - C) @ (M - C)), 0, 1); r = np.linalg.norm(P - C - t[:, None] * (M - C), axis=1); f = np.maximum(f, ss(*THENAR, r) * ss(-.004, .014, (P - C) @ a0)) * (tot > 1e-6)
+        inn = np.array([-.5 * sg, .85, 0]); inn = unit(inn - a0 * (inn @ a0)); wide = BEND[0] * (1 + 1.6 * ss(-.004, .008, (P - M) @ inn))      # on the inner side, where the skin is pressed together, over a longer piece, or it folds into itself
+        s1, s2 = ss(-1, 1, (P - M) @ unit(a0 + a1) / wide), ss(-BEND[1], BEND[1], (P - I) @ unit(a1 + a2)); X = np.stack([1 - f, f * (1 - s1), f * s1 * (1 - s2), f * s1 * s2], 1); Ao = A[on]
+        for _ in range(SOFT): X[on] = X[on] * .5 + .5 * (Ao @ X) / deg[on, None]
+        X[on] /= X[on].sum(1, keepdims=True); W[np.ix_(on, ib)] = tot[on, None] * X[on]
     return W
 
 
@@ -240,21 +245,26 @@ def _rot(axis, a):
     return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
 
 
-CURL, CLOSE, LITTLE = (1.22, 1.38, .62), {"index": .14, "middle": -.04, "grip": -.24, "little": -.24}, .88   # as fingers() in app/src/avatar/moves/hands.ts
+THUMB_FIST = {"baseAway": 4.8, "baseAcross": 6.2, "baseTurn": -8.9, "away": 18.8, "across": 65.4, "turn": -11.7, "fold": 72.3}   # the thumb over the fist, in degrees (moves/hands.ts FOLDED)
+FIST_CURL = {"index": (1.21, .98, .03), "middle": (1.21, 1.02, .01), "grip": (1.21, 1.09, .03), "little": (1.29, 1.23, .01)}   # as FIST there
+CLOSE, LITTLE = {"index": .14, "middle": -.04, "grip": -.24, "little": -.24}, .88   # as fingers() in app/src/avatar/moves/hands.ts
 def fist_pose(sg, k=1.3, thumb=2.):
     """the world turn and the place of each finger bone of one hand in a fist, the hand itself kept still (rig coordinates, as fingers() turns them)"""
     JT = joints(); out = {}; q = "L" if sg > 0 else "R"; m = lambda p: np.array(p) * [sg, 1, 1]
     for n in ("index", "middle", "grip", "little"):
         J = [m(p) for p in JT[n]]; R = np.eye(3); at = J[0]; kk = k * (LITTLE if n == "little" else 1)
         for i, e in enumerate(("", "Tip", "End")):
-            d = unit(J[i + 1] - J[i]); r = _rot(np.cross(d, [-sg, 0, 0]), kk * CURL[i])
+            d = unit(J[i + 1] - J[i]); r = _rot(np.cross(d, [-sg, 0, 0]), kk * FIST_CURL[n][i])
             if i == 0: r = _rot([1, 0, 0], CLOSE[n] * min(1, max(0, k) / 1.3)) @ r
             if i: at = out[n + NAMES_[i - 1] + q][1] + out[n + NAMES_[i - 1] + q][0] @ (J[i] - J[i - 1])
             R = R @ r; out[n + e + q] = (R, at, J[i])
-    J = [m(p) for p in JT["thumb"]]; along, over = min(1, thumb), max(0, thumb - 1)
-    away, across, turn, tip = along * .6 + over * .2, over * 1.5, along * .25 - over * .35, along * .25 + over * 1.1
-    R = _rot([1, 0, 0], away) @ _rot([0, 0, 1], -sg * across) @ _rot([0, 1, 0], -sg * turn); out["thumb" + q] = (R, J[0], J[0])
-    out["thumbTip" + q] = (R @ _rot([0, 0, 1], -sg * tip), J[0] + R @ (J[1] - J[0]), J[1]); return out
+    J = [m(p) for p in JT["thumb"]]; C = m(CMC); th = {k: np.radians(v) for k, v in THUMB_FIST.items()}
+    B = _rot([1, 0, 0], th["baseAway"]) @ _rot([0, 0, 1], -sg * th["baseAcross"]) @ _rot([0, 1, 0], -sg * th["baseTurn"]); at = C + B @ (J[0] - C); out["thumbBase" + q] = (B, C, C)
+    R = B @ _rot([1, 0, 0], th["away"]) @ _rot([0, 0, 1], -sg * th["across"]) @ _rot([0, 1, 0], -sg * th["turn"]); out["thumb" + q] = (R, at, J[0])
+    out["thumbTip" + q] = (R @ _rot(hinge(sg), th["fold"]), at + R @ (J[1] - J[0]), J[1]); return out
+def hinge(sg):
+    """the line across the thumb's nail, round which its last joint bends (+ towards the pad)"""
+    I, Z = (np.array(p) * [sg, 1, 1] for p in joints()["thumb"][1:]); d = unit(Z - I); b = _back(sg); b = unit(b - d * (d @ b)); sd = np.cross(d, b); n = b * np.cos(np.radians(ROLL)) + sd * -np.sign(sd[1]) * np.sin(np.radians(ROLL)); return unit(np.cross(n, d))
 NAMES_ = ("", "Tip", "End")
 
 

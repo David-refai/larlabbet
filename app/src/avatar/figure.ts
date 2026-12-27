@@ -516,10 +516,9 @@ export class Figure3 {
   private eyes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[] = [];
   private paint: {face: THREE.Texture; surf: THREE.Texture} | null = null; private paintKey = "";
   constructor(private d: Data) {
-    for (const [n, p, at] of d.h.bones) {
-      const b = new THREE.Bone(); b.name = n; const w = new THREE.Vector3(...at as [number, number, number]); this.rest[n] = w; this.bones[n] = b;
-      if (p) { b.position.copy(w).sub(this.rest[p]); this.bones[p].add(b); } else { b.position.copy(w); this.root.add(b); }
-    }
+    for (const [n, , at] of d.h.bones) { const b = new THREE.Bone(); b.name = n; this.rest[n] = new THREE.Vector3(...at as [number, number, number]); this.bones[n] = b; }
+    /* all of them first: a joint may hang on one that comes later in the list (the thumb on thumbBase) */
+    for (const [n, p] of d.h.bones) { const b = this.bones[n]; b.position.copy(this.rest[n]); if (p) { b.position.sub(this.rest[p]); this.bones[p].add(b); } else this.root.add(b); }
     /* the joints along the arms (moves/twist.ts) sit where the arm's own joint is, and the one in the elbow where the forearm begins; they are not in the files */
     for (const [n, on] of MORE) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[on].clone(); this.bones[n] = b; this.bones[on].add(b); }
     for (const [n, on, to] of HALF) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[to].clone(); b.position.copy(this.rest[to]).sub(this.rest[on]); this.bones[n] = b; this.bones[on].add(b); }

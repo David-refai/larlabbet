@@ -6,10 +6,10 @@ for s, q in ((1, "L"), (-1, "R")):
               ("leg" + q, (.080 * s, .025, .745), (.0936 * s, .041, .43), "hips"), ("shin" + q, (.0936 * s, .041, .43), (.1105 * s, .061, .10), "leg" + q), ("foot" + q, (.1105 * s, .061, .10), (.128 * s, -.10, .02), "shin" + q)]
 # finger joints (2026-12-23, for pointing): last in the list, so the places of the bones above keep their meaning. Since 2026-12-24 (David: the fingers
 # looked like threads) every finger bends where its own parts meet in the base mesh, in three joints (`JOINTS`, measured by hands.joints()), and the thumb
-# in two. The names that were there keep their place: index/indexTip, grip/gripTip (`grip` is the ring finger), thumb, middle/middleTip, little/littleTip;
+# in three (thumbBase, thumb, thumbTip). The names that were there keep their place: index/indexTip, grip/gripTip (`grip` is the ring finger), thumb, middle/middleTip, little/littleTip;
 # the joints at the fingertips (…End) and the thumb's second one (thumbTip) come last. Where a movement says nothing about the middle and the little
 # finger they follow `grip` (hands.ts)
-JOINTS = {"index": [(.358, -.0493, .7651), (.3561, -.051, .7273), (.3473, -.0494, .7054), (.3417, -.0481, .6867)], "middle": [(.3619, -.0286, .7656), (.3604, -.0258, .726), (.3515, -.0227, .7014), (.3451, -.0193, .6821)], "grip": [(.3591, -.0085, .7716), (.3605, .001, .7349), (.3545, .0069, .7122), (.3507, .0124, .6941)], "little": [(.3606, .0099, .7813), (.3548, .0208, .7522), (.3497, .0259, .7349), (.3473, .0301, .7212)], "thumb": [(.338, -.058, .805), (.3281, -.0803, .7661), (.3225, -.0965, .7408)]}
+JOINTS = {"index": [(.358, -.0493, .7651), (.3561, -.051, .7273), (.3473, -.0494, .7054), (.3417, -.0481, .6867)], "middle": [(.3619, -.0286, .7656), (.3604, -.0258, .726), (.3515, -.0227, .7014), (.3451, -.0193, .6821)], "grip": [(.3591, -.0085, .7716), (.3605, .001, .7349), (.3545, .0069, .7122), (.3507, .0124, .6941)], "little": [(.3606, .0099, .7813), (.3548, .0208, .7522), (.3497, .0259, .7349), (.3473, .0301, .7212)], "thumb": [(.3362, -.062, .798), (.3281, -.0803, .7661), (.3225, -.0965, .7408)], "thumbBase": [(.335, -.036, .838), (.3362, -.062, .798)]}
 def _j(n, i, s): p = JOINTS[n][i]; return (p[0] * s, p[1], p[2])
 for s, q in ((1, "L"), (-1, "R")):
     BONES += [("index" + q, _j("index", 0, s), _j("index", 1, s), "hand" + q), ("indexTip" + q, _j("index", 1, s), _j("index", 2, s), "index" + q),
@@ -19,7 +19,11 @@ for s, q in ((1, "L"), (-1, "R")):
     for n in ("middle", "little"): BONES += [(n + q, _j(n, 0, s), _j(n, 1, s), "hand" + q), (n + "Tip" + q, _j(n, 1, s), _j(n, 2, s), n + q)]
 for s, q in ((1, "L"), (-1, "R")):
     BONES += [(n + "End" + q, _j(n, 2, s), _j(n, 3, s), n + "Tip" + q) for n in ("index", "middle", "grip", "little")] + [("thumbTip" + q, _j("thumb", 1, s), _j("thumb", 2, s), "thumb" + q)]
-FINGERS = {"index", "indexTip", "grip", "gripTip", "thumb", "middle", "middleTip", "little", "littleTip", "indexEnd", "middleEnd", "gripEnd", "littleEnd", "thumbTip"}
+# the thumb's own first joint, down by the wrist (David 2026-12-27: the thumb has joints and is not bent like a hose): a real thumb has three, at the wrist, where it leaves the hand, and before the nail.
+# It is last in the list and still what `thumb` hangs on (figure.ts makes all the joints first and then hangs them up). A movement that says nothing about it leaves it still
+for s, q in ((1, "L"), (-1, "R")): BONES += [("thumbBase" + q, _j("thumbBase", 0, s), _j("thumbBase", 1, s), "hand" + q)]
+BONES = [(n, h, t, "thumbBase" + n[-1] if n[:-1] == "thumb" else p) for n, h, t, p in BONES]
+FINGERS = {"index", "indexTip", "grip", "gripTip", "thumb", "middle", "middleTip", "little", "littleTip", "indexEnd", "middleEnd", "gripEnd", "littleEnd", "thumbTip", "thumbBase"}
 NAMES = [b[0] for b in BONES]; IX = {n: i for i, n in enumerate(NAMES)}
 def fingers(W, P):
     """the fingers take their part of the hand's weight, part by part (hands.weights())"""
