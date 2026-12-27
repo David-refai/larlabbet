@@ -1,18 +1,16 @@
 import * as THREE from "three";
+import {armOf} from "./moves/yoke";
 
 /* How much further out each arm has to hang so that the hand goes clear of what is worn beside it: a wide coat, a full skirt, loose jeans, on every build.
    Seen from above, the clothes are written into a map: for each centimetre of height and each four degrees round the body, how far out the cloth lies. The points of the hand are held against that map. The answer is in radians, for the left and the right arm; 0 when the hand is clear already. The figure must stand in the pose it is to be measured in */
 const LOW = .5, ROWS = 30, STEP = Math.PI / 45, ACROSS = 48, BACK = .026, GAP = .003, SHOULDER = 1.185, MOST = .16;
-const HAND = /^(hand|index|middle|grip|little|thumb)/, ARM = /^(arm|turn|bend|fore|roll|hand)/;
+const HAND = /^(hand|index|middle|grip|little|thumb)/, ARM = /^(cap[3-7]|ball|arm|turn|low|fore|roll|hand)/;
 const palms = new WeakMap<string[], number[][]>();
 
 /* how much of a point follows the joints that `on` picks */
 function share(si: THREE.BufferAttribute, sw: THREE.BufferAttribute, i: number, on: boolean[]) { let w = 0; for (let k = 0; k < 4; k++) if (on[si.getComponent(i, k)]) w += sw.getComponent(i, k); return w; }
 /* how much of each point of a piece goes with the arms: 1 in a sleeve, 0 on the body */
-export function armed(g: THREE.BufferGeometry, names: string[]) {
-  const si = g.getAttribute("skinIndex") as THREE.BufferAttribute | undefined, sw = g.getAttribute("skinWeight") as THREE.BufferAttribute, on = names.map(n => ARM.test(n));
-  return Float32Array.from({length: g.getAttribute("position").count}, (_, i) => si ? share(si, sw, i, on) : 0);
-}
+export const armed = (g: THREE.BufferGeometry) => armOf.get((g.getAttribute("skinWeight") as THREE.BufferAttribute | undefined)?.array || g) || new Float32Array(g.getAttribute("position").count);
 
 export function beside(skin: THREE.SkinnedMesh, worn: THREE.SkinnedMesh[], names: string[]) {
   const v = new THREE.Vector3(), out = new Float32Array(2 * ACROSS * ROWS), at = (m: THREE.Mesh, k: string) => m.geometry.getAttribute(k) as THREE.BufferAttribute;

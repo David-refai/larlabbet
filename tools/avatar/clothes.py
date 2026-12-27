@@ -13,6 +13,7 @@ def glue(*ps):
     for p in ps: T.append(p["T"] + k); k += len(p["V"])
     at = dict(at=np.concatenate([p.get("at", p["V"]) for p in ps])) if any("at" in p for p in ps) else {}
     if any("flat" in p for p in ps): at["flat"] = np.concatenate([p.get("flat", np.full((len(p["V"]), 3), np.nan)) for p in ps])
+    if any("arm" in p for p in ps): at["arm"] = np.concatenate([p.get("arm", np.zeros(len(p["V"]), bool)) for p in ps])
     return dict({q: np.concatenate([p[q] for p in ps]) for q in ("V", "N", "c", "uv", "ao")}, T=np.concatenate(T), **at)
 def loops(t):
     """the open edges as ordered rings of points, longest first"""
@@ -86,6 +87,11 @@ def tee():
     out = [p, inside(p, hem, [(lambda q: q * [.975, .97, 1] + [0, 0, .010], .3), (lambda q: q * [.955, .95, 1] + [0, .001, .045], .1)]), inside(p, neck, [(lambda q: (q - [0, NC[1], 0]) * [.97, .97, 1] + [0, NC[1], -.012], .5), (lambda q: (q - [0, NC[1], 0]) * [1.02, 1.02, 1] + [0, NC[1], -.040], .3)])]
     for l in sl: s = np.sign(v[l, 0].mean()); d = ARMD * [s, 1, 1]; c = v[l].mean(0); out.append(inside(p, l, [(lambda q, c=c, d=d: c + (q - c) * .94 - d * .008, .3), (lambda q, c=c, d=d: c + (q - c) * .90 - d * .045, .1)]))
     return glue(*out)
+def roomy(g, more=.007):
+    """the sleeves of a close T-shirt, a little wider towards the hem: when the arm is lifted one sees into them, and the arm must have room there"""
+    V = g["V"].copy(); s = np.where(V[:, 0] < 0, -1., 1.)[:, None] * [1, 0, 0] + [0, 1, 1]; a = along(V); r = V * s - SHOULDER - a[:, None] * ARMD; i = np.nonzero((g["c"][:, 2] > .25) & (g["c"][:, 2] < .8) & (a > .02))[0]; e1 = unit(np.cross(ARMD, [0, 1, 0])); e = np.stack([e1, np.cross(ARMD, e1)]); q = r[i] @ e.T
+    b = np.clip((a[i] / .012).astype(int), 0, 9); mid = np.array([[(q[b == k, j].min() + q[b == k, j].max()) / 2 for j in (0, 1)] for k in np.unique(b)]); f = [np.polyfit((np.unique(b) + .5) * .012, mid[:, j], 1) for j in (0, 1)]; d = q - np.stack([np.polyval(f[j], a[i]) for j in (0, 1)], 1)
+    V[i] += (d / np.maximum(np.linalg.norm(d, axis=1), .004)[:, None] @ e) * (more * ss(.02, .07, a[i]))[:, None] * s[i]; return {**g, "V": V}
 def waistup(p, L):
     """the waist goes on up under the top"""
     m = p["V"][L].mean(0); q = inside(p, L, [(lambda q: m + (q - m) * [.965, .955, 1] + [0, 0, .018], 1.), (lambda q: m + (q - m) * [.935, .92, 1] + [0, 0, .040], 1.), (lambda q: m + (q - m) * [.90, .88, 1] + [0, 0, .062], 1.)]); q["ao"][:] = 1; q["N"] = normals(q["V"], q["T"]); return q
@@ -170,8 +176,10 @@ class Shell:
         if s.flat is not None: w = np.broadcast_to(w, len(s.v)).astype(float).copy(); w[s.open_()] = 0      # tailor.py cuts the edges clean, so they stay as they are
         s.v = lap(s.v, edges_of(s.q), w, it); return s
     def p(s):
-        """as a piece. uv = how far (6 cm = 1) the open edges below the neck and the armholes are, for the seams"""
-        e = edges_of(s.q); ah = np.unique(e[s.arm[e[:, 0]] != s.arm[e[:, 1]]].ravel()); ah = ah[s.arm[ah]]; rim = [i for l in s.rim(lambda p: (p[:, 2] < 1.0) | (np.abs(p[:, 0]) > .2)) for i in l]; F = s.v if s.flat is None else s.flat; far = lambda L, F=F: np.minimum(cKDTree(F[L]).query(F)[0], .06) / .06 if len(L) else np.ones(len(F)); return piece(s.v, quads2tris(s.v, s.q), x=.5 * s.arm, uv=np.c_[far(rim, s.v if s.name in ("tee", "longtee") else F), far(ah)]) | dict(at=beside(s.v, ~s.arm)) | ({} if s.flat is None else dict(flat=s.flat))
+        """as a piece. uv = how far (6 cm = 1) the open edges below the neck and the armholes are, for the seams. Deep in the armpit the body lies close to another part of the armhole, straight through the air, so there the way along the cloth counts too"""
+        e = edges_of(s.q); ah = np.unique(e[s.arm[e[:, 0]] != s.arm[e[:, 1]]].ravel()); ah = ah[s.arm[ah]]; rim = [i for l in s.rim(lambda p: (p[:, 2] < 1.0) | (np.abs(p[:, 0]) > .2)) for i in l]; F = s.v if s.flat is None else s.flat; far = lambda L, F=F: np.minimum(cKDTree(F[L]).query(F)[0], .06) / .06 if len(L) else np.ones(len(F)); hole = far(ah)
+        if len(ah): hole = np.maximum(hole, np.minimum(.65 * dijkstra(coo_matrix((np.linalg.norm(F[e[:, 0]] - F[e[:, 1]], axis=1), e.T), (len(F), len(F))).tocsr(), directed=False, indices=ah, min_only=True), .06) / .06)
+        return piece(s.v, quads2tris(s.v, s.q), x=.5 * s.arm, uv=np.c_[far(rim, s.v if s.name in ("tee", "longtee") else F), hole]) | dict(at=beside(s.v, ~s.arm)) | ({} if s.flat is None else dict(flat=s.flat))
     def cut(s, keep): f = keep[s.q].all(1); q = s.q[f]; u = np.unique(q); m = -np.ones(len(s.v), int); m[u] = np.arange(len(u)); s.v, s.arm, s.q, s.flat = s.v[u], s.arm[u], m[q], None if s.flat is None else s.flat[u]; return s
 def side(s): return lambda p: (p[:, 0] * s > .16) & (p[:, 2] > .76)      # the end of a sleeve, long or short
 HEMSIDE = lambda p: (np.abs(p[:, 0]) < .22) & (p[:, 2] < 1.0); NECKSIDE = lambda p: (np.abs(p[:, 0]) < .13) & (p[:, 2] > 1.17)
@@ -262,9 +270,12 @@ def top_hoodie():
 def skin_at(V, k=6):
     """the nearest skin: a point on it, its normal, and how far outside it V is"""
     d, i = cKDTree(P0).query(V, k=k); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; hp, hn = (P0[i] * w[..., None]).sum(1), unit((NB[i] * w[..., None]).sum(1)); return hp, hn, ((V - hp) * hn).sum(1)
+def besides(p, over):
+    """where a sleeve is beside a vest and not under it: it shows when the arm is lifted"""
+    return (p["c"][:, 2] > .25) & (p["c"][:, 2] < .8) & (p["V"][:, 2] < 1.14) & (np.abs(over["V"][:, 0]).max() < .20)
 def beneath(p, over, edge=.018, gap=.0030):
     """what shows of a garment that another one is worn over: the cloth well inside the other one is left out, and near its edges it lies `gap` under it, so it never comes through"""
-    V, n = p["V"].copy(), p["N"]; r = Rays((over["V"], over["T"])); out = r.dist(V + n * .0005, n, .05); at, m, ok = r.hit(V, -n); inn = np.where(ok, np.linalg.norm(at - V, axis=1), 9.); under = out < .05; through = ~under & (inn < .022) & ((m * n).sum(1) > .3); hid = under | through; bare = V[~hid]; far = cKDTree(bare).query(V)[0] > edge if len(bare) else hid
+    V, n = p["V"].copy(), p["N"]; r = Rays((over["V"], over["T"])); out = r.dist(V + n * .0005, n, .05); at, m, ok = r.hit(V, -n); inn = np.where(ok, np.linalg.norm(at - V, axis=1), 9.); under = out < .05; through = ~under & (inn < .022) & ((m * n).sum(1) > .3); hid = under | through; hid &= ~besides(p, over); bare = V[~hid]; far = cKDTree(bare).query(V)[0] > edge if len(bare) else hid
     E = np.unique(np.sort(np.r_[p["T"][:, [0, 1]], p["T"][:, [1, 2]], p["T"][:, [2, 0]]], 1), axis=0); push = np.where(through, inn + gap, np.where(under, np.maximum(gap - out, 0), 0)); push = np.maximum(lap(push[:, None], E, 1., 3)[:, 0], push); V = V - n * push[:, None]
     f = ~(hid & far)[p["T"]].all(1); u = np.unique(p["T"][f]); k = -np.ones(len(V), int); k[u] = np.arange(len(u)); q = {a: (V if a == "V" else p[a])[u] for a in p if a in ("V", "N", "c", "uv", "ao", "at", "flat")}; q["T"] = k[p["T"][f]]; return q
 AXIS = np.array([.001, .026]); _WAIST = None
@@ -445,7 +456,7 @@ def sleeve(R, wide, n=150, rows=36, folds=30, seed=5, puff=1., low=1.):
         x, y = ln[j], ln[-1] - ln[j]; ww = w + .05 * np.sin(22 * x + 3 * w) * ss(0, .06, x) * ss(0, .05, y); co, sn = np.cos(ww), np.sin(ww); q = lambda j, v: O[j, v] * np.clip(co, 0, 1) ** 2 + I[j, v] * np.clip(-co, 0, 1) ** 2 + B[j, v] * np.clip(sn, 0, 1) ** 2 + F[j, v] * np.clip(-sn, 0, 1) ** 2
         r = 1 / np.sqrt((co / np.where(co > 0, O[j, 1], I[j, 1])) ** 2 + (sn / np.where(sn > 0, B[j, 1], F[j, 1])) ** 2); r = r + (np.interp(ww % (2 * np.pi), np.arange(9) * np.pi / 4, WRISTR + WRISTR[:1]) - r) * fall(y, .004, .022); c, d, o, b = armline(q(j, 0)); ray = o * co[:, None] + b * sn[:, None]; X = c + ray * r[:, None]
         if j == 0: off = R(w) - X
-        t1, t2 = A1[i] * ss(0, .010, x) * fall(x, L1[i] * .35, L1[i]), A2[i] * ss(0, .008, y) * fall(y, L2[i] * .3, L2[i]); X = X + off * (fall(x, .010, .115) if j else 1.) + ray * ((t1 + t2) * h + slow(w, x) * ss(.05, .11, x) * ss(.02, .08, y) * (1 - .6 * np.clip(-co, 0, 1) ** 2))[:, None]; P[j] = X; at[j] = c + ray * np.minimum(np.linalg.norm(X - c, axis=1), skin_.dist(c, ray, .2) + .006)[:, None]
+        t1, t2 = A1[i] * ss(0, .010, x) * fall(x, L1[i] * .35, L1[i]), A2[i] * ss(0, .008, y) * fall(y, L2[i] * .3, L2[i]); X = X + off * (fall(x, .010, .115) if j else 1.) + ray * ((t1 + t2) * h + slow(w, x) * ss(.05, .11, x) * ss(.02, .08, y) * (1 - .6 * np.clip(-co, 0, 1) ** 2))[:, None]; P[j] = X; o_ = np.where(((X - SHOULDER) @ (ELB - SHOULDER) < 0)[:, None], SHOULDER, c); to = unit(X - o_); at[j] = o_ + to * np.minimum(np.linalg.norm(X - o_, axis=1), skin_.dist(o_, to, .2) + .006)[:, None]      # above the joint in towards it, not towards the arm's line, or the gathers would turn faster than the seam when the arm is lifted
         g_, k_ = wide[0].query(X, 12); g_ = np.exp(-(g_ / .008) ** 2) + 1e-9; g_ /= g_.sum(1)[:, None]; m = unit((wide[2][k_] * g_[:, :, None]).sum(1)); up = ((X - (wide[1][k_] * g_[:, :, None]).sum(1)) * m).sum(1); to = ss(-.4, .3, sn); D[j] = -m * (((1 - to) * ss(.05, .65, co) + to * ss(-.75, -.2, co)) * fall(q(j, 0), .10, .25) * np.log1p(np.exp((up + .0015) / .002)) * .002 * ss(0, .010, x))[:, None]
     return P, at, D
 def ringat(L):
@@ -455,6 +466,18 @@ def cutsleeves(c):
     """the shell without its sleeves: cut where the seam of a set-in sleeve lies. Returns its points, triangles, normals and the two armholes (left, right)"""
     z = c.v[:, 2]; h = armhole(c.v, None, None); h = np.where(z < 1.128, .02, np.minimum(h, .02)); m = (z < 1.143) & (z >= 1.128); h[m] += (.02 - h[m]) * ss(1.143, 1.128, z[m]); h[np.abs(c.v[:, 0]) < .09] = .02
     v, t, n = clip(c.v, quads2tris(c.v, c.q[(~c.arm)[c.q].all(1)]), normals(c.v, quads2tris(c.v, c.q)), h); Ls = [l for l in loops(t) if np.abs(v[l][:, 0].mean()) > .1]; return v, t, n, [max((l for l in Ls if v[l][:, 0].mean() * s > 0), key=len) for s in (1, -1)]
+def vestholes(c):
+    """the same for a vest. Where the sleeve was, the cloth lies crumpled under the arm and in over the ribs, and a vest has an edge there that shows as soon as the arm is lifted. So below the shoulder its armhole goes on in one calm curve, and the cloth beside it lies smooth. The last thing it gives is where the points were"""
+    v, t, n, holes = cutsleeves(c); was = v; E = edges_of(t); held = np.zeros(len(v), bool); held[np.concatenate(holes)] = True
+    for l in holes:
+        P = v[l]; m = P.mean(0); a = np.unwrap(np.arctan2(P[:, 2] - m[2], P[:, 1] - m[1])); turn = np.sign(a[-1] - a[0]); r = np.hypot(P[:, 1] - m[1], P[:, 2] - m[2]); out = np.abs(P[:, 0]); good = (out > np.median(out) - .010) | (P[:, 2] > 1.145)
+        A = lambda a: np.stack([f(k * a) for k in range(4) for f in (np.cos, np.sin)][:1] + [f(k * a) for k in range(1, 4) for f in (np.cos, np.sin)], 1); q = np.radians([-120., -105, -90, -75, -60]) + 2 * np.pi * np.round((a.mean() + np.pi / 2) / (2 * np.pi)); near = (v[:, 0] * m[0] > 0) & (np.abs(v[:, 1] - m[1]) < .025) & (np.abs(v[:, 2] - 1.080) < .015); foot = np.r_[a[good], np.repeat(q, 6)]
+        fit = lambda x, low_: A(b) @ np.linalg.lstsq(A(foot), np.r_[x[good], np.repeat(low_, 6)], rcond=None)[0]      # its foot lies level with the armpit, on the side of the vest
+        b = turn * np.maximum.accumulate(turn * a); x = np.r_[b[-1] - turn * 2 * np.pi, b, b[0] + turn * 2 * np.pi]
+        for _ in range(30): x[1:-1] = .25 * x[:-2] + .5 * x[1:-1] + .25 * x[2:]; x[0], x[-1] = x[-2] - turn * 2 * np.pi, x[1] + turn * 2 * np.pi
+        k = ss(1.160, 1.135, P[:, 2]); b = b + (x[1:-1] - b) * k; R = fit(r, (m[2] - 1.112) / np.sin(np.radians([60., 75, 90, 75, 60]))); Q = np.c_[fit(P[:, 0], np.full(5, np.median(v[near, 0]))), m[1] + R * np.cos(b), m[2] + R * np.sin(b)]; D = (Q - P) * k[:, None]; d, i = cKDTree(P).query(v, k=4); w = 1 / (d + 1e-5) ** 2; w /= w.sum(1)[:, None]
+        v = v + (D[i] * w[..., None]).sum(1) * (fall(d[:, 0], .010, .050) * (v[:, 0] * m[0] > 0))[:, None]; low = l[k > .5]; v = lap(v, E, fall(cKDTree(v[low]).query(v)[0], .020, .060) * (v[:, 0] * m[0] > 0) * ~held, 80)
+    return v, t, normals(v, t), holes, was
 PLAIN = [(.40, -.004), (.30, .0006), (0, .0016), (-.45, .0020), (-.93, .0016), (-1, -.0002), (-.97, -.0026), (-.5, -.0034)]
 def plainband(L, up, h, **k):
     """a flat band of the same cloth, with a row of stitches near each edge"""
@@ -469,20 +492,24 @@ def placket(sh, top, low, w=.0135, n=44):
     for q in np.linspace(top - .032, low + .045, 6): k = int(np.argmin(np.abs(mid[:, 2] - q))); out.append(button(mid[k], nm[k]))
     return glue(*out)
 def sewn(La, a, Lb, b):
-    """triangles between two rings of points on the same seam (point numbers and angles), so that both sides move together"""
-    i, j = np.argsort(a), np.argsort(b); La, a, Lb, b = np.asarray(La)[i], np.asarray(a)[i], np.asarray(Lb)[j], np.asarray(b)[j]; n, m = len(La), len(Lb); i = j = 0; T = []; A = lambda k: a[k % n] + 2 * np.pi * (k // n); B = lambda k: b[k % m] + 2 * np.pi * (k // m)
+    """triangles between two rings of points on the same seam (point numbers in their order round it, and angles), so that both sides move together. Here and there a ring takes a small step back: its order counts, not the angle, or the cloth would overlap there"""
+    def run(L, a): way = 1 if np.unwrap(np.r_[a, a[0]])[-1] > a[0] else -1; L, a = np.asarray(L)[::way], np.asarray(a)[::way]; s = -int(np.argmin(a)); return np.roll(L, s), np.maximum.accumulate(np.unwrap(np.roll(a, s)))
+    (La, a), (Lb, b) = run(La, a), run(Lb, b); n, m = len(La), len(Lb); i = j = 0; T = []; A = lambda k: a[k % n] + 2 * np.pi * (k // n); B = lambda k: b[k % m] + 2 * np.pi * (k // m)
     while i < n or j < m:
         if j >= m or (i < n and A(i + 1) <= B(j + 1)): T.append((La[i % n], La[(i + 1) % n], Lb[j % m])); i += 1
         else: T.append((La[i % n], Lb[(j + 1) % m], Lb[j % m])); j += 1
     return np.array(T)
+def facing(S, T):
+    """the triangles S of a seam, turned the way of the cloth T they are sewn to: two neighbours run along their common edge in opposite directions"""
+    way = lambda t: np.r_[t[:, :2], t[:, 1:], t[:, [2, 0]]] @ [10 ** 6, 1]; return S[:, ::-1] if np.isin(way(S), way(T)).sum() > np.isin(way(S[:, ::-1]), way(T)).sum() else S
 def top_blouse():
     """a blouse: straight and loose, buttoned at the front, with full sleeves that are gathered at the shoulders and into the cuffs"""
     c = neckline(calm(loose(Shell("longtee")), .392)); L = c.rim(HEMSIDE)[0]; m = fall(np.abs(c.v[:, 0]), .022, .060) * (c.v[:, 1] < .02) * ss(1.262, 1.225, c.v[:, 2]); m[L] = 0; c.smooth_(40, m); v, t, n, holes = cutsleeves(c); far = lambda P: np.minimum(cKDTree(P).query(v)[0], .06) / .06
     body = dict(piece(v, t, N=n, uv=np.c_[far(c.v[L]), far(np.concatenate([v[l] for l in holes]))], ao=1. + .5 * (cKDTree(np.concatenate([v[l] for l in holes])).query(v)[0] < .012)), at=beside(v))
     out, seams, laid, k = [body], [], [np.zeros((len(v), 3))], len(v); h = loose(Shell("hoodie")); wide = cKDTree(h.v), h.v, normals(h.v, quads2tris(h.v, h.q))
     for s, l in zip((1, -1), holes):
-        S = np.array([s, 1, 1]); P, A, D = sleeve(ringat(v[l] * S), wide, seed=5 if s > 0 else 11); r, m = P.shape[:2]; hid = P[:1] + unit(P[0].mean(0) - P[0]) * .004 - [.007, 0, 0]; P, A = np.r_[hid, P], np.r_[hid, A]; laid += [np.zeros((m, 3)), D.reshape(-1, 3) * S]; V = P.reshape(-1, 3) * S; T = grid(m, r + 1, True); T = T // (r + 1) + T % (r + 1) * m      # the first ring lies hidden inside the shoulder
-        f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (V[T].mean(1) - (P.mean(1) * S)[T[:, 0] // m])).sum() > 0 else T[:, ::-1]; out.append(dict(piece(V, T, x=.5, uv=np.ones((len(V), 2)), ao=np.where(np.arange(len(V)) < 4 * m, 1.55, 1.)), at=A.reshape(-1, 3) * S))
-        seams.append(sewn(l, inarm(v[l] * S)[1], k + m + np.arange(m), inarm(P[1])[1])); k += len(V)
+        S = np.array([s, 1, 1]); P, A, D = sleeve(ringat(v[l] * S), wide, seed=5 if s > 0 else 11); r, m = P.shape[:2]; hid = P[:1] + unit(P[0].mean(0) - P[0]) * .004 - [.007, 0, 0]; P, A = np.r_[hid, P], np.r_[hid, A]; laid += [np.zeros((m, 3)), D.reshape(-1, 3) * S]; V = P.reshape(-1, 3) * S; T = grid(m, r + 1, True); T = T // (r + 1) + T % (r + 1) * m      # the first ring lies hidden inside the shoulder and only gives the sleeve its fall: it isn't drawn, or it would come out under a lifted arm
+        f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * (V[T].mean(1) - (P.mean(1) * S)[T[:, 0] // m])).sum() > 0 else T[:, ::-1]; T = T[(T >= m).all(1)]; out.append(dict(piece(V, T, x=.5, uv=np.ones((len(V), 2)), ao=np.where(np.arange(len(V)) < 4 * m, 1.55, 1.)), at=A.reshape(-1, 3) * S))
+        seams.append(facing(sewn(l, inarm(v[l] * S)[1], k + m + np.arange(m), inarm(P[1])[1]), t)); k += len(V)
     for s, g in zip((1, -1), out[1:3]): out.append(plainband(g["V"][-m:], FORE * [s, 1, 1], .030, out=.0, n=64, it=6))
     neck = neckband(c, .013, FLAT_, out=.0002); neck["c"][:, 2] = 0; neck["uv"][:] = 1; low = min(loops(t)[:3], key=lambda l: v[l][:, 2].mean()); g = glue(*out, lining(body, low, .020, .0024), neck, placket(body, c.v[c.rim(NECKSIDE)[0]][:, 2].min() - .001, .7745)); g["T"] = np.r_[g["T"], *seams]; laid = np.concatenate(laid); g["morphs"] = dict(laid=np.r_[laid, np.zeros((len(g["V"]) - len(laid), 3))]); return g

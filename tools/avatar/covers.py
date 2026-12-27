@@ -147,7 +147,7 @@ def fallen(k, A, K, ring=True):
 # ---------- the hijab with one fold ----------
 # Its edge stands in front of the face, so that the face lies deep in the cloth; the cloth bulges over a knot of hair at the back; and under the chin there is a single wide fold, that comes out of
 # the cloth beside one cheek, hangs in a bow under the chin and goes over the other shoulder (crescent).
-RIM = [(0, 0, -.136, 1.655), (12, .029, -.134, 1.648), (25, .055, -.129, 1.631), (40, .081, -.123, 1.604), (55, .1025, -.115, 1.572), (70, .115, -.102, 1.538), (90, .1195, -.085, 1.495), (110, .1165, -.077, 1.450), (125, .1085, -.074, 1.412), (140, .094, -.082, 1.378), (155, .070, -.098, 1.350), (168, .038, -.110, 1.332), (180, 0, -.115, 1.325)]
+RIM = [(0, 0, -.136, 1.655), (12, .029, -.134, 1.648), (25, .055, -.129, 1.631), (40, .081, -.123, 1.604), (55, .1025, -.115, 1.572), (70, .115, -.102, 1.538), (90, .1195, -.085, 1.495), (110, .1165, -.077, 1.450), (125, .1085, -.074, 1.412), (140, .094, -.082, 1.378), (155, .070, -.098, 1.354), (168, .038, -.111, 1.343), (180, 0, -.117, 1.340)]
 def reshaped(rim):
     """the edge was measured on the first head. Where the skull has been made higher and rounder since (SKULL in face.py), it stands out as much further as the skin does, so the cap under it stays behind it"""
     q = np.array(rim, float); d = unit(q[:, 1:] - C); out = lambda X: .6 - Rays((X, quads2tris(X, Q))).dist(C + .6 * d, -d); q[:, 1:] += d * ((out(headscale(G)) - out(_grown(G))) * fall(q[:, 0], 100, 140))[:, None]; return q

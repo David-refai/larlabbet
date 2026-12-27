@@ -56,14 +56,14 @@ export function sides(g: THREE.BufferGeometry, tights: number[][]): THREE.Buffer
 /* the inside of a hem (0 in `sides`) */
 export const lining = (outer: THREE.BufferAttribute) => new THREE.BufferAttribute(Float32Array.from(outer.array, v => v === 0 ? 1 : 0), 1);
 const size = new THREE.Vector4(), clear = new THREE.Color(), at = new THREE.Vector3();
-/* the picture of the skirts `cloths` (each with an attribute `outer`), made again before each time that legs are drawn. on = the uniforms of the legs' materials */
+/* the picture of the skirts `cloths` (where each is, and the whole of it with an attribute `outer`), made again before each time that legs are drawn. on = the uniforms of the legs' materials */
 export class Veil {
   private scene = new THREE.Scene(); private to = new THREE.WebGLRenderTarget(1, 1, {minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false}); private on: [THREE.Mesh, Uniforms, THREE.Material][] = [];
   /* `legs` = the meshes with legs in them and their uniforms. hem = how high it is in the stance, short = 1 for a skirt that the thighs carry. In a long one the shin comes through as well, up to LOW metres under the hem;
      but never what is seen above the shoe or its sock, or the shoe would stand there empty */
-  constructor(cloths: THREE.Mesh[], legs: [THREE.Mesh, Uniforms][], private hem: number, short: number, shoe?: THREE.Mesh) {
+  constructor(cloths: {mesh: THREE.Mesh; whole: THREE.BufferGeometry}[], legs: [THREE.Mesh, Uniforms][], private hem: number, short: number, shoe?: THREE.Mesh) {
     let rim = 0; if (shoe) { const p = shoe.geometry.getAttribute("rest"), i = shoe.geometry.index!, all = shoe.geometry.groups; for (const {start, count} of all.length ? all : [{start: 0, count: i.count}]) for (let q = start; q < start + count; q++) rim = Math.max(rim, p.getY(i.getX(q))); } this.from = [LOW * (1 - short), LOW].map(low => Math.max(rim + .01, hem - low));
-    for (const c of cloths) { const m = new THREE.Mesh(c.geometry, cloth); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.userData.of = c; this.scene.add(m); }
+    for (const c of cloths) { const m = new THREE.Mesh(c.whole, cloth); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.userData.of = c.mesh; this.scene.add(m); }
     this.scene.matrixWorldAutoUpdate = false; for (const [m, u] of legs) { u.veilY.value.setScalar(this.from[0]); this.on.push([m, u, shadows[m.name === "skin" ? "skin" : "tights"](u)]); m.onBeforeRender = (r, _, cam, g, __, part) => { if (this.live && (!part || part as unknown === g.groups[0])) this.draw(r, cam, u); }; }
   }
   private draw(r: THREE.WebGLRenderer, cam: THREE.Camera, u: Uniforms) {
