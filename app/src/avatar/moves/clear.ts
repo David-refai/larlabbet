@@ -24,7 +24,7 @@ function belly(tops: BufferGeometry[]): Belly {
   for (let n = 0; n < 2; n++) { const q = r.slice(); for (let y = 0; y < ROWS; y++) for (let a = 0; a < COLS; a++) q[y * COLS + a] = (4 * at(r, y, a) + at(r, y - 1, a) + at(r, y + 1, a) + at(r, y, a - 1) + at(r, y, a + 1)) / 8; r = q; }
   return {r, still: {L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0]}};
 }
-const E = new Vector3(), W = new Vector3(), S = new Vector3(), e0 = new Vector3(), f0 = new Vector3(), h0 = new Vector3(), fore = new Vector3(), hand = new Vector3(), palm = new Vector3(), n = new Vector3(), p = new Vector3(), v = new Vector3(), u = new Vector3(), sum = new Vector3(), home = new Vector3();
+const E = new Vector3(), W = new Vector3(), S = new Vector3(), e0 = new Vector3(), f0 = new Vector3(), h0 = new Vector3(), fore = new Vector3(), hand = new Vector3(), palm = new Vector3(), n = new Vector3(), p = new Vector3(), v = new Vector3(), u = new Vector3(), sum = new Vector3(), lift = new Vector3(), home = new Vector3();
 const q0 = new Quaternion(), qS = new Quaternion(), qA = new Quaternion(), qF = new Quaternion(), qH = new Quaternion(), q1 = new Quaternion(), q2 = new Quaternion();
 const P = TRUNK.map(() => new Vector3()), Q = TRUNK.map(() => new Quaternion()), I = TRUNK.map(() => new Quaternion());
 /* where the three joints of the trunk are now, and how they are turned, in the figure's own space */
@@ -64,9 +64,12 @@ function lead(r: Rig, m: Belly, to: Float32Array, i: number): boolean {
     for (let k = 0; k < ROUNDS; k++) {
       const d = go(deep(r, m, E) + ELBOW - still[0] * hung); if (d > 1e-5) { E.addScaledVector(n, d).sub(S).setLength(L1).add(S); moved = true; }
       fore.copy(W).sub(E).setLength(L2); q1.setFromUnitVectors(f0, u.copy(fore).normalize()); hand.copy(h0).applyQuaternion(q1);
-      /* the deepest place says most about where the wrist goes */
-      let all = 0, far = 0; sum.set(0, 0, 0); POINTS.forEach(([f, h, out], i) => { const x = go(deep(r, m, palm.copy(E).addScaledVector(fore, f).addScaledVector(hand, h)) + out - still[i + 1] * hung) / (h ? 1.3 : f); if (x > 0) { const w = x ** 4; sum.addScaledVector(n, w); all += w; far += w * x; } });
-      if (all > 1e-16) { const x = far / all; if (x > 1e-5) { W.copy(E).add(fore).addScaledVector(sum.normalize(), x); moved = true; } } else if (d <= 1e-5) break;
+      /* what lies in the middle of the forearm is lifted out at both ends, the elbow and the wrist, with as little as it takes: from the wrist alone the arm would point away from the belly instead of lying across it. The deepest place says most */
+      let all = 0; sum.set(0, 0, 0); lift.set(0, 0, 0); POINTS.forEach(([f, h, out], i) => {
+        const x = go(deep(r, m, palm.copy(E).addScaledVector(fore, f).addScaledVector(hand, h)) + out - still[i + 1] * hung); if (x <= 0) return;
+        const w = x ** 4, k = w * x / ((1 - f) ** 2 + f ** 2) / (h ? 1.3 : 1); all += w; lift.addScaledVector(n, k * (1 - f)); sum.addScaledVector(n, k * f);
+      });
+      if (all > 1e-16) { W.copy(E).add(fore).addScaledVector(sum, 1 / all); E.addScaledVector(lift, 1 / all).sub(S).setLength(L1).add(S); moved = true; } else if (d <= 1e-5) break;
     }
     if (!moved) return; any = true; fore.copy(W).sub(E).setLength(L2); const o = i + a * 6;
     q1.setFromUnitVectors(e0, u.copy(E).sub(S).normalize()); put(to, o, q2.copy(qS).invert().multiply(q1).multiply(qS));
