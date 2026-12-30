@@ -59,7 +59,7 @@ export const ORGANS: Organ[] = [
     more: t3("Magsäcken kan töjas ut som en ballong när du äter.", "The stomach can stretch like a balloon when you eat.", "تتمدّد المعدة مثل البالون عندما تأكل.")},
   {id: "intestines", detail: "intestines", name: t3("Tarmarna", "The intestines", "الأمعاء"), layer: "organs", anchor: [200, 440], box: [140, 392, 120, 92],
     info: t3("Tarmarna tar upp näringen ur maten till blodet.", "The intestines take the nutrients from food into the blood.", "الأمعاء تمتصّ الغذاء من الطعام إلى الدم."),
-    more: t3("Tunntarmen är lika lång som en buss, ungefär 6 meter.", "The small intestine is as long as a bus, about 6 metres.", "الأمعاء الدقيقة طويلة مثل الحافلة، نحو 6 أمتار.")},
+    more: t3("Hos en vuxen är tunntarmen ungefär 4 meter, lika lång som en liten bil.", "In an adult the small intestine is about 4 metres, as long as a small car.", "طول الأمعاء الدقيقة عند البالغ نحو 4 أمتار، بطول سيارة صغيرة.")},
   {id: "kidneys", detail: "kidneys", name: t3("Njurarna", "The kidneys", "الكليتان"), layer: "organs", anchor: [254, 392], box: [136, 360, 128, 64],
     info: t3("Njurarna renar blodet och gör urin av det som ska bort.", "The kidneys clean the blood and make urine from the waste.", "الكليتان تنقّيان الدم وتصنعان البول من الفضلات."),
     more: t3("Du har två njurar. De är stora som en knytnäve.", "You have two kidneys. Each is about as big as a fist.", "لديك كليتان، كل واحدة بحجم قبضة اليد.")},
@@ -109,7 +109,7 @@ export const DETAILS: Record<DetailId, Detail> = {
       {id: "klaffar", name: t3("Klaffar", "Valves", "الصمامات")}, {id: "flode", name: t3("Blodflöde", "Blood flow", "جريان الدم")}],
     parts: [
       {id: "hf", name: t3("Höger förmak", "Right atrium", "الأذين الأيمن"), tabs: [OV, "kammare"], anchor: [236, 240], label: [70, 262],
-        info: t3("Hit kommer blodet från kroppen. Det har lämnat sitt syre.", "Blood from the body comes here. It has given away its oxygen.", "يصل إليه الدم من الجسم بعد أن أعطى الأكسجين.")},
+        info: t3("Hit kommer blodet från kroppen. Det har lämnat syre till cellerna.", "Blood from the body comes here. It has given oxygen to the cells.", "يصل إليه الدم من الجسم بعد أن أعطى الأكسجين للخلايا.")},
       {id: "hk", name: t3("Höger kammare", "Right ventricle", "البطين الأيمن"), tabs: [OV, "kammare"], anchor: [290, 380], label: [70, 420],
         info: t3("Pumpar blodet till lungorna för att hämta nytt syre.", "Pumps the blood to the lungs to pick up new oxygen.", "يضخّ الدم إلى الرئتين ليأخذ أكسجينًا جديدًا.")},
       {id: "vf", name: t3("Vänster förmak", "Left atrium", "الأذين الأيسر"), tabs: [OV, "kammare"], anchor: [404, 236], label: [576, 300],
@@ -238,7 +238,7 @@ export const DETAILS: Record<DetailId, Detail> = {
       {id: "hnjure", name: t3("Höger njure", "Right kidney", "الكلية اليمنى"), tabs: [OV], anchor: [0, 0], label: [0, 0],
         info: t3("Njurarna sitter i ryggen, en på varje sida. Den högra sitter lite lägre, för levern ligger ovanför.", "The kidneys sit at the back, one on each side. The right one sits a little lower, because the liver is above it.", "الكليتان في الظهر، واحدة في كل جهة. اليمنى أخفض قليلًا لأن الكبد فوقها.")},
       {id: "vnjure", name: t3("Vänster njure", "Left kidney", "الكلية اليسرى"), tabs: [OV], anchor: [0, 0], label: [0, 0],
-        info: t3("Varje njure har miljontals små filter som silar blodet.", "Each kidney has millions of tiny filters that sieve the blood.", "في كل كلية ملايين المرشّحات الصغيرة التي تصفّي الدم.")},
+        info: t3("Varje njure har ungefär en miljon små filter som silar blodet.", "Each kidney has about a million tiny filters that sieve the blood.", "في كل كلية نحو مليون مرشّح صغير يصفّي الدم.")},
       {id: "njurartar", name: t3("Njurartär", "Renal artery", "الشريان الكلوي"), tabs: [OV], anchor: [0, 0], label: [0, 0],
         info: t3("För blod som ska renas in till njuren.", "Brings blood that needs cleaning into the kidney.", "يُدخل إلى الكلية الدم الذي يحتاج إلى تنقية.")},
       {id: "njurven", name: t3("Njurven", "Renal vein", "الوريد الكلوي"), tabs: [OV], anchor: [0, 0], label: [0, 0],
@@ -281,7 +281,7 @@ export const EX3D = {
 export interface Bit {id: string; layer: "skeleton" | "muscles"; name: T3; info: T3}
 export const BITS: Bit[] = [
   {id: "skalle", layer: "skeleton", name: t3("Skallen", "The skull", "الجمجمة"),
-    info: t3("Ett hårt skal av ben som skyddar hjärnan. Underkäken är det enda benet i huvudet som kan röra sig.", "A hard shell of bone that protects the brain. The lower jaw is the only bone in the head that can move.", "غلاف صلب من العظم يحمي الدماغ. الفك السفلي هو العظم الوحيد في الرأس الذي يتحرّك.")},
+    info: t3("Ett hårt skal av ben som skyddar hjärnan. Underkäken är det enda av skallens stora ben som kan röra sig.", "A hard shell of bone that protects the brain. The lower jaw is the only big bone of the skull that can move.", "غلاف صلب من العظم يحمي الدماغ. الفك السفلي هو العظم الكبير الوحيد في الجمجمة الذي يتحرّك.")},
   {id: "ryggrad", layer: "skeleton", name: t3("Ryggraden", "The spine", "العمود الفقري"),
     info: t3("Många små ben, kotor, på rad. De håller dig upprätt och skyddar ryggmärgen inuti.", "Many small bones, vertebrae, in a row. They hold you upright and protect the spinal cord inside.", "عظام صغيرة كثيرة تسمّى الفقرات، مصفوفة معًا. تُبقيك منتصبًا وتحمي الحبل الشوكي في داخلها.")},
   {id: "revben", layer: "skeleton", name: t3("Revbenen", "The ribs", "الأضلاع"),

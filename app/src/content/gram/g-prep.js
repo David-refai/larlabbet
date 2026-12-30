@@ -33,7 +33,7 @@ topic({id:"egprep",no:14,grades:"4–8",title:["Prepositions: prepositioner","Pr
  short:"into / out of · across · through · over / under · up / down",
  tip:["Föreställ dig rörelsen: in i, ut ur, över, genom.","Imagine the movement: into, out of, across, through.","تخيّل الحركة: إلى الداخل، إلى الخارج، عبر السطح، من خلال."],
  q:[["She walked ___ the room and sat down.",["into","out of"],0],["We swam ___ the river to the other side.",["across","along"],0],["The train went ___ a long tunnel.",["through","across"],0],["He got ___ of the car.","out"],
-  ["The plane flew ___ the clouds.",["above","under"],0],["Go ___ the stairs to the second floor.",["up","down"],0],["They walked ___ the beach for hours.",["along","into"],0],["The cat ran ___ the bed to hide.",["under","over"],0]]},
+  ["The plane flew ___ the sea to Greece.",["over","through"],0],["We're on the ground floor. Go ___ the stairs to the second floor.",["up","down"],0],["They walked ___ the beach for hours.",["along","into"],0],["The cat ran ___ the bed to hide.",["under","over"],0]]},
 {name:"for / since / during / while / until / by",lv:"B1",
  say:["For visar hur länge, since från när. During står före ett substantiv, while före en sats. Until betyder fram till, och by betyder senast.","For shows how long, since shows from when. During goes before a noun, while before a clause. Until means up to that time, and by means at the latest.","for تبيّن المدة وsince تبيّن البداية. during تأتي قبل اسم وwhile قبل جملة. until تعني «حتى» وby تعني «في موعد أقصاه»."],
  rows:["[for] two hours  ·  [since] 2 o'clock","[during] the film  ·  [while] I was watching the film","I'll wait [until] six.  (I'm waiting the whole time)","Finish it [by] Friday.  (Friday at the latest)"],

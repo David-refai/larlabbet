@@ -180,9 +180,9 @@ const PAT={steps:[
   draw:()=>[A.wipe(),A.tx(L(t3("Vilken figur har 61 stickor?","Which figure has 61 sticks?","أي شكل فيه 61 عودًا؟")),400,60,40,"b"),
    ...eqR(`3 ${MUL()} n + 1`,"61",160),...ann("− 1",160),...eqR(`3 ${MUL()} n`,"60",250),...ann(`${DIVS()} 3`,250),...eqR("n","20",340,54,"g"),A.loop(410,322,100,40,"g"),
    A.tx(L(t3("Figur 20 har 61 stickor.","Figure 20 has 61 sticks.","في الشكل 20 واحد وستون عودًا.")),400,445,38,"g")]},
- {say:t3("Alla mönster växer inte lika mycket. Kvadraterna ökar med 3, 5, 7 och så vidare. Figur 10 har 10 · 10 = 100 prickar.",
-   "Not every pattern grows by the same amount. The squares grow by 3, 5, 7 and so on. Figure 10 has 10 × 10 = 100 dots.",
-   `ليست كل الأنماط تنمو بالمقدار نفسه. المربعات تزيد 3 ثم 5 ثم 7 وهكذا. في الشكل 10 يوجد ${LR("10 × 10 = 100")} نقطة.`),
+ {say:t3("Alla mönster ökar inte lika mycket varje gång. Kvadraterna ökar med 3, 5, 7 och så vidare. Figur 10 har 10 · 10 = 100 prickar.",
+   "Not every pattern grows by the same amount each time. The squares grow by 3, 5, 7 and so on. Figure 10 has 10 × 10 = 100 dots.",
+   `ليست كل الأنماط تزيد بالمقدار نفسه في كل مرة. المربعات تزيد 3 ثم 5 ثم 7 وهكذا. في الشكل 10 يوجد ${LR("10 × 10 = 100")} نقطة.`),
   draw:()=>{const g=30,X=[130,270,440,640],by=250,o=[A.wipe(),A.tx(L(t3("Kvadrattal","Square numbers","الأعداد المربعة")),400,60,42)];
    [1,2,3,4].forEach((n,i)=>{const P=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)P.push([X[i]-(n-1)*g/2+c*g,by-(n-1-r)*g]);o.push(A.p(dots(P),"g",20),qt(n*n,X[i],by+56,34,"b"))});
    [0,1,2].forEach(i=>o.push(A.arrow(X[i]+26,by+76,X[i+1]-26,by+76,"o",-22),A.tx(`+${2*i+3}`,(X[i]+X[i+1])/2,by+124,30,"o")));
@@ -211,7 +211,7 @@ LESSONS.push({id:"pattern6",subject:"math",grades:"6",kind:"wb",
    const counts=c.map((v,i)=>A.tx(v,r.cx[i],by+82,36,"b"));
    if(level===0)return{kind:"num",ans,show:F.cnt(ans),hc:7,q,sol:[...counts,...steps6(r.cx,by+98,F.d),A.hl(210,428,380,64),A.tx(N===4?`${c[2]} + ${F.d} = ${ans}`:`${c[2]} + ${F.d} + ${F.d} = ${ans}`,400,476,46,"g")]};
    return{kind:"num",ans,show:F.cnt(ans),hc:4,q:[...q,...counts],sol:[...steps6(r.cx,by+98,F.d),A.hl(220,428,360,64),A.tx(`${c[0]} + ${N-1} ${M} ${F.d} = ${ans}`,400,476,46,"g")]};}
-  const d=rint(2,7),c0=rint(1,9),n=rint(12,40),N=d*n+c0,X=i=>290+i*100,o=[A.wipe(),A.tx(L(rint(0,1)?t3(`Talföljden fortsätter. Vilken figur har talet ${N}?`,`The sequence goes on. Which figure has the number ${N}?`,`تستمر المتتالية. أي شكل فيه العدد ${N}؟`):t3(`Mönstret fortsätter. Vilken figur har talet ${N}?`,`The pattern goes on. Which figure has the number ${N}?`,`يستمر النمط. أي شكل فيه العدد ${N}؟`)),400,50,30)];
+  const d=rint(2,7),c0=rint(1,9),n=rint(12,40),N=d*n+c0,X=i=>290+i*100,o=[A.wipe(),A.tx(L(rint(0,1)?t3(`Talföljden fortsätter. I vilken figur är antalet ${N}?`,`The sequence goes on. Which figure has the number ${N}?`,`تستمر المتتالية. أي شكل فيه العدد ${N}؟`):t3(`Mönstret fortsätter. I vilken figur är antalet ${N}?`,`The pattern goes on. Which figure has the number ${N}?`,`يستمر النمط. أي شكل فيه العدد ${N}؟`)),400,50,30)];
   o.push(A.p(R.rect(70,86,660,128,.3)+R.line(70,150,730,150,.3)+R.line(220,86,220,214,.3),"k",3.5),A.tx(L(t3("figur","figure","الشكل")),145,130,34),A.tx(L(t3("antal","number","العدد")),145,194,34,"b"));
   [1,2,3,4].forEach(k=>o.push(qt(k,X(k-1),131,38),qt(d*k+c0,X(k-1),195,38,"b")));o.push(qt("…",X(4)-20,131,38),qt("…",X(4)-20,195,38,"b"));
   return{kind:"num",ans:n,show:String(n),hc:8,q:o,
@@ -255,9 +255,9 @@ const MED={steps:[
     A.arrow(X(150),330,X(150),B+48,"g"),...lf6(`${L(MED6)} =`,"150",X(150)-6,362,32,"g","g"),
     A.arrow(X(300)+10,394,X(300),B+48,"b"),...lf6(`${L(MEAN6)} =`,"300",X(300)+110,424,32,"b","b"),
     A.tx(`(100 + 150 + 150 + 200 + 900) ${DIVS()} 5 = 300`,400,474,32,"b")]}},
- {say:t3("Ord som favoritsport har bara typvärde. Med ett extremvärde passar medianen bäst. Annars använder medelvärdet alla värden.",
-   "Words like favourite sport only have a mode. With an outlier, the median fits best. Otherwise the mean uses all the values.",
-   "الكلمات مثل الرياضة المفضلة لها منوال فقط. ومع وجود قيمة متطرفة يكون الوسيط الأنسب. وفي غير ذلك يستخدم الوسط الحسابي كل القيم."),
+ {say:t3("Är svaren ord, till exempel favoritsporter, finns bara typvärdet. Med ett extremvärde passar medianen bäst. Annars passar medelvärdet bra, för det använder alla värden.",
+   "If the answers are words, such as favourite sports, there is only a mode. With an outlier, the median fits best. Otherwise the mean works well, because it uses all the values.",
+   "إذا كانت الإجابات كلمات، مثل الرياضات المفضلة، فلا يوجد إلا المنوال. ومع وجود قيمة متطرفة يكون الوسيط الأنسب. وفي غير ذلك يناسب الوسط الحسابي لأنه يستخدم كل القيم."),
   draw:()=>{const C=[140,400,660],o=[A.wipe(),A.tx(L(t3("Vilket lägesmått passar?","Which average fits?","أي مقياس يناسب؟")),400,52,40)];
    [[t3("ord","words","كلمات"),"g"],[t3("extremvärde","outlier","قيمة متطرفة"),"o"],[t3("liknande värden","similar values","قيم متقاربة"),"b"]].forEach(([t,c],i)=>o.push(A.tx(L(t),C[i],108,30,c)));
    const sp=L(t3(["fotboll","dans","fotboll","simning"],["football","dance","football","swimming"],["كرة القدم","الرقص","كرة القدم","السباحة"]));
@@ -269,7 +269,7 @@ const MED={steps:[
  {say:t3("Medelvärdet på fyra prov är 15 poäng. Då är summan 4 · 15 = 60. De tre första ger 44, så sista provet gav 60 − 44 = 16.",
    "The mean of four tests is 15 points. So the total is 4 × 15 = 60. The first three make 44, so the last test gave 60 − 44 = 16.",
    "الوسط الحسابي لأربعة اختبارات 15 نقطة. إذن المجموع 4 × 15 = 60. مجموع الثلاثة الأولى 44، فالاختبار الأخير 60 − 44 = 16."),
-  draw:()=>{const X=i=>400+(i-1.5)*120,M=MUL();return[A.wipe(),A.tx(L(t3("Medelvärde 15 poäng. Vad fick hon på sista provet?","Mean 15 points. What did she get on the last test?","الوسط الحسابي 15 نقطة. كم نالت في الاختبار الأخير؟")),400,52,32),
+  draw:()=>{const X=i=>400+(i-1.5)*120,M=MUL();return[A.wipe(),A.tx(L(t3("Medelvärde 15 poäng. Hur många poäng gav sista provet?","Mean 15 points. What did she get on the last test?","الوسط الحسابي 15 نقطة. كم نالت في الاختبار الأخير؟")),400,52,32),
    ...cards6([12,18,14,""],X,124),...lf6(L(t3("summa:","total:","المجموع:")),`4 ${M} 15 = 60`,400,240,40,"b","b"),A.tx("12 + 18 + 14 = 44",400,310,40),
    A.hl(220,348,360,66),A.tx("? = 60 − 44 = 16",400,396,46,"g"),A.tx("16",X(3),137,38,"g"),A.loop(X(3),124,44,40,"g")]}}
 ]};

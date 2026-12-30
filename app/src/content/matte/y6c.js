@@ -8,6 +8,7 @@ import {A,DIVS,HELPX,HINTSX,L,LESSONS,MUL,R,dfmt,dots,f1,fmt,lang,pick,qt,rint,t
 {
 const LU=()=>lang==="sv"?"liter":"L";   /* a lone "l" looks like "/" in the marker font */
 const T=(sv,en,ar)=>L(t3(sv,en,ar));
+const nf1=x=>dfmt(x,1);
 const nf=x=>{x=Math.round(x*1000)/1000;if(Number.isInteger(x))return fmt(x);return dfmt(x,Math.round(x*100)%10?2:1)};
 const fin=a=>Object.assign(a,{fin:true});
 const noFin=g=>g.sol.filter(a=>!a.fin);
@@ -189,12 +190,12 @@ const TR6={steps:[
    A.p(R.dashed(200,190,200,370),"r",3.5),ra(200,370,1,-1),A.tx("6 cm",245,412,32),...vdim(80,190,370,"4 cm","r"),
    A.tx(`6 ${MUL()} 4 = 24`,640,150,40,"b"),A.tx(T("parallellogram","parallelogram","متوازي الأضلاع"),640,195,28,"b"),A.hl(510,250,260,62),A.tx(`24 ${DIVS()} 2 = 12 cm²`,640,296,40,"g"),A.tx(T("triangel","triangle","مثلث"),640,345,28,"o"),
    tf(ARTg(),640,430,32,300)]},
- {say:t3("I en trubbig triangel kan höjden hamna utanför. Vi förlänger basen med en streckad linje. Arean är ändå basen · höjden / 2.",
+ {say:t3("I en trubbvinklig triangel kan höjden hamna utanför. Vi förlänger basen med en streckad linje. Arean är ändå basen · höjden / 2.",
    "In an obtuse triangle the height can end up outside. We extend the base with a dashed line. The area is still base × height ÷ 2.",
    "في المثلث المنفرج قد يقع الارتفاع خارج المثلث، فنمدّ القاعدة بخط متقطع. وتبقى المساحة = القاعدة × الارتفاع ÷ 2."),
   draw:()=>[A.wipe(),A.hatch(poly([[270,370],[450,370],[135,145]]),"g"),A.p(poly([[270,370],[450,370],[135,145]]),"k",5),A.p(R.dashed(135,370,270,370,10),"#9aa8c4",3),
    A.p(R.dashed(135,145,135,370),"r",3.5),ra(135,370,1,-1),A.tx("4 cm",360,412,32),...vdim(95,145,370,"5 cm","r"),
-   A.tx(T("trubbig triangel","obtuse triangle","مثلث منفرج الزاوية"),630,140,34,"b"),A.tx(T("höjden ligger utanför","the height is outside","الارتفاع خارج المثلث"),630,200,28,"r"),
+   A.tx(T("trubbvinklig triangel","obtuse triangle","مثلث منفرج الزاوية"),630,140,34,"b"),A.tx(T("höjden ligger utanför","the height is outside","الارتفاع خارج المثلث"),630,200,28,"r"),
    A.hl(500,262,270,62),A.tx(`4 ${MUL()} 5 ${DIVS()} 2 = 10 cm²`,635,308,38,"g")]},
  {say:t3("Seglet på båten är en triangel. Basen är 3 m och höjden 6 m. Seglets area är 3 · 6 / 2 = 9 m².",
    "The sail on the boat is a triangle. The base is 3 m and the height is 6 m. The area of the sail is 3 × 6 ÷ 2 = 9 m².",
@@ -305,9 +306,9 @@ const CI6={steps:[
    for(let i=0;i<3;i++)o.push(A.p(`M${x0+i*d+4},${352}h${d-8}`,"b",4),A.tx("d",x0+i*d+d/2,390,34,"b"));
    o.push(A.p(`M${x0+3*d+3},352h${f1(.14*d-3)}`,"o",4),A.tx(T("lite till","a bit more","وقليل"),x0+3.14*d+18,400,24,"o","start"));
    o.push(A.tx(T("omkretsen","circumference","المحيط"),640,290,32,"r"),A.tx(T("≈ 3 d + lite","≈ 3 d + a bit","≈ 3 d + قليل"),640,340,32,"r"));return o}},
- {say:t3("Omkretsen är alltid ungefär 3,14 gånger diametern. Talet 3,14 kallas pi.",
-   "The circumference is always about 3.14 times the diameter. The number 3.14 is called pi.",
-   "المحيط دائمًا يساوي تقريبًا 3.14 ضرب القطر. ويسمّى العدد 3.14 باي."),
+ {say:t3("Omkretsen är alltid ungefär 3,14 gånger diametern. Det exakta talet kallas pi, π, och har oändligt många decimaler.",
+   "The circumference is always about 3.14 times the diameter. The exact number is called pi, π, and its decimals never end.",
+   "المحيط دائمًا يساوي تقريبًا 3.14 ضرب القطر. والعدد الدقيق يسمّى باي، π، ومنازله العشرية لا تنتهي."),
   draw:()=>[A.hl(220,422,360,64),A.tx(`${OSYM()} ≈ ${PI()} ${MUL()} d`,400,468,48,"g"),A.tx(`π ≈ ${PI()}`,660,130,40,"o")]},
  {say:t3("Ett cykelhjul har diametern 60 cm. Omkretsen är 3,14 · 60 = 188,4 cm. På ett varv rullar hjulet nästan 2 m.",
    "A bike wheel has a diameter of 60 cm. The circumference is 3.14 × 60 = 188.4 cm. In one turn the wheel rolls almost 2 m.",
@@ -342,13 +343,13 @@ LESSONS.push({id:"circle6",subject:"math",grades:"6",kind:"wb",
     sol:[tf(`${OSYM()} ≈ ${PI()} ${M} d`,RC,275,36,300),fin(A.tx(`${PI()} ${M} ${d}`,RC,335,40,"b")),fin(A.hl(RC-150,366,300,62)),fin(tf(`= ${nf(ex)} cm${rnd?` ≈ ${ans} cm`:""}`,RC,412,42,290,"g"))]}}
   if(Math.random()<.3){/* NP style: how far does the bike roll in n turns? */
    const d=pick([50,60,70]),n=pick([5,10,20,100]),C=314*d/100,tot=C*n,m=tot/100,wq=T(`Ett cykelhjul har diametern ${d} cm. Hur långt rullar cykeln på ${n} varv? Svara i meter.`,`A bike wheel has a diameter of ${d} cm. How far does the bike roll in ${n} turns? Answer in metres.`,`قطر عجلة دراجة ${d} سم. كم مترًا تقطع الدراجة في ${n} دورة؟ أجب بالمتر.`);
-   return{kind:"num",dec:true,ans:m,show:`${nf(m)} m`,nt:"wheel",hsay:t3("Ett varv är lika långt som omkretsen. Räkna ut omkretsen och gångra med antalet varv.","One turn is as long as the circumference. Work out the circumference and multiply by the number of turns.","الدورة الواحدة تساوي المحيط. احسب المحيط ثم اضربه في عدد الدورات."),
+   return{kind:"num",dec:true,ans:m,show:`${nf(m)} m`,nt:"wheel",hsay:t3("Ett varv är lika långt som omkretsen. Räkna ut omkretsen och multiplicera med antalet varv.","One turn is as long as the circumference. Work out the circumference and multiply by the number of turns.","الدورة الواحدة تساوي المحيط. احسب المحيط ثم اضربه في عدد الدورات."),
     q:[A.wipe(),...circ("wheel"),...dLine(`d = ${d} cm`),...para(wq,RC,74,28,22,36),A.tx(T(`Räkna med π ≈ ${PI()}`,`Use π ≈ ${PI()}`,`استخدم π ≈ ${PI()}`),RC,260,26,"o")],
     sol:[tf(`${PI()} ${M} ${d} = ${nf(C)} cm`,RC,310,32,330,"b"),fin(tf(`${n} ${M} ${nf(C)} = ${nf(tot)} cm`,RC,360,32,330)),fin(A.hl(RC-150,388,300,62)),fin(tf(`= ${nf(m)} m`,RC,434,42,290,"g"))]}}
   const o=pick(CIRC2),r=rint(o.r[0],o.r[1]),ex=Math.round(314*2*r)/100,rnd=Math.random()<.4&&(628*r)%10!==0,ans=rnd?Math.round(ex*10)/10:ex;
-  return{kind:"num",dec:true,ans,show:`${nf(ans)} ${o.u}`,nt:rnd?"round":"old",q:[A.wipe(),...circ(o.k),...rLine(`r = ${r} ${o.u}`),
+  return{kind:"num",dec:true,ans,show:`${rnd?nf1(ans):nf(ans)} ${o.u}`,nt:rnd?"round":"old",q:[A.wipe(),...circ(o.k),...rLine(`r = ${r} ${o.u}`),
     ...cq(o.n,rnd?T("Avrunda till en decimal.","Round to one decimal place.","قرّب إلى منزلة عشرية واحدة."):"")],
-   sol:[A.p(R.dashed(cx-R0,cy,cx,cy,12),"b",4),tf(`d = 2 ${M} ${r} = ${2*r} ${o.u}`,RC,275,36,300,"b"),fin(A.tx(`${PI()} ${M} ${2*r}`,RC,335,40)),fin(A.hl(RC-150,366,300,62)),fin(tf(`= ${nf(ex)} ${o.u}${rnd?` ≈ ${nf(ans)} ${o.u}`:""}`,RC,412,42,290,"g"))]}}
+   sol:[A.p(R.dashed(cx-R0,cy,cx,cy,12),"b",4),tf(`d = 2 ${M} ${r} = ${2*r} ${o.u}`,RC,275,36,300,"b"),fin(A.tx(`${PI()} ${M} ${2*r}`,RC,335,40)),fin(A.hl(RC-150,366,300,62)),fin(tf(`= ${nf(ex)} ${o.u}${rnd?` ≈ ${nf1(ans)} ${o.u}`:""}`,RC,412,42,290,"g"))]}}
 });
 Object.assign(HELPX,{circle6:[
  {say:t3("Linda ett snöre runt en burk och lägg det rakt. Snöret räcker till tre burkbredder och lite till.",

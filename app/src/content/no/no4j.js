@@ -5,9 +5,9 @@ import {A,LESSONS,R,TERM,WORDS,shuffle,t3,wbMount} from "../../legacy/core.js";
    4. bio4k: ecosystems in Sweden - the forest and the lake, common species, adaptations */
 {
 const W=(s)=>new RegExp("(?<![a-zåäö])"+s+"(?![a-zåäö])","i");
-TERM("no_naringskedja",{sv:"näringskedja",m:W("näringskedj(a|an|or|orna)"),d:t3("En rad som visar vem som äter vem, till exempel gräs → hare → räv.","A row that shows who eats whom, for example grass → hare → fox.","سلسلة تبيّن من يأكل من، مثل العشب ← الأرنب ← الثعلب."),ex:"Alla näringskedjor börjar med en växt.",tr:{en:"food chain",ar:"سلسلة غذائية"}});
+TERM("no_naringskedja",{sv:"näringskedja",m:W("näringskedj(a|an|or|orna)"),d:t3("En rad som visar vem som äter vem, till exempel gräs → hare → räv.","A row that shows who eats whom, for example grass → hare → fox.","سلسلة تبيّن من يأكل من، مثل العشب ← الأرنب ← الثعلب."),ex:"Näringskedjan i skogen börjar med en växt.",tr:{en:"food chain",ar:"سلسلة غذائية"}});
 TERM("no_naringsvav",{sv:"näringsväv",m:W("näringsväv(en|ar|arna)?"),d:t3("Många näringskedjor som hänger ihop med varandra.","Many food chains linked together.","سلاسل غذائية كثيرة مترابطة."),ex:"Skogens näringsväv",tr:{en:"food web",ar:"شبكة غذائية"}});
-TERM("no_producent",{sv:"producent",m:W("producent(en|er|erna)?"),d:t3("En organism som gör sin egen näring med solljus, alltså en växt.","A living thing that makes its own food with sunlight: a plant.","كائن يصنع غذاءه بنفسه بضوء الشمس، أي النبات."),ex:"Gräset är en producent.",tr:{en:"producer",ar:"منتِج"}});
+TERM("no_producent",{sv:"producent",m:W("producent(en|er|erna)?"),d:t3("En organism som gör sin egen näring med solljus, till exempel en växt eller en alg.","A living thing that makes its own food with sunlight, for example a plant or an alga.","كائن يصنع غذاءه بنفسه بضوء الشمس، مثل النبات أو الطحلب."),ex:"Gräset är en producent.",tr:{en:"producer",ar:"منتِج"}});
 TERM("no_konsument",{sv:"konsument",m:W("konsument(en|er|erna)?"),d:t3("En organism som måste äta andra organismer, till exempel ett djur.","A living thing that must eat other living things, for example an animal.","كائن يجب أن يأكل كائنات أخرى، مثل الحيوان."),ex:"Haren är en konsument.",tr:{en:"consumer",ar:"مستهلِك"}});
 TERM("no_vaxtatare",{sv:"växtätare",m:W("växtätar(e|en|na)"),d:t3("Ett djur som bara äter växter.","An animal that only eats plants.","حيوان يأكل النباتات فقط."),ex:"Älgen är en växtätare.",tr:{en:"herbivore",ar:"آكل الأعشاب"}});
 TERM("no_kottatare",{sv:"köttätare",m:W("köttätar(e|en|na)"),d:t3("Ett djur som äter andra djur.","An animal that eats other animals.","حيوان يأكل حيوانات أخرى."),ex:"Gäddan är en köttätare.",tr:{en:"carnivore",ar:"آكل اللحوم"}});
@@ -27,6 +27,8 @@ const GRASS=[200,380],HARE=[400,380],FOX=[640,380];
 const chainArt=()=>[...soil(40,760,380),...art("grass",200,380,1.3),...art("hare",400,380,1.2),...art("fox",640,380,1)];
 const A1="M245 300 Q292 270 340 300",A2="M470 290 Q515 260 560 290";
 /* algae: a few green strands and dots at the bottom of the water */
+/* tiny water animals: an oval body with feelers and a tail */
+const SMA=[[262,238],[286,274],[244,284],[272,322]].map(([x,y])=>`M${x-13} ${y} C${x-13} ${y-13} ${x+11} ${y-13} ${x+13} ${y} C${x+11} ${y+13} ${x-13} ${y+13} ${x-13} ${y} M${x-10} ${y-6} L${x-20} ${y-14} M${x-10} ${y+6} L${x-20} ${y+12} M${x-6} ${y-2} L${x-5.9} ${y-2} M${x-2} ${y+10} L${x-4} ${y+17} M${x+5} ${y+9} L${x+4} ${y+16} M${x+13} ${y} L${x+22} ${y}`).join(" ");
 const ALG="M70 390 Q58 350 78 310 Q92 270 76 230 M100 390 Q114 340 96 300 Q86 270 104 240 M130 390 Q120 360 136 330";
 const lake=(x,y,w,h)=>[A.band(x,y,w,h,"b"),A.p(`M${x} ${y+16} Q${x+w*.25} ${y+4} ${x+w*.5} ${y+16} Q${x+w*.75} ${y+28} ${x+w} ${y+16}`,"b",3)];
 /* a food web of words; arrows go from the eaten to the eater */
@@ -53,22 +55,22 @@ const NAT3={steps:[
    "The grass makes its own food with sunlight. That is why plants are called producers. Animals cannot make their own food but must eat other living things. They are called consumers. Every food chain starts with a producer.",
    "العشب يصنع غذاءه بنفسه بضوء الشمس، لذلك تسمّى النباتات منتِجات. الحيوانات لا تصنع غذاءها بل يجب أن تأكل كائنات أخرى، وتسمّى مستهلِكات. كل سلسلة غذائية تبدأ بمنتِج."),
   draw:()=>[A.tx("producent",200,465,30,"g"),A.tx("konsument",400,465,30,"o"),A.tx("konsument",640,465,30,"o")]},
- {say:t3("Konsumenter kan äta olika saker. Haren och älgen är växtätare. Räven och gäddan är köttätare, de äter andra djur. Björnen är en allätare, den äter både bär, myror och fisk. Människan är också en allätare.",
-   "Consumers can eat different things. The hare and the moose are herbivores. The fox and the pike are carnivores: they eat other animals. The bear is an omnivore: it eats berries, ants and fish. Humans are omnivores too.",
-   "المستهلِكات تأكل أشياء مختلفة. الأرنب البري والموظ من آكلات الأعشاب، والثعلب والكراكي من آكلات اللحوم تأكل حيوانات أخرى، والدب يأكل كل شيء: التوت والنمل والسمك. والإنسان أيضًا يأكل كل شيء."),
-  draw:()=>[A.wipe(),ttl("Olika konsumenter"),...soil(40,760,330),...art("hare",140,330,1.1),...art("fox",400,330,.9),...art("bear",650,330,.92),
+ {say:t3("Konsumenter kan äta olika saker. Haren och älgen är växtätare. Gäddan är köttätare, den äter andra djur. Björnen är en allätare, den äter bär, myror och fisk. Räven äter mest möss och harar men också bär, så den är också en allätare. Människan är också en allätare.",
+   "Consumers can eat different things. The hare and the moose are herbivores. The pike is a carnivore: it eats other animals. The bear is an omnivore: it eats berries, ants and fish. The fox mostly eats mice and hares but also berries, so it is an omnivore too. Humans are omnivores too.",
+   "المستهلِكات تأكل أشياء مختلفة. الأرنب البري والموظ من آكلات الأعشاب، والكراكي من آكلات اللحوم يأكل حيوانات أخرى، والدب يأكل كل شيء: التوت والنمل والسمك. والثعلب يأكل غالبًا الفئران والأرانب، لكنه يأكل التوت أيضًا، فهو كذلك يأكل كل شيء. والإنسان أيضًا يأكل كل شيء."),
+  draw:()=>[A.wipe(),ttl("Olika konsumenter"),...soil(40,760,330),...art("hare",140,330,1.1),...art("pike",400,280,.75),...art("bear",650,330,.92),
    A.tx("växtätare",140,385,34,"g"),A.tx("köttätare",400,385,34,"r"),A.tx("allätare",650,385,34,"o"),A.tx("äter växter",140,425,26),A.tx("äter andra djur",400,425,26),A.tx("äter både växter och djur",650,425,26)]},
  {say:t3("Ett djur som jagar och äter andra djur kallas rovdjur. Djuret som blir jagat kallas byte. Räven har vassa tänder och ett bra luktsinne. Haren har stora öron som hör faran och långa ben som springer snabbt.",
    "An animal that hunts and eats other animals is called a predator. The animal being hunted is called prey. The fox has sharp teeth and a good sense of smell. The hare has big ears to hear danger and long legs to run fast.",
    "الحيوان الذي يصطاد حيوانات أخرى ويأكلها يسمّى مفترسًا، والحيوان المطارَد يسمّى فريسة. للثعلب أسنان حادّة وحاسّة شمّ قوية، وللأرنب البري أذنان كبيرتان تسمعان الخطر وساقان طويلتان تجريان بسرعة."),
   draw:()=>[A.wipe(),ttl("Rovdjur och byte"),...soil(40,760,350),...art("fox",270,350,1.15),A.p("M60 300 L120 300 M50 320 L110 320 M70 280 L120 280","#9aa3b2",3),...art("hare",610,350,1.15),A.p("M690 250 L740 250 M700 270 L750 270","#9aa3b2",3),
    A.tx("rovdjur",270,170,40,"r"),A.tx("byte",610,150,40,"b"),A.tx("vassa tänder, bra näsa",270,410,26,"r"),A.tx("stora öron, snabba ben",610,410,26,"b")]},
- {say:t3("I sjön finns också näringskedjor. Små alger är producenter, för de gör sin egen näring med solljus. Abborren äter smådjur som lever av alger, och gäddan är ett rovdjur som äter abborren.",
-   "Lakes have food chains too. Tiny algae are producers because they make their own food with sunlight. The perch eats small animals that live on algae, and the pike is a predator that eats the perch.",
-   "في البحيرة أيضًا سلاسل غذائية. الطحالب الصغيرة منتِجات لأنها تصنع غذاءها بضوء الشمس، والفرخ يأكل حيوانات صغيرة تعيش على الطحالب، والكراكي مفترس يأكل الفرخ."),
+ {say:t3("I sjön finns också näringskedjor. Små alger är producenter, för de gör sin egen näring med solljus. Smådjur i vattnet äter algerna, abborren äter smådjuren, och gäddan är ett rovdjur som äter abborren.",
+   "Lakes have food chains too. Tiny algae are producers because they make their own food with sunlight. Tiny animals in the water eat the algae, the perch eats the tiny animals, and the pike is a predator that eats the perch.",
+   "في البحيرة أيضًا سلاسل غذائية. الطحالب الصغيرة منتِجات لأنها تصنع غذاءها بضوء الشمس، وحيوانات صغيرة في الماء تأكل الطحالب، والفرخ يأكل هذه الحيوانات الصغيرة، والكراكي مفترس يأكل الفرخ."),
   draw:()=>[A.wipe(),ttl("En näringskedja i sjön"),...lake(30,100,740,300),A.p(ALG,"g",4),A.p(dotsP([[56,280],[124,210],[156,300],[88,200],[160,370]]),"g",8),
-   ...art("perch",370,270,.9),...art("pike",620,280,.75),A.p(R.arrow(180,300,265,280,-20),"k",4),A.p(R.arrow(460,250,520,250,-20),"k",4),A.flow("M180 300 Q225 270 265 280","o",4,1.8,6),A.flow("M460 250 Q490 225 520 250","o",4,1.8,6),
-   A.tx("alger",110,440,32,"g"),A.tx("abborre",370,440,32,"g"),A.tx("gädda",620,440,32,"#2f6b45"),A.tx("producent",110,475,24),A.tx("konsument",370,475,24),A.tx("rovdjur",620,475,24)]},
+   A.p(SMA,"o",3),...art("perch",455,270,.72),...art("pike",655,285,.62),A.p(R.arrow(168,300,212,288,-12),"k",4),A.p(R.arrow(318,288,368,280,-12),"k",4),A.p(R.arrow(532,262,568,266,-12),"k",4),
+   A.tx("alger",110,440,32,"g"),A.tx("smådjur",265,440,32,"o"),A.tx("abborre",455,440,32,"g"),A.tx("gädda",655,440,32,"#2f6b45"),A.tx("producent",110,475,24),A.tx("konsument",265,475,24),A.tx("konsument",455,475,24),A.tx("rovdjur",655,475,24)]},
  {say:t3("De flesta djur äter mer än en sak. Musen äter både blåbär och granfrön, och räven äter både möss och harar. När många näringskedjor hänger ihop kallas det en näringsväv.",
    "Most animals eat more than one thing. The mouse eats both blueberries and spruce seeds, and the fox eats both mice and hares. When many food chains are linked together it is called a food web.",
    "معظم الحيوانات تأكل أكثر من شيء واحد. الفأر يأكل التوت البري وبذور التنّوب، والثعلب يأكل الفئران والأرانب. عندما ترتبط سلاسل غذائية كثيرة تسمّى شبكة غذائية."),
@@ -93,7 +95,7 @@ const BANK3=[
  {lv:1,q:"Vilken av dessa är en allätare?",a:"björnen",w:["haren","älgen","gräset"]},
  {lv:1,q:"Vad är producenten i sjöns näringskedja?",a:"alger",w:["abborre","gädda","sten"]},
  {lv:2,q:"Vilken näringskedja är rätt?",a:"gräs → hare → räv",w:["räv → hare → gräs","hare → gräs → räv","gräs → räv → hare"]},
- {lv:2,q:"Vilken näringskedja är rätt?",a:"alger → abborre → gädda",w:["gädda → abborre → alger","abborre → alger → gädda","alger → gädda → abborre"]},
+ {lv:2,q:"Vilken näringskedja är rätt?",a:"alger → smådjur → abborre",w:["abborre → smådjur → alger","smådjur → alger → abborre","alger → abborre → smådjur"]},
  {lv:2,q:"Vart pekar pilarna i en näringskedja?",a:"mot den som äter",w:["mot den som blir uppäten","mot solen","neråt mot jorden"]},
  {lv:2,q:"Vad är en näringsväv?",a:"många näringskedjor som hänger ihop",w:["ett spindelnät","en sorts växt","ett ekosystem utan djur"]},
  {lv:2,q:"Vad händer med räven om alla harar försvinner?",a:"den får mindre mat",w:["den får mer mat","ingenting händer","den börjar äta gräs"]},
@@ -151,9 +153,9 @@ const NAT4={steps:[
    "للأنواع تكيّفات، أي أعضاء وسلوكيات تساعدها على البقاء. للسنجاب مخالب حادّة للتسلّق وذيل كثيف للتوازن، ولنقّار الخشب منقار قوي وذيل صلب يستند به إلى الشجرة."),
   draw:()=>[A.wipe(),ttl("Anpassningar"),...soil(60,340,330),...art("squirrel",200,330,1.8),...art("woodpecker",590,260,2),
    A.tx("yvig svans: balans",200,385,28,"#b5541c"),A.tx("vassa klor: klättrar",200,425,28,"#b5541c"),A.tx("stark näbb: hackar",590,385,28,"k"),A.tx("styv stjärt: stöd",590,425,28,"k")]},
- {say:t3("Sjön är ett annat ekosystem. Vid stranden växer vass. Näckrosen har stora blad som flyter på ytan och en lång stjälk ner till botten. I vattnet simmar abborrar och gäddor, och längst ner växer alger.",
-   "The lake is another ecosystem. Reeds grow along the shore. The water lily has big leaves that float on the surface and a long stem down to the bottom. Perch and pike swim in the water, and algae grow at the bottom.",
-   "البحيرة نظام بيئي آخر. على الشاطئ ينمو القصب، وزنبق الماء له أوراق كبيرة تطفو على السطح وساق طويلة حتى القاع. في الماء يسبح الفرخ والكراكي، وفي القاع تنمو الطحالب."),
+ {say:t3("Sjön är ett annat ekosystem. Vid stranden växer vass. Näckrosen har stora blad som flyter på ytan och en lång stjälk ner till botten. I vattnet simmar abborrar och gäddor, och i vattnet och på stenarna finns alger.",
+   "The lake is another ecosystem. Reeds grow along the shore. The water lily has big leaves that float on the surface and a long stem down to the bottom. Perch and pike swim in the water, and there are algae in the water and on the stones.",
+   "البحيرة نظام بيئي آخر. على الشاطئ ينمو القصب، وزنبق الماء له أوراق كبيرة تطفو على السطح وساق طويلة حتى القاع. في الماء يسبح الفرخ والكراكي، وفي الماء وعلى الحجارة طحالب."),
   draw:()=>[A.wipe(),ttl("Sjön"),A.p("M40 180 Q220 168 400 180 Q580 192 760 180 M40 180 Q60 460 400 460 Q740 460 760 180","b",3.5),A.p("M180 260 q15 -8 30 0 q15 8 30 0 M600 250 q15 -8 30 0 q15 8 30 0 M420 420 q15 -8 30 0 q15 8 30 0 M640 300 q15 -8 30 0","b",2.5),
    ...art("reeds",110,250,1.15),...art("lily",300,182,.9),...art("perch",460,300,.62),...art("perch",540,340,.45),...art("pike",610,400,.55),A.p("M300 452 Q290 420 306 390 M326 452 Q338 424 322 400 M350 452 Q344 430 356 410","g",4),
    A.tx("vass",160,120,30,"g"),A.tx("näckros",320,130,30,"p"),A.tx("abborrar",470,240,28,"g"),A.tx("gädda",718,372,28,"#2f6b45"),A.tx("alger",240,410,28,"g")]},

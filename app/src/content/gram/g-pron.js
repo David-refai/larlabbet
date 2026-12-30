@@ -33,7 +33,7 @@ topic({id:"egpron",no:12,grades:"4–8",title:["Pronouns: pronomen","Pronouns","
  short:"person + 's · plural -s + ' · thing: of",
  tip:["Person eller djur: 's. Sak: of.","Person or animal: 's. Thing: of.","شخص أو حيوان: 's. شيء: of."],
  q:[["This is ___ bike.",["Tom's","Toms","Toms'"],0],["The ___ toys are everywhere.",["children's","childrens'"],0],["My ___ car is new. (two parents)",["parents'","parent's"],0],["the ___ of the street",["name","street's name"],0],
-  ["I'm sleeping at my ___ house tonight.",["friend's","friends"],0],["Where is the ___ bowl? (the cat)",["cat's"]],["The ___ changing room is here. (many boys)",["boys'","boy's"],0],["That's ___ phone. (Sara)",["Sara's"]]]},
+  ["I'm sleeping at my ___ house tonight.",["friend's","friends"],0],["Where is the ___ bowl? (one cat)",["cat's","cats","cats'"],0],["The ___ changing room is here. (many boys)",["boys'","boy's"],0],["That's ___ phone.",["Sara's","Saras","Saras'"],0]]},
 {name:"myself, yourself ...",lv:"A2–B1",
  say:["Reflexiva pronomen används när subjekt och objekt är samma person: I hurt myself. By myself betyder ensam, utan hjälp.","Reflexive pronouns are used when the subject and object are the same person: I hurt myself. By myself means alone, without help.","تُستعمل الضمائر الانعكاسية عندما يكون الفاعل والمفعول الشخص نفسه: I hurt myself. وby myself تعني «وحدي، دون مساعدة»."],
  rows:["{myself} · {yourself} · {himself} · {herself} · {itself}","{ourselves} · {yourselves} · {themselves}","She cut {herself}.  ·  Enjoy {yourselves}!","I did it [by] {myself}.  (alone, no help)"],

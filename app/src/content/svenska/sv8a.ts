@@ -59,7 +59,7 @@ const PA = [
   pic(`${room("#f1f5fa")}${board("08.15", "frånvaro efter kvart över")}${LENA(60, 168, .95)}${paper(196, 184, .8, "SCHEMA", "8B")}`, "#eef4fb"),
   pic(`${room()}${NOAH(70, 164)}${SARA(176, 168)}${ELSA(256, 176, .9)}${bubble(96, 68, 132, "Inte rimligt!")}<path d="M176 128 l0 -24" stroke="#1d2433" stroke-width="3"/><circle cx="176" cy="100" r="8" fill="#f1c7a3"/>`, "#f7f1ea"),
   pic(`${room("#f1f5fa")}${board("FÖRSLAG", "argument, inte bara nej")}${LENA(238, 162, .98)}${AMIR(62, 172, .9)}${SARA(140, 176, .9)}`, "#eef4fb"),
-  pic(`${room()}${paper(96, 150, .95, "FÖRSLAG", "kvart i halv", 5)}${phone(226, 160, .8, "8.29")}${desk(150, 236, 200)}`, "#f3f6ef"),
+  pic(`${room()}${paper(96, 150, .95, "FÖRSLAG", "fem i halv nio", 5)}${phone(226, 160, .8, "8.29")}${desk(150, 236, 200)}`, "#f3f6ef"),
   pic(`${room("#f6f1e6")}${paper(150, 142, 1.05, "8B REGLER", "26 namn", 6)}${LENA(248, 184, .9)}${ELSA(52, 190, .85)}`, "#f6f1e6"),
   pic(`${rainy(10)}<rect y="0" width="300" height="300" fill="none"/>${stop(58, 236)}${bus(196, 222, .92)}${NOAH(100, 196, .9)}<rect y="262" width="300" height="38" fill="#9aa4b5"/>`, "#dde8f3")];
 /* [huvudsats, bisatsord, subjekt, verb, resten] – the bisats is negated with inte */
@@ -73,15 +73,15 @@ const INTE8: [string, string, string, string, string][] = [
   ["Klassen fick förhandla", "fast", "Lena", "behövde", "göra det"],
   ["Amir följde regeln", "därför att", "han", "tyckte", "att den var dum"]];
 /* [sentence with a gap, the bisats word] */
-const KONJ8: [string, string][] = [
-  ["Vi protesterade ____ regeln inte var rimlig.", "eftersom"],
+const KONJ8: [string, string, string[]?][] = [
+  ["Vi protesterade ____ regeln inte var rimlig.", "eftersom", ["när"]],
   ["Lena sa ____ hon skulle tänka på saken.", "att"],
   ["Noah visade tidtabellen ____ han kom in i salen.", "när"],
-  ["Du får komma kvart i halv ____ du åker buss.", "om"],
+  ["Du får komma fem i halv nio ____ du åker buss.", "om", ["eftersom", "när"]],
   ["Amir lade mobilen i lådan ____ han inte ville det.", "fast"],
-  ["Klassen fick en kompromiss ____ de hade skrivit argument.", "eftersom"],
-  ["Elsa frågade ____ hon fick gå tidigare.", "om"],
-  ["Alla blev tysta ____ Lena läste upp regeln.", "när"]];
+  ["Klassen fick en kompromiss ____ de hade skrivit argument.", "eftersom", ["när"]],
+  ["Elsa frågade ____ hon fick gå tidigare.", "om", ["när"]],
+  ["Alla blev tysta ____ Lena läste upp regeln.", "när", ["eftersom"]]];
 const KONJH = t3("Bisatsen börjar med ett litet ord: att, eftersom, när, om eller fast. Vilket passar i meningen?", "The subordinate clause starts with a small word: att, eftersom, när, om or fast. Which one fits the sentence?", "تبدأ الجملة التابعة بكلمة صغيرة: att أو eftersom أو när أو om أو fast. أيّها تناسب الجملة؟");
 
 defineUnit({
@@ -97,11 +97,11 @@ defineUnit({
       pic: PA[2], say: t3("Klassen protesterar. Varför vill Sara inte skrika?", "The class protests. Why doesn't Sara want to shout?", "الصف يحتجّ. لماذا لا تريد سارة أن تصرخ؟")},
     {text: ["Lena satte sig på kanten av katedern. ”Okej”, sa hon. ”Då förhandlar vi. Ni får tio minuter att skriva ihop ett förslag. Men ett förslag med argument, inte bara ett nej.”", "Hon lade sin klocka på katedern. ”Tio minuter, sedan lyssnar jag.” Amir och Sara skrev på tavlan medan Noah tog tiden. Det var första gången någon hade bett dem förhandla om en regel."],
       pic: PA[3], say: t3("Lena vill förhandla. Vad kräver hon av klassens förslag?", "Lena wants to negotiate. What does she demand of the class's proposal?", "لينا تريد التفاوض. ما الذي تشترطه في مقترح الصف؟")},
-    {text: ["Förslaget blev kort. Den som åker buss får komma kvart i halv utan frånvaro, om hon eller han visar tidtabellen. Mobilen ligger i lådan under lektionen, men klassen får använda den på rasterna.", "”Och vem tar ansvar för lådan?” frågade Lena. ”Vi”, sa Sara. ”Två elever i veckan, enligt en lista på dörren.”"],
+    {text: ["Förslaget blev kort. Den som åker buss får komma fem i halv nio utan frånvaro, om hon eller han visar tidtabellen. Mobilen ligger i lådan under lektionen, men klassen får använda den på rasterna.", "”Och vem tar ansvar för lådan?” frågade Lena. ”Vi”, sa Sara. ”Två elever i veckan, enligt en lista på dörren.”"],
       pic: PA[4], say: t3("Klassens förslag är klart. Vem ska ta ansvar för mobillådan?", "The class's proposal is ready. Who is going to take responsibility for the phone box?", "اكتمل مقترح الصف. من سيتولّى مسؤولية صندوق الهواتف؟")},
-    {text: ["Lena läste förslaget två gånger. ”Det här är en kompromiss”, sa hon. ”Ni får er kvart, jag får mina tysta lektioner. Ingen av oss får allt.”", "Hon skrev under med röd penna, och Elsa satte upp pappret vid dörren. ”Klassens egna regler”, stod det högst upp. Under texten skrev tjugosex elever sina namn.", "”Men om någon glömmer att låsa lådan?” frågade Noah. ”Då är det vi som har lovat”, sa Sara, ”inte du ensam.”"],
+    {text: ["Lena läste förslaget två gånger. ”Det här är en kompromiss”, sa hon. ”Ni får era tio minuter, jag får mina tysta lektioner. Ingen av oss får allt.”", "Hon skrev under med röd penna, och Elsa satte upp pappret vid dörren. ”Klassens egna regler”, stod det högst upp. Under texten skrev tjugosex elever sina namn.", "”Men om någon glömmer att låsa lådan?” frågade Noah. ”Då är det vi som har lovat”, sa Sara, ”inte du ensam.”"],
       pic: PA[5], say: t3("En kompromiss. Vad får Lena, och vad får klassen?", "A compromise. What does Lena get, and what does the class get?", "حلّ وسط. ما الذي تحصل عليه لينا، وما الذي يحصل عليه الصف؟")},
-    {text: ["På fredagen kom Noah in kvart i halv med tidtabellen i handen. Lena nickade och skrev ingen frånvaro.", "”Det var lättare att följa regeln när vi hade skrivit den själva”, sa Amir på vägen hem. Sara log. ”Det var därför hon lät oss förhandla”, sa hon. ”Hon visste det hela tiden.”"],
+    {text: ["På fredagen kom Noah in fem i halv nio med tidtabellen i handen. Lena nickade och skrev ingen frånvaro.", "”Det var lättare att följa regeln när vi hade skrivit den själva”, sa Amir på vägen hem. Sara log. ”Det var därför hon lät oss förhandla”, sa hon. ”Hon visste det hela tiden.”"],
       pic: PA[6], say: t3("Amir följer regeln utan att klaga. Vad hade Lena förstått hela tiden, tror du?", "Amir follows the rule without complaining. What had Lena understood all along, do you think?", "أمير يتبع القاعدة دون شكوى. ما الذي كانت لينا تفهمه من البداية في رأيك؟")}],
   wordsSay: t3("Åtta nya ord om skolans regler. Tryck på ett ord för att se vad det betyder och ett exempel.", "Eight new words about the school's rules. Tap a word to see what it means and an example.", "ثماني كلمات جديدة عن قواعد المدرسة. اضغط على كلمة لترى معناها ومثالًا عليها."),
   grammar: [
@@ -135,22 +135,22 @@ defineUnit({
     {q: "Varför tycker Noah att regeln är orimlig?", o: ["Bussen från Hagaby kommer för sent.", "Han har inget schema.", "Han vill sova längre på morgonen."], why: "Del 3: ”Bussen från Hagaby kommer tjugo över.”"},
     {q: "Varför säger Sara att det inte hjälper att skrika?", o: ["Hon tror att klassen har större chans med argument.", "Hon tycker att den nya regeln är bra.", "Hon är rädd för Lena."], why: "Sara vill nå ett resultat, inte bara visa att hon är arg. Därför föreslår hon ett lugnt förslag."},
     {q: "Vad krävde Lena av klassens förslag?", o: ["Att det innehöll argument, inte bara ett nej.", "Att det var skrivet på dator.", "Att alla i klassen skrev under det."], why: "Del 4: ”Men ett förslag med argument, inte bara ett nej.”"},
-    {q: "Vad blev klassens kompromiss?", o: ["Bussresenärer får komma kvart i halv, och mobilerna ligger i lådan under lektionen.", "Mobilerna är förbjudna hela skoldagen.", "Alla lektioner börjar halv nio."], why: "Del 5–6: kvart i halv med tidtabell, mobilen i lådan under lektionen men fri på rasten."},
+    {q: "Vad blev klassens kompromiss?", o: ["Bussresenärer får komma fem i halv nio, och mobilerna ligger i lådan under lektionen.", "Mobilerna är förbjudna hela skoldagen.", "Alla lektioner börjar halv nio."], why: "Del 5–6: fem i halv nio med tidtabell, mobilen i lådan under lektionen men fri på rasten."},
     {q: "Varför var det lättare för Amir att följa regeln?", o: ["Klassen hade själv varit med och bestämt den.", "Regeln gällde bara på fredagar.", "Han hade fått en ny mobil."], why: "Del 7: ”Det var lättare att följa regeln när vi hade skrivit den själva.”"},
     {q: "Vad menar Sara när hon säger att Lena ”visste det hela tiden”?", o: ["Lena förstod att elever följer regler som de själva har förhandlat fram.", "Lena hade läst klassens förslag i förväg.", "Lena hade bestämt att ingen får åka buss."], why: "Lena lät klassen förhandla för att reglerna skulle hålla. Det var hennes plan från början."}],
   gram(lv, write): Problem {
     if (write || lv === 2) {
-      const [s, k] = pick(KONJ8), full = s.replace("____", k);
-      return {kind: "text", ans: [k], show: k, q: [A.wipe(), head(t3("Skriv ordet som startar bisatsen.", "Write the word that starts the subordinate clause.", "اكتب الكلمة التي تبدأ بها الجملة التابعة."), 80, 30), ...svLines(s, 220, 38),
+      const [s, k, also = []] = pick(KONJ8), full = s.replace("____", k);
+      return {kind: "text", ans: [k, ...also], show: k, q: [A.wipe(), head(t3("Skriv ordet som startar bisatsen.", "Write the word that starts the subordinate clause.", "اكتب الكلمة التي تبدأ بها الجملة التابعة."), 80, 30), ...svLines(s, 220, 38),
         qt("att · eftersom · när · om · fast", 400, 430, 26, "r")], sol: svLines(full, 360, 34, "g"), hint: {say: KONJH, draw: []}};
     }
     if (lv === 1) {
-      const [s, k] = pick(KONJ8), pool = others(["att", "eftersom", "när", "om", "fast"], k);
+      const [s, k, also = []] = pick(KONJ8), pool = others(["att", "eftersom", "när", "om", "fast"].filter(x => !also.includes(x)), k);
       return choice([k, ...pool], k, [A.wipe(), head(t3("Vilket ord passar i bisatsen?", "Which word fits the subordinate clause?", "أي كلمة تناسب الجملة التابعة؟"), 80, 32), ...svLines(s, 220, 38)],
         svLines(s.replace("____", k), 370, 34, "g"), KONJH);
     }
     const [h, k, su, v, r] = pick(INTE8);
-    const right = `${h}, ${k} ${su} inte ${v} ${r}.`, w1 = `${h}, ${k} ${su} ${v} inte ${r}.`, w2 = `${h}, ${k} inte ${su} ${v} ${r}.`;
+    const right = `${h} ${k} ${su} inte ${v} ${r}.`, w1 = `${h} ${k} ${su} ${v} inte ${r}.`, w2 = `${h} ${k} inte ${su} ${v} ${r}.`;
     const sol = [...svLines(right, 300, 30, "g"), ...boxes([[k, "g", "bisats"], [su, "b", "subjekt"], ["inte", "o", ""], [v, "r", "verb"]], 440, 28)];
     const hint = t3("I en bisats står inte före verbet: eftersom han inte kom.", "In a subordinate clause inte comes before the verb: eftersom han inte kom.", "في الجملة التابعة يأتي inte قبل الفعل: eftersom han inte kom.");
     return choice([right, w1, w2], right, [A.wipe(), head(t3("Vilken mening har rätt ordföljd?", "Which sentence has the right word order?", "أي جملة ترتيبها صحيح؟"), 80, 32), qt(T("bisats: inte före verbet", "subordinate clause: inte before the verb", "الجملة التابعة: inte قبل الفعل"), 400, 160, 26, "r")], sol, hint);
@@ -290,7 +290,7 @@ const KK8: [string, string][] = [
   ["När är bilden tagen?", "aktualitet"],
   ["Sidan har ingen redaktion och inget namn någonstans.", "avsändare"],
   ["Bilden är elva år gammal.", "aktualitet"],
-  ["Sidan är full av annonser och en stor dela-knapp.", "syfte"],
+  ["Sidan är full av annonser och har en stor dela-knapp.", "syfte"],
   ["Uppgiften kommer från en okänd sida i ett annat land.", "källa"],
   ["Snön i bilden stämmer inte med september i Hagaby.", "aktualitet"],
   ["Tidningen skriver vem som har skrivit artikeln.", "avsändare"],
@@ -432,7 +432,7 @@ defineUnit({
     {text: ["Sara läste upp novellen den sista lektionen på torsdagen. När hon tystnade satt hela 8B kvar i tystnad i flera sekunder. Elsa satt kvar med jackan i knät och rörde sig inte. Noah ville genast sprida texten i klasschatten, men Sara sa nej.",
       "”Men vad händer sen?” sa han till slut. ”Det vet jag inte”, sa Sara. ”Det är ett öppet slut”, sa Lena. ”Läsaren får ana resten själv. Det är därför ni fortfarande tänker på duken.”"],
       pic: PD8[5], say: t3("Klassen blir tyst. Varför svarar inte Sara på Noahs fråga?", "The class falls silent. Why doesn't Sara answer Noah's question?", "يصمت الصف. لماذا لا تجيب سارة عن سؤال نواه؟")},
-    {text: ["På tavlan ritade Lena en linje över novellens delar: miljö i källaren, konflikt när spegelbilden kommer för sent, vändpunkt när gestalten lägger handen mot ramen, öppet slut vid dörren. ”Och vilket syfte hade du med spegeln?” frågade hon. ”Att visa att det kusligaste är sig själv”, sa Sara.",
+    {text: ["På tavlan ritade Lena en linje över novellens delar: miljö i källaren, konflikt när spegelbilden kommer för sent, vändpunkt när gestalten lägger handen mot ramen, öppet slut vid dörren. ”Och vilket syfte hade du med spegeln?” frågade hon. ”Att visa att det kusligaste är en själv”, sa Sara.",
       "”Jag skulle vilja kritisera slutet”, sa Amir efteråt. ”Men jag kan inte, för jag tänker ju på det hela tiden.” Han gick ändå aldrig ner i källaren igen. Lena satte ett A i marginalen, men sa att betyget var det minst viktiga av allt."],
       pic: PD8[6], say: t3("Amir vill kritisera slutet men kan inte. Vad säger det om novellen?", "Amir wants to criticise the ending but can't. What does that say about the story?", "أمير يريد أن ينتقد النهاية لكنه لا يستطيع. ماذا يقول ذلك عن القصة؟")}],
   wordsSay: t3("Ord ur novellen och ord om hur en novell byggs. Tryck på ett ord.", "Words from the short story and words about how a short story is built. Tap a word.", "كلمات من القصة وكلمات عن بناء القصة القصيرة. اضغط على كلمة."),
@@ -447,7 +447,7 @@ defineUnit({
       ...boxes([["Mira var rädd.", "o", "berättar"]], 180, 32),
       A.tx("↓", 400, 252, 44, "k"),
       ...boxes([["Mira hörde sin egen puls i öronen.", "g", "visar"]], 340, 26),
-      qt(T("Läsaren rös av det hen ser, inte av ordet rädd.", "The reader shivers at what they see, not at the word rädd.", "يرتجف القارئ من المشهد لا من كلمة «خائف»."), 400, 450, 24, "k")],
+      qt(T("Läsaren ryser av det hen ser, inte av ordet rädd.", "The reader shivers at what they see, not at the word rädd.", "يرتجف القارئ من المشهد لا من كلمة «خائف»."), 400, 450, 24, "k")],
      say: t3("Skriv inte att personen är rädd. Skriv vad läsaren kan se och höra: pulsen, andedräkten, handen som darrar. Då blir läsaren rädd i stället för att bara få veta det.", "Don't write that the character is scared. Write what the reader can see and hear: the pulse, the breath, the shaking hand. Then the reader gets scared instead of just being told.", "لا تكتب أن الشخص خائف. اكتب ما يراه القارئ ويسمعه: النبض، النَفَس، اليد التي ترتجف. حينها يخاف القارئ بدل أن تُخبره فقط.")},
     {draw: () => [A.wipe(), head(t3("Öppet eller stängt slut?", "Open or closed ending?", "نهاية مفتوحة أم مغلقة؟")),
       ...boxes([["Dörren stod öppen.", "g", "öppet slut"]], 170, 30),
@@ -487,7 +487,7 @@ defineUnit({
 /* ================= unit 5: Praon på veterinären (passiv form med -s) ================= */
 word("prao", {sv: "prao (en)", m: "prao(?:n)?", d: t3("Dagar när en elev är på en arbetsplats för att se hur arbetet går till.", "Days when a pupil is at a workplace to see how the work is done.", "أيام يكون فيها التلميذ في مكان عمل ليرى كيف يُنجز العمل."), ex: "Amir hade prao på veterinärkliniken.", tr: {en: "work experience placement", ar: "أيام تدريب في مكان عمل"}, syn: ["praktik"], wrong: ["rast", "prov"], gap: ["I vecka 42 hade hela 8B", "prao", "."], gapForm: "prao", form: "en prao"});
 word("operation", {sv: "operation (en)", m: "operation(?:en|er|erna)?", d: t3("När en läkare eller veterinär öppnar en kropp för att laga något inuti.", "When a doctor or vet opens a body to repair something inside.", "عندما يفتح طبيب أو بيطري الجسم لإصلاح شيء في داخله."), ex: "Operationen tog fyrtio minuter.", tr: {en: "operation, surgery", ar: "عملية جراحية"}, syn: ["ingrepp"], wrong: ["diagnos", "röntgen"], gap: ["Hunden behövde en liten", "operation", "samma dag."], gapForm: "operation", form: "en operation – operationer"});
-word("sovra", {sv: "söva", m: "(?:söv(?:a|er|as|s|t|ts)|sövde(?:s)?|sövd(?:a|e)?)", d: t3("Göra att någon sover helt under en operation.", "Make someone sleep completely during an operation.", "أن تجعل أحدهم ينام تمامًا خلال العملية."), ex: "Hunden sövs klockan nio.", tr: {en: "put to sleep, give full anaesthetic", ar: "يُخدّر تخديرًا كاملًا"}, syn: ["ge narkos"], opp: ["väcka"], wrong: ["mata", "klippa"], gap: ["Innan operationen måste hunden", "sövas", "."], gapForm: "sövas", form: "söva – sövde – har sövt"});
+word("sovra", {sv: "söva", m: "(?:söv(?:a|er|as|s|t|ts)|sövde(?:s)?|sövd(?:a|e)?)", d: t3("Göra att någon sover helt under en operation.", "Make someone sleep completely during an operation.", "أن تجعل أحدهم ينام تمامًا خلال العملية."), ex: "Hunden sövs klockan nio.", tr: {en: "anaesthetise, give a general anaesthetic", ar: "يُخدّر تخديرًا كاملًا"}, syn: ["ge narkos"], opp: ["väcka"], wrong: ["mata", "klippa"], gap: ["Innan operationen måste hunden", "sövas", "."], gapForm: "sövas", form: "söva – sövde – har sövt"});
 word("bedova", {sv: "bedöva", m: "(?:bedöv(?:a|ar|as|at|ats)|bedövade(?:s)?|bedövad|bedövning(?:en|ar)?)", d: t3("Göra en del av kroppen känslolös, så att det inte gör ont just där.", "Make one part of the body numb, so that it does not hurt just there.", "أن تجعل جزءًا من الجسم بلا إحساس حتى لا يؤلم هناك."), ex: "Tandläkaren bedövar bara tanden.", tr: {en: "numb, give local anaesthetic", ar: "يُخدّر موضعيًّا"}, syn: ["lokalbedöva"], wrong: ["söva", "tvätta"], gap: ["Ett litet sår kan", "bedövas", "utan narkos."], gapForm: "bedövas", form: "bedöva – bedövade – har bedövat"});
 word("diagnos", {sv: "diagnos (en)", m: "diagnos(?:en|er|erna)?", d: t3("Vad en läkare eller veterinär kommer fram till att patienten har.", "What a doctor or vet concludes that the patient has.", "ما يتوصّل إليه الطبيب أو البيطري عن حالة المريض."), ex: "Diagnosen ställdes efter röntgen.", tr: {en: "diagnosis", ar: "تشخيص"}, syn: ["bedömning"], wrong: ["operation", "recept"], gap: ["Efter röntgen var", "diagnosen", "klar."], gapForm: "diagnosen", form: "en diagnos – diagnoser"});
 word("assistera", {sv: "assistera", m: "assistera(?:r|de|t|s|des)?|assistent(?:en|er|erna)?", d: t3("Hjälpa den som leder ett arbete.", "Help the person who is leading a task.", "أن تساعد من يقود العمل."), ex: "Amir fick assistera under operationen.", tr: {en: "assist", ar: "يساعد"}, syn: ["hjälpa"], wrong: ["störa", "vila"], gap: ["Sköterskan", "assisterade", "veterinären vid bordet."], gapForm: "assisterade", form: "assistera – assisterade – har assisterat"});
@@ -520,7 +520,7 @@ const PASS8: [string, string, string, string, string, string][] = [
   ["De väckte hunden klockan elva.", "Hunden ____ klockan elva.", "väcktes", "väcks", "väckas", "väcka"],
   ["Assistenten bedövade området extra noga.", "Området ____ extra noga.", "bedövades", "bedövas", "bedövad", "bedöva"],
   ["Petra undersöker katten varje vecka.", "Katten ____ varje vecka.", "undersöks", "undersöktes", "undersökas", "undersöka"]];
-const PASSH = t3("Passiv form slutar på -s. Presens: matas, sövs. Preteritum: matades, sövdes. Titta på tiden i meningen: i går ger preteritum.", "The passive form ends in -s. Present: matas, sövs. Past: matades, sövdes. Look at the time in the sentence: i går (yesterday) gives the past.", "صيغة المجهول تنتهي بـ ‎-s‏. المضارع: matas و sövs. والماضي: matades و sövdes. انظر إلى الزمن في الجملة: i går تعني الماضي.");
+const PASSH = t3("Passiv form slutar på -s. Presens: matas, sövs. Preteritum: matades, sövdes. Behåll samma tid som i den aktiva meningen.", "The passive form ends in -s. Present: matas, sövs. Past: matades, sövdes. Keep the same tense as in the active sentence.", "صيغة المجهول تنتهي بـ ‎-s‏. المضارع: matas و sövs. والماضي: matades و sövdes. حافظ على زمن الجملة المبنية للمعلوم.");
 
 defineUnit({
   id: "sv8e", year: 8, ord: 5, title: t3("Praon på veterinären", "Work experience at the vet's", "التدريب عند البيطري"), storyTitle: "Praon på veterinären",
@@ -533,7 +533,7 @@ defineUnit({
     {text: ["På väggen i förrummet hängde en laminerad lista. Amir läste den två gånger, för den var skriven på ett sätt han inte var van vid.",
       "”Djuren matas klockan sju. Burarna rengörs efter varje patient. Instrumenten steriliseras i autoklav. Journalen fylls i direkt.” Ingen stod som den som gjorde det. Ändå var det tydligt vems ansvar det var: den som är i rummet."],
       pic: PE8[1], say: t3("Listan är skriven utan någon som gör något. Hur kan det ändå vara tydligt vems ansvar det är?", "The list is written without anyone doing the actions. How can it still be clear whose responsibility it is?", "القائمة مكتوبة دون ذكر من يقوم بالعمل. فكيف تبقى المسؤولية واضحة؟")},
-    {text: ["Vid halv tio kom Leo in med Kexi i famnen. Hunden hade svalt en strumpa. ”Jag anade att det var något”, sa Leo. ”Han har inte ätit sedan i går.” Han hade burit hunden hela vägen från Hagaby i en filt.",
+    {text: ["Vid halv tio kom Leo in med Kexi i famnen. Hunden hade svalt en strumpa. ”Jag anade att det var något”, sa Leo. ”Han har inte ätit sedan i går.” Han hade burit hunden hela vägen hemifrån i en filt.",
       "Kexi röntgades, och efter fem minuter var diagnosen klar: strumpan satt kvar i magsäcken. ”Då får det bli en operation i dag”, sa Petra."],
       pic: PE8[2], say: t3("Kexi har svalt en strumpa. Vad visar röntgen?", "Kexi has swallowed a sock. What does the x-ray show?", "التهم كيكسي جرابًا. ماذا تُظهر صورة الأشعة؟")},
     {text: ["Leo blev vit i ansiktet. Petra förklarade lugnt: Kexi skulle först få ett lugnande medel, sedan sövas, och området på magen skulle bedövas extra.",
@@ -564,11 +564,11 @@ defineUnit({
         A.tx(T("aktiv", "active", "معلوم"), X[0], 120, 28, "b"), A.tx(T("passiv", "passive", "مجهول"), X[1], 120, 28, "r"),
         A.p(R.line(100, 142, 700, 142, .3), "k", 2), A.band(410, 150, 190, 320, "r"),
         ...rows.flatMap(([x, y], i) => [A.tx(x, X[0], 190 + i * 52, 32, "k"), A.tx(y, X[1], 190 + i * 52, 32, "r")])];
-    }, say: t3("Passiv form byter inte tid. Presens får -s: matar blir matas. Preteritum får -des eller -s: sövde blir sövdes. Perfekt blir har sövts. Ett alternativ är bli-passiv: hunden blir sövd.", "The passive does not change the tense. The present gets -s: matar becomes matas. The past gets -des or -s: sövde becomes sövdes. The perfect becomes har sövts. An alternative is the bli-passive: hunden blir sövd.", "صيغة المجهول لا تغيّر الزمن. المضارع يأخذ ‎-s‏: matar تصبح matas. والماضي يأخذ ‎-des‏: sövde تصبح sövdes. والتامّ يصبح har sövts. وهناك بديل بـ bli: hunden blir sövd.")},
+    }, say: t3("Passiv form byter inte tid. I presens byts -r eller -er mot -s: matar blir matas, söver blir sövs. I preteritum lägger du bara till -s: sövde blir sövdes. Perfekt blir har sövts. Ett alternativ är bli-passiv: hunden blir sövd.", "The passive does not change the tense. In the present, -r or -er is replaced by -s: matar becomes matas, söver becomes sövs. In the past you just add -s: sövde becomes sövdes. The perfect becomes har sövts. An alternative is the bli-passive: hunden blir sövd.", "صيغة المجهول لا تغيّر الزمن. في المضارع تحلّ ‎-s‏ محلّ ‎-r‏ أو ‎-er‏: matar تصبح matas و söver تصبح sövs. وفي الماضي تضيف ‎-s‏ فقط: sövde تصبح sövdes. والتامّ يصبح har sövts. وهناك بديل بـ bli: hunden blir sövd.")},
     {draw: () => [A.wipe(), head(t3("När används passiv?", "When is the passive used?", "متى تُستخدم صيغة المجهول؟")),
       ...["rapport: Patienten sövdes 10.15.", "instruktion: Burarna rengörs.", "nyhet: Beslutet fattades i våras.", "regel: Mobilerna lämnas in."].map((s, i) => A.tx(s, 400, 160 + i * 66, 28, i % 2 ? "b" : "r")),
       qt(T("Handlingen är viktigare än den som gör den.", "The action matters more than the doer.", "الحدث أهمّ من فاعله."), 400, 440, 26, "k")],
-     say: t3("Passiv form används i rapporter, instruktioner, nyheter och regler, alltså när handlingen är viktigare än personen. Engelska gör samma sak med is och was: the dog is put to sleep. Arabiska har صيغة المجهول, som يُخدَّر.", "The passive is used in reports, instructions, news and rules, that is, when the action matters more than the person. English does the same with is and was: the dog is put to sleep. Arabic has the passive form too, like يُخدَّر.", "تُستخدم صيغة المجهول في التقارير والتعليمات والأخبار والقواعد، أي حين يكون الحدث أهمّ من الشخص. والإنجليزية تفعل الشيء نفسه بـ is و was. وفي العربية صيغة المجهول مثل: يُخدَّر.")}],
+     say: t3("Passiv form används i rapporter, instruktioner, nyheter och regler, alltså när handlingen är viktigare än personen. Engelska gör samma sak med is och was: the dog is anaesthetised. Arabiska har صيغة المجهول, som يُخدَّر.", "The passive is used in reports, instructions, news and rules, that is, when the action matters more than the person. English does the same with is and was: the dog is anaesthetised. Arabic has the passive form too, like يُخدَّر.", "تُستخدم صيغة المجهول في التقارير والتعليمات والأخبار والقواعد، أي حين يكون الحدث أهمّ من الشخص. والإنجليزية تفعل الشيء نفسه بـ is و was. وفي العربية صيغة المجهول مثل: يُخدَّر.")}],
   read: [
     {q: "Var hade Amir prao?", o: ["På veterinärkliniken i Hagaby", "På Hagabybladet", "I skolans kök"], why: "Del 1: han fick platsen på veterinärkliniken vid torget."},
     {q: "Vilka tre regler gav Petra?", o: ["Mobilen i skåpet, tvätta händerna, rör inget på operationsbordet", "Kom i tid, var tyst, skriv journal", "Bär rock, mata djuren, lås dörren"], why: "Del 1: ”Mobilen ligger i skåpet, händerna tvättas före varje rum, och ingenting rörs på operationsbordet.”"},
@@ -582,9 +582,9 @@ defineUnit({
   gram(lv, write): Problem {
     const [akt, gap, right, w1, w2, inf] = pick(PASS8), full = gap.replace("____", right);
     const sol = [...svLines(full, 300, 32, "g"), A.tx(`${T("aktiv", "active", "معلوم")}: ${akt}`, 400, 440, 24, "k")];
-    if (write || lv === 2) return {kind: "text", ans: [right], show: right, q: [A.wipe(), head(t3("Skriv verbet i passiv form (-s).", "Write the verb in the passive form (-s).", "اكتب الفعل بصيغة المجهول (‎-s‏)."), 76, 30), ...svLines(gap, 200, 36), A.tx(`(${inf})`, 400, 340, 36, "o")], sol, hint: {say: PASSH, draw: []}};
+    if (write || lv === 2) return {kind: "text", ans: [right], show: right, q: [A.wipe(), head(t3("Skriv verbet i passiv form (-s). Behåll tiden.", "Write the verb in the passive form (-s). Keep the tense.", "اكتب الفعل بصيغة المجهول (‎-s‏) وحافظ على الزمن."), 76, 28), ...svLines(akt, 150, 28, "b"), ...svLines(gap, 235, 34), A.tx(`(${inf})`, 400, 360, 34, "o")], sol, hint: {say: PASSH, draw: []}};
     const q = lv === 1 ? [A.wipe(), head(t3("Skriv om till passiv: vilken form passar?", "Rewrite as passive: which form fits?", "حوّل إلى المجهول: أي صيغة تناسب؟"), 76, 28), ...svLines(akt, 150, 28, "b"), ...svLines(gap, 250, 34)]
-      : [A.wipe(), head(t3("Vilken passiv form passar?", "Which passive form fits?", "أي صيغة مجهول تناسب؟"), 80, 32), ...svLines(gap, 210, 36), A.tx(`(${inf})`, 400, 340, 36, "o")];
+      : [A.wipe(), head(t3("Vilken passiv form passar? Behåll tiden.", "Which passive form fits? Keep the tense.", "أي صيغة مجهول تناسب؟ حافظ على الزمن."), 80, 30), ...svLines(akt, 150, 28, "b"), ...svLines(gap, 235, 34), A.tx(`(${inf})`, 400, 360, 34, "o")];
     return choice([right, w1, w2], right, q, sol, PASSH);
   },
   help: [{say: t3("Passiv form: verbet får -s. söver blir sövs, sövde blir sövdes.", "Passive form: the verb gets -s. söver becomes sövs, sövde becomes sövdes.", "صيغة المجهول: الفعل يأخذ ‎-s‏. söver تصبح sövs و sövde تصبح sövdes."),
@@ -624,9 +624,10 @@ const REG8: [string, string][] = [
   ["Fixa det snabbt", "Vi önskar svar före fredag"],
   ["Kolla er sida", "Vi hänvisar till er webbplats"]];
 /* [informal word, the formal word to write] */
-const ORD8F: [string, string][] = [
-  ["tjena", "hej"], ["cash", "bidrag"], ["stålar", "pengar"], ["kolla", "kontrollera"], ["typ", "cirka"],
-  ["fixa", "ordna"], ["sjukt viktigt", "angeläget"], ["hojta", "svara"], ["pröjsa", "betala"], ["jobbigt", "besvärligt"]];
+/* [informal, formal, other formal words that are just as right] */
+const ORD8F: [string, string, string[]][] = [
+  ["tjena", "hej", ["god dag"]], ["cash", "pengar", ["kontanter"]], ["stålar", "pengar", []], ["kolla", "kontrollera", ["undersöka"]], ["typ", "cirka", ["ungefär", "omkring"]],
+  ["fixa", "ordna", ["åtgärda"]], ["sjukt viktigt", "angeläget", ["mycket viktigt", "väldigt viktigt"]], ["hojta", "svara", ["meddela", "höra av sig", "ropa", "kontakta"]], ["pröjsa", "betala", []], ["jobbigt", "besvärligt", ["svårt", "krävande", "ansträngande"]]];
 const REGH = t3("Tänk på mottagaren. Till en kompis: korta ord, smeknamn, smileys. Till en myndighet: hela meningar, inga förkortningar, artiga fraser som vänligen och med vänliga hälsningar.", "Think about the recipient. To a friend: short words, nicknames, smileys. To an authority: full sentences, no abbreviations, polite phrases like vänligen and med vänliga hälsningar.", "فكّر في المستلم. إلى صديق: كلمات قصيرة وألقاب ورموز. إلى دائرة رسمية: جمل كاملة بلا اختصارات وعبارات مؤدّبة مثل vänligen و med vänliga hälsningar.");
 
 defineUnit({
@@ -649,7 +650,7 @@ defineUnit({
     {text: ["Sara skrev: ”Vi är elever i klass 8B på Björkskolan i Hagaby. Vi ansöker om 8 000 kronor till en studieresa till Stockholm den 14 maj. Resan är angelägen för oss, eftersom vi läser om riksdagen i samhällskunskap och vill besöka den.”",
       "Sedan hänvisade hon till kommunens egen sida: ”Vi hänvisar till era riktlinjer från februari, punkt fyra.”"],
       pic: PF8[4], say: t3("Sara hänvisar till kommunens riktlinjer. Varför gör hon det?", "Sara refers to the council's guidelines. Why does she do that?", "تُحيل سارة إلى لوائح البلدية. لماذا تفعل ذلك؟")},
-    {text: ["Till slut kom det Amir hade skrivit ”Hojta” om: ”Vänligen bekräfta att ansökan har kommit in. Vi svarar gärna på frågor.” Under det stod ”Med vänliga hälsningar”, båda namnen, klassen och Lenas mejladress.",
+    {text: ["Till slut fick Amirs ”Hojta!” en ny form: ”Vänligen bekräfta att ansökan har kommit in. Vi svarar gärna på frågor.” Under det stod ”Med vänliga hälsningar”, båda namnen, klassen och Lenas mejladress.",
       "De läste igenom texten en sista gång och tog bort tre utropstecken."],
       pic: PF8[5], say: t3("De tar bort tre utropstecken. Vad säger det om formellt språk?", "They remove three exclamation marks. What does that say about formal language?", "يحذفون ثلاث علامات تعجّب. ماذا يقول ذلك عن اللغة الرسمية؟")},
     {text: ["Svaret kom på torsdagen. Handläggaren bekräftade att ansökan hade kommit in och beviljade 5 000 kronor. Resten fick klassen ordna själv. ”En kompromiss igen”, sa Noah, men 5 000 var en rimlig summa att börja med.",
@@ -685,8 +686,8 @@ defineUnit({
     {q: "Vad menar Lena med ”samma sak, två röster”?", o: ["Ärendet är detsamma, men språket anpassas efter mottagaren.", "Två personer måste skriva varje mejl.", "Man ska alltid skicka två mejl."], why: "Del 7: till Dina skrev de informellt, till kommunen formellt – samma ärende."}],
   gram(lv, write): Problem {
     if (write || lv === 2) {
-      const [inf, form] = pick(ORD8F);
-      return {kind: "text", ans: [form], show: form, q: [A.wipe(), head(t3("Skriv ett formellt ord i stället för det informella.", "Write a formal word instead of the informal one.", "اكتب كلمة رسمية بدل الكلمة غير الرسمية."), 76, 28), A.tx(inf, 400, 230, 52, "o"), A.tx("→ ?", 400, 330, 44, "b")],
+      const [inf, form, also] = pick(ORD8F);
+      return {kind: "text", ans: [form, ...also], show: form, q: [A.wipe(), head(t3("Skriv ett formellt ord i stället för det informella.", "Write a formal word instead of the informal one.", "اكتب كلمة رسمية بدل الكلمة غير الرسمية."), 76, 28), A.tx(inf, 400, 230, 52, "o"), A.tx("→ ?", 400, 330, 44, "b")],
         sol: [A.tx(`${inf} → ${form}`, 400, 300, 40, "g")], hint: {say: REGH, draw: []}};
     }
     const [inf, form] = pick(REG8), pool = shuffle(REG8.filter(r => r[1] !== form)).slice(0, 2).map(r => r[1]);

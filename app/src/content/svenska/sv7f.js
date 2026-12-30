@@ -18,17 +18,17 @@ W("bindeord",{sv:"bindeord",m:rx("bindeord(et|en)?"),d:t3("Ett ord som binder ih
 W("debatt",{sv:"debatt",m:rx("debatt(en|er)?"),d:t3("När två sidor säger sina argument om en fråga.","When two sides give their arguments about a question.","حين يعرض طرفان حججهما حول مسألة."),ex:"Vi har debatt på fredag.",tr:{en:"debate",ar:"مناظرة"}});
 const LK=[["Sara vill ha en mobilfri skola","eftersom","mobilerna stör på lektionerna.",["men","dessutom"]],
  ["Mobilerna stör på lektionerna.","Därför","vill Sara låsa in dem.",["Eftersom","Men"]],
- ["Amir lyssnade noga,","men","han höll inte med.",["eftersom","därför"]],
- ["Det ringde ut,","så","alla gick till matsalen.",["eftersom","dessutom"]],
- ["Mobilen hjälper när man söker fakta.","Dessutom","kan man ringa hem om något händer.",["Eftersom","Men"]],
+ ["Amir lyssnade noga,","men","han höll inte med.",["eftersom","därför"],["och"]],
+ ["Det ringde ut,","så","alla gick till matsalen.",["eftersom","dessutom"],["och"]],
+ ["Mobilen hjälper när man söker fakta.","Dessutom","kan man ringa hem om något händer.",["Eftersom","Men"],["därför"]],
  ["Amir tog fram sina papper","och","började läsa sitt tal.",["eftersom","därför"]],
  ["Lena var nöjd","eftersom","alla hade lyssnat på varandra.",["därför","dessutom"]],
  ["Många elever sover för lite.","Därför","är de trötta i skolan.",["Eftersom","Men"]],
  ["Jag förstår din åsikt,","men","jag tycker annorlunda.",["därför","dessutom"]],
- ["Amir glömde mobilen hemma,","så","han kunde inte ringa mamma.",["därför","eftersom"]],
- ["Det är bra med pauser.","Dessutom","orkar man mer efteråt.",["Eftersom","Men"]],
+ ["Amir glömde mobilen hemma,","så","han kunde inte ringa mamma.",["därför","eftersom"],["och"]],
+ ["Det är bra med pauser.","Dessutom","orkar man mer efteråt.",["Eftersom","Men"],["därför"]],
  ["Sara var nervös","eftersom","hela klassen tittade på henne.",["dessutom","därför"]],
- ["Sara höll sitt tal","och","Amir lyssnade.",["eftersom","därför"]]];
+ ["Sara höll sitt tal","och","Amir lyssnade.",["dessutom","därför"],["så","men"]]];
 const LKH={och:t3("”och” lägger till något: det här och det här.","”och” adds something: this and this.","«och» تضيف شيئًا: هذا وذاك."),
  men:t3("”men” visar en motsats: det här, men inte det.","”men” shows a contrast: this, but not that.","«men» تبيّن تعارضًا: هذا، لكن ليس ذاك."),
  eftersom:t3("”eftersom” berättar skälet. Fråga: varför?","”eftersom” gives the reason. Ask: why?","«eftersom» تذكر السبب. اسأل: لماذا؟"),
@@ -89,8 +89,8 @@ const U6={id:"sv7f",year:7,ord:6,title:t3("Mobilfri skola?","A phone-free school
   {q:"Vad har ett bra argument, enligt Lena?",o:["Ett skäl och gärna ett exempel.", "Starka känslor.", "Många svåra ord."],why:"Del 6: ett skäl och gärna ett exempel."},
   {q:"Hur slutade omröstningen?",o:["16 röstade för och 12 emot.", "12 röstade för och 16 emot.", "Det blev lika."],why:"Del 7: Sexton för, tolv emot."},
   {q:"Varför var Amir lättad fast han förlorade?",o:["Han hade vågat hålla ett tal inför klassen.", "Han ville egentligen ha en mobilfri skola.", "Lena gav honom ett pris."],why:"Del 7: Han hade vågat stå framför hela klassen."}],
- gram(lv,write){const [pre,w,post,wr]=pick(LK),done=`${pre} ${w} ${post}`,gq=`${pre} ____ ${post}`,hint={say:LKH[w.toLowerCase()],draw:[]};
-  if(write||lv===2)return{kind:"text",ans:[w],show:w,q:[A.wipe(),A.tx(L(t3("Skriv ett bindeord som passar","Write a linking word that fits","اكتب أداة ربط مناسبة")),400,70,34,"b"),...svLines(gq,180,38),qt("och · men · eftersom · därför · så · dessutom",400,350,26,"o")],sol:svLines(done,400,30,"g"),hint};
+ gram(lv,write){const [pre,w,post,wr,also=[]]=pick(LK),done=`${pre} ${w} ${post}`,gq=`${pre} ____ ${post}`,hint={say:LKH[w.toLowerCase()],draw:[]};
+  if(write||lv===2)return{kind:"text",ans:[w,...also],show:w,q:[A.wipe(),A.tx(L(t3("Skriv ett bindeord som passar","Write a linking word that fits","اكتب أداة ربط مناسبة")),400,70,34,"b"),...svLines(gq,180,38),qt("och · men · eftersom · därför · så · dessutom",400,350,26,"o")],sol:svLines(done,400,30,"g"),hint};
   const opts=shuffle([w,...wr]);
   return{kind:"choice",opts,ans:opts.indexOf(w),show:w,q:[A.wipe(),A.tx(L(t3("Vilket bindeord passar?","Which linking word fits?","أي أداة ربط تناسب؟")),400,70,34,"b"),...svLines(gq,190,38)],sol:svLines(done,390,30,"g"),
    hint:{say:t3("Läs hela meningen. Behövs ett skäl, en motsats, en följd eller ett argument till?","Read the whole sentence. Does it need a reason, a contrast, a result or one more argument?","اقرأ الجملة كلّها. هل تحتاج سببًا أم تعارضًا أم نتيجة أم حجّة إضافية؟"),draw:[]}}},

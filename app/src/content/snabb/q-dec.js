@@ -51,7 +51,7 @@ function hop(x,f,mulD){const z=String(f).length-1,s=ds(x),res=mulD?x*f:x/f,o=[A.
   [...pad].forEach((d,j)=>o.push(A.tx(d,x0+j*cw+cw/2,y,64,(j<lead||j>=pad.length-tail)?"o":"k")));
   const cxp=c=>x0+c*cw;o.push(A.tx(",",cxp(c0)+2,y+8,64,"#9aa8c4"));
   for(let i=0;i<z;i++){const a=cxp(c0+(mulD?i:-i)),b=cxp(c0+(mulD?i+1:-i-1));o.push(A.arrow(a,y+40,b,y+40,"r",mulD?-22:22))}
-  o.push(A.tx(",",cxp(c1)+2,y+8,64,"r"),LT2(`kommat flyttar ${z} steg ${mulD?"åt höger":"åt vänster"}`,400,400,32,"r"));return o}
+  o.push(A.tx(",",cxp(c1)+2,y+8,64,"r"),LT2(`kommat flyttas ${z} steg ${mulD?"åt höger":"åt vänster"}`,400,400,32,"r"));return o}
 
 /* ======================= drills ======================= */
 const numQ=(title,prob,ans,sol,hint,dec=true)=>({kind:"num",dec,ans,show:ds(ans),q:qBoard(title,prob),sol,hint});
@@ -88,31 +88,33 @@ function gAS(op,n){let a,b;
   return numQ(op==="+"?"Addera:":"Subtrahera:",[X(`${ds(a)} ${op} ${ds(b)}`)],r,colBoard(op,a,b),
     hintT("Ställ upp med kommat under kommat. Fyll på med nollor så att talen får lika många decimaler.","Line up the commas. Fill in zeros so the numbers have the same number of decimals.","رتّب العددين بحيث تكون الفاصلة تحت الفاصلة، وأضف أصفارًا ليتساوى عدد المنازل العشرية."))}
 
+const places=f=>f===10?"1 place":`${String(f).length-1} places`;
 function gMul(n){
   if(n===0){const f=pick([10,100,1000]),x=rint(12,987)/pick([10,100]);return numQ("Multiplicera:",[X(`${ds(x)} · ${f}`)],+(x*f).toFixed(6),hop(x,f,true),
-    hintT(`Gånger ${f}: kommat flyttar ${String(f).length-1} steg åt höger.`,`Times ${f}: the comma moves ${String(f).length-1} places to the right.`,`الضرب في ${f}: تتحرك الفاصلة ${String(f).length-1} منازل إلى اليمين.`))}
+    hintT(`Gånger ${f}: kommat flyttas ${String(f).length-1} steg åt höger.`,`Times ${f}: the comma moves ${places(f)} to the right.`,`الضرب في ${f}: تتحرك الفاصلة ${String(f).length-1} منازل إلى اليمين.`))}
   let a,b;if(n===1){a=rint(2,9)/10;b=rint(2,9)}else if(n===2){a=rint(11,49)/10;b=rint(2,9)}else if(n===3){a=rint(2,9)/10;b=rint(2,9)/10}else{a=rint(11,39)/10;b=rint(11,29)/10}
   const w=mulW(a,b);return numQ("Multiplicera:",w.prob,w.r,[A.wipe(),...W(w)],
     hintT("Räkna först utan komma. Räkna sedan hur många decimaler talen har tillsammans, så många får svaret.","First multiply without the commas. Then count the decimals in both numbers together; the answer gets that many.","اضرب أولًا من دون فاصلة، ثم عُدّ المنازل العشرية في العددين معًا؛ للجواب العدد نفسه منها."))}
 function gDiv(n){
   if(n===0){const f=pick([10,100]),x=rint(5,950);return numQ("Dividera:",[X(`${ds(x)} / ${f}`)],+(x/f).toFixed(6),hop(x,f,false),
-    hintT(`Delat med ${f}: kommat flyttar ${String(f).length-1} steg åt vänster.`,`Divided by ${f}: the comma moves ${String(f).length-1} places to the left.`,`القسمة على ${f}: تتحرك الفاصلة ${String(f).length-1} منازل إلى اليسار.`))}
+    hintT(`Delat med ${f}: kommat flyttas ${String(f).length-1} steg åt vänster.`,`Divided by ${f}: the comma moves ${places(f)} to the left.`,`القسمة على ${f}: تتحرك الفاصلة ${String(f).length-1} منازل إلى اليسار.`))}
   let a,b;if(n===1){b=rint(2,4);a=rint(11,30)*b/10}else if(n===2){b=rint(2,5);a=rint(5,25)*b/10;if(a===Math.round(a))a+=b/10}
-  else if(n===3){b=rint(2,5)/10;a=rint(2,9)}else{b=rint(2,9)/100;a=rint(2,9)*b*10}
+  else if(n===3){const k=pick([2,3,4,5]);b=k/10;a=k===3?rint(1,3)*3:rint(2,9)}   /* the answer must be an exact decimal: never 7 / 0,3 */else{b=rint(2,9)/100;a=rint(2,9)*b*10}
   a=+a.toFixed(4);b=+b.toFixed(4);const w=divW(a,b);return numQ("Dividera:",w.prob,w.r,[A.wipe(),...W(w)],
     dc(b)?hintT("Gör nämnaren till ett heltal: multiplicera båda talen med samma tal (10 eller 100).","Make the divisor a whole number: multiply both numbers by the same number (10 or 100).","اجعل المقسوم عليه عددًا صحيحًا: اضرب العددين في العدد نفسه (10 أو 100).")
       :hintT("Dela som vanligt. Kommat i svaret hamnar på samma ställe som i talet du delar.","Divide as usual. The comma in the answer goes in the same place as in the number you divide.","اقسم كالمعتاد، والفاصلة في الجواب في المكان نفسه كما في العدد المقسوم."))}
 function gAvr(n){
-  if(n===4){const a=rint(21,89)/10,b=rint(21,89)/10,ra=Math.round(a),rb=Math.round(b),e=ra*rb,opts=shuffle([e,e*10,Math.round(e/10)||1,ra+rb].map(String));
+  if(n===4){const a=rint(31,89)/10,b=rint(31,89)/10,ra=Math.round(a),rb=Math.round(b),e=ra*rb,opts=shuffle([e,e*10,Math.round(e/10)||1,ra+rb].map(String));
     if(new Set(opts).size<4)return gAvr(4);
     return{kind:"choice",opts,ans:opts.indexOf(String(e)),show:String(e),q:[A.wipe(),A.tx("Gör ett överslag. Ungefär hur mycket är",400,80,34,"b"),A.tx(`${ds(a)} · ${ds(b)} ?`,400,250,80)],
       sol:[A.wipe(),...work([X(`${ds(a)} · ${ds(b)}`)],[[X(`${ra} · ${rb}`)],[X(String(e))]],["avrunda till heltal",""],{s:52}).map(x=>x.t==="text"&&x.s==="="?x:x)],
       hint:hintT("Avrunda båda talen till heltal och räkna i huvudet.","Round both numbers to whole numbers and work it out in your head.","قرّب العددين إلى عددين صحيحين واحسب ذهنيًا.")}}
   const to=n===0?0:n===3?2:1,x=n===2?+(rint(1,9)+.9+rint(5,9)/100).toFixed(2):to===0?rint(101,999)/100:to===1?rint(1001,9999)/1000:rint(10001,99999)/10000;
-  const r=+(Math.round(x*10**to)/10**to).toFixed(to),W0=["heltal","tiondelar","hundradelar"][to];
+  if(dc(x)<=to)return gAvr(n);                                  /* 9,4 to tenths: nothing to round */
+  const r=+(Math.round(+(x*10**to).toFixed(6))/10**to).toFixed(to),W0=["heltal","tiondelar","hundradelar"][to];
   return{kind:"num",dec:true,ans:r,show:ds(r,to),q:[A.wipe(),A.tx(`Avrunda till ${W0}:`,400,72,38,"b"),A.tx(ds(x),400,260,110)],sol:[A.wipe(),...roundBoard(x,to)],
     hint:hintT("Titta på siffran direkt efter den du avrundar till. 5 eller mer: avrunda uppåt. 4 eller mindre: nedåt.","Look at the digit right after the one you round to. 5 or more: round up. 4 or less: round down.","انظر إلى الرقم الذي يلي مباشرة المنزلة التي تقرّب إليها: 5 أو أكثر نقرّب إلى الأعلى، و4 أو أقل إلى الأسفل.")}}
-function roundBoard(x,to){const s=ds(x),ci=s.indexOf(","),k=to===0?ci+1:ci+to+1,keep=to===0?ci-1:ci+to,r=+(Math.round(x*10**to)/10**to).toFixed(to),lo=Math.floor(x*10**to)/10**to,hi=+(lo+1/10**to).toFixed(to);
+function roundBoard(x,to){const s=ds(x),ci=s.indexOf(","),k=to===0?ci+1:ci+to+1,keep=to===0?ci-1:ci+to,r=+(Math.round(+(x*10**to).toFixed(6))/10**to).toFixed(to),lo=Math.floor(+(x*10**to).toFixed(6))/10**to,hi=+(lo+1/10**to).toFixed(to);
   const o=[],cw=58,x0=400-s.length*cw/2;[...s].forEach((d,j)=>o.push(A.tx(d,x0+j*cw+cw/2,120,80,j===k?"r":j===keep?"b":"k")));
   o.push(A.loop(x0+k*cw+cw/2,96,30,46,"r"),LT2(+s[k]>=5?`${s[k]} ≥ 5: uppåt`:`${s[k]} < 5: nedåt`,400,215,34,"r"));
   const L0=120,L1=680,px=v=>L0+(v-lo)/(hi-lo)*(L1-L0);o.push(A.p(R.line(L0,320,L1,320,.4),"k",4),A.p(R.line(L0,305,L0,335,.2)+R.line(L1,305,L1,335,.2)+R.line(400,310,400,330,.2),"k",3.5),
@@ -161,7 +163,7 @@ part("➕",S("Addition","Addition","الجمع"),[
  {drill:{gen:n=>gAS("+",n),n:5,intro:S("Din tur! Addera.","Your turn! Add.","دورك! اجمع.")}},
 ]);
 part("➖",S("Subtraktion","Subtraction","الطرح"),[
- {say:S("Subtraktion ställs upp likadant. Ett heltal har ett osynligt komma längst bak: 5 = 5,00. Fyll på med nollor så att du kan låna.",
+ {say:S("Subtraktion ställs upp likadant. Ett heltal har ett osynligt komma längst bak: 5 = 5,00. Fyll på med nollor så att du kan växla.",
    "Subtraction is set up the same way. A whole number has an invisible comma at the end: 5 = 5.00. Fill in zeros so that you can borrow.",
    "الطرح يُرتّب بالطريقة نفسها. للعدد الصحيح فاصلة خفية في آخره: 5 = 5,00. أضف أصفارًا لتستطيع الاستلاف."),
   draw:()=>[A.wipe(),A.tx("5",260,150,100),A.arrow(320,130,440,130,"o",-20),A.tx("5,00",560,150,100),LT2("samma tal!",560,230,32,"o"),
@@ -173,7 +175,7 @@ part("➖",S("Subtraktion","Subtraction","الطرح"),[
  {drill:{gen:n=>gAS("−",n),n:5,intro:S("Din tur! Subtrahera.","Your turn! Subtract.","دورك! اطرح.")}},
 ]);
 part("✖️",S("Multiplikation","Multiplication","الضرب"),[
- {say:S("Gånger 10, 100 eller 1000: kommat flyttar lika många steg åt höger som det finns nollor. 3,45 · 100 = 345.",
+ {say:S("Gånger 10, 100 eller 1000: kommat flyttas lika många steg åt höger som det finns nollor. 3,45 · 100 = 345.",
    "Times 10, 100 or 1000: the comma moves as many places to the right as there are zeros. 3.45 × 100 = 345.",
    "الضرب في 10 أو 100 أو 1000: تتحرك الفاصلة إلى اليمين بعدد الأصفار. ‏3,45 × 100 = 345."),draw:()=>hop(3.45,100,true)},
  {say:S("Annars: räkna först utan komma. 0,3 · 0,4: 3 · 4 = 12. Räkna sedan decimalerna: en plus en är två. Svaret får två decimaler: 0,12.",
@@ -187,7 +189,7 @@ part("✖️",S("Multiplikation","Multiplication","الضرب"),[
  {drill:{gen:gMul,n:5,intro:S("Din tur! Multiplicera.","Your turn! Multiply.","دورك! اضرب.")}},
 ]);
 part("➗",S("Division","Division","القسمة"),[
- {say:S("Delat med 10 eller 100: kommat flyttar åt vänster. 45 / 100 = 0,45. Saknas siffror fyller vi på med nollor framför.",
+ {say:S("Delat med 10 eller 100: kommat flyttas åt vänster. 45 / 100 = 0,45. Saknas siffror fyller vi på med nollor framför.",
    "Divided by 10 or 100: the comma moves to the left. 45 ÷ 100 = 0.45. If digits are missing, we fill in zeros in front.",
    "القسمة على 10 أو 100: تتحرك الفاصلة إلى اليسار. ‏45 ÷ 100 = 0,45. وإذا نقصت أرقام نضيف أصفارًا في الأمام."),draw:()=>hop(45,100,false)},
  {say:S("Delar du med ett decimaltal, gör om det till ett heltal. Multiplicera båda talen med 10 eller 100, svaret blir detsamma. 6 / 0,2 = 60 / 2 = 30.",

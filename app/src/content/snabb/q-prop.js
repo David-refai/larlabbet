@@ -36,7 +36,7 @@ function gRatio(n){
   if(n<3){const [p,q]=[[2,3],[3,4],[2,5],[3,5],[4,5],[1,3],[5,6]][rint(0,6)],k=[2,5,6][n],a=p*k,b=q*k;
     return pairQ("Förenkla förhållandet:",rt(a,b),p,q,[A.wipe(),...lines([rt(a,b),rt(p,q)],[`dela båda med ${k}`,"enklaste form"],{s:60})],
       hintT(`Hitta ett tal som både ${a} och ${b} kan delas med.`,`Find a number that divides both ${a} and ${b}.`,`ابحث عن عدد يقسم ${a} و${b} معًا.`))}
-  if(n===3){const s=rint(1,3),w=s*rint(3,5);const g=gcd(s,w);return{...pairQ("Saft och vatten. Skriv förhållandet saft : vatten i enklaste form.",`${s} dl saft, ${w} dl vatten`,s/g,w/g,
+  if(n===3){const s=rint(2,4),w=s*rint(3,5);const g=gcd(s,w);return{...pairQ("Saft och vatten. Skriv förhållandet saft : vatten i enklaste form.",`${s} dl saft, ${w} dl vatten`,s/g,w/g,
       [A.wipe(),...lines([rt(s,w),rt(s/g,w/g)],["saft : vatten",`dela båda med ${g}`],{s:60})],hintT("Saft först, sedan vatten. Förenkla.","Squash first, then water. Simplify.","العصير أولًا ثم الماء، ثم بسّط."))}}
   const b=rint(2,6),g=rint(2,7),t=b+g,k=gcd(g,t);return pairQ("Skriv förhållandet flickor : alla elever i enklaste form.",`${b} pojkar och ${g} flickor`,g/k,t/k,
     [A.wipe(),...lines([`alla: ${b} + ${g} = ${t}`,rt(g,t),...(k>1?[rt(g/k,t/k)]:[])],["","flickor : alla",...(k>1?[`dela med ${k}`]:[])],{s:54})],
@@ -62,10 +62,10 @@ function gScale(n){
     [A.wipe(),...lines([`1 cm på ritningen = ${s} cm i verkligheten`,`${c} · ${s} = ${c*s} cm`],["",""],{s:40})],hintT(`Varje cm på ritningen är ${s} cm i verkligheten.`,`Every cm on the drawing is ${s} cm in reality.`,`كل سنتيمتر في الرسم يساوي ${s} سنتيمترًا في الواقع.`)," cm")}
   if(n===1){const c=rint(2,9);return numQ(`Skala ${rt(1,"1000")}. ${c} cm på ritningen. Hur många meter i verkligheten?`,`${rt(1,1000)},  ${c} cm → ? m`,c*10,
     [A.wipe(),...lines([`${c} · 1000 = ${c*1000} cm`,`${c*1000} cm = ${c*10} m`],["","100 cm = 1 m"],{s:46})],hintT("Räkna i cm först. 100 cm är 1 m.","Work in cm first. 100 cm is 1 m.","احسب بالسنتيمتر أولًا، و100 سنتيمتر تساوي مترًا.")," m")}
-  if(n===2){const c=rint(2,9)*2;return numQ(`Kartan har skala ${rt(1,"50 000")}. ${c} cm på kartan. Hur många km i verkligheten?`,`${rt(1,"50 000")},  ${c} cm → ? km`,c/2,
+  if(n===2){const c=rint(2,9)*2;return numQ(`Kartan har skalan ${rt(1,"50 000")}. ${c} cm på kartan. Hur många km i verkligheten?`,`${rt(1,"50 000")},  ${c} cm → ? km`,c/2,
     [A.wipe(),...lines([`${c} · 50 000 = ${(c*50000).toLocaleString("sv-SE")} cm`,`= ${(c*500).toLocaleString("sv-SE")} m`,`= ${ds(c/2)} km`],["","100 cm = 1 m","1000 m = 1 km"],{s:44})],
     hintT("1 cm på kartan är 50 000 cm = 500 m i verkligheten.","1 cm on the map is 50,000 cm = 500 m in reality.","سنتيمتر واحد على الخريطة يساوي 50000 سنتيمتر أي 500 متر في الواقع.")," km")}
-  if(n===3){const m=rint(2,9)*2;return numQ(`Ett rum är ${m} m långt. Ritningen har skala ${rt(1,200)}. Hur många cm på ritningen?`,`${m} m,  ${rt(1,200)} → ? cm`,m/2,
+  if(n===3){const m=rint(2,9)*2;return numQ(`Ett rum är ${m} m långt. Ritningen har skalan ${rt(1,200)}. Hur många cm på ritningen?`,`${m} m,  ${rt(1,200)} → ? cm`,m/2,
     [A.wipe(),...lines([`${m} m = ${m*100} cm`,`${m*100} / 200 = ${ds(m/2)} cm`],["byt till cm","ritningen är 200 gånger mindre"],{s:46})],hintT("Gör om till cm och dela med 200.","Change to cm and divide by 200.","حوّل إلى سنتيمتر ثم اقسم على 200.")," cm")}
   const k=pick([5,10,20]),mm=rint(2,9);return numQ(`En myra ritas i skala ${rt(k,1)}. Den är ${mm} mm i verkligheten. Hur lång är bilden?`,`${rt(k,1)},  ${mm} mm → ? mm`,k*mm,
     [A.wipe(),...lines([`${rt(k,1)} betyder ${k} gånger större`,`${k} · ${mm} = ${k*mm} mm`],["förstoring",""],{s:44})],hintT(`Skala ${k}:1 är en förstoring: bilden är ${k} gånger större.`,`Scale ${k}:1 is an enlargement: the picture is ${k} times bigger.`,`المقياس ${k}:1 تكبير: الصورة أكبر ${k} مرات.`)," mm")}
@@ -131,7 +131,7 @@ part("🗺️",S("Skala","Scale","المقياس"),[
    "مقياس 1 : 50000 على الخريطة يعني أن سنتيمترًا واحدًا على الخريطة يساوي 50000 سنتيمتر في الواقع، أي 500 متر. إذن 4 سنتيمترات تساوي 2 كيلومتر."),
   draw:()=>{const o=[A.wipe(),A.p(R.rect(60,50,330,230,.4),"k",3.5),A.p("M90,240Q160,120 230,170T360,80","b",5),A.p(R.circ(90,240,10)+R.circ(360,80,10),"r",5),LT2("skola",90,272,22,"r"),LT2("hem",336,88,22,"r","end")];
    let rl=R.line(80,330,380,330,.2);for(let i=0;i<=4;i++)rl+=R.line(80+i*75,318,80+i*75,342,.1);o.push(A.p(rl,"k",3.5),LT2("0",80,370,22),LT2("4 cm",380,370,22),
-    A.tx(rt(1,"50 000"),600,100,46,"b"),LT2("1 cm = 50 000 cm",600,190,30),LT2("= 500 m",600,250,30),A.hl(440,300,320,64),LT2("4 cm = 2 km",600,345,40,"g"));return o}},
+    A.tx(rt(1,"50 000"),600,100,46,"b"),LT2("1 cm → 50 000 cm",600,190,30),LT2("= 500 m",600,250,30),A.hl(440,300,320,64),LT2("4 cm → 2 km",600,345,40,"g"));return o}},
  {say:S("Skala 1 : 100 är en förminskning, verkligheten är 100 gånger större än ritningen. Skala 5 : 1 är en förstoring, bilden är 5 gånger större än verkligheten.",
    "Scale 1 : 100 is a reduction; reality is 100 times bigger than the drawing. Scale 5 : 1 is an enlargement; the picture is 5 times bigger than reality.",
    "المقياس 1 : 100 تصغير، فالواقع أكبر من الرسم 100 مرة. والمقياس 5 : 1 تكبير، فالصورة أكبر من الواقع 5 مرات."),
@@ -149,7 +149,7 @@ const card=(x,y,c,head,line,rule)=>[A.band(x,y,360,222,c),A.tx(head,x+180,y+40,2
 part("📋",S("Kom ihåg","Remember","تذكّر"),[
  {say:S("Allt om förhållande och proportion på en tavla.","Everything about ratio and proportion on one board.","كل شيء عن النسبة والتناسب على لوحة واحدة."),
   draw:()=>[A.wipe(),...card(30,16,"b","Förhållande",`${rt(2,6)} = ${rt(1,3)}`,"förenkla som ett bråk"),...card(410,16,"r","Dela i förhållande",`200 kr, ${rt(3,2)} → 120 och 80`,"räkna delarna, hitta 1 del"),
-   ...card(30,262,"g","Proportion","x/6 = 4/8 → 8x = 24","korsmultiplicera, eller räkna 1 först"),...card(410,262,"o","Skala",`${rt(1,"50 000")}: 1 cm = 500 m`,"1 : 100 mindre, 5 : 1 större")]},
+   ...card(30,262,"g","Proportion","x/6 = 4/8 → 8x = 24","korsmultiplicera, eller räkna 1 först"),...card(410,262,"o","Skala",`${rt(1,"50 000")}: 1 cm → 500 m`,"1 : 100 mindre, 5 : 1 större")]},
 ]);
 
 LESSONS.push({id:"qprop",subject:"quick",grades:"6–9",kind:"wb",

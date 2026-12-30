@@ -158,8 +158,8 @@ part("📏",S("Omkrets","Perimeter","المحيط"),[
    "The perimeter is how far it is around a shape, like a fence round a garden. Add all the sides. The answer is a length, for example cm or m.",
    "المحيط هو طول الطريق حول الشكل، مثل سياج حول حديقة. اجمع كل الأضلاع، والجواب طول مثل cm أو m.",
    ()=>B(rectF(6,4),A.arrow(CX-105,CY-110,CX+90,CY-110,"o"),col([["Omkrets","b",42],"= vägen runt","lägg ihop alla sidor",["6 + 4 + 6 + 4 = 20 cm","g"]],120,80,32))),
- st("Exempel 1: en rektangel är 7 cm lång och 3 cm bred. Två långa och två korta sidor: 2 gånger 7 plus 3, alltså 20 cm.",
-   "Example 1: a rectangle is 7 cm long and 3 cm wide. Two long and two short sides: 2 times 7 plus 3, so 20 cm.",
+ st("Exempel 1: en rektangel är 7 cm lång och 3 cm bred. Två långa och två korta sidor: 7 plus 3 är 10, och 2 gånger 10 är 20 cm.",
+   "Example 1: a rectangle is 7 cm long and 3 cm wide. Two long and two short sides: 7 plus 3 is 10, and 2 times 10 is 20 cm.",
    "مثال 1: مستطيل طوله 7 cm وعرضه 3 cm. ضلعان طويلان وضلعان قصيران: 2 × (7 + 3) = 20 cm.",
    ()=>B(rectF(7,3),col(["7 + 3 + 7 + 3","= 2 · (7 + 3)",["= 20 cm","g"]],150,80))),
  st("Exempel 2: en kvadrat med sidan 5 cm har fyra lika sidor. 4 gånger 5 är 20 cm.",
@@ -251,7 +251,7 @@ part("📦",S("Volym","Volume","الحجم"),[
 const card=(x,y,c,head,l1,l2)=>{const a=P(l1),b=P(l2);let s1=32,s2=24;while(rowW(a,s1)>330&&s1>16)s1-=2;while(rowW(b,s2)>330&&s2>14)s2-=2;
   return[A.band(x,y,360,222,c),A.tx(head,x+180,y+42,28,c),...rowC(a,x+180,y+110,s1,"k").acts,...rowC(b,x+180,y+178,s2,"k").acts]};
 part("📋",S("Kom ihåg","Remember","تذكّر"),[
- st("Alla formler på en tavla. Omkrets är en längd, area får kvadrat-enheter och volym kubik-enheter.",
+ st("Alla formler på en tavla. Omkrets är en längd, area får kvadratenheter och volym kubikenheter.",
    "All the formulas on one board. Perimeter is a length, area gets square units and volume cubic units.",
    "كل الصيغ على لوحة واحدة: المحيط طول، والمساحة بوحدات مربعة، والحجم بوحدات مكعبة.",
    ()=>[A.wipe(),...card(30,16,"r","Omkrets (cm)","rektangel: 2 · (l + b)","cirkel: π · d"),...card(410,16,"b","Area (cm²)","rektangel: l · b","triangel: b · h / 2"),

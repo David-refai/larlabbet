@@ -224,14 +224,14 @@ const VM2={steps:[
    "In a gas, for example steam, the particles are far apart. They fly quickly in all directions and bounce off each other and the walls. Between the particles there is nothing, just empty space. That is why a gas can be squeezed.",
    "في الغاز، مثل بخار الماء، تتباعد الجسيمات كثيرًا، وتطير بسرعة في كل الاتجاهات وترتدّ عن بعضها وعن الجدران. وبين الجسيمات لا يوجد شيء، فقط فراغ. لذلك يمكن ضغط الغاز."),
   draw:()=>stateCol(2)},
- {say:t3("Temperaturen visar hur snabbt partiklarna rör sig. När du värmer is vibrerar molekylerna allt mer, tills de släpper och isen smälter. Värmer du mer blir vattnet till ånga. Det är samma H₂O-molekyler hela tiden, bara rörelsen ändras.",
-   "Temperature shows how fast the particles move. When you heat ice the molecules vibrate more and more, until they let go and the ice melts. Heat more and the water becomes steam. They are the same H₂O molecules all the time; only the movement changes.",
-   "درجة الحرارة تدلّ على سرعة حركة الجسيمات. عندما تسخّن الجليد تهتزّ الجزيئات أكثر فأكثر حتى تنفلت فيذوب الجليد. وإذا سخّنت أكثر يصبح الماء بخارًا. إنها جزيئات H₂O نفسها طوال الوقت، وتتغيّر حركتها فقط."),
+ {say:t3("Temperaturen visar hur snabbt partiklarna rör sig. När du värmer is vibrerar molekylerna allt mer, tills de släpper och isen smälter. Värmer du mer blir vattnet till ånga. Det är samma H₂O-molekyler hela tiden, men de rör sig och sitter på olika sätt.",
+   "Temperature shows how fast the particles move. When you heat ice the molecules vibrate more and more, until they let go and the ice melts. Heat more and the water becomes steam. They are the same H₂O molecules all the time, but they move and are arranged in different ways.",
+   "درجة الحرارة تدلّ على سرعة حركة الجسيمات. عندما تسخّن الجليد تهتزّ الجزيئات أكثر فأكثر حتى تنفلت فيذوب الجليد. وإذا سخّنت أكثر يصبح الماء بخارًا. إنها جزيئات H₂O نفسها طوال الوقت، لكن حركتها وترتيبها يتغيّران."),
   draw:()=>[A.wipe(),ttl("Värme ger snabbare partiklar"),...[140,400,660].map(x=>A.p(R.circ(x,240,95),"k",3)),
-   ...solid(100,200,3,3,40,"b",13),...liquid([[105,265],[145,268],[185,262],[120,232],[165,230],[140,200]].map(([x,y])=>[x+260,y]),"b",13,5,7),
-   ...gas(600,180,720,300,5,"b",13,230,9),A.arrow(245,240,290,240,"o"),A.arrow(505,240,550,240,"o"),A.tx("värme",268,215,24,"o"),A.tx("värme",528,215,24,"o"),
+   ...solid(100,200,3,3,40,"b",13),...liquid([[105,265],[145,268],[185,262],[120,232],[165,230],[140,200],[122,298],[162,300],[200,232]].map(([x,y])=>[x+260,y]),"b",13,5,7),
+   ...gas(600,180,720,300,9,"b",13,230,423),A.arrow(245,240,290,240,"o"),A.arrow(505,240,550,240,"o"),A.tx("värme",268,215,24,"o"),A.tx("värme",528,215,24,"o"),
    A.tx("is",140,375,32,"b"),A.tx("vatten",400,375,32,"b"),A.tx("vattenånga",660,375,32,"b"),A.tx("långsamt",140,410,24),A.tx("snabbare",400,410,24),A.tx("snabbast",660,410,24),
-   note("Samma molekyler – bara rörelsen ändras.",468,"r",28)]},
+   note("Samma molekyler – men de rör sig och sitter på olika sätt.",468,"r",28)]},
  {say:t3("Kom ihåg: materia har massa och tar plats. Allt är byggt av atomer, och atomer kan bilda molekyler. Ett grundämne har bara ett slags atomer. I fast form, flytande form och gasform rör sig partiklarna på olika sätt.",
    "Remember: matter has mass and takes up space. Everything is built of atoms, and atoms can form molecules. An element has only one kind of atom. In solids, liquids and gases the particles move in different ways.",
    "تذكّر: المادة لها كتلة وتشغل حيّزًا. كل شيء مبني من ذرّات، والذرّات تكوّن جزيئات. والعنصر فيه نوع واحد فقط من الذرّات. وفي الحالة الصلبة والسائلة والغازية تتحرك الجسيمات بطرق مختلفة."),
@@ -306,9 +306,9 @@ const VM3={steps:[
   draw:()=>[A.wipe(),ttl("Samma volym – olika massa"),...cube(150,300,80,"o"),...cube(400,300,80,"#9aa3b2"),...cube(650,300,80,"k"),
    ...vag(150,300,"0,5 g"),...vag(400,300,"2,7 g"),...vag(650,300,"7,9 g"),A.tx("trä",150,395,32,"o"),A.tx("aluminium",400,395,32,"#5b6475"),A.tx("järn",650,395,32,"k"),
    note("Varje kub är 1 cm³ – men massan skiljer.",465,"b",28)]},
- {say:t3("Varför är järn så mycket tyngre än trä? Titta på partiklarna. I järn är atomerna tunga och sitter tätt packade. I trä är molekylerna lättare och det finns mycket luft mellan dem. Tyngre partiklar och tätare packning ger högre densitet.",
-   "Why is iron so much heavier than wood? Look at the particles. In iron the atoms are heavy and tightly packed. In wood the molecules are lighter and there is a lot of air between them. Heavier particles and tighter packing give a higher density.",
-   "لماذا الحديد أثقل بكثير من الخشب؟ انظر إلى الجسيمات. في الحديد الذرّات ثقيلة ومتراصّة بإحكام، وفي الخشب الجزيئات أخفّ وبينها هواء كثير. الجسيمات الأثقل والتراصّ الأشدّ يعطيان كثافة أعلى."),
+ {say:t3("Varför har järn så mycket högre densitet än trä? Titta på partiklarna. I järn är atomerna tunga och sitter tätt packade. I trä är atomerna lättare, mest kol, syre och väte, och det finns mycket luft i träet. Tyngre partiklar och tätare packning ger högre densitet.",
+   "Why does iron have a much higher density than wood? Look at the particles. In iron the atoms are heavy and tightly packed. In wood the atoms are lighter, mostly carbon, oxygen and hydrogen, and there is a lot of air in the wood. Heavier particles and tighter packing give a higher density.",
+   "لماذا كثافة الحديد أعلى بكثير من كثافة الخشب؟ انظر إلى الجسيمات. في الحديد الذرّات ثقيلة ومتراصّة بإحكام، وفي الخشب الذرّات أخفّ، ومعظمها كربون وأكسجين وهيدروجين، وفي الخشب هواء كثير. الجسيمات الأثقل والتراصّ الأشدّ يعطيان كثافة أعلى."),
   draw:()=>{const iron=[],wood=[];for(let j=0;j<5;j++)for(let i=0;i<5;i++){iron.push([150+i*36,170+j*36]);if((i+j)%2===0)wood.push([520+i*40+(j%2)*8,170+j*36])}
    return[A.wipe(),ttl("Partiklarna förklarar"),A.p(R.rect(122,142,200,200,.3),"k",3.5),A.p(R.rect(495,142,200,200,.3),"o",3.5),...balls(iron,16,"k"),...balls(wood,11,"o"),
     A.tx("järn",222,380,32,"k"),A.tx("tunga atomer, tätt packade",222,414,24,"k"),A.tx("trä",595,380,32,"o"),A.tx("lättare, mycket luft emellan",595,414,24,"o"),
@@ -341,7 +341,7 @@ const VM3={steps:[
  {say:t3("Exempel: en träkloss är 10 cm lång, 5 cm bred och 4 cm hög. Volymen är 10 · 5 · 4 = 200 cm³. Vågen visar 100 g. Densiteten blir 100 / 200 = 0,5 g/cm³. Det är mindre än vattnets 1 g/cm³.",
    "Example: a wooden block is 10 cm long, 5 cm wide and 4 cm high. The volume is 10 · 5 · 4 = 200 cm³. The scale shows 100 g. The density is 100 / 200 = 0.5 g/cm³. That is less than water's 1 g/cm³.",
    "مثال: قطعة خشب طولها 10 سم وعرضها 5 سم وارتفاعها 4 سم. حجمها 10 · 5 · 4 = 200 سم³. ويُظهر الميزان 100 غ. فتكون الكثافة 100 ÷ 200 = 0.5 غ/سم³، وهي أقل من كثافة الماء 1 غ/سم³."),
-  draw:()=>[A.wipe(),ttl("Räkna: en träkloss"),...box3(60,210,220,88,70,52,"o"),A.tx("10 cm",170,335,26,"o"),A.tx("4 cm",50,262,26,"o","end"),A.tx("5 cm",88,175,26,"o","end"),
+  draw:()=>[A.wipe(),ttl("Räkna: en träkloss"),...box3(60,222,170,76,54,40,"o"),A.tx("10 cm",145,335,26,"o"),A.tx("4 cm",50,262,26,"o","end"),A.tx("5 cm",78,196,26,"o","end"),
    ...vag(185,370,"100 g",200),...solve(330,140,[["Givet:","m = 100 g"],["","V = 10 · 5 · 4 = 200 cm³"],["Sökt:","ρ"],["Räkna:","ρ = m / V = 100 / 200"],["Svar:","ρ = 0,5 g/cm³","g"]],50,28),
    A.hl(450,312,230,44),note("Rimligt: under 1 g/cm³, så träet flyter.",465,"b",28)]},
  {say:t3("Hur mäter man volymen av en sten, som inte har raka sidor? Sänk ner den i ett mätglas med vatten. Vattnet stiger från 50 ml till 80 ml, så stenen har volymen 30 cm³. Den väger 81 g. Densiteten blir 81 / 30 = 2,7 g/cm³.",
@@ -558,8 +558,8 @@ const VM5={steps:[
    "يمكننا التجربة بقرص فوّار في ماء فوق ميزان. في الكأس المفتوحة تقلّ الكتلة لأن ثاني أكسيد الكربون يتسرّب إلى الهواء. أما في القارورة المغلقة فتبقى الكتلة نفسها تمامًا. ويسمّى هذا قانون حفظ الكتلة."),
   draw:()=>[A.wipe(),A.tx("Öppet glas",210,62,34,"r"),A.tx("Stängd flaska",590,62,34,"g"),A.p(R.line(400,40,400,440,.3),"#c7cfdc",2),
    ...beaker(150,220,120,140,.6,"b"),A.flow("M190 350 Q200 280 185 220 Q175 160 200 100","#7d8ca6",6,3,6),A.flow("M235 350 Q225 270 240 210 Q250 150 230 110","#7d8ca6",5,3.4,6),...vag(210,362,"203 g",200),
-   A.p("M545 360 L545 240 Q545 225 575 215 L575 180 L605 180 L605 215 Q635 225 635 240 L635 360 Z","k",3.5),A.hatch("M548 357 L632 357 L632 290 L548 290 Z","b"),...balloon(590,140,36,42,"o",0),
-   A.flow("M570 350 Q580 300 575 250 Q570 220 590 190","#7d8ca6",4,2.8,5),...vag(590,362,"210 g",200),
+   A.p("M545 360 L545 240 Q545 225 575 215 L575 180 L605 180 L605 215 Q635 225 635 240 L635 360 Z","k",3.5),A.hatch("M548 357 L632 357 L632 290 L548 290 Z","b"),A.hatch(R.rect(569,160,42,24,.3),"o"),A.p(R.rect(569,160,42,24,.3),"o",4),
+   A.flow("M570 350 Q580 310 575 270 Q570 245 590 225","#7d8ca6",4,2.8,5),...vag(590,362,"210 g",200),
    A.tx("före 205 g, efter 203 g",210,445,26,"r"),A.tx("före 210 g, efter 210 g",590,445,26,"g"),A.tx("gasen smiter ut",210,485,24,"r"),A.tx("ingenting kommer ut",590,485,24,"g")]},
  {say:t3("Vid en kemisk reaktion byter atomerna bara partner. När kol brinner tar en kolatom två syreatomer och bildar koldioxid, CO₂. Före reaktionen finns en kolatom och två syreatomer, efter finns precis samma atomer. Inga försvinner och inga nya bildas.",
    "In a chemical reaction the atoms only change partners. When carbon burns, a carbon atom takes two oxygen atoms and forms carbon dioxide, CO₂. Before the reaction there is one carbon atom and two oxygen atoms; after, there are exactly the same atoms. None disappear and no new ones form.",
@@ -585,7 +585,7 @@ const VM5={steps:[
    A.tx("allt finns kvar",300,345,26,"#8a5a2b"),A.band(430,240,340,110,"b"),A.p("M430 240 Q520 228 600 240 Q690 252 770 240","b",3),...art("bottle",480,262,.5),A.arrow(520,270,580,280,"k"),
    A.p(dotsP([[600,265],[625,290],[650,270],[675,300],[700,262],[725,288],[745,270],[640,315],[710,320]]),"r",7),A.tx("mikroplast",680,385,28,"r"),ntag("deponi",300,385,"#8a5a2b"),
    note("Soporna hamnar alltid någonstans.",465,"k",30)]},
- {say:t3("Eftersom atomerna finns kvar kan vi använda materialen igen. Det kallas återvinning. Sortera metall, glas, papper och plast. En aluminiumburk kan smältas ner och bli en ny burk om och om igen, och det kräver ungefär 95 procent mindre energi än att göra ny aluminium.",
+ {say:t3("Eftersom atomerna finns kvar kan vi använda materialen igen. Det kallas återvinning. Sortera metall, glas, papper och plast. En aluminiumburk kan smältas ner och bli en ny burk om och om igen, och det kräver ungefär 95 procent mindre energi än att göra nytt aluminium.",
    "Since the atoms are still there, we can use the materials again. That is called recycling. Sort metal, glass, paper and plastic. An aluminium can can be melted down and become a new can again and again, and that needs about 95 percent less energy than making new aluminium.",
    "بما أن الذرّات تبقى موجودة يمكننا استخدام المواد من جديد، وهذا يسمّى إعادة التدوير. افرز المعادن والزجاج والورق والبلاستيك. ويمكن صهر علبة الألومنيوم لتصبح علبة جديدة مرة بعد مرة، وهذا يحتاج طاقة أقل بنحو 95 في المئة من صنع ألومنيوم جديد."),
   draw:()=>[A.wipe(),ttl("Återvinning"),...can(120,110,50,80),A.arrow(170,150,260,150,"k"),A.tx("smälts ner",340,160,30,"o"),A.arrow(420,150,510,150,"k"),...can(560,110,50,80),A.tx("ny burk",680,160,30,"g"),
@@ -602,7 +602,7 @@ const VM5={steps:[
    A.tx("Tänk på: spridas ut, blandas, energi",470,370,26,"#5b6475"),A.tx("Vad kan du själv göra?",470,420,30,"g")]},
 ]};
 const PIC5={open:()=>[...beaker(140,200,140,150,.6,"b"),A.flow("M190 340 Q205 270 190 200 Q180 150 205 110","#7d8ca6",5,3,6),...vag(210,352,"205 g",220),A.tx("före",210,440,28)],
- closed:()=>[A.p("M155 350 L155 230 Q155 215 185 205 L185 170 L215 170 L215 205 Q245 215 245 230 L245 350 Z","k",3.5),A.hatch("M158 347 L242 347 L242 280 L158 280 Z","b"),...balloon(200,130,34,40,"o",0),...vag(200,352,"210 g",220),A.tx("före",200,440,28)]};
+ closed:()=>[A.p("M155 350 L155 230 Q155 215 185 205 L185 170 L215 170 L215 205 Q245 215 245 230 L245 350 Z","k",3.5),A.hatch("M158 347 L242 347 L242 280 L158 280 Z","b"),A.hatch(R.rect(179,150,42,24,.3),"o"),A.p(R.rect(179,150,42,24,.3),"o",4),...vag(200,352,"210 g",220),A.tx("före",200,440,28)]};
 const BANK5=[
  {lv:0,q:"Vad händer med atomerna när ved brinner?",a:"de blir till andra ämnen, till exempel koldioxid",w:["de försvinner","de förvandlas till ljus","de krymper"]},
  {lv:0,q:"Vad är återvinning?",a:"att material används igen till nya saker",w:["att sopor grävs ner","att man köper nya saker","att sopor slängs i havet"]},
@@ -744,7 +744,7 @@ TERM("f7_skal",{sv:"elektronskal",m:W("(elektron)?skal(et|en)?"),d:t3("Bestämda
 TERM("f7_alfa",{sv:"alfapartikel",m:W("alfapartik(el|eln|lar|larna)"),d:t3("En liten, positivt laddad partikel som Rutherford sköt mot guldfolie.","A small, positively charged particle that Rutherford fired at gold foil.","جسيم صغير موجب الشحنة أطلقه رذرفورد على رقاقة الذهب."),ex:"De flesta alfapartiklar gick rakt igenom.",tr:{en:"alpha particle",ar:"جسيم ألفا"}});
 
 const pudding=(x,y,r,move=false)=>{const E=[[-60,-50],[40,-70],[80,10],[-20,0],[-80,40],[30,60],[0,-110],[100,-60],[-100,-20],[70,90]].filter(([a,b])=>Math.hypot(a,b)<r-20);
-  return[A.hatch(R.circ(x,y,r),"p"),A.p(R.circ(x,y,r),"p",4),...sg([[-30,-80],[60,-30],[-60,70],[10,30],[-100,10],[80,50]].filter(([a,b])=>Math.hypot(a,b)<r-20).map(([a,b])=>[x+a,y+b]),"+",28),...E.flatMap(([a,b])=>chg(x+a,y+b,14,"–"))]};
+  return[A.hatch(R.circ(x,y,r),"p"),A.p(R.circ(x,y,r),"p",4),...sg([[-30,-80],[60,-30],[-60,70],[10,30],[-100,10],[80,50],[70,-95],[-70,-95],[-15,100],[115,30]].filter(([a,b])=>Math.hypot(a,b)<r-20).map(([a,b])=>[x+a,y+b]),"+",28),...E.flatMap(([a,b])=>chg(x+a,y+b,14,"–"))]};
 const stadium=(x,y)=>[A.hatch(ellP(x,y,150,95),"g"),A.p(ellP(x,y,150,95)+ellP(x,y,120,70),"g",3),A.p(R.circ(x,y,4),"r",4)];
 const daltonSym=(x,y,k,r=36)=>k==="H"?[A.p(R.circ(x,y,r),"k",4),A.p(R.circ(x,y,4),"k",6)]:k==="O"?[A.p(R.circ(x,y,r),"k",4)]:[A.hatch(R.circ(x,y,r),"k"),A.hatch(R.circ(x,y,r),"k"),A.p(R.circ(x,y,r),"k",4)];
 const goldFoil=(move=true)=>{const B=[["M140 270 L760 270",5],["M140 280 L760 280",5],["M140 290 L760 290",5]];
@@ -834,7 +834,7 @@ WORDS.f7m7=["f7_modell","f7_teori","f7_element","f7_skal","f7_alfa","f7_karna","
    =================================================================== */
 TERM("f7_nanometer",{sv:"nanometer",m:W("nanometer(n)?"),d:t3("En miljarddels meter, 0,000 000 001 m. Förkortas nm.","One billionth of a metre, 0.000 000 001 m. Written nm.","جزء من مليار من المتر، ويُختصر nm."),ex:"Ett virus är ungefär 100 nm.",tr:{en:"nanometre",ar:"نانومتر"}});
 TERM("f7_nanoteknik",{sv:"nanoteknik",m:W("nano(teknik|teknologi|forskning)(en)?"),d:t3("Forskning och teknik med saker som är ungefär 1–100 nm stora.","Research and technology with things about 1–100 nm in size.","بحث وتقنية تتعامل مع أشياء حجمها نحو 1 إلى 100 نانومتر."),ex:"Självrengörande fönster är nanoteknik.",tr:{en:"nanotechnology",ar:"تقنية النانو"}});
-TERM("f7_nanopartikel",{sv:"nanopartikel",m:W("nanopartik(el|eln|lar|larna)"),d:t3("En partikel som bara är några nanometer stor.","A particle that is only a few nanometres in size.","جسيم لا يتجاوز حجمه بضعة نانومترات."),ex:"Nanopartiklar av zinkoxid i solkräm.",tr:{en:"nanoparticle",ar:"جسيم نانوي"}});
+TERM("f7_nanopartikel",{sv:"nanopartikel",m:W("nanopartik(el|eln|lar|larna)"),d:t3("En partikel som är ungefär 1–100 nm stor.","A particle that is about 1–100 nm in size.","جسيم حجمه نحو 1 إلى 100 نانومتر."),ex:"Nanopartiklar av zinkoxid i solkräm.",tr:{en:"nanoparticle",ar:"جسيم نانوي"}});
 TERM("f7_lotus",{sv:"lotuseffekten",m:W("lotuseffekt(en)?"),d:t3("Att vatten rullar av en yta med små knottror och tar med sig smuts.","That water rolls off a surface with tiny bumps and takes dirt with it.","أن الماء يتدحرج عن سطح ذي نتوءات دقيقة ويأخذ معه الأوساخ."),ex:"Lotusbladet blir aldrig smutsigt.",tr:{en:"lotus effect",ar:"تأثير اللوتس"}});
 TERM("f7_grafen",{sv:"grafen",m:W("grafen(et)?"),d:t3("Ett lager kolatomer i sexhörningar som bara är en atom tjockt.","A layer of carbon atoms in hexagons that is only one atom thick.","طبقة من ذرّات الكربون في أشكال سداسية سمكها ذرّة واحدة."),ex:"Grafen är mycket starkt.",tr:{en:"graphene",ar:"الغرافين"}});
 

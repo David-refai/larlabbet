@@ -189,9 +189,9 @@ const INT8={steps:[
    `أسرع: نضرب في 1.03 ثلاث مرات، أي في ${LRI("1.03³")}. بعد ثلاث سنوات يكون مع إيما نحو 5464 كرونة. الفائدة 464 كرونة، أكثر من ${LRI("3 × 150 = 450")}.`),
   draw:()=>{const M=MUL(),f=dfmt(1.03,2);return[A.wipe(),A.tx(`${fmt(5000)} ${M} ${f} ${M} ${f} ${M} ${f}`,400,100,46),A.tx(`= ${fmt(5000)} ${M} ${f}³`,400,180,46),A.tx(`≈ ${money(5463.64)} kr`,400,258,46),
    A.hl(240,288,320,70),A.tx(`≈ ${fmt(5464)} kr`,400,340,54,"g"),...seq([[T3("ränta:","interest:","الفائدة:"),"o"],[`${fmt(5464)} − ${fmt(5000)} = 464 kr`,"o"]],400,430,36)]}},
- {say:t3("Ett lån kostar pengar. Ali lånar 20 000 kr till en moped. Räntan är 6 % per år, så första året betalar han 0,06 · 20 000 = 1 200 kr i ränta.",
-   "A loan costs money. Ali borrows 20,000 kr for a moped. The interest is 6% per year, so in the first year he pays 0.06 × 20,000 = 1,200 kr in interest.",
-   `القرض له تكلفة. يقترض علي 20000 كرونة لشراء دراجة نارية صغيرة. الفائدة 6% سنويًا، فيدفع في السنة الأولى ${LRI("0.06 × 20000 = 1200")} كرونة فائدة.`),
+ {say:t3("Ett lån kostar pengar. Ali lånar 20 000 kr till en moped. Räntan är 6 % per år, så första året betalar han 0,06 · 20 000 = 1 200 kr i ränta, om han inte betalar av på lånet under året.",
+   "A loan costs money. Ali borrows 20,000 kr for a moped. The interest is 6% per year, so in the first year he pays 0.06 × 20,000 = 1,200 kr in interest, if he pays nothing back on the loan during the year.",
+   `القرض له تكلفة. يقترض علي 20000 كرونة لشراء دراجة نارية صغيرة. الفائدة 6% سنويًا، فيدفع في السنة الأولى ${LRI("0.06 × 20000 = 1200")} كرونة فائدة، إذا لم يسدّد شيئًا من القرض خلال السنة.`),
   draw:()=>[A.wipe(),A.p(moped(90,330),"k",4.5),A.tx(T3("Lån","Loan","القرض"),580,80,40,"b"),A.tx(`${fmt(20000)} kr`,580,150,56),
    ...seq([[pc(6),"r"],[T3("ränta per år","interest per year","فائدة سنويًا"),"r"]],580,214,36),A.tx(`${dfmt(.06,2)} ${MUL()} ${fmt(20000)} = ${fmt(1200)} kr`,580,300,38),
    A.hl(420,336,320,70),...seq([[`${fmt(1200)} kr`,"g"],[T3("per år","per year","سنويًا"),"g"]],580,386,44),
@@ -228,11 +228,11 @@ LESSONS.push({id:"interest8",subject:"math",grades:"8",kind:"wb",
   /* level 1: paying in instalments compared with paying straight away */
   if(level===1&&Math.random()<.35){const it=pick([t3("Mobilen","The phone","الهاتف"),t3("Datorn","The computer","الحاسوب"),t3("Tv:n","The TV","التلفاز")]),n=pick([12,18,24,36]),C=rint(4,15)*1000-10,m=Math.ceil(C*(1+rint(5,15)/100)/n/10)*10-1,tot=n*m,extra=tot-C,askX=Math.random()<.6,ans=askX?extra:tot;
    const q=[A.wipe(),A.p(phone(70,90,110,190),"k",4.5),A.tx(L(t3(`${it.sv} kostar ${fmt(C)} kr kontant.`,`${it.en} costs ${fmt(C)} kr cash.`,`يكلّف ${it.ar} ${C} كرونة نقدًا.`)),470,100,38),
-    A.tx(T3("På avbetalning:","In instalments:","بالتقسيط:"),470,170,34,"b"),A.tx(T3(`${m} kr/månad i ${n} månader`,`${m} kr/month for ${n} months`,`${m} كرونة شهريًا لمدة ${n} شهرًا`),470,222,36,"b"),
+    A.tx(T3("På avbetalning:","In instalments:","بالتقسيط:"),470,170,34,"b"),A.tx(T3(`${fmt(m)} kr/månad i ${n} månader`,`${fmt(m)} kr/month for ${n} months`,`${m} كرونة شهريًا لمدة ${n} شهرًا`),470,222,36,"b"),
     A.tx(askX?L(pick([t3("Hur mycket dyrare blir det på avbetalning?","How much more does it cost in instalments?","كم يزيد الثمن بالتقسيط؟"),t3("Beräkna skillnaden i pris.","Work out the difference in price.","احسب الفرق في السعر.")]))
      :L(pick([t3("Hur mycket betalar du totalt på avbetalning?","How much do you pay in total in instalments?","كم تدفع إجمالًا بالتقسيط؟"),t3("Beräkna det totala beloppet på avbetalning.","Work out the total amount in instalments.","احسب المبلغ الإجمالي بالتقسيط.")])),400,320,36)];
-   const sol=askX?[A.tx(`${n} ${M} ${m} = ${fmt(tot)} kr`,400,384,42),A.hl(170,410,460,66),A.tx(`${fmt(tot)} − ${fmt(C)} = ${fmt(extra)} kr`,400,460,46,"g")]
-    :[A.tx(T3("månader · kr per månad","months × kr per month","الأشهر × الكرونات في الشهر"),400,380,32,"b"),A.hl(190,410,420,66),A.tx(`${n} ${M} ${m} = ${fmt(tot)} kr`,400,460,46,"g")];
+   const sol=askX?[A.tx(`${n} ${M} ${fmt(m)} = ${fmt(tot)} kr`,400,384,42),A.hl(170,410,460,66),A.tx(`${fmt(tot)} − ${fmt(C)} = ${fmt(extra)} kr`,400,460,46,"g")]
+    :[A.tx(T3("månader · kr per månad","months × kr per month","الأشهر × الكرونات في الشهر"),400,380,32,"b"),A.hl(190,410,420,66),A.tx(`${n} ${M} ${fmt(m)} = ${fmt(tot)} kr`,400,460,46,"g")];
    return{kind:"num",ans,show:`${fmt(ans)} kr`,hk:1,q,sol}}
   if(level===1){let K,r;do{r=pick([2,3,4,5,6]);K=rint(10,300)*100}while((K*(100+r)*(100+r))%10000);const f=(100+r)/100,v1=K*(100+r)/100,v2=K*(100+r)*(100+r)/10000;
    const q=[...top("save",K,r),A.tx(L(pick([t3("Hur mycket finns på kontot efter 2 år?","How much is in the account after 2 years?","كم يصبح في الحساب بعد سنتين؟"),t3("Beräkna beloppet på kontot efter 2 år.","Calculate the amount in the account after 2 years.","احسب المبلغ في الحساب بعد سنتين.")])),400,296,36)];
@@ -445,14 +445,14 @@ Object.assign(HELPX,{
     save?A.arrow(200,y-22,570,y-22,"k"):A.arrow(570,y-22,200,y-22,"k"),qt(`${fmt(1000)} kr`,385,y-34,30),
     save?A.arrow(570,y+26,200,y+26,"g"):A.arrow(200,y+26,570,y+26,"r"),qt(`+ ${T3("ränta","interest","فائدة")}`,385,y+62,30,save?"g":"r")];
    return[...row(140,true),...row(380,false)]}}],
- paren8:[{say:t3("Fyra kompisar beställer var sin burgare och läsk. Det blir 4 burgare och 4 läsk. Parentesen säger: allt inuti finns 4 gånger.",
-   "Four friends each order a burger and a drink. That makes 4 burgers and 4 drinks. The brackets say: everything inside appears 4 times.",
-   "أربعة أصدقاء يطلب كل منهم برغر ومشروبًا. يصبح المجموع 4 برغر و4 مشروبات. القوس يعني أن كل ما بداخله يتكرر 4 مرات."),
+ paren8:[{say:t3("Fyra kompisar beställer var sin burgare och läsk. De betalar för 4 burgare och 4 läsk. Parentesen säger: allt inuti finns 4 gånger.",
+   "Four friends each order a burger and a drink. They pay for 4 burgers and 4 drinks. The brackets say: everything inside appears 4 times.",
+   "أربعة أصدقاء يطلب كل منهم برغر ومشروبًا. يدفعون ثمن 4 برغر و4 مشروبات. القوس يعني أن كل ما بداخله يتكرر 4 مرات."),
   draw:()=>{const X=[130,300,470,640],burger=(x,y)=>`M${x-34},${y}Q${x},${y-46} ${x+34},${y}Z`+R.line(x-36,y+10,x+36,y+10,.3)+`M${x-34},${y+20}h68q0,16 -16,16h-36q-16,0 -16,-16Z`,
     cup=(x,y)=>`M${x-18},${y-30}L${x+18},${y-30}L${x+13},${y+36}L${x-13},${y+36}Z`+R.line(x+4,y-30,x+14,y-58,.2);
    return[A.p(X.map(x=>burger(x-34,150)).join(""),"o",4),A.p(X.map(x=>cup(x+42,150)).join(""),"b",4),A.p(X.map(x=>R.line(x-82,196,x+76,196,.3)).join(""),"k",4),
     A.tx(`4(${T3("b","b","b")} + ${T3("l","d","d")})`,400,300,58),A.tx(`= 4${T3("b","b","b")} + 4${T3("l","d","d")}`,400,380,58,"g"),
-    A.tx(T3("b = burgare, l = läsk","b = burger, d = drink","b = برغر، d = مشروب"),400,452,32,"b")]}}],
+    A.tx(T3("b = priset för en burgare, l = priset för en läsk","b = the price of a burger, d = the price of a drink","b = سعر البرغر، d = سعر المشروب"),400,452,30,"b")]}}],
  eq8:[{say:t3("Tänk baklänges! Ta x, lägg till 40 och gånga med 3, så får du 1 020. Gå tillbaka: dela med 3 och dra bort 40. Då är x = 300.",
    "Think backwards! Take x, add 40 and multiply by 3, and you get 1,020. Go back: divide by 3 and take away 40. Then x = 300.",
    `فكّر بالعكس! خذ x، أضف 40 ثم اضرب في 3 فتحصل على 1020. ارجع: اقسم على 3 ثم اطرح 40، فيكون ${LRI("x = 300")}.`),

@@ -38,7 +38,7 @@ function gBas(n){
   if(n===0){const v=rint(11,99);return numQ("Skriv i procent:",`${ds(v/100)} = ? %`,v,[A.wipe(),...work([X(ds(v/100))],[[X(`${v} hundradelar`)],[X(P(v))]],["","procent = hundradelar"],{s:54})],
     hintT("Procent betyder hundradelar. Hur många hundradelar är det?","Percent means hundredths. How many hundredths is it?","النسبة المئوية تعني أجزاء من مئة. كم جزءًا من مئة هذا؟")," %")}
   if(n===1||n===3){const v=n===1?rint(1,9)*10:rint(1,9);return numQ("Skriv som decimaltal:",`${P(v)} = ?`,v/100,[A.wipe(),...work([X(P(v))],[[F(v,100)],[X(ds(v/100))]],["",""],{s:56})],
-    hintT(`${v} % är ${v} hundradelar, alltså ${v}/100.`,`${v}% is ${v} hundredths, so ${v}/100.`,`${LRI(v+" %")} تعني ${v} من مئة أي ${LRI(v+"/100")}.`))}
+    hintT(`${v} % är ${v} ${v===1?"hundradel":"hundradelar"}, alltså ${v}/100.`,`${v}% is ${v} ${v===1?"hundredth":"hundredths"}, so ${v}/100.`,`${LRI(v+" %")} تعني ${v} من مئة أي ${LRI(v+"/100")}.`))}
   const [p,q]=n===2?pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,10],[7,20]]):pick([[1,8],[3,8],[1,40],[5,8],[3,40]]),v=p/q*100,f=100/q;
   return numQ("Skriv i procent:",`${p}/${q} = ? %`,v,[A.wipe(),...work([F(p,q)],Number.isInteger(f)?[[F(`${p}·${f}`,`${q}·${f}`)],[F(p*f,100)],[X(P(v))]]:[[X(`${p} / ${q} = ${ds(p/q)}`)],[X(P(v))]],
     Number.isInteger(f)?[`förläng till hundradelar`,"",""]:["räkna ut bråket",""],{s:46})],
@@ -55,12 +55,12 @@ function gChg(n){
   if(n===2){const p=rint(2,40),up=Math.random()<.5,f=+(1+(up?p:-p)/100).toFixed(2);return numQ("Vilken förändringsfaktor?",`${up?"öka":"minska"} med ${P(p)}`,f,
     [A.wipe(),...lines([`100 % ${up?"+":"−"} ${P(p)} = ${P(100+(up?p:-p))}`,`${P(100+(up?p:-p))} = ${ds(f)}`],[up?"det nya är":"kvar är","som decimaltal"],{s:50})],
     hintT("Det nya är 100 % plus eller minus förändringen. Skriv det som decimaltal.","The new amount is 100% plus or minus the change. Write it as a decimal.","الجديد يساوي ‏100 % زائد التغيّر أو ناقصه. اكتبه عددًا عشريًا."))}
-  if(n===4){const a=rint(2,8)*50,p=pick([10,20,25,40,50]),b=a*(1+p/100);return numQ("Hur många procent har priset ökat?",`${a} kr → ${b} kr`,p,
+  if(n===4){const a=rint(2,8)*50,p=pick([10,20,25,40,50]),b=a*(100+p)/100;return numQ("Hur många procent har priset ökat?",`${a} kr → ${b} kr`,p,
     [A.wipe(),...barM(100+p,b,a,"pct",70,"g"),...lines([`${b} − ${a} = ${b-a}`,`${b-a} / ${a} = ${ds((b-a)/a)} = ${P(p)}`],["ökningen","jämför med det gamla priset"],{s:44,y0:290,gap:104})],
     hintT("Räkna först hur mycket priset ökade. Dela sedan med det gamla priset.","First work out how much the price rose. Then divide by the old price.","احسب أولًا مقدار الزيادة، ثم اقسمه على السعر القديم.")," %")}
   const up=n===0,p=up?pick([10,20,25,50]):pick([10,20,30,40,25]),a=up?rint(2,9)*100:rint(2,12)*50,w=chgW(a,p,up);
   return numQ(up?"Öka med procent:":"Rea! Vad blir det nya priset?",up?`${a} ökar med ${P(p)}`:`${a} kr, ${P(p)} rabatt`,+(w.f*a).toFixed(4),board(barM(up?100+p:100-p,+(w.f*a).toFixed(2),a,null,70,up?"g":"r"),w),
-    hintT(up?`Det nya är ${100+p} % av det gamla.`:`Efter rean är det ${100-p} % kvar.`,up?`The new amount is ${100+p}% of the old.`:`After the sale ${100-p}% is left.`,up?`الجديد يساوي ${LRI((100+p)+" %")} من القديم.`:`بعد التخفيض يبقى ${LRI((100-p)+" %")}.`),n===1?" kr":"")}
+    hintT(up?`Det nya är ${100+p} % av det gamla.`:`Efter rean är det ${100-p} % kvar.`,up?`The new amount is ${100+p}% of the old.`:`After the sale ${100-p}% is left.`,up?`الجديد يساوي ${LRI((100+p)+" %")} من القديم.`:`بعد التخفيض يبقى ${LRI((100-p)+" %")}.`),up?"":" kr")}
 function gWhole(n){const p=[10,50,25,20,30][n],w0=[rint(3,30)*10,rint(10,60)*2,rint(4,30)*4,rint(5,30)*5,rint(2,20)*10][n],a=w0*p/100;
   return numQ("Hur mycket är det hela (100 %)?",`${P(p)} är ${a}`,w0,board(barM(p,a,w0,"whole"),wholeW(p,a)),
     hintT(`Om ${p} % är ${a}, hur mycket är då 1 %? Gånger 100 ger det hela.`,`If ${p}% is ${a}, how much is 1%? Times 100 gives the whole.`,`إذا كانت ${LRI(p+" %")} تساوي ${a}، فكم تساوي ‏1 %؟ اضرب في 100 لتحصل على الكل.`,hintLine(`1 % = ${a} / ${p}`)))}
@@ -146,7 +146,7 @@ part("📋",S("Kom ihåg","Remember","تذكّر"),[
    "كل شيء عن النسبة المئوية على لوحة واحدة. الأهم: النسبة المئوية أجزاء من مئة، والنسبة هي الجزء مقسومًا على الكل."),
   draw:()=>[A.wipe(),...card(20,16,"b","Procent","25 % = 0,25 = 1/4","procent = hundradelar"),...card(280,16,"g","Procent av","20 % av 80 = 16","0,2 · 80"),
    ...card(540,16,"o","Hur många %?","12 av 48 = 25 %","delen / det hela"),...card(20,262,"g","Ökning","+20 % → · 1,2","120 % = 1,2"),
-   ...card(280,262,"r","Minskning","−30 % → · 0,7","70 % kvar"),...card(540,262,"p","Det hela","30 % = 45 → 150","hitta 1 % först")]},
+   ...card(280,262,"r","Minskning","−30 % → · 0,7","70 % kvar"),...card(540,262,"p","Det hela","30 % är 45 → 150","hitta 1 % först")]},
 ]);
 
 LESSONS.push({id:"qproc",subject:"quick",grades:"5–9",kind:"wb",

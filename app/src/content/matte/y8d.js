@@ -369,9 +369,9 @@ const TRE={steps:[
    "يسجّل علي ركلة الجزاء باحتمال 0.8، أي إنه يضيّعها باحتمال 0.2. نرسم مخططًا شجريًا."),
   draw:()=>{const lab=L(LABP);return[A.wipe(),tq(L(t3("straff 1","penalty 1","الركلة 1")),TL.X[1],78,28),A.p(dots([[TL.X[0],TL.Y0]]),"k",14),
    ...branch(TL,0,null,.8),nodeT(TL,0,null,lab[0],"g"),...branch(TL,1,null,.2),nodeT(TL,1,null,lab[1],"r")]}},
- {say:t3("Han skjuter en straff till, så varje gren delar sig igen. Grenarna från samma punkt blir alltid 1 tillsammans.",
-   "He takes another penalty, so each branch splits again. The branches from the same point always add up to 1.",
-   "يسدّد ركلة ثانية، فيتفرّع كل فرع من جديد. مجموع الفروع الخارجة من النقطة نفسها يساوي 1 دائمًا."),
+ {say:t3("Han skjuter en straff till, så varje gren delar sig igen. Vi antar att chansen är lika stor varje gång. Grenarna från samma punkt blir alltid 1 tillsammans.",
+   "He takes another penalty, so each branch splits again. We assume the chance is the same every time. The branches from the same point always add up to 1.",
+   "يسدّد ركلة ثانية، فيتفرّع كل فرع من جديد. نفترض أن الاحتمال نفسه في كل مرة. مجموع الفروع الخارجة من النقطة نفسها يساوي 1 دائمًا."),
   draw:()=>{const lab=L(LABP),o=[tq(L(t3("straff 2","penalty 2","الركلة 2")),TL.X[2],78,28)];
    [0,1].forEach(i=>[.8,.2].forEach((p,j)=>o.push(...branch(TL,i,j,p),nodeT(TL,i,j,lab[j],j?"r":"g"))));
    o.push(tq(`${dn(.8)} + ${dn(.2)} = 1`,150,478,28,"b"));return o}},
@@ -503,6 +503,6 @@ Object.assign(HINTSX,{
   {say:t3("Läs av värdena på skalan. Varje del av lådagrammet rymmer ungefär 25 % av värdena.","Read the values off the scale. Each part of the box plot holds about 25% of the values.","اقرأ القيم من التدريج. كل جزء من المخطط الصندوقي يحوي نحو 25 % من القيم."),cut:g=>g.sol.slice(0,g.hc)}],
  tree8:[{say:t3("Följ grenarna till rätt utfall och multiplicera sannolikheterna längs vägen. Grenarna från samma punkt blir 1 tillsammans.","Follow the branches to the right outcome and multiply the probabilities along the way. The branches from one point add up to 1.","اتبع الفروع حتى الناتج المطلوب، واضرب الاحتمالات على طول الطريق. مجموع الفروع من النقطة نفسها يساوي 1."),cut:g=>g.sol.slice(0,g.hc)},
   {say:t3("Multiplicera längs varje väg som ger rätt utfall. Finns det flera vägar, addera dem.","Multiply along each path that gives the outcome. If there are several paths, add them.","اضرب على طول كل مسار يعطي الناتج المطلوب. وإذا وُجد أكثر من مسار فاجمعها."),cut:g=>g.sol.slice(0,g.hc)},
-  {say:t3("Exakt ett: addera två vägar. Minst ett: räkna 1 minus sannolikheten att inget händer.","Exactly one: add two paths. At least one: work out 1 minus the probability that neither happens.","واحد فقط: اجمع مسارين. واحد على الأقل: احسب 1 ناقص احتمال ألا يحدث أي منهما."),cut:g=>g.sol.slice(0,g.hc)}]
+  {say:t3("Exakt ett: addera två vägar. Minst ett: räkna 1 minus sannolikheten att det inte händer någon gång.","Exactly one: add two paths. At least one: work out 1 minus the probability that it never happens.","واحد فقط: اجمع مسارين. واحد على الأقل: احسب 1 ناقص احتمال ألا يحدث ذلك في أي مرة."),cut:g=>g.sol.slice(0,g.hc)}]
 });
 }

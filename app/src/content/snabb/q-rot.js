@@ -48,7 +48,7 @@ function gRoot(n){
 function gPow(n){
   if(n<2){const [a,e]=n===0?[2,rint(3,6)]:pick([[3,3],[3,4],[4,3],[5,3]]),v=a**e;
     return numQ("Räkna ut:",`${a}^${e}`,v,lines([`${a}^${e} = ${Array(e).fill(a).join(" · ")}`,`= ${v}`],["",""],{s:56}),
-      hintT(`Exponenten ${e} säger hur många gånger ${a} multipliceras med sig själv.`,`The exponent ${e} says how many times ${a} is multiplied by itself.`,`الأس ${e} يعني ضرب ${a} في نفسه ${e} مرات.`))}
+      hintT(`Exponenten ${e} säger hur många gånger ${a} står som faktor: ${Array(e).fill(a).join(" · ")}.`,`The exponent ${e} says how many times ${a} is a factor: ${Array(e).fill(a).join(" × ")}.`,`الأس ${e} يعني أن العدد ${a} يتكرر ${e} مرات في الضرب: ${Array(e).fill(a).join(" × ")}.`))}
   if(n===2){const a=pick([2,3,5,7,10]),m=rint(2,6),k=rint(2,6);return numQ("Vilken exponent ska stå vid frågetecknet?","",m+k,
       lines([`${a}^${m} · ${a}^${k} = ${a}^${m+k}`],["addera exponenterna: "+`${m} + ${k} = ${m+k}`],{s:60}),
       hintT("Samma bas, gånger: addera exponenterna.","Same base, multiplying: add the exponents.","أساس واحد مع الضرب: نجمع الأسس."),{show:String(m+k),q:askExp("Vilken exponent ska stå vid frågetecknet?",`${a}^${m} · ${a}^${k} = ${a}`)})}
@@ -111,7 +111,7 @@ part("🔺",S("Potenser","Powers","القوى"),[
    "القوة طريقة مختصرة لكتابة ضرب متكرر. في 2⁵ العدد 2 هو الأساس و5 هو الأس. ‏2⁵ = 2 × 2 × 2 × 2 × 2 = 32."),
   draw:()=>[A.wipe(),A.tx("2",330,220,150,"b"),A.tx("5",405,130,80,"r"),A.arrow(250,250,305,215,"b",-20),LT2("bas",215,285,32,"b"),A.arrow(520,96,440,108,"r",20),LT2("exponent",610,100,32,"r"),
    LT2("= 2 · 2 · 2 · 2 · 2",400,340,44),A.hl(300,375,200,74),A.tx("= 32",400,432,56,"g")]},
- {say:S("Två regler när basen är samma. Gånger: addera exponenterna. Delat med: subtrahera dem. Och allt upphöjt till noll är 1.","Two rules when the base is the same. Multiplying: add the exponents. Dividing: subtract them. And anything to the power zero is 1.","قاعدتان عندما يكون الأساس نفسه: في الضرب نجمع الأسس، وفي القسمة نطرحها. وأي عدد أسه صفر يساوي 1."),
+ {say:S("Två regler när basen är samma. Gånger: addera exponenterna. Delat med: subtrahera dem. Och alla tal utom noll upphöjt till noll är 1.","Two rules when the base is the same. Multiplying: add the exponents. Dividing: subtract them. And any number except zero to the power zero is 1.","قاعدتان عندما يكون الأساس نفسه: في الضرب نجمع الأسس، وفي القسمة نطرحها. وأي عدد غير الصفر أسه صفر يساوي 1."),
   draw:()=>[A.wipe(),A.band(40,30,720,440,"v"),A.tx("Samma bas",400,86,40,"v"),...[["a^3 · a^2 = (a · a · a) · (a · a) = a^5","gånger: 3 + 2 = 5"],["a^5 / a^2 = a^3","delat med: 5 − 2 = 3"],["a^0 = 1","till exempel 7^0 = 1"]]
    .flatMap(([r,n],i)=>[...rowAt(P(r),80,170+i*110,40,"k").acts,...rowFit(n,240,170+i*110+56,26,"o",300).map(x=>x)])]},
  ex("Exempel 1: 3⁴ = 3 · 3 · 3 · 3 = 81.","Example 1: 3⁴ = 3 × 3 × 3 × 3 = 81.","مثال 1: ‏3⁴ = 3 × 3 × 3 × 3 = 81.",[`3^4 = 3 · 3 · 3 · 3`,"= 81"],["","9 · 9 = 81"]),

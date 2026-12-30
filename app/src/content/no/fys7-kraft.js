@@ -358,7 +358,7 @@ const BANK3=[
  {lv:1,q:"Vad kallas det som den röda bågen visar?",a:"utslag",w:["svängningstid","längd","massa"],lines:["Vad kallas det","som den röda","bågen visar?"],pic:PIC3.amp},
  {lv:1,q:"Skriv ordet: en klocka som styrs av en pendel kallas …",a:["pendelur","pendeluret","pendelklocka"],lines:["Skriv ordet som saknas:","En klocka som styrs av","en pendel kallas ett …"]},
  {lv:2,q:"En pendel på 1 m har svängningstiden 2 s. Vilken svängningstid får den om den görs 4 m lång?",a:"4 s",w:["8 s","2 s","16 s"],lines:["En pendel på 1 m har","svängningstiden 2 s. Vad blir","den om pendeln är 4 m?"]},
- {lv:2,q:"En pendel med svängningstiden 1 s ska få svängningstiden 2 s. Hur mycket längre måste den bli?",a:"4 gånger längre",w:["2 gånger längre","hälften så lång","8 gånger längre"],lines:["En pendel har svängningstiden 1 s.","Den ska få 2 s. Hur mycket","längre måste den bli?"]},
+ {lv:2,q:"En pendel med svängningstiden 1 s ska få svängningstiden 2 s. Hur lång måste den bli?",a:"4 gånger så lång",w:["2 gånger så lång","hälften så lång","8 gånger så lång"],lines:["En pendel har svängningstiden 1 s.","Den ska få 2 s. Hur lång","måste den bli?"]},
  {lv:2,q:"Varför går ett pendelur lite efter när det är varmt?",a:"metallen utvidgas och pendeln blir längre",w:["luften blir tunnare","vikten blir lättare","jorden snurrar fortare"]},
  {lv:2,q:"Hur många svängningar gör en pendel med svängningstiden 2 s på en minut?",a:"30",w:["120","60","2"]},
  {lv:2,q:"Vilken svängningstid har pendel A?",a:"1 s",w:["0,5 s","4 s","2 s"],lines:["Pendel B är 1 m och","har svängningstiden 2 s.","A är 25 cm. Vilken","svängningstid har A?"],pic:PIC3.lens},
@@ -464,7 +464,7 @@ WORDS.f7k4=["f7k_kraft","f7k_newton","f7k_dynamometer","f7k_elastisk","f7k_motkr
 /* ---------------------------------------------------------------
    5. f7k5: friktion – static and sliding friction, rolling, good and bad friction, lubrication, tyres, air resistance
    --------------------------------------------------------------- */
-TERM("f7k_friktion",{sv:"friktion",m:W("friktion(en|er)?"),d:t3("En kraft som uppstår när två ytor gnids mot varandra. Den är riktad mot rörelsen och bromsar.","A force that appears when two surfaces rub against each other. It acts against the motion and slows it down.","قوة تنشأ عندما يحتكّ سطحان أحدهما بالآخر، تكون عكس اتجاه الحركة وتبطئها."),ex:"Friktionen får boken att stanna.",tr:{en:"friction",ar:"الاحتكاك"}});
+TERM("f7k_friktion",{sv:"friktion",m:W("friktion(en|er)?"),d:t3("En kraft mellan två ytor som ligger mot varandra. Den motverkar att ytorna glider mot varandra.","A force between two surfaces that touch. It resists the surfaces sliding against each other.","قوة بين سطحين متلامسين، تقاوم انزلاق أحدهما على الآخر."),ex:"Friktionen får boken att stanna.",tr:{en:"friction",ar:"الاحتكاك"}});
 TERM("f7k_vilofriktion",{sv:"vilofriktion",m:W("vilofriktion(en)?"),d:t3("Friktionen som håller kvar ett föremål som står still. Den är större än glidfriktionen.","The friction that holds an object that is standing still. It is larger than sliding friction.","الاحتكاك الذي يُبقي الجسم الساكن في مكانه، وهو أكبر من احتكاك الانزلاق."),ex:"Vilofriktionen måste övervinnas först.",tr:{en:"static friction",ar:"الاحتكاك السكوني"}});
 TERM("f7k_glidfriktion",{sv:"glidfriktion",m:W("glidfriktion(en)?"),d:t3("Friktionen när ett föremål glider över en yta.","The friction when an object slides over a surface.","الاحتكاك عندما ينزلق جسم على سطح."),ex:"Glidfriktionen bromsar pulkan.",tr:{en:"sliding friction",ar:"احتكاك الانزلاق"}});
 TERM("f7k_rullfriktion",{sv:"rullfriktion",m:W("rullfriktion(en)?"),d:t3("Friktionen när något rullar. Den är mycket mindre än glidfriktionen.","The friction when something rolls. It is much smaller than sliding friction.","الاحتكاك عندما يتدحرج شيء، وهو أصغر بكثير من احتكاك الانزلاق."),ex:"Hjul ger liten rullfriktion.",tr:{en:"rolling friction",ar:"احتكاك التدحرج"}});
@@ -476,9 +476,9 @@ const rough=(x1,x2,y,amp,up=1,step=18,seed=1)=>{let d=`M${x1},${y}`;for(let x=x1
 const hdyno=(x,y,f,max=15)=>{const L=170,S=120,ix=x+30+f/max*S;let tk="";for(let k=0;k<=max;k+=5)tk+=`M${f1(x+30+k/max*S)},${y-14}v-9`;
   return[A.p(`M${x},${y}h14`,"k",3.5),A.p(R.rect(x+14,y-12,L,24,.3),"k",3.5),A.p(tk,"k",2.5),A.p(`M${f1(ix)},${y-10}v20`,"r",4.5),A.p(`M${x+14+L},${y}h24`,"k",3.5)]};
 const F7K5={steps:[
- {say:t3("Skjut en bok över bordet och släpp den. Boken stannar snart. Det beror på friktion, en kraft som uppstår när två ytor gnids mot varandra. Friktionen är alltid riktad mot rörelsen och bromsar den.",
-   "Push a book across the table and let go. The book soon stops. That is because of friction, a force that appears when two surfaces rub against each other. Friction always acts against the motion and slows it down.",
-   "ادفع كتابًا على الطاولة ثم اتركه. سرعان ما يتوقّف الكتاب. السبب هو الاحتكاك، وهو قوة تنشأ عندما يحتكّ سطحان أحدهما بالآخر. الاحتكاك يكون دائمًا عكس اتجاه الحركة ويبطئها."),
+ {say:t3("Skjut en bok över bordet och släpp den. Boken stannar snart. Det beror på friktion, en kraft som uppstår när två ytor gnids mot varandra. När något glider är friktionen riktad mot rörelsen och bromsar den.",
+   "Push a book across the table and let go. The book soon stops. That is because of friction, a force that appears when two surfaces rub against each other. When something slides, friction acts against the motion and slows it down.",
+   "ادفع كتابًا على الطاولة ثم اتركه. سرعان ما يتوقّف الكتاب. السبب هو الاحتكاك، وهو قوة تنشأ عندما يحتكّ سطحان أحدهما بالآخر. عندما ينزلق جسم يكون الاحتكاك عكس اتجاه الحركة ويبطئها."),
   draw:()=>[A.wipe(),ttl("Friktion"),A.p(R.line(40,330,760,330,.3),BRN,6),A.p("M90,330V440M710,330V440",BRN,6),
    ...[110,260,380,470].map(x=>A.p(R.rect(x,282,110,48,.3),"#c7cfdc",2.5)),...blk(520,282,110,48,"b"),
    F(300,240,520,240,"b",5),A.tx("rörelse",410,225,28,"b"),F(575,346,455,346,"r",6),A.tx("friktion",440,385,30,"r","end"),A.tx("boken stannar",640,265,26,"k","start")]},
@@ -538,7 +538,7 @@ const F7K5={steps:[
  {say:t3("Kom ihåg: friktion bromsar när ytor gnids mot varandra. Vilofriktionen är större än glidfriktionen, och rullfriktionen är minst. Friktion behövs för att gå och bromsa men ger nötning och värme. Smörjmedel minskar friktionen.",
    "Remember: friction slows things when surfaces rub together. Static friction is larger than sliding friction, and rolling friction is smallest. Friction is needed to walk and brake but causes wear and heat. Lubricants reduce friction.",
    "تذكّر: الاحتكاك يبطئ الحركة عندما تحتكّ الأسطح. الاحتكاك السكوني أكبر من احتكاك الانزلاق، واحتكاك التدحرج هو الأصغر. نحتاج الاحتكاك للمشي والكبح لكنه يسبّب التآكل والحرارة. ومواد التشحيم تقلّل الاحتكاك."),
-  draw:()=>[A.wipe(),ttl("Kom ihåg"),...blist([["friktion är riktad mot rörelsen","r"],["vilo- > glid- > rullfriktion","o"],["bra: gå, bromsa, däck som greppar","g"],["dåligt: nötning och värme → olja","b"],["luftmotstånd växer med farten","v"]],80,150,62,32)]},
+  draw:()=>[A.wipe(),ttl("Kom ihåg"),...blist([["när något glider: friktion mot rörelsen","r"],["vilo- > glid- > rullfriktion","o"],["bra: gå, bromsa, däck som greppar","g"],["dåligt: nötning och värme → olja","b"],["luftmotstånd växer med farten","v"]],80,150,62,32)]},
 ]};
 const PIC5={
  slide:()=>[A.p(R.line(30,330,390,330,.3),BRN,6),...blk(150,270,110,60,"b"),F(270,250,370,250,"k",5),A.tx("A",320,232,30,"r"),F(250,346,150,346,"k",5),A.tx("B",200,390,30,"r"),A.tx("boken glider →",200,200,26,"b")],
@@ -548,7 +548,7 @@ const PIC5={
 };
 const BANK5=[
  {lv:0,q:"Vad kallas kraften som bromsar när två ytor gnids mot varandra?",a:"friktion",w:["tyngdkraft","magnetism","lyftkraft"]},
- {lv:0,q:"Åt vilket håll verkar friktionen?",a:"mot rörelsens riktning",w:["i rörelsens riktning","alltid uppåt","alltid nedåt"]},
+ {lv:0,q:"Boken glider åt höger på bordet. Åt vilket håll verkar friktionen på boken?",a:"åt vänster",w:["åt höger","uppåt","nedåt"]},
  {lv:0,q:"Varför sandar man isiga gator?",a:"för att öka friktionen",w:["för att minska friktionen","för att smälta isen","för att det ser finare ut"]},
  {lv:0,q:"Vad använder man i en motor för att minska friktionen?",a:"olja",w:["sand","lim","saltvatten"]},
  {lv:0,q:"Vilken pil visar friktionen på boken?",a:"B",w:["A","båda pilarna","ingen av pilarna"],lines:["Vilken pil visar","friktionen","på boken?"],pic:PIC5.slide},
@@ -704,7 +704,7 @@ const F7K7={steps:[
    "استخدم الناس منذ زمن بعيد أدوات بسيطة لرفع الأشياء الثقيلة وتحريكها، وتسمّى هذه الأدوات الآلات البسيطة. أشهرها خمس: الرافعة، والمستوى المائل، والبكرة والبكرة المركّبة، والإسفين، واللولب."),
   draw:()=>[A.wipe(),ttl("Enkla maskiner"),...icoLever(100,320),...icoRamp(250,320),...icoPulley(400,320),...icoWedge(550,320),...icoScrew(700,320),
    ...[["hävstång",100],["lutande plan",250],["block",400],["kil",550],["skruv",700]].map(([s,x])=>A.tx(s,x,380,28,"b")),A.tx("mindre kraft – men längre väg",400,460,32,"g")]},
- {say:t3("En hävstång är en stång som vilar på en stödpunkt. Med en spett kan du lyfta en tung sten med liten kraft om du trycker långt från stödpunkten. Men din hand måste röra sig en lång väg för att stenen ska lyftas en kort bit.",
+ {say:t3("En hävstång är en stång som vilar på en stödpunkt. Med ett spett kan du lyfta en tung sten med liten kraft om du trycker långt från stödpunkten. Men din hand måste röra sig en lång väg för att stenen ska lyftas en kort bit.",
    "A lever is a bar resting on a support point. With a crowbar you can lift a heavy stone with a small force if you push far from the support. But your hand must move a long way for the stone to rise a short distance.",
    "الرافعة قضيب يرتكز على نقطة ارتكاز. بالعتلة يمكنك رفع حجر ثقيل بقوة صغيرة إذا ضغطت بعيدًا عن نقطة الارتكاز، لكن يدك يجب أن تتحرك مسافة طويلة لكي يرتفع الحجر مسافة قصيرة."),
   draw:()=>[A.wipe(),ttl("Hävstången"),gnd(40,760,420),A.hatch(tfx(STONE,130,330,1),"k"),A.p(tfx(STONE,130,330,1),"k",3.5),...fulcrum(240,342,"k",78),beam(100,340,700,340),
@@ -776,7 +776,7 @@ const BANK7=[
  {lv:2,q:"Varför kan ingen enkel maskin spara arbete?",a:"kraft gånger väg blir aldrig mindre",w:["maskinen blir trött","tyngdkraften ökar","friktionen är alltid noll"]},
  {lv:2,q:"Vilket verktyg är en hävstång?",a:"en kofot",w:["en kil","en skruv","en ramp"]},
  {lv:2,q:"Hur stor kraft behövs i taljan?",a:"50 N",w:["200 N","100 N","800 N"],lines:["Lasten är 200 N och","bärs av fyra repdelar.","Hur stor kraft behövs?"],pic:PIC7.tackle},
- {lv:2,q:"En ramp är 4 m lång och 1 m hög. Lådan väger 800 N. Skriv kraften i N som behövs utan friktion.",a:["200","200 n","200n"],lines:["Skriv svaret i newton:","En ramp är 4 m lång och 1 m hög.","Lådan är 800 N. Vilken kraft behövs?"]},
+ {lv:2,q:"En ramp är 4 m lång och 1 m hög. Lådan har tyngden 800 N. Skriv kraften i N som behövs utan friktion.",a:["200","200 n","200n"],lines:["Skriv svaret i newton:","En ramp är 4 m lång och 1 m hög.","Lådan är 800 N. Vilken kraft behövs?"]},
 ];
 LESSONS.push({id:"f7k7",subject:"science",grades:"7",kind:"wb",year:7,ord:27,
  title:t3("Enkla maskiner","Simple machines","الآلات البسيطة"),
@@ -832,7 +832,7 @@ const F7K8={steps:[
    "Cars with petrol or diesel engines give off exhaust fumes. The carbon dioxide strengthens the greenhouse effect. Nitrogen oxides and tiny particles make the air worse to breathe and can cause asthma and heart disease. Tyres and studs also tear particles off the road.",
    "تُطلق السيارات ذات محركات البنزين أو الديزل غازات العادم. ثاني أكسيد الكربون يقوّي ظاهرة الاحتباس الحراري، وأكاسيد النيتروجين والجسيمات الدقيقة تجعل الهواء أسوأ للتنفّس وقد تسبّب الربو وأمراض القلب. كما أن الإطارات والمسامير تقتلع جسيمات من الطريق."),
   draw:()=>[A.wipe(),ttl("Avgaser"),...road(420,40,420),car(300,416,1.2),A.flow("M200,400Q150,360 170,300Q190,240 150,180","#9aa3b2",7,5,10),
-   A.tx("koldioxid (CO2)",60,140,26,"k","start"),A.tx("→ växthuseffekt",80,172,24,"o","start"),A.tx("kväveoxider",230,250,26,"k","start"),A.tx("partiklar",230,300,26,"k","start"),
+   A.tx("koldioxid (CO₂)",60,140,26,"k","start"),A.tx("→ växthuseffekt",80,172,24,"o","start"),A.tx("kväveoxider",230,250,26,"k","start"),A.tx("partiklar",230,300,26,"k","start"),
    A.p("M330,430l.1,0M352,436l.1,0M372,428l.1,0M392,438l.1,0",BRN,7),A.tx("slitage från däck",380,470,24,BRN),IMG("organ-lungs",620,280,0,{h:190}),A.tx("sämre luft →",620,410,26,"r"),A.tx("astma, hjärtsjukdom",620,440,24,"r")]},
  {say:t3("Vad kan vi göra? Gå eller cykla korta sträckor, åk buss, tåg eller spårvagn, och samåk. En full buss ersätter många bilar. Elbilar släpper inte ut avgaser där de kör, men de sliter också på däck och väg, och elen behöver tillverkas hållbart.",
    "What can we do? Walk or cycle short distances, take the bus, train or tram, and share rides. A full bus replaces many cars. Electric cars give off no exhaust where they drive, but they also wear tyres and roads, and the electricity needs to be produced sustainably.",
@@ -951,10 +951,10 @@ const F7K9={steps:[
    "تسير سيارة على طريق مستقيم بسرعة ثابتة. يعطي المحرّك قوة دافعة إلى الأمام مقدارها 500 نيوتن، ويكبحها الهواء والاحتكاك بقوة 500 نيوتن. المحصّلة 0 نيوتن فلا تتغيّر السرعة. وإذا صارت القوة الدافعة أكبر من المقاومة تزداد السرعة."),
   draw:()=>[A.wipe(),ttl("Konstant fart"),...road(380),car(400,380,1.3),F(510,330,670,330,"g",7),A.tx("drivkraft 500 N",590,310,26,"g"),F(290,330,130,330,"r",7),A.tx("motstånd 500 N",210,310,26,"r"),
    A.tx("resultant: 500 N − 500 N = 0 N",400,430,28,"k"),A.tx("→ farten är konstant",400,470,28,"b")]},
- {say:t3("Kom ihåg: en kraftpil visar storlek, riktning och angreppspunkt. Krafter åt samma håll läggs ihop och motriktade krafter dras ifrån. Är resultanten noll ligger föremålet still eller rör sig med konstant fart. Krafter åt olika håll ritas ihop till en rektangel.",
-   "Remember: a force arrow shows size, direction and point of application. Forces in the same direction are added and opposite forces are subtracted. If the resultant is zero, the object lies still or moves at a constant speed. Forces in different directions are drawn together into a rectangle.",
-   "تذكّر: يُظهر سهم القوة المقدار والاتجاه ونقطة التأثير. تُجمع القوى التي في الاتجاه نفسه وتُطرح القوى المتعاكسة. إذا كانت المحصّلة صفرًا يبقى الجسم ساكنًا أو يتحرّك بسرعة ثابتة. والقوى في اتجاهات مختلفة تُرسم معًا على شكل مستطيل."),
-  draw:()=>[A.wipe(),ttl("Kom ihåg"),...blist([["kraftpil: start = angreppspunkt, längd = storlek","r"],["samma håll: lägg ihop","b"],["motsatt håll: dra ifrån","o"],["resultant 0 N: still eller konstant fart","g"],["olika håll: rita en rektangel, mät diagonalen","v"]],60,150,62,30)]},
+ {say:t3("Kom ihåg: en kraftpil visar storlek, riktning och angreppspunkt. Krafter åt samma håll läggs ihop och motriktade krafter dras ifrån. Är resultanten noll ligger föremålet still eller rör sig rakt fram med konstant fart. Krafter åt olika håll ritas ihop till en rektangel.",
+   "Remember: a force arrow shows size, direction and point of application. Forces in the same direction are added and opposite forces are subtracted. If the resultant is zero, the object lies still or moves straight ahead at a constant speed. Forces in different directions are drawn together into a rectangle.",
+   "تذكّر: يُظهر سهم القوة المقدار والاتجاه ونقطة التأثير. تُجمع القوى التي في الاتجاه نفسه وتُطرح القوى المتعاكسة. إذا كانت المحصّلة صفرًا يبقى الجسم ساكنًا أو يتحرّك في خط مستقيم بسرعة ثابتة. والقوى في اتجاهات مختلفة تُرسم معًا على شكل مستطيل."),
+  draw:()=>[A.wipe(),ttl("Kom ihåg"),...blist([["kraftpil: start = angreppspunkt, längd = storlek","r"],["samma håll: lägg ihop","b"],["motsatt håll: dra ifrån","o"],["resultant 0 N: still eller rakt fram med konstant fart","g"],["olika håll: rita en rektangel, mät diagonalen","v"]],60,150,62,30)]},
 ]};
 const PIC9={
  opp:()=>[gnd(20,380,300),...blk(150,220,100,80,"b"),F(150,260,40,260,"r",6),A.tx("40 N",95,240,26,"r"),F(250,260,360,260,"r",6),A.tx("40 N",305,240,26,"r"),qm(200,400,"g")],
@@ -973,7 +973,7 @@ const BANK9=[
  {lv:1,q:"Hur stor är resultanten av de tre krafterna?",a:"40 N åt höger",w:["60 N åt höger","20 N åt höger","40 N åt vänster"],lines:["Tre krafter verkar","på lådan. Hur stor","är resultanten?"],pic:PIC9.chain},
  {lv:1,q:"En bok ligger still på ett bord. Hur stor är resultanten av krafterna på boken?",a:"0 N",w:["lika stor som bokens tyngd","dubbla tyngden","lika stor som normalkraften"]},
  {lv:1,q:"Skriv ordet: den kraft som har samma verkan som alla krafterna tillsammans kallas …",a:["resultant","resultanten","resultanter"],lines:["Skriv ordet som saknas:","Den sammanlagda kraften","av alla krafter kallas …"]},
- {lv:2,q:"Boken väger 12 N och ligger still. Hur stor är kraften från bordet?",a:"12 N uppåt",w:["12 N nedåt","0 N","24 N uppåt"],lines:["Boken har tyngden 12 N","och ligger still. Hur stor","är kraften från bordet?"],pic:PIC9.book},
+ {lv:2,q:"Boken har tyngden 12 N och ligger still. Hur stor är kraften från bordet?",a:"12 N uppåt",w:["12 N nedåt","0 N","24 N uppåt"],lines:["Boken har tyngden 12 N","och ligger still. Hur stor","är kraften från bordet?"],pic:PIC9.book},
  {lv:2,q:"En cyklist kör med konstant fart. Trampkraften framåt är 40 N. Hur stort är motståndet?",a:"40 N",w:["0 N","80 N","mindre än 40 N"]},
  {lv:2,q:"30 N åt höger och 40 N uppåt verkar på samma föremål. Hur stor är resultanten?",a:"50 N",w:["70 N","10 N","35 N"]},
  {lv:2,q:"En bil kör med konstant fart rakt fram. Vad gäller för krafterna?",a:"drivkraften är lika stor som motståndet",w:["drivkraften är större än motståndet","det verkar inga krafter alls","motståndet är större än drivkraften"]},
@@ -1012,9 +1012,9 @@ const F7K10={steps:[
    A.p(R.rect(360,330,236,40,.3),"k",4),A.p(R.circ(400,385,15)+R.circ(556,385,15),"k",3.5),
    dash(380,250,470,250,"k",2),dash(470,250,470,330,"k",2),dash(380,250,380,330,"k",2),...blk(500,250,90,80,"o"),F(420,222,560,222,"o",5),A.tx("lådan fortsätter",490,200,26,"o"),
    A.tx("vagnen stannar",478,452,26,"k"),A.tx("Bilbältet",190,250,30,"g"),A.tx("stoppar dig",190,290,30,"g"),A.tx("vid en krock.",190,330,30,"g")]},
- {say:t3("Newtons andra lag: en resultant ändrar föremålets fart. Hur snabbt farten ändras kallas acceleration och mäts i m/s². Lagen skrivs F = m · a. En bil på 1000 kg som får resultanten 3000 N får accelerationen a = F / m = 3000 / 1000 = 3 m/s².",
-   "Newton's second law: a resultant changes the object's speed. How quickly the speed changes is called acceleration and is measured in m/s². The law is written F = m · a. A car of 1000 kg that gets the resultant 3000 N gets the acceleration a = F / m = 3000 / 1000 = 3 m/s².",
-   "قانون نيوتن الثاني: المحصّلة تغيّر سرعة الجسم. ويسمّى مدى سرعة تغيّر السرعة التسارع ويقاس بـ m/s². يُكتب القانون F = m · a. سيارة كتلتها 1000 كغ تؤثّر فيها محصّلة 3000 نيوتن يكون تسارعها a = F / m = 3000 / 1000 = 3 m/s²."),
+ {say:t3("Newtons andra lag: en resultant ändrar föremålets fart eller riktning. Hur snabbt farten ändras kallas acceleration och mäts i m/s². Lagen skrivs F = m · a. En bil på 1000 kg som får resultanten 3000 N får accelerationen a = F / m = 3000 / 1000 = 3 m/s².",
+   "Newton's second law: a resultant changes the object's speed or direction. How quickly the speed changes is called acceleration and is measured in m/s². The law is written F = m · a. A car of 1000 kg that gets the resultant 3000 N gets the acceleration a = F / m = 3000 / 1000 = 3 m/s².",
+   "قانون نيوتن الثاني: المحصّلة تغيّر سرعة الجسم أو اتجاهه. ويسمّى مدى سرعة تغيّر السرعة التسارع ويقاس بـ m/s². يُكتب القانون F = m · a. سيارة كتلتها 1000 كغ تؤثّر فيها محصّلة 3000 نيوتن يكون تسارعها a = F / m = 3000 / 1000 = 3 m/s²."),
   draw:()=>[A.wipe(),ttl("Andra lagen: kraftlagen"),A.tx("F = m · a",400,165,64,"r"),A.hl(260,110,280,75),
    A.tx("F = resultant (N)",80,240,28,"r","start"),A.tx("m = massa (kg)",80,282,28,"g","start"),A.tx("a = acceleration (m/s²)",80,324,28,"b","start"),
    ...road(330,520,790),car(620,330,.9),F(694,300,776,300,"r",6),A.tx("3000 N",735,280,24,"r"),A.tx("1000 kg",620,362,24,"g"),A.tx("a = F / m = 3000 / 1000 = 3 m/s²",400,440,32,"k")]},
@@ -1037,9 +1037,9 @@ const F7K10={steps:[
   draw:()=>[A.wipe(),ttl("Tredje lagen: verkan och reaktion"),...rocket(170,230,1.1),F(240,250,240,140,"g",6),A.tx("på raketen",254,165,24,"g","start"),
    F(170,370,170,460,"r",6),A.tx("på gasen",186,450,24,"r","start"),gnd(400,760,420),...skaters(530,630,420),
    F(520,250,430,250,"b",6),A.tx("120 N",475,232,24,"b"),F(640,250,730,250,"v",6),A.tx("120 N",685,232,24,"v"),A.tx("lika stora, motsatt riktade",580,475,26,"k")]},
- {say:t3("Kom ihåg Newtons tre lagar. Ett: utan resultant ändras inte rörelsen, det är tröghet. Två: F = m · a, så en liten massa får stor acceleration. Tre: varje kraft har en lika stor motkraft åt motsatt håll. Allt faller fritt med accelerationen 9,8 m/s².",
-   "Remember Newton's three laws. One: without a resultant the motion does not change, that is inertia. Two: F = m · a, so a small mass gets a big acceleration. Three: every force has an equal counterforce in the opposite direction. Everything falls freely with the acceleration 9.8 m/s².",
-   "تذكّر قوانين نيوتن الثلاثة. الأول: بلا محصّلة لا تتغيّر الحركة، وهذا هو القصور الذاتي. الثاني: F = m · a، فالكتلة الصغيرة تحصل على تسارع كبير. الثالث: لكل قوة قوة مساوية لها في الاتجاه المعاكس. وكل شيء يسقط سقوطًا حرًّا بتسارع 9,8 m/s²."),
+ {say:t3("Kom ihåg Newtons tre lagar. Ett: utan resultant ändras inte rörelsen, det är tröghet. Två: F = m · a, så en liten massa får stor acceleration. Tre: varje kraft har en lika stor motkraft åt motsatt håll. Utan luftmotstånd faller allt med accelerationen 9,8 m/s².",
+   "Remember Newton's three laws. One: without a resultant the motion does not change, that is inertia. Two: F = m · a, so a small mass gets a big acceleration. Three: every force has an equal counterforce in the opposite direction. Without air resistance everything falls with the acceleration 9.8 m/s².",
+   "تذكّر قوانين نيوتن الثلاثة. الأول: بلا محصّلة لا تتغيّر الحركة، وهذا هو القصور الذاتي. الثاني: F = m · a، فالكتلة الصغيرة تحصل على تسارع كبير. الثالث: لكل قوة قوة مساوية لها في الاتجاه المعاكس. ومن دون مقاومة الهواء يسقط كل شيء بتسارع 9,8 m/s²."),
   draw:()=>[A.wipe(),ttl("Kom ihåg"),...blist([["1: resultant 0 → ingen ändring (tröghet)","r"],["2: F = m · a, a mäts i m/s²","g"],["a = F / m: liten massa → stor a","b"],["fritt fall: a = g ≈ 9,8 m/s²","o"],["3: varje kraft har en lika stor motkraft","v"]],60,150,62,30)]},
 ]};
 const PIC10={
@@ -1056,7 +1056,7 @@ const BANK10=[
  {lv:1,q:"Vilken enhet har acceleration?",a:"m/s²",w:["m/s","N","kg"]},
  {lv:1,q:"En bil på 1000 kg får resultanten 3000 N. Hur stor blir accelerationen?",a:"3 m/s²",w:["3000 m/s²","0,3 m/s²","30 m/s²"]},
  {lv:1,q:"Samma kraft knuffar en tom och en full kundvagn. Vilken får störst acceleration?",a:"den tomma",w:["den fulla","båda får lika stor","ingen av dem"]},
- {lv:1,q:"Puckan glider på is helt utan friktion. Vad händer?",a:"den glider vidare med samma fart",w:["den stannar snart","den går allt fortare","den svänger av"],lines:["Puckan glider på is","helt utan friktion.","Vad händer sedan?"],pic:PIC10.puck},
+ {lv:1,q:"Pucken glider på is helt utan friktion. Vad händer?",a:"den glider vidare med samma fart",w:["den stannar snart","den går allt fortare","den svänger av"],lines:["Pucken glider på is","helt utan friktion.","Vad händer sedan?"],pic:PIC10.puck},
  {lv:1,q:"Varför ska man ha bilbälte?",a:"kroppen fortsätter framåt när bilen tvärstannar",w:["bältet gör bilen snabbare","bältet minskar tyngdkraften","kroppen far bakåt vid en krock"]},
  {lv:1,q:"Skriv ordet: att ett föremål vill fortsätta i samma rörelse kallas …",a:["tröghet","trögheten","troghet"],lines:["Skriv ordet som saknas:","Att ett föremål vill fortsätta","i samma rörelse kallas …"]},
  {lv:2,q:"En kraft på 10 N verkar på en boll med massan 0,5 kg. Hur stor blir accelerationen?",a:"20 m/s²",w:["5 m/s²","10,5 m/s²","2 m/s²"]},
@@ -1099,10 +1099,10 @@ const F7K11={steps:[
  {say:t3("Lisa har tyngden 300 N och sitter 2 m från stödpunkten. Hennes pappa har tyngden 600 N. Var ska han sitta? Lisas moment är 300 · 2 = 600 Nm. Pappa behöver samma moment: 600 · l = 600, alltså l = 1 m. Den som är tyngst sitter närmast stödpunkten.",
    "Lisa has a weight of 300 N and sits 2 m from the fulcrum. Her dad has a weight of 600 N. Where should he sit? Lisa's moment is 300 · 2 = 600 Nm. Dad needs the same moment: 600 · l = 600, so l = 1 m. The heaviest person sits closest to the fulcrum.",
    "وزن ليزا 300 نيوتن وتجلس على بعد 2 م من نقطة الارتكاز، ووزن أبيها 600 نيوتن. أين يجلس؟ عزم ليزا 300 · 2 = 600 Nm، ويحتاج الأب العزم نفسه: 600 · l = 600، إذن l = 1 م. الأثقل يجلس الأقرب إلى نقطة الارتكاز."),
-  draw:()=>[A.wipe(),ttl("Gungbrädan"),gnd(40,760,400),...fulcrum(400,330,"k",70),beam(90,326,710,326),...man(100,322,.75,"p"),...man(250,322,1,"b"),
-   A.tx("Lisa 300 N",100,198,24,"p"),A.tx("pappa 600 N",250,162,24,"b"),...brk(250,400,446,"1 m","b",22,true),A.p("M100,470v16M400,470v16M100,478H400","p",2.5),A.tx("2 m",175,470,22,"p"),
-   A.tx("Lisa: 300 · 2 = 600 Nm",470,180,28,"p","start"),A.tx("pappa: 600 · 1 = 600 Nm",470,225,28,"b","start"),A.tx("lika stora → balans",470,272,28,"g","start")]},
- {say:t3("En sten som väger 900 N ligger 0,1 m från spettets stödpunkt. Du trycker 0,9 m från stödpunkten. Hävstångsregeln ger F · 0,9 = 900 · 0,1 = 90. Alltså F = 90 / 0,9 = 100 N. Din hävarm är nio gånger längre, så kraften blir nio gånger mindre.",
+  draw:()=>[A.wipe(),ttl("Gungbrädan"),gnd(40,760,400),...fulcrum(400,330,"k",70),beam(90,326,710,326),...man(100,322,.75,"p"),...man(550,322,1,"b"),
+   A.tx("Lisa 300 N",100,198,24,"p"),A.tx("pappa 600 N",550,160,24,"b"),...brk(400,550,446,"1 m","b",22,true),A.p("M100,470v16M400,470v16M100,478H400","p",2.5),A.tx("2 m",250,470,22,"p"),
+   A.tx("Lisa: 300 · 2 = 600 Nm",60,112,28,"p","start"),A.tx("pappa: 600 · 1 = 600 Nm",430,112,28,"b","start"),A.tx("lika stora → balans",315,240,28,"g")]},
+ {say:t3("En sten med tyngden 900 N ligger 0,1 m från spettets stödpunkt. Du trycker 0,9 m från stödpunkten. Hävstångsregeln ger F · 0,9 = 900 · 0,1 = 90. Alltså F = 90 / 0,9 = 100 N. Din hävarm är nio gånger längre, så kraften blir nio gånger mindre.",
    "A stone weighing 900 N lies 0.1 m from the crowbar's fulcrum. You push 0.9 m from the fulcrum. The law of the lever gives F · 0.9 = 900 · 0.1 = 90. So F = 90 / 0.9 = 100 N. Your lever arm is nine times longer, so the force is nine times smaller.",
    "حجر وزنه 900 نيوتن على بعد 0,1 م من نقطة ارتكاز العتلة، وأنت تضغط على بعد 0,9 م منها. يعطي قانون الرافعة F · 0,9 = 900 · 0,1 = 90، إذن F = 90 / 0,9 = 100 نيوتن. ذراعك أطول بتسع مرات، فالقوة أصغر بتسع مرات."),
   draw:()=>[A.wipe(),ttl("Räkna med spettet"),gnd(40,760,420),A.hatch(tfx(STONE,130,330,1),"k"),A.p(tfx(STONE,130,330,1),"k",3.5),A.tx("900 N",130,248,26,"k"),...fulcrum(240,342,"k",78),beam(100,340,700,340),
@@ -1116,7 +1116,7 @@ const F7K11={steps:[
    return[A.wipe(),ttl("Tre sorters hävstänger"),...col(140,140,60,220,false),...col(400,300,380,490,true),...col(660,560,740,640,true),
     A.tx("stödpunkt i mitten",140,385,24,"k"),A.tx("last i mitten",400,385,24,"o"),A.tx("kraft i mitten",660,385,24,"r"),
     A.tx("gungbräda, sax",140,425,24,"b"),A.tx("skottkärra",400,425,24,"b"),A.tx("pincett, underarm",660,425,24,"b"),A.tx("orange = last, röd = kraft",400,475,22,"k")]}},
- {say:t3("Din underarm är en hävstång och armbågen är stödpunkten. Bicepsmuskeln fäster ca 4 cm från armbågen, men handen håller vikten 35 cm bort. Väger vikten 20 N måste biceps dra med F · 4 = 20 · 35, alltså F = 700 / 4 = 175 N. Muskeln jobbar hårt, men handen rör sig snabbt.",
+ {say:t3("Din underarm är en hävstång och armbågen är stödpunkten. Bicepsmuskeln fäster ca 4 cm från armbågen, men handen håller vikten 35 cm bort. Har vikten tyngden 20 N måste biceps dra med F · 4 = 20 · 35, alltså F = 700 / 4 = 175 N. Muskeln jobbar hårt, men handen rör sig snabbt.",
    "Your forearm is a lever and the elbow is the fulcrum. The biceps muscle is attached about 4 cm from the elbow, but the hand holds the weight 35 cm away. If the weight is 20 N the biceps must pull with F · 4 = 20 · 35, so F = 700 / 4 = 175 N. The muscle works hard, but the hand moves fast.",
    "ساعدك رافعة ومرفقك نقطة الارتكاز. تتصل العضلة ذات الرأسين على بعد نحو 4 سم من المرفق، بينما تحمل اليد الثقل على بعد 35 سم. إذا كان الثقل 20 نيوتن فيجب أن تشدّ العضلة بقوة F · 4 = 20 · 35، أي F = 700 / 4 = 175 نيوتن. تعمل العضلة بجهد، لكن اليد تتحرّك بسرعة."),
   draw:()=>[A.wipe(),ttl("Armen är en hävstång"),A.p("M190,120L200,330","p",14),A.p("M200,330L600,330","p",14),A.hatch(ellP(222,228,20,66),"r"),A.p(ellP(222,228,20,66),"r",3),
@@ -1251,7 +1251,7 @@ const BANK12=[
  {lv:2,q:"En bil på 1000 kg kör 20 m/s i en kurva med radien 50 m. Hur stor kraft behövs in mot mitten?",a:"8000 N",w:["400 N","20 000 N","1000 N"]},
  {lv:2,q:"Samma bil kör 40 m/s i samma kurva. Hur stor kraft behövs nu?",a:"32 000 N",w:["16 000 N","8000 N","64 000 N"]},
  {lv:2,q:"Varför är snäva kurvor farligare än svaga i samma fart?",a:"en mindre radie kräver större kraft",w:["en mindre radie kräver mindre kraft","tyngdkraften är större där","farten ökar av sig själv"]},
- {lv:2,q:"En satellit går i bana runt jorden. Vad händer om jordens tyngdkraft plötsligt försvann?",a:"den flyger rakt fram längs en tangent",w:["den faller rakt ner","den stannar helt","den fortsätter i sin bana"]},
+ {lv:2,q:"En satellit går i bana runt jorden. Vad skulle hända om jordens tyngdkraft plötsligt försvann?",a:"den skulle flyga rakt fram längs en tangent",w:["den skulle falla rakt ner","den skulle stanna helt","den skulle fortsätta i sin bana"]},
  {lv:2,q:"En boll på 2 kg snurrar med farten 3 m/s i en cirkel med radien 1 m. Skriv kraften i newton.",a:["18","18 n","18n","18 newton"],lines:["Skriv svaret i newton:","m = 2 kg, v = 3 m/s, r = 1 m.","Hur stor kraft behövs","in mot mitten?"]},
 ];
 LESSONS.push({id:"f7k12",subject:"science",grades:"7",kind:"wb",year:7,ord:32,
