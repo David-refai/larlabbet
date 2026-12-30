@@ -219,6 +219,10 @@ vec3 bristles(vec2 p, float k, float px){ vec3 o = vec3(1., .5, 0.); float S = 1
 export type Uniforms = Record<string, THREE.IUniform>; type U = Uniforms;
 const mats = new WeakMap<THREE.Material, U>();
 export const uni = (m: THREE.Material) => mats.get(m)!;
+/* the head's own form in the skin (David 2026-12-30, his sheet of ten faces): the light is on the front of the face, and where the skin turns away to the sides, and on the neck under the jaw, it goes over into a deeper and redder tone of itself; a little more light down the middle of the face */
+const FORM = `{ float head = smoothstep(1.30, 1.36, vRest.y + .5 * max(0., .05 - abs(vRest.x))), away = 1. - saturate(dot(normal, normalize(vViewPosition))), low = smoothstep(1.400, 1.345, vRest.y) * smoothstep(.085, .045, vRest.z);
+  float deep = head * smoothstep(.06, .80, away), mid = head * exp(-pow(vRest.x / .062, 2.)) * smoothstep(.04, .09, vRest.z); vec3 tone = pow(mix(vec3(1.), vec3(.59, .43, .38), deep), vec3(1. + .35 * smoothstep(.35, .75, dot(diffuseColor.rgb, vec3(.3, .6, .1))))) /* fair skin needs more of it to show as much */ * (1. + .07 * mid) * mix(vec3(1.), vec3(.66, .50, .45), low * smoothstep(1.285, 1.31, vRest.y));
+  reflectedLight.directDiffuse *= tone; reflectedLight.indirectDiffuse *= tone; reflectedLight.directSpecular *= 1. - .6 * deep; reflectedLight.indirectSpecular *= 1. - .6 * deep; }\n`;
 const DIRECT = "vec3 irradiance = dotNL * directLight.color;", SPEC = "reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );";
 const lights = (f: (s: string) => string) => f(THREE.ShaderChunk.lights_physical_pars_fragment);
 /* the light comes from large soft lamps: a shadow is sharp where something touches and melts away further off */
@@ -419,7 +423,8 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
+        if (vRest.y > 1.) { if (abs(vRest.x) > .08) diffuseColor.rgb *= mix(vec3(1.), vec3(.94, .57, .54), vTint.a);      /* the ear: warmer than the head, most in its folds (FLUSH in build.py) */
+          else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a); }
         else { /* below the head it is a nail (the toes: tools/avatar/feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
         float ao = vTint.r * under();
         /* the elbow: soft shade where the two halves look at each other, which goes away by itself towards the middle of the arm; and the point of the elbow is a little darker and redder than the rest of the arm */
@@ -706,7 +711,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       .replace("#include <opaque_fragment>", "if (abs(vTint.a - .4) < .1) { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5); outgoingLight *= .94 + .06 * rim; outgoingLight += mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .6) * rim * .42 * smoothstep(.1, .9, vTint.r); }\n#include <opaque_fragment>");      /* the fuzz catches the light along the outline */
     if (kind === "hair") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= .55 * vTint.r * gloss;");
     if (kind === "scarf") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.sheenColor *= smoothstep(.15, .9, vTint.r);").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r);");
-    if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", LIFT("bl")).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
+    if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", LIFT("bl")).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + FORM + "reflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat drk = smoothstep(.0, .22, dot(diffuseColor.rgb, vec3(.34))); material.sheenColor *= drk * (1. - .85 * bz); material.specularColor *= mix(.25, 1., drk);");
   };
   m.customProgramCacheKey = () => "av3-" + kind + (cloth ? "-" + stuff : "") + (skirt ? "-skirt" : kind === "flora" ? "-" + sz : kind === "cloth" && sz > 10 || kind === "cord" && sz === 10 ? "-flat" : more ? "-" + sz : "") + (pocket && "-" + pocket);

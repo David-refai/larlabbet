@@ -113,8 +113,9 @@ export function facePicture(l: Look3, k: Marks, col: FaceColours, N = 1024) {
   /* living skin: patches of slightly different colour, never one flat tone */
   for (let i = 0; i < 260; i++) spot(r() * N, r() * N, (18 + 50 * r()) * u, (18 + 50 * r()) * u, r() < .5 ? warm : mix(col.c, "#fff3dc", .5), .05 + .05 * r());
   const lips = stickOf(l, col.c, col.lip) || (l.gloss ? col.lip : mix(col.c, col.lip, .66)), lid = P(k.rings[2]), ex = lid.reduce((a, q) => a + q[0], 0) / lid.length, ey = lid.reduce((a, q) => a + q[1], 0) / lid.length, [nw, nu, nz = 1, nr = 1] = k.noses[l.nose] || [1, 0], NS = (s: number): Pt => { const q = P(k.nostril, 1)[0]; return [N / 2 + s * (q[0] - N / 2) * nw, q[1] - nu * N]; }, ns = NS(1), slit = P(k.slit), my = slit[0][1], mid = N / 2;
-  both(s => { const x = s > 0 ? ex : N - ex; spot(x + s * 26 * u, ey + 118 * u, 100 * u, 74 * u, col.blush, .42); spot(x, ey - 20 * u, 118 * u, 90 * u, mix(col.c, "#8c3a2c", .5), .13); });
-  spot(mid, ns[1] - 14 * u, 50 * u, 36 * u, col.blush, .42); spot(mid, my + 74 * u, 70 * u, 26 * u, col.blush, .22); spot(mid, ey - 150 * u, 190 * u, 80 * u, mix(col.c, "#fff2d8", .6), .25); spot(mid, ey + 24 * u, 22 * u, 70 * u, mix(col.c, "#fff6e4", .7), .28);
+  both(s => { const x = s > 0 ? ex : N - ex; spot(x + s * 26 * u, ey + 118 * u, 108 * u, 80 * u, col.blush, .57); spot(x, ey - 20 * u, 118 * u, 90 * u, mix(col.c, "#8c3a2c", .5), .13); const ix = x - s * (Math.max(...lid.map(q => q[0])) - Math.min(...lid.map(q => q[0]))) / 2, hollow = mix(col.c, "#7a2f22", .55);
+    spot(ix - s * 6 * u, ey - 26 * u, 44 * u, 62 * u, hollow, .42); spot(x, ey - 52 * u, 104 * u, 34 * u, hollow, .26); });      /* the hollow between the eye and the nose, and under the brow (David 2026-12-30) */
+  spot(mid, ns[1] - 14 * u, 52 * u, 38 * u, col.blush, .64); spot(mid, my + 74 * u, 74 * u, 30 * u, col.blush, .36); spot(mid, ey - 150 * u, 190 * u, 80 * u, mix(col.c, "#fff2d8", .6), .25); spot(mid, ey + 24 * u, 22 * u, 70 * u, mix(col.c, "#fff6e4", .7), .28);
   /* makeup and freckles (makeup.ts) */
   const F: Face = {g, h, N, u, l, c: col.c, P, rings: k.rings, mid: [mid, ey], eye: [ex, ey], nose: ns, mouth: my, corner: s => P(k.slit, s).pop()!};
   cheeks(F); if (l.freck) freckles(F, r);
