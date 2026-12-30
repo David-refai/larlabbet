@@ -1,4 +1,4 @@
-import {A,L,R,TERM,TERMS,WB,WORDS,esc,pick,qt,shuffle,t3,wordCard} from "../../legacy/core.js";
+import {A,L,R,S,TERM,TERMS,WB,WORDS,esc,pick,qt,save,shuffle,t3,wordCard} from "../../legacy/core.js";
 /* ======================================================================
    Svenska: a unit = a short illustrated story read in parts (new words are tappable),
    the new words, one grammar point drawn on the whiteboard, then practice
@@ -77,13 +77,18 @@ function svFlip(story,U,from,to,html){
   }
 }
 function svWire(el){el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wordCard([b.dataset.w]));
-  el.querySelectorAll(".svpage>.svtext>[data-snd]").forEach(b=>b.onclick=()=>svListen(b))}
+  el.querySelectorAll(".svpage>.svtext>.svread>[data-snd]").forEach(b=>b.onclick=()=>svListen(b));
+  el.querySelectorAll(".svpage>.svtext>.svread [data-rate]").forEach(b=>b.onclick=()=>{S.readRate=+b.dataset.rate;save();
+    b.parentNode.querySelectorAll("[data-rate]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(svBtn){const l=svBtn;svQuiet();svListen(l)}})}
+/* reading speed: slow is a recording of its own (a slowed browser voice trembles), fast is the normal one played faster */
+const SV_RATES=[[.75,"0,75×"],[1,"1×"],[1.25,"1,25×"]],svRate=()=>SV_RATES.some(r=>r[0]===S.readRate)?S.readRate:1;
+const svReadBar=p=>`<div class="svread"><button class="svsnd" data-snd="${p.snd}" aria-pressed="false">${svSndLabel(false)}</button><span class="svrates" role="group" aria-label="${L(t3("Läshastighet","Reading speed","سرعة القراءة"))}">${SV_RATES.map(([r,l])=>`<button data-rate="${r}" aria-pressed="${r===svRate()}">${l}</button>`).join("")}</span></div><small class="svai">${L(t3("AI-röst","AI voice","صوت بالذكاء الاصطناعي"))}</small>`;
 /* a story page read aloud: the button starts and stops it; turning the page or leaving the lesson stops it */
 let svAudio=null,svBtn=null;
 const svSndLabel=on=>on?"⏹ "+L(t3("Stopp","Stop","إيقاف")):"🔊 "+L(t3("Lyssna","Listen","استمع"));
 function svQuiet(){if(svAudio){svAudio.onended=svAudio.onerror=null;svAudio.pause();svAudio=null}if(svBtn){svBtn.textContent=svSndLabel(false);svBtn.setAttribute("aria-pressed","false");svBtn=null}}
 function svListen(b){const again=b===svBtn;svQuiet();if(again)return;
-  svAudio=new Audio(b.dataset.snd);svBtn=b;b.textContent=svSndLabel(true);b.setAttribute("aria-pressed","true");
+  const r=svRate();svAudio=new Audio(r<1?b.dataset.snd.replace(".mp3","-slow.mp3"):b.dataset.snd);svAudio.playbackRate=Math.max(1,r);svBtn=b;b.textContent=svSndLabel(true);b.setAttribute("aria-pressed","true");
   svAudio.onended=svAudio.onerror=svQuiet;svAudio.play().catch(()=>{if(svBtn===b)svQuiet()})}
 /* story text with the unit's words (and earlier units' words) made tappable */
 function svMark(text,newKeys){const hits=[];
@@ -93,7 +98,7 @@ function svMark(text,newKeys){const hits=[];
   hits.forEach(h=>{if(h.s<pos)return;out+=esc(text.slice(pos,h.s))+`<button class="svw${newKeys.includes(h.k)?" new":""}" data-w="${h.k}">${esc(text.slice(h.s,h.e))}</button>`;pos=h.e});
   return out+esc(text.slice(pos))}
 function svPage(U,part){const p=U.story[part];return`<div class="svpage"><div class="svpic">${p.pic||U.pic}</div><div class="svtext">
-  ${part===0?`<h3>${esc(U.storyTitle)}</h3>`:""}${p.text.map(t=>`<p>${svMark(t,U.words)}</p>`).join("")}${p.snd?`<button class="svsnd" data-snd="${p.snd}" aria-pressed="false">${svSndLabel(false)}</button><small class="svai">${L(t3("AI-röst","AI voice","صوت بالذكاء الاصطناعي"))}</small>`:""}<span class="svnum">${part+1}/${U.story.length}</span></div></div>`}
+  ${part===0?`<h3>${esc(U.storyTitle)}</h3>`:""}${p.text.map(t=>`<p>${svMark(t,U.words)}</p>`).join("")}${p.snd?svReadBar(p):""}<span class="svnum">${part+1}/${U.story.length}</span></div></div>`}
 function svWordsPage(U){return`<div class="svwords">${U.words.map(k=>{const w=TERMS[k];return`<button class="svcard" data-w="${k}"><b>${esc(w.sv)}</b><span>${esc(w.form||"")}</span></button>`}).join("")}</div>`}
 /* builds the lesson steps: intro, story parts, the new words, grammar scenes */
 function svUnit(U){SVU[U.id]=U;WORDS[U.id]=U.words.concat(U.terms||[]);
@@ -139,6 +144,10 @@ const SVK={
 .svtext h3{margin:0;font-size:1.25em;color:#1f4fb0}.svtext p{margin:0}
 .svnum{position:absolute;bottom:3%;inset-inline-end:4%;font-size:.75em;color:#7d8aa5}
 .svsnd{align-self:flex-start;font:600 .8em/1.2 system-ui,sans-serif;color:#1f4fb0;background:#e7f0ff;border:1.5px solid #b9cdf3;border-radius:2em;padding:.5em 1.1em;min-height:44px;cursor:pointer}
+.svread{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .7em}
+.svrates{display:inline-flex;border:1.5px solid #b9cdf3;border-radius:2em;overflow:hidden;background:#fff}
+.svrates button{font:600 .74em/1 system-ui,sans-serif;color:#1f4fb0;background:none;border:0;padding:0 .85em;min-width:44px;min-height:44px;cursor:pointer}
+.svrates button[aria-pressed=true]{background:#e7f0ff;box-shadow:inset 0 0 0 2px #1f4fb0;border-radius:2em}
 .svai{font:.62em/1.2 system-ui,sans-serif;color:#5b6884;margin-top:-.4em}
 .svsnd[aria-pressed=true]{background:#1f4fb0;color:#fff;border-color:#1f4fb0}
 .svw{font:inherit;color:inherit;background:none;border:0;padding:0 .08em;cursor:pointer;border-bottom:2px dotted #9aa8c4}
@@ -169,4 +178,4 @@ const SVK={
 .answer input.txtin{width:min(26em,72vw);text-align:start;font-size:1.15rem}
 @media (max-width:620px){.svpage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.svpic{min-height:0;padding:2%}.svpic svg{height:100%}.svstage:not(.svtall) .svpic{display:none}.svstory{font-size:4.4cqw}.svwords{grid-template-columns:repeat(2,1fr);gap:2%}.svbook .svpage{grid-template-columns:1fr}.svbook .svpage::after{display:none}}`;document.head.appendChild(st)})();
 
-export {SVH,SVU,svMount,svLeaf,svFlip,svWire,svAudio,svBtn,svSndLabel,svQuiet,svListen,svMark,svPage,svWordsPage,svUnit,svQ,svLines,svGen,SVK};
+export {SVH,SVU,svMount,svLeaf,svFlip,svWire,SV_RATES,svRate,svReadBar,svAudio,svBtn,svSndLabel,svQuiet,svListen,svMark,svPage,svWordsPage,svUnit,svQ,svLines,svGen,SVK};
