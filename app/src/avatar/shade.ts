@@ -419,7 +419,8 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
             float grown = (1. - sf.b) * (1. - smoothstep(0., .2, vTint.a)) * upto(th), under = smoothstep(-1., 2., d) * mix(.75, 1.1, max(smoothstep(0., 6., d), smoothstep(30., 22., aa))) * grown * mix(1., .25, bz); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .70, hue, .40), under * mix(.55, .95, smoothstep(112., 94., th)));
             float thin = smoothstep(.56, .80, hr) * smoothstep(-.8, .8, d) * grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * 1.2, thin * .42);
             b.x *= grown; diffuseColor.rgb = mix(diffuseColor.rgb, hue * mix(.60, 1.35, b.y), b.x * .88); bz = max(bz, b.x); bh = b.z * grown; } }
-        if (vRest.y > 1.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a);
+        if (vRest.y > 1.) { if (abs(vRest.x) > .08) diffuseColor.rgb *= mix(vec3(1.), vec3(.94, .57, .54), vTint.a);      /* the ear: warmer than the head, most in its folds (FLUSH in build.py) */
+          else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .035, .035), vTint.a); }
         else { /* below the head it is a nail (the toes: tools/avatar/feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
         float ao = vTint.r * under();
         /* the elbow: soft shade where the two halves look at each other, which goes away by itself towards the middle of the arm; and the point of the elbow is a little darker and redder than the rest of the arm */

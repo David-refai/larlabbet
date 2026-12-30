@@ -5,6 +5,7 @@ but a wire along the lens. Every piece is built again for each face and nose, an
 just as close on every face and the arms reach every pair of ears.
 tint: r = light, g = second colour (silver hinges, a slider), b = soft and dark (cushions, pads), a = metal."""
 from clothes import *
+import ears
 from hair import C, Skull
 from scipy.interpolate import CubicSpline
 PX, EYEZ = .00071, 1.4950
@@ -125,13 +126,16 @@ def hug(at, ang, r, wire):
     """a small ring round the rim of the ear"""
     t = np.radians(SKULL["ear"]); c, s_ = np.cos(t), np.sin(t)                                       # the ear is turned out from the head round a vertical line (face.py), and so is the ring
     a = np.linspace(0, 2 * np.pi, 25); g = np.sin(np.radians(ang)); d = np.array([g * s_, g * c, -np.cos(np.radians(ang))]); return tube(at - d * .0025 + (np.outer(np.cos(a), d) + np.outer(np.sin(a), [c, -s_, 0])) * r, wire, 8, x=1.)
+def on_rim(F, back, up, out):
+    """a place on the rolled rim of the left ear, in the millimetres of ears.py, moved along with the face's own ear"""
+    p = ears.AT + (back * ears.BACK + up * ears.UP + out * ears.OUTWARD) * 1e-3; return p + (F - P0)[EARR[cKDTree(P0[EARR]).query(p)[1]]]
 LOBE = on_ear(-8)
 def rings(kind, face):
     """earrings on both ears. set = David's picture 10: a thick ring in the lobe, a small one above it and one high on the rim"""
     F = face.F; at = lambda i, o: F[i] + unit(NB[i]) * o; l = F[LOBE] + [.004, -.004, .0085]
     if kind == "hoop": p = [ring(l, .0185, .0016, 62)]
     elif kind == "stud": p = [ball(l + [.004, -.004, .001], .0052, x=1.), ball(l + [.0022, -.0022, .001], np.array([.0045, .0045, .0058]), b=.5, x=1.)]
-    else: p = [ring(l, .0130, .0031, 60), hug(F[on_ear(24, 2.)], 24, .0072, .0021), hug(F[on_ear(118, 2.)], 118, .0072, .0021)]
+    else: p = [ring(l, .0130, .0031, 60), hug(on_rim(F, 29.0, -15.0, 13.5), 62, .0072, .0021), hug(on_rim(F, 20.0, 32.5, 15.5), 128, .0072, .0021)]
     return glue(*[q for x in p for q in (x, dict(x, V=x["V"] * [-1, 1, 1], T=x["T"][:, ::-1], N=x["N"] * [-1, 1, 1]))])
 def add_specs(pk, items, FM, eyes, ONLY=None, log=print):
     """called from build.py: glass-<kind> and lens-<kind>, phones, rings-<kind>; all follow the head bone"""
