@@ -39,11 +39,17 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
   if (i === 0 && spread) j.quaternion.premultiply(QA.setFromAxisAngle(PALM.set(1, 0, 0), spread));
   return true;
 }
+/* thumbs up (David 2026-12-30: the thumb does not stand clearly up). Round a closed fist an open thumb stands straight up over the index finger: the whole of it lifts at the wrist (`base.away` below 0), its end bends a little back,
+   and its joint slides out of the hand (LIFT, m, the same as UP_LIFT in tools/avatar/hands.py), as far as `base.away` has lifted it. So every way to pose the hand gets the slide */
+const UP = {away: .07, across: -.244, turn: 0, fold: -.454, base: {away: -.489, across: -.14, turn: 0}}, LIFT = .0035;
+export const upright = (base?: Bone) => base ? soft(.16, .47, -base.rotation.x) : 0;
 /* in a closing hand the bones at the roots of the fingers move too, as in a real one: each root goes out of the palm and across it toward the middle finger (CUP, m, the same as in tools/avatar/hands.py) as its finger
    bends. So the folded fingers lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others and not
    outside the fist (14:53). It follows the bone itself, so every way to pose the hand gets it */
 const CUP: Record<Finger, [number, number]> = {index: [-.0027, .0014], middle: [.0035, 0], grip: [.0010, -.0016], little: [.0104, -.0060]};
 export function cupped(b: Rig["b"], rest: Rig["rest"]) {
+  for (const q of ["L", "R"] as const) { const l = b["thumb" + q], at = rest["thumb" + q], was = rest["thumbBase" + q], base = b["thumbBase" + q]; if (!l || !was || !base) continue; const way = at.clone().sub(was), far = way.length();
+    l.updateMatrix = () => { l.position.copy(way).multiplyScalar(1 + LIFT / far * upright(base)); Bone.prototype.updateMatrix.call(l); }; }
   for (const [q, s] of [["L", 1], ["R", -1]] as const) for (const n of Object.keys(CUP) as Finger[]) { const l = b[n + q], at = rest[n + q], hand = rest["hand" + q]; if (!l || !hand || !b[n + "End" + q]) continue;
     l.updateMatrix = () => { const k = soft(.65, 1.30, 2 * Math.acos(Math.min(1, Math.abs(l.quaternion.w)))); l.position.x = at.x - hand.x - s * CUP[n][0] * k; l.position.z = at.z - hand.z - CUP[n][1] * k; Bone.prototype.updateMatrix.call(l); }; }
 }
@@ -86,5 +92,6 @@ export function fingers(r: Rig, side: Side, {index = 0, grip = 0, thumb = 0, mid
   /* at rest the thumb stands out at about 45 degrees from the fingers (his reference), not wider */
   const along = Math.min(1, thumb), over = Math.min(1, Math.max(0, thumb - 1));
   const m = (a: number, b: number) => a + (b - a) * over, q = FOLDED[pointing ? "point" : peace ? "peace" : "fist"], o = {away: m(along * .6, q.away), across: m((1 - along) * .22, q.across), turn: m(along * .25, q.turn), tip: along * .25 * (1 - over), fold: m(.2, q.fold)};
-  thumbJoint(r, side, {...o, base: {away: over * q.base.away, across: over * q.base.across, turn: over * q.base.turn}});
+  const up = soft(.75, 1.05, Math.min(index, middle, grip, little)) * soft(.45, .08, thumb), u = (a: number, b: number) => a + (b - a) * up;
+  thumbJoint(r, side, {away: u(o.away, UP.away), across: u(o.across, UP.across), turn: u(o.turn, UP.turn), tip: u(o.tip, 0), fold: u(o.fold, UP.fold), base: {away: u(over * q.base.away, UP.base.away), across: u(over * q.base.across, UP.base.across), turn: u(over * q.base.turn, UP.base.turn)}});
 }

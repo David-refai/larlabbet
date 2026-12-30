@@ -567,3 +567,40 @@ def settle(P, W, T, IX, F):
         for k in range(10): D = np.zeros_like(P); bring("point", D, 1 / 3, k > 7); bring("peace", D, 1 / 3, k > 7); bring("fist", D, own / 3, k > 7, -20); F["thumb" + q] += D
         for k in range(8): D = np.zeros_like(P); bring("fist", D, 1 - own, k > 6); F["fist" + q] += D
     return F
+
+
+# the thumb of a thumbs-up (David 2026-12-30: it does not stand clearly up, and its shape is to be the reference's). How it stands, in degrees (moves/hands.ts UP), and how far its joint slides out of the hand (LIFT there, m).
+# UP_AT = the hand as one sees it then, in the left hand's own directions: across to the thumb's pad, up, and out to the one who looks. UP_EDGE = the two edges of the thumb in David's reference: height over the joint before the nail,
+# how far out on the nail's side and on the pad's (mm): straight along the nail, a full pad, narrower under the joint, wider again where it leaves the hand
+THUMB_UP, UP_LIFT = {"baseAway": -28., "baseAcross": -8., "baseTurn": 0., "away": 4., "across": -14., "turn": 0., "fold": -26.}, .0035
+UP_AT = (-.9935, -.0621, -.0957), (.0963, -.9063, -.4115), (.0611, .418, -.9064)
+UP_EDGE = ((-15.5, -11.6, -7.6, -5.6, -3.6, -1.6, 0, 1.2, 2.5, 4.4, 8.3, 12.3, 16.5, 21, 23.6, 26, 28.2, 30.2, 32.),
+           (-13.6, -12.1, -11.6, -11.1, -10.8, -10.6, -10.6, -10.7, -10.8, -10.8, -10.8, -10.6, -10.6, -10.8, -10.8, -10.8, -10.6, -9.9, -6.8),
+           (10.8, 10.5, 10.3, 10.6, 11.1, 11.5, 11.6, 12.0, 12.4, 12.4, 12.1, 11.1, 9.9, 8.7, 7.9, 6.0, 3.6, 2.4, -1.8))
+def raised(P, W, T, IX):
+    """the corrective shape of the raised thumb, one for each hand (upL, upR), blended in as the thumb is lifted (upright() in moves/hands.ts): its last part is longer and its edges are UP_EDGE. No other sign has it"""
+    from scipy.sparse import coo_matrix; from scipy.interpolate import PchipInterpolator
+    n = len(P); E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A.sum(1)).ravel(); out = {}
+    for sg, q in ((1., "L"), (-1., "R")):
+        J = [np.array(p) * [sg, 1, 1] for p in joints()["thumb"]]; C = np.array(CMC) * [sg, 1, 1]; pose = {b: v for b, v in fist_pose(sg, thumb=THUMB_UP).items() if b.startswith("thumb")}; slide = pose["thumbBase" + q][0] @ unit(J[0] - C) * UP_LIFT
+        X = np.zeros_like(P); M = np.zeros((n, 3, 3)); tw = np.zeros(n)
+        for b, (R, at, j) in pose.items():
+            w = W[:, IX[b]]; i = np.flatnonzero(w > 1e-6); X[i] += w[i, None] * ((P[i] - j) @ R.T + at + (0 if "Base" in b else slide)); M[i] += w[i, None, None] * R; tw[i] += w[i]
+        X += (1 - tw)[:, None] * P; M += (1 - tw)[:, None, None] * np.eye(3); I = pose["thumbTip" + q][1] + slide; ac, up, vi = (np.array(v) * [sg, 1, 1] for v in UP_AT)
+        u, h, v = ((X - I) @ a * 1e3 for a in (ac, up, vi)); th = W[:, [IX["thumb" + q], IX["thumbTip" + q]]].sum(1) * (P[:, 0] * sg > 0); on = th > .3; full = ss(.15, .9, th) * ss(-22, -9, h); top = h[th > .5].max()
+        Y = X + np.outer(np.where(h > 0, (UP_EDGE[0][-1] - top) * (np.clip(h, 0, top) / top) ** 1.4, 0) * full / 1e3, up); hh = (Y - I) @ up * 1e3; at = np.arange(-20, UP_EDGE[0][-1] - .4, .5)
+        edge = lambda o: _outline(Y, E, on, up, o, at / 1e3 + I @ up) * 1e3 - I @ o * 1e3
+        a_ = np.array(UP_EDGE[0]); t_ = np.clip(at, a_[0], a_[-1]); L, H, TL, TR, c = (np.interp(hh, at, z) for z in (-edge(-ac), edge(ac), PchipInterpolator(a_, UP_EDGE[1])(t_), PchipInterpolator(a_, UP_EDGE[2])(t_), .5 * (edge(vi) - edge(-vi))))
+        f = full * ss(-16, -6, hh); u2 = TL + (u - L) * (TR - TL) / np.maximum(H - L, 1); Z = Y + np.outer((u2 - u) * f / 1e3, ac) + np.outer((v - c) * .05 * f / 1e3, vi)
+        Z -= np.outer(.0014 * np.exp(-((hh + .6) / 1.6) ** 2) * ss(-.5, .5, (u2 - (TL + TR) / 2) / np.maximum((TR - TL) / 2, 1)) * full, ac)                                      # the furrow under the pad, at the joint
+        D = Z - X; k = (.5 * ss(.05, .5, th) * ss(-26, -14, h))[:, None]
+        for _ in range(3): D += ((A @ D) / deg[:, None] - D) * k
+        Z = X + D; k = (.6 * ss(.024, .013, np.linalg.norm(X - pose["thumb" + q][1] - slide, axis=1)) * ss(.02, .2, W[:, [IX["thumb" + q], IX["thumbBase" + q]]].sum(1)))[:, None]     # and where it leaves the hand without a step
+        for _ in range(60):
+            for lam in (1., -1.02): Z = Z + lam * k * ((A @ Z) / deg[:, None] - Z)
+        # the skin over the thumb's muscle, pressed together at the wrist as the thumb lifts, and the web beside the index finger are drawn smooth too
+        mid = (pose["thumb" + q][1] + slide + C) / 2; k = (.6 * ss(.046, .034, np.linalg.norm(X - mid, axis=1)) * ss(.9, .5, th) * ss(.785, .795, P[:, 2]) * (P[:, 0] * sg > .28) * np.maximum(ss(.02, .15, W[:, IX["thumbBase" + q]]), ss(.03, .02, np.linalg.norm(X - C, axis=1))))[:, None]
+        for _ in range(60):
+            for lam in (1., -1.02): Z = Z + lam * k * ((A @ Z) / deg[:, None] - Z)
+        D = Z - X; i = np.flatnonzero(np.abs(D).max(1) > 1e-7); out["up" + q] = np.zeros_like(P); out["up" + q][i] = np.linalg.solve(M[i], D[i][:, :, None])[:, :, 0]
+    return out

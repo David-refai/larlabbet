@@ -25,7 +25,7 @@ import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {Lashes, MASCARA} from "./lashes";
 import {markPicture} from "./brands";
-import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, carry, cupped, feeling, gripAt, hangFrom, folded, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
+import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, carry, cupped, feeling, upright, gripAt, hangFrom, folded, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
@@ -273,7 +273,7 @@ function gown(p: Float32Array, was: Float32Array, arm: Float32Array) {
 /* the corrective shape of the closed fist (tools/avatar/hands.py fist()): relative morph targets on the skin, fistL and fistR, with their normals. Each is blended in
    by how far that hand's four fingers are bent at their roots, read from the bones before the skin is drawn, so every movement, clip or still pose gets it.
    A file without them draws the hand as before */
-const FISTS = ["fistL", "fistR", "thumbL", "thumbR", "sideL", "sideR"], QF = new THREE.Quaternion();
+const FISTS = ["fistL", "fistR", "thumbL", "thumbR", "sideL", "sideR", "upL", "upR"], QF = new THREE.Quaternion();
 function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
   const [r, at, first, n] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
   for (let i = 0; i < v.length; i++) dp[first * 3 + i] = v[i] * sc;
@@ -296,7 +296,7 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
   const joints = ["L", "R"].flatMap(q => ["index", "middle", "grip", "little", "thumb"].map(n => bones[n + "Tip" + q])), how = new Array(10).fill(0) as number[];
   /* where the tip of each finger is, seen from its last joint (tools/avatar/hands.py joints(), rig.py): sideways for the left hand, up, forwards */
   const TIPS = [[-.0056, -.0187, -.0013], [-.0064, -.0193, -.0034], [-.0038, -.0181, -.0055], [-.0024, -.0137, -.0042]], last = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => [bones[n + "Tip" + q], bones[n + "End" + q]]));
-  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l));
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l)); if (f.length > 6) { w[6] = upright(bones.thumbBaseL); w[7] = upright(bones.thumbBaseR); }     /* and the raised thumb of a thumbs-up (upL, upR) */
     /* where the thumbs are, for the shade they throw on the fingers under them (shade.ts overlaid()) */
     /* and how far each finger is bent, so that the colour of the skin over its joints follows it (shade.ts skinOf()) */
     joints.forEach((b, i) => { const a = b ? 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) : 0; how[i] = Math.min(1, Math.max(0, (a - .45) / (i % 5 === 4 ? .6 : .9))); });
