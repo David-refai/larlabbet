@@ -26,4 +26,5 @@ export {MORE, along, folded, lifted, shrug, twist} from "./twist";
 export {CAPS, LINE, armOf} from "./yoke";
 export {onShoulders} from "./shoulders";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
+export {cupped, upright} from "./hands";
 export {Life} from "./life";
