@@ -241,22 +241,8 @@ export function scalp(m: THREE.Material, line?: number[][], fade?: number[]) {
   for (let i = 0, k = 0; i < 128; i++) { const a = i / 127 * 180; while (k < at.length - 2 && a > at[k + 1]) k++; d[i] = Math.round((v[k] + (v[k + 1] - v[k]) * Math.min(1, (a - at[k]) / (at[k + 1] - at[k]))) / 180 * 255); }
   u.line.value.needsUpdate = true; u.grow.value.set(fade[0], fade[1], fade[2] || 0, fade[3] || 0);
 }
-/* the folds round an eye that is pressed shut, on the face as it is now (vPlace), in radii of the eyeball from its middle (orb), x outwards: a bent one right under the lashes and a weaker one below it, three that run out from
-   the outer corner, and a short one at the nose, and two over the shut lid. Each is a thin dark line with a soft shade, and the skin beside it swells and catches the light. Returns the shade and the light */
-const PRESSED = `vec2 foldAt(vec2 q, vec2 a, vec2 b, float sag, float w){ vec2 d = b - a; float l = length(d); d /= l; vec2 r = q - a; float t = dot(r, d) / l, e = dot(r, vec2(-d.y, d.x)) + sag * 4. * t * (1. - t), on = smoothstep(-.02, .25, t) * smoothstep(1.02, .65, t);
-  return on * vec2(.62 * exp(-pow(e / (w * .42), 2.)) + .42 * exp(-pow(e / (w * 1.5), 2.)), exp(-pow((abs(e) - w * 2.3) / (w * 1.1), 2.))); }
-vec2 pressed(vec3 p){ vec2 q = vec2(abs(p.x) - orb.x, p.y - orb.y) / orb.z, s = vec2(0.), f;
-  f = foldAt(q, vec2(-.90, -.18), vec2(.98, -.16), .34, .055); s = max(s, f);
-  f = foldAt(q, vec2(-.62, -.62), vec2(.86, -.52), .26, .065) * .6; s = max(s, f);
-  f = foldAt(q, vec2(1.00, .06), vec2(1.62, .34), -.03, .045); s = max(s, f);
-  f = foldAt(q, vec2(1.02, -.08), vec2(1.74, -.06), .02, .045); s = max(s, f);
-  f = foldAt(q, vec2(.98, -.22), vec2(1.60, -.44), .05, .045) * .85; s = max(s, f);
-  f = foldAt(q, vec2(-1.04, -.02), vec2(-1.30, .30), .02, .045) * .5; s = max(s, f);
-  f = foldAt(q, vec2(-.86, .30), vec2(.96, .30), -.36, .055) * .9; s = max(s, f);
-  f = foldAt(q, vec2(-.60, .16), vec2(.66, .16), -.12, .050) * .5; s = max(s, f);
-  return s; }
-/* the line where the lids meet, thickest in the outer half and thin at both ends */
-float lidline(vec3 p){ vec2 q = vec2(abs(p.x) - orb.x, p.y - orb.y) / orb.z; float t = (q.x - span.x) / (span.y - span.x); if (t < -.03 || t > 1.08) return 0.; float k = clamp(t, 0., .999) * 11.; int i = int(k); float a = 0., b = 0.; for (int j = 0; j < 11; j++) if (j == i) { a = meet[j]; b = meet[j + 1]; }
+/* an eye that is pressed shut: the line where the lids meet, thickest in the outer half and thin at both ends. No folds are drawn round it: the shape is enough (David 2026-12-30) */
+const PRESSED = `float lidline(vec3 p){ vec2 q = vec2(abs(p.x) - orb.x, p.y - orb.y) / orb.z; float t = (q.x - span.x) / (span.y - span.x); if (t < -.03 || t > 1.08) return 0.; float k = clamp(t, 0., .999) * 11.; int i = int(k); float a = 0., b = 0.; for (int j = 0; j < 11; j++) if (j == i) { a = meet[j]; b = meet[j + 1]; }
   float d = abs(q.y - mix(a, b, fract(k))), w = .050 * smoothstep(-.03, .30, t) * smoothstep(1.08, .80, t) + .008; return max(1. - smoothstep(w * .7, w * 1.3, d), .40 * exp(-pow(d / (w * 2.6), 2.))); }
 `;
 /* the soft shadow of the hair or of a head cloth on the skin: how much light is left, 128 x 48 numbers round the head (`shadow` in tools/avatar/cuts.py, `touch` in covers.py) */
@@ -643,7 +629,7 @@ vFist = rest.x > 0. ? vec2(morphTargetInfluences[2], morphTargetInfluences[0]) :
           vec3 pl = min(diffuseColor.rgb * vec3(1.06, 1.05, 1.12) + vec3(.030, .032, .050), vec3(1.)); pl = mix(pl, min(pl * 1.05 + .035, vec3(1.)), smoothstep(.65, 1., nv.y * 60.) * .5);
           diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .20 * rim), mix(pl, min(pl * 1.08 + vec3(.17, .22, .22), vec3(1.)), tipE), nl); nv.x = nl; hl.x += (nl * .00012 - rim * .00010); }
         else { /* a toe's nail (tools/avatar/feet.py): the fourth value is above .5 inside its edge. Natural, without polish: a little lighter and pinker than the skin round it, whatever the skin's colour, with a faint line along its edge */ float nl = smoothstep(.45, .55, vTint.a), rim = smoothstep(.30, .47, vTint.a) * (1. - smoothstep(.50, .62, vTint.a)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * rim), min(diffuseColor.rgb * 1.22 + vec3(.030, .035, .040), vec3(1.)), nl); }
-        { float pr = vRest.x > 0. ? press.x : press.y; if (pr > .01 && vRest.y > 1.40 && vRest.z > .0) { vec2 fo = pressed(vPlace) * pr; diffuseColor.rgb *= (1. - fo.x * vec3(.34, .52, .56)) * (1. + fo.y * vec3(.10, .075, .06)); hl.x += (fo.y - fo.x) * .0004; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.10, .055, .045), lidline(vPlace) * smoothstep(.5, 1., pr)); } }
+        { float pr = vRest.x > 0. ? press.x : press.y; if (pr > .01 && vRest.y > 1.40 && vRest.z > .0) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.10, .055, .045), lidline(vPlace) * smoothstep(.5, 1., pr)); } }
         float ao = mix(1., vTint.r, vRest.y < .9 ? still : 1.) * under();
         /* the elbow: soft shade where the two halves look at each other, which goes away by itself towards the middle of the arm; and the point of the elbow is a little darker and redder than the rest of the arm */
         { float on = smoothstep(.42, 1.8, vRest.x > 0. ? bent.x : bent.y), d = abs(vFold.x), look = vFold.y * vFold.z; vec3 e = elbow(vRest); ao *= 1. - smoothstep(.12, .85, look) * (.30 * exp(-d / .004) + .22 * exp(-d / .016)) - .50 * on * max(smoothstep(.05, .35, look), vFold.z * step(e.z, .11) * smoothstep(.012, .030, e.y)) * exp(-d * d / .0000030);
