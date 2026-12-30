@@ -100,7 +100,7 @@ def edge(X, share, length, form=(), under=0.):
         r = np.abs(X[:, 0]) / np.interp(z, kz, np.maximum(kh, .02)); low = ss(m - .1 * (m - c), m - .55 * (m - c), z); reach = ss(.45, 1.02, r) * (1 - low) + np.minimum(r, 1.) * low
         D = np.zeros_like(X); D[:, 0] = SIDE * np.interp(z, kz, kd) * reach * back * neck; Y = X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .8, 14) * hold[:, None]
     return eyesback(Y, X1)
-LONGER = 0.          # all nine longer from the eyes to the chin, as a share of the head's width: .045 is the longer version David was shown beside this one on 2026-12-30
+LONGER = .045          # all nine a little longer from the eyes to the chin, as a share of the head's width: David chose it on 2026-12-30 before the shorter one (0)
 def S(share, length, **k):
     """a finished face with this edge: made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it.
     Every shape starts from the same girl, so the eyes, the nose and the mouth are alike in all ten and only the pupil's own choices change them"""

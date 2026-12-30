@@ -390,6 +390,15 @@ def carried(m, l, over):
     """a wider jaw or a longer chin takes the edge round the face with it: the cloth behind the edge follows, less and less over 13 cm. What is rolled in behind the edge and the fold that lies on the cloth (the last points) go with the cloth, so that no layer comes through another. l = metres from the edge for every point of the cloth, over = the place on it that each point of the fold lies over"""
     m = m.copy(); A = len(l); q = m[:l.size].reshape(*l.shape, 3); q += (q[:, 4:5] - q) * fall(l, .010, .130)[..., None]; q[:, :4] = q[:, 4:5]; c = over[:, 0, 0] * A; on = lambda c: np.stack([np.stack([np.interp(L, l[i % A, 4:], q[i % A, 4:, k]) for k in range(3)], -1) for i, L in zip(c.astype(int), over[..., 1])])
     f = (c % 1)[:, None, None]; m[-over[..., 0].size:] = (on(c) * (1 - f) + on(c + 1) * f).reshape(-1, 3); return m
+def clear_of(v, mo, P, MO, T, A=96, gap=.0025):
+    """a tight cloth stays outside the skin with every face shape: where a full cheek would come out through it, the cloth goes out as far, and what is round it follows. The edge that is rolled in behind the face is left alone"""
+    K = len(v) // A; out = dict(mo); free = np.ones((A, K)); free[:, :4] = 0; P = P + MO["flat"]; low = (ss(1.425, 1.400, v[:, 2]) * ss(1.27, 1.29, v[:, 2])).reshape(A, K)
+    def into(Q, c): N = normals(Q, T); d, i = cKDTree(Q).query(c, 6); s = ((c[:, None] - Q[i]) * N[i]).sum(-1).min(1); return np.where((d[:, 0] < .020) & (s > -.012), np.maximum(gap - s, 0), 0).reshape(A, K), N[i].mean(1)
+    was = into(P, v)[0]
+    for n, m in mo.items():
+        if n[:4] != "face": continue
+        p, N = into(P + MO[n], v + m); p = np.maximum(p - was, 0) * free * low; p = np.maximum(p, gaussian_filter(maximum_filter(p, 3, mode=("wrap", "nearest")), 1.2, mode=("wrap", "nearest"))) * free; out[n] = m + (unit(N) * p.reshape(-1, 1)).astype(np.float32)
+    return out
 def coarse(mo, steps=89):
     """the moves that follow a face shape, only where they can be seen and in steps of about a tenth of a millimetre (89 steps go evenly into the file's 2047): that halves what they weigh in the file"""
     out = {}
@@ -434,7 +443,7 @@ def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
         g, soft = make(k, body, sk, skin); v, t = g["V"], g["T"]; R = Rays((v, t), skin); a_ = ambient(R, v, g["N"], far=.10, off=.002); dark = a_ < .20; a_ = a_ * (.45 + .55 * ambient(R, v, g["N"], far=.020, off=.0008, k=48)); a_ = evened(a_, dark, t, g["low"]) if "low" in g else .05 + .95 * evened(a_, dark, t, len(v), m=3) if k == "turban" else a_; kw = dict(bone="head")
         if "lit" in g: a_[slice(*g["lit"])] = .92                                                # the cap has its shade already
         mo = None
-        if soft: mo = {**worn(v, P, MO), **g.get("moves", {})}; mo.update({"chin" + n[4:]: m for n, m in worn(v, P, {"face" + n[4:]: m for n, m in MO.items() if n[:4] == "chin"}).items()}); mo = {n: carried(m, *g["rim"]) for n, m in mo.items()} if "rim" in g else mo; hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]; kw = dict(W=hw)
+        if soft: mo = {**worn(v, P, MO), **g.get("moves", {})}; mo.update({"chin" + n[4:]: m for n, m in worn(v, P, {"face" + n[4:]: m for n, m in MO.items() if n[:4] == "chin"}).items()}); mo = {n: carried(m, *g["rim"]) for n, m in mo.items()} if "rim" in g else clear_of(v, mo, P, MO, T[reg == 0]) if k == "sport" else mo; hw = follow(v, P, W, t); k_ = ss(1.225, 1.330, v[:, 2])[:, None]; low = hw.copy(); low[:, [i for i, x in enumerate(NAMES) if x[:3] in ("arm", "for", "han", "sho")]] *= .35; low[:, IX["chest"]] += .4; low /= low.sum(1, keepdims=True); hw = low * (1 - k_); hw[:, IX["head"]] += k_[:, 0]; kw = dict(W=hw)
         if "W" in kw: made[k] = v, t, kw["W"]
         hung, close = lobes((v, t)) if k == "turban" else ({}, 0)
         for n in hung:
