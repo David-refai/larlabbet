@@ -327,4 +327,12 @@ body.hz .wrap{position:relative;z-index:1}
   .hzrow .hzbtn.sm{padding:6px 10px}
   .hzcrumbs button{display:none}.hzcrumbs i{display:none}
 }
+/* the narrowest phones (360 px): with the usual gaps the bar was 9 px wider than the screen, and the whole page could be pushed sideways */
+@media (max-width:380px){
+  .hzbar{gap:4px;padding-left:8px}
+  .hzbrand{gap:6px;padding-inline:0}
+  .hzbrand b{font-size:1rem}
+  .hzbar .hzpill{padding-inline:8px;gap:4px}
+}
+@media (max-width:340px){.hzbrand b{display:none}}
 @media (prefers-reduced-motion:reduce){body.hz *{transition:none!important}}
