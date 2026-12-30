@@ -27,7 +27,7 @@ export {CAPS, LINE, armOf} from "./yoke";
 export {onShoulders} from "./shoulders";
 export {Around} from "./clear";
 export {carry, gripAt, hangFrom, stanceOf, type Hold} from "./carry";
-export {cupped} from "./hands";
+export {cupped, upright} from "./hands";
 export {Life} from "./life";
 /* posing by hand, for stills: every part of the arm and the hand by its number, or a hand brought to a place by name ("Arms and hands by hand" in docs/avatar.md) */
 export {FINGER_LIMITS, HANDS, LIMITS, POSES, THUMB_LIMITS, grip, readArm, setArm, setHand, type ArmPose, type HandShape, type Shape} from "./arm";

@@ -31,6 +31,9 @@ def zippocket(sh, s, x=.088, z=.805, L=.100, tilt=.26):
     tp = p[-2]; nn = m[-2]; pull = tube([tp + nn * .0010, tp + nn * .0020 + [s * .006, 0, -.004], tp + nn * .0024 + [s * .012, 0, -.010]], [.0020, .0024, .0020], 8, c=.5); pull["ao"][:] = 1.85
     return glue(w, tube(p, .0016, 6, c=.5), pull)
 # tops always have seam.x > 0, bottoms 0: the material draws the pockets of the trousers from that. The other sets are pieces that are already there, drawn in the material `track` with another trim (seam.z, see shade.ts): they cost the file nothing
+def kit():
+    """the football shorts: the same cut as bot-shorts, but nothing sewn on behind"""
+    from trousers import hanging; return hanging("shorts", floor=False, back="")
 PIECES = [("top-track", top_track, "track", ["upper", "fore"], dict(seam=[.006, .003])),
           ("bot-track", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", seam=[0, 0, 2])),
           ("top-trackhood", None, "track", ["upper", "fore", "yoke"], dict(of="top-hoodie", stuff="fleece", seam=[.007, .003, 3])),       # hooded set with three stripes
@@ -38,4 +41,4 @@ PIECES = [("top-track", top_track, "track", ["upper", "fore"], dict(seam=[.006, 
           ("top-tracksweat", None, "track", ["upper", "fore"], dict(of="top-knit", stuff="fleece", seam=[.010, .003, 4])),                         # plain sweat set
           ("bot-tracksweat", None, "track", ["legs", "tongue", "bow"], dict(of="bot-jog", stuff="fleece", seam=[0, 0, 4])),
           ("top-kit", None, "track", ["upper"], dict(of="top-tee", stuff="jersey", seam=[.016, .003, 5])),                             # football kit: shirt with the number 10, shorts with two stripes
-          ("bot-kit", None, "track", [], dict(of="bot-shorts", seam=[.020, 0, 1]))]
+          ("bot-kit", lambda: kit(), "track", [], dict(seam=[.020, 0, 1], web=.660))]
