@@ -254,6 +254,11 @@ def shape(P, S, T):
         # and the thumb's two edges, as the open hand is seen: straight from the web to the tip on the side of the index finger, a little fuller over the joint on the other (17:56)
         J = [np.array(p) * [sg, 1, 1] for p in JT["thumb"]]; a = unit(J[2] - J[0]); o = unit(np.cross(unit(np.array([-.952 * sg, -.265, -.153])), a)); o *= np.sign(o @ [0, 1, -1]); on = thumb & (P[:, 0] * sg > 0)
         for o_, l in ((o, THUMB_EDGES[1]), (-o, THUMB_EDGES[2])): P = fair(P, E, on, a, o_, (np.array(THUMB_EDGES[0]) + J[1] @ a, np.array(l) + J[1] @ o_), ends=(.005, .004))
+    # and the thumb goes over into the muscle at its root without a step
+    for sg in (1., -1.):
+        k = ss(.021, .010, np.linalg.norm(P - np.array(MCP) * [sg, 1, 1], axis=1)) * HANDP; i = np.flatnonzero(k > 0); Ai = A_[i]; ki = .5 * k[i, None]
+        for _ in range(26):
+            for lam in (1., -1.03): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki * lam
     # the shade of the hand blended a little, so no line shows where a finger's own shade meets the palm (the base of the thumb)
     h = np.flatnonzero(HANDP); Ah = A_[h]
     for _ in range(6): shade[h] = shade[h] * .5 + .5 * (Ah @ shade) / deg[h, None]
@@ -528,9 +533,9 @@ def folded(P, W, T, IX):
 # wiggles, and in the fist a round, full corner). How far along the hand from the index finger's root joint (- = towards the wrist) and how far out from it the edge is, seen from 15 degrees less than the pupil's view of the palm,
 # from that view itself, and from 15 degrees more (mm). The thumb is folded in all three; index = how the finger stands (degrees back, spread)
 SIGNS = {
-    "point": (THUMB_FIST, (-8, 2), (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (22.1, 25.1, 26.6, 26.6, 24.4, 20, 15.2, 12.2, 10.8, 10.2, 9.9, 9.8, 9.7), (17.2, 18.8, 19.7, 19.8, 18.4, 15.4, 12.4, 10.7, 10.1, 9.8, 9.7, 9.6, 9.5), (12.6, 14.2, 15.1, 15.2, 14.2, 12.8, 11.6, 10.6, 10.3, 10, 9.6, 9.3, 9.1)),
-    "peace": (THUMB_PEACE, (-8, -13), (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (17.5, 19.8, 21.3, 21, 18.8, 15.4, 12.4, 11, 10.9, 11.5, 12.8, 14.3, 15.4), (13.2, 14.2, 14.5, 14.2, 13.1, 11.7, 10.8, 10.4, 10.6, 11.3, 12.5, 13.9, 14.9), (9.7, 11.1, 11.7, 11.7, 11.3, 10.7, 10.4, 10.3, 10.6, 11.1, 12, 13.1, 14)),
-    "fist": (THUMB_FIST, None, (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 8), (22.3, 25.2, 26.6, 26.6, 24.6, 20.8, 17.9, 16.2, 14.9, 13.4, 12), (17.6, 19.2, 20, 20.2, 19.2, 16.8, 15.2, 14.7, 14.2, 12.9, 11.3), (12.9, 14.5, 15.4, 15.5, 14.6, 13.4, 13, 13.1, 12.9, 11.4, 9.6))}
+    "point": (THUMB_FIST, (-8, 2), (-62, -56, -50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (20.8, 23.7, 25.6, 26.8, 27.3, 26.9, 24.6, 20, 15.2, 12.2, 10.8, 10.2, 9.9, 9.8, 9.7), (17, 19, 20.2, 20.7, 20.5, 19.9, 18.4, 15.4, 12.4, 10.7, 10.1, 9.8, 9.7, 9.6, 9.5), (13.9, 15, 15.3, 15.5, 15.5, 15.2, 14.2, 12.8, 11.6, 10.6, 10.3, 10, 9.6, 9.3, 9.1)),
+    "peace": (THUMB_PEACE, (-8, -13), (-62, -56, -50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22), (18.6, 21.3, 22.4, 22.6, 22.4, 21.4, 19, 15.4, 12.4, 11, 10.9, 11.5, 12.8, 14.3, 15.4), (15.7, 17.5, 17.7, 17, 16, 14.9, 13.3, 11.7, 10.8, 10.4, 10.6, 11.3, 12.5, 13.9, 14.9), (13.1, 14.1, 13.6, 13, 12.5, 11.9, 11.3, 10.7, 10.4, 10.3, 10.6, 11.1, 12, 13.1, 14)),
+    "fist": (THUMB_FIST, None, (-62, -56, -50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 8), (20.8, 23.7, 25.6, 26.8, 27.3, 26.9, 24.8, 20.8, 17.9, 16.2, 14.9, 13.4, 12), (17, 19, 20.3, 20.8, 20.7, 20.3, 19.2, 16.8, 15.2, 14.7, 14.2, 12.9, 11.3), (13.9, 15, 15.4, 15.6, 15.7, 15.5, 14.6, 13.4, 13, 13.1, 12.9, 11.4, 9.6))}
 def settle(P, W, T, IX, F):
     """the last touch on the shapes from fist() and folded(): the hand is posed in each of the three signs with its shapes on, its edge on the thumb's side is drawn along SIGNS, and what that takes goes into the thumb's shape
     (a third from each sign) and then, away from the thumb, into the fist's: what the fist needs on the thumb stays out of the fist's own shape, or it would show as a step on the thumb of a thumbs-up"""
