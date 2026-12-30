@@ -59,6 +59,40 @@ def follow(P, skinP, skinW, T=None, it=6, k=8, at=None):
     if T is not None and it: X = lap(X, edges_of(T), 1., it)
     j = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); S = np.zeros((j.max() + 1, X.shape[1])); np.add.at(S, j, X); X = S[j]      # points in the same place move together, or the seam would open
     return X / X.sum(1, keepdims=True)
+def nearest_on(V, T, P, k=10):
+    """the nearest place on the triangles T to each point of P: how far away it is, the three corners round it and how much each of them counts there"""
+    m = np.r_[np.eye(3), (1 - np.eye(3)) / 2, np.full((1, 3), 1 / 3)]; ix = cKDTree(np.einsum("sc,tcx->tsx", m, V[T]).reshape(-1, 3)).query(P, k=min(k, len(T) * 7))[1] // 7; a, b, c = np.moveaxis(V[T[ix]], 2, 0); p = P[:, None]
+    dot = lambda u, v: (u * v).sum(-1); e, f, g = b - a, c - a, p - a; ee, ef, ff, eg, fg = dot(e, e), dot(e, f), dot(f, f), dot(e, g), dot(f, g); n = np.maximum(ee * ff - ef * ef, 1e-18); v, w = (ff * eg - ef * fg) / n, (ee * fg - ef * eg) / n; o = np.zeros_like(v)
+    t0, t1, t2 = (np.clip(dot(p - q, r) / np.maximum(dot(r, r), 1e-18), 0, 1) for q, r in ((a, e), (b, c - b), (a, f))); own = (v >= 0) & (w >= 0) & (v + w <= 1)      # inside the triangle, or on one of its three sides
+    B = np.stack([np.stack(q, -1) for q in ((np.where(own, 1 - v - w, 1 - t0), np.where(own, v, t0), np.where(own, w, 0)), (1 - t0, t0, o), (o, 1 - t1, t1), (1 - t2, o, t2))], 2); d = np.linalg.norm((B[..., None] * V[T[ix]][:, :, None]).sum(3) - p[:, None], axis=-1)
+    i = np.arange(len(P)); j = d.reshape(len(P), -1).argmin(1); return d.reshape(len(P), -1)[i, j], T[ix[i, j // 4]], B[i, j // 4, j % 4]
+def banded(W, V, T, near=.0075, up=.060, down=.050):
+    """the ribbed band under a top and the cloth above it move as one. The band is a layer of its own, so follow() evened out its weights by themselves: its upper edge went
+    with the legs more than the cloth it is sewn to, and behind a lifted leg a slit opened between the two (up to 3 cm). Here they meet halfway: the cloth changes from `up`
+    metres above the band, the band down to `down` metres below the edge of the cloth, and where they lie on each other both have the same weights. What lies on them there
+    (a zip, a button) goes with them. A figure that stands looks as before: only weights change, and where the cloth stands out more than 9 mm over its band (the bomber jacket)
+    the band's upper row, which nobody sees, goes out to the inside of the cloth, or one would look in between them when the leg goes out to the side. Returns weights and places"""
+    j = np.unique(np.round(V / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); m = j.max() + 1; one = np.zeros(m, int); one[j] = np.arange(len(V)); v, X = V[one], W[one]
+    t = j[T]; t = t[(t != t[:, [1, 2, 0]]).all(1)]; e, n = np.unique(np.sort(np.r_[t[:, :2], t[:, 1:], t[:, [2, 0]]], 1), axis=0, return_counts=True); q = connected_components(coo_matrix((np.ones(len(e)), e.T), (m, m)), directed=False)[1]
+    lo, hi = np.full((2, q.max() + 1, 3), 9.); np.minimum.at(lo, q, v); np.minimum.at(hi, q, -v); hi = -hi; size, high = np.bincount(q), (hi - lo)[:, 2]; hip = (np.abs(v[:, 0]) < .24) & (v[:, 2] < 1.); whole = (high > .15) & (size > 800)
+    e = e[n == 1]; e = e[whole[q[e[:, 0]]] & hip[e].all(1)]; bands, own = [], set()      # the open edges of the cloth round the hips, and the bands that hang from them
+    if not len(e): return W, V
+    f = np.linspace(0, 1, 9)[None, :, None]; edge = (v[e[:, 0]][:, None] * (1 - f) + v[e[:, 1]][:, None] * f).reshape(-1, 3); tree = cKDTree(edge)
+    for b in np.nonzero((high < .12) & (np.maximum(-lo, hi)[:, 0] < .24) & (hi[:, 0] - lo[:, 0] > .10) & (size > 200) & (lo[:, 2] < 1.))[0]:
+        d, u = tree.query(v[q == b]); s = d < near; of = np.unique(q[e[u[s] // 9, 0]])
+        if s.sum() < 12 or np.median(edge[u[s], 2]) - lo[b, 2] < .020 or np.mean(cKDTree(v[np.isin(q, of)]).query(v[q == b])[0] < .010) > .75: continue      # a lining or a seam lies on the cloth, a band hangs below it
+        bands.append(b); own.update(of.tolist())
+    if not bands: return W, V
+    c, r = np.isin(q, list(own)), np.isin(q, bands); low = hip[t].all(1); Y = X.copy(); at = lambda F, k, w: (F[k] * w[..., None]).sum(1)
+    def spread(P, D, to): d, i = cKDTree(P).query(to, k=min(4, len(P))); w = 1 / (d + .001) ** 2; return d[:, 0], (D[i] * (w / w.sum(1)[:, None])[..., None]).sum(1)
+    b = np.nonzero(r)[0]; d, k, w = nearest_on(v, t[c[t[:, 0]] & low], v[b]); over = v[b, 2] - edge[tree.query(v[b])[1], 2]; s = d < np.where(over > 0, 2 * near, near); b, d, k, w, over = b[s], d[s], k[s], w[s], over[s]      # a blousing edge stands out over its band: up under it the two may lie further apart
+    far = np.zeros(m, bool); s = np.zeros(len(b), bool)
+    for n in bands: i = (q[b] == n) & (over > .004); s |= i & (d > .009) & (i.any() and np.median(d[i]) > .009)
+    far[b[s]] = True; p = at(v, k, w); v = v.copy(); v[b[s]] = p[s] + (v[b[s]] - p[s]) * (.004 / d[s])[:, None]
+    d, D = spread(v[b], at(X, k, w) - X[b], v[c]); Y[c] -= .5 * D * ss(up, .010, d)[:, None]; d, D = spread(v[b], at(Y, k, w) - X[b], v[r]); Y[r] += D * ss(down, .010, d)[:, None]; Y[b] = at(Y, k, w)
+    o = np.nonzero(~(c | r))[0]; g = ss(up, .010, cKDTree(v[b]).query(v[o])[0]); o, g = o[g > 0], g[g > 0]
+    if len(o): d, k, w = nearest_on(v, t[(c | r)[t[:, 0]] & low], v[o]); lies = np.bincount(q[o], d < .010, q.max() + 1) > .7 * np.bincount(q[o], minlength=q.max() + 1); Y[o] += (at(Y, k, w) - Y[o]) * (g * ss(.020, .010, d) * lies[q[o]])[:, None]
+    Y = np.maximum(Y, 0); Y /= Y.sum(1, keepdims=True); moved = (np.abs(Y - X).sum(1) > 1e-6)[j]; W = W.copy(); W[moved] = Y[j[moved]]; V = V.copy(); V[far[j]] = v[j[far[j]]]; return W, V
 PIT = np.array([.140, .053, 1.115])
 def underarm(P, near=.050, far=.140):
     """1 round the armpit of a sleeve, going softly to 0 `far` metres from it. The seam of the shoulder and what lies on the chest are not in it"""
