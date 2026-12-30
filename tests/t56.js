@@ -1,4 +1,4 @@
-// Lessons read aloud: a story page with a recording has a listen button that plays, stops and stops when the page turns, and two speeds; every recording is there and can be decoded
+// Lessons read aloud: a story page with a recording has a listen button that plays, stops and stops when the page turns, and three speeds (slow is a reading of its own); every recording is there and can be decoded
 const {chromium}=require(process.env.PW);const fs=require('fs');
 const D='build/voice';fs.mkdirSync(D,{recursive:true});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
@@ -24,6 +24,7 @@ for(const [w,h,tag,lg] of [[1280,720,'laptop','sv'],[390,844,'phone','sv'],[390,
    const a=await p.evaluate(()=>{const a=window.__a.at(-1);return{t:a.currentTime,d:a.duration,p:a.paused,e:a.error&&a.error.message}});
    ok(a.t>0&&!a.p&&a.d>4,`${tag} ${id} page ${i+1} plays (${a.d.toFixed(1)} s) ${a.e||''}`);
    const at=async v=>{await p.click(`.svread [data-rate="${v}"]`);await p.waitForTimeout(500);return p.evaluate(()=>{const a=window.__a.at(-1);return{u:a.src.split('/').pop(),r:a.playbackRate,d:a.duration,p:a.paused,t:a.currentTime,on:document.querySelectorAll('.svread [aria-pressed=true][data-rate]').length,s:S.readRate}})};
+   const sl=await at(.85);ok(sl.u===`${id}-${i+1}-slow.mp3`&&sl.r===1&&!sl.p&&sl.t>0&&sl.d>a.d*1.08&&sl.d<a.d*1.3&&sl.on===1&&sl.s===.85,`${tag} ${id} page ${i+1} slow is its own reading (${sl.d.toFixed(1)} s, ${(sl.d/a.d).toFixed(2)} times)`);
    const fa=await at(1.25);ok(fa.u===`${id}-${i+1}.mp3`&&fa.r===1.25&&!fa.p&&fa.t>0&&fa.on===1&&fa.s===1.25,`${tag} ${id} page ${i+1} fast plays at 1.25`);await at(1);
    if(i===0){await B.click();ok(await p.evaluate(()=>window.__a.at(-1).paused),`${tag} pressing again stops it`);await B.click();await p.waitForTimeout(200)}
    await p.evaluate(()=>{const n=document.querySelector('#next');n.disabled=false;n.click()});await p.waitForTimeout(400);

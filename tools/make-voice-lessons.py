@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Read the pages of a Swedish unit aloud: a narrator, and a voice of their own for every character who speaks.
-Writes app/public/story/<unit>-<page>.mp3. Four steps, WORK is any folder:
+Writes app/public/story/<unit>-<page>.mp3 (and -slow.mp3). Four steps, WORK is any folder:
 
   python3 tools/make-voice-lessons.py say   sv4a WORK REFS [seed] [names, e.g. karin,5b]   VoxCPM2 speaks, WORK/raw
-  python3 tools/make-voice-lessons.py clean sv4a WORK    Sidon restores the sound to studio quality
+  python3 tools/make-voice-lessons.py clean sv4a WORK    Sidon restores the sound to studio quality; mend_voice.py takes
+                                                         the raw voice back where Sidon bent or shook it
   python3 tools/make-voice-lessons.py times sv4a WORK    KB-Whisper finds the time of every word, and prints what it hears
   python3 tools/make-voice-lessons.py join  sv4a WORK [pages, e.g. 2,5] [folder]   puts the voices together: every pause, one level
 
@@ -11,7 +12,7 @@ tools/voice-cast.json holds the text of each voice's reference clip (REFS/<name>
 who says each quote of a unit, in order, and which take (seed) is used. Names of takes: a character, page + paragraph (5b),
 or the same with s (5bs) for the slow reading.
 
-Needs: pip install "torch==2.8.0" "torchaudio==2.8.0" voxcpm transformers faster-whisper pedalboard soundfile; ffmpeg.
+Needs: pip install "torch==2.8.0" "torchaudio==2.8.0" voxcpm transformers faster-whisper praat-parselmouth soundfile; ffmpeg.
 Models (set the folder to use a local copy): VOXCPM openbmb/VoxCPM2, SIDON sarulab-speech/sidon-v0.1 (feature_extractor_cpu.pt,
 decoder_cpu.pt), W2V facebook/w2v-bert-2.0 (preprocessor_config.json), WHISPER KBLab/kb-whisper-large (CTranslate2).
 On four processor cores one second of speech takes about eight seconds; run `say` with nothing else beside it.
@@ -25,8 +26,9 @@ PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "
 SAY = [("4A", "fyra A"), ("5A", "fem A"), ("6A", "sex A")]  # written one way, said another
 SR = 48000
 # file ending, the narrator's takes, how much longer the pauses are; the slow reading only for a unit with "slow": true
-SPEEDS = [("", "", 1.0), ("-slow", "s", 1.4)]
-PAUSE = {".": .75, "!": .7, "?": .75, ":": .5, ",": .32, ";": .5, "…": .3}
+SLOWER = 1.17  # a slow page lasts about this much longer than the normal one (0,85×): what the reading lacks, the pauses give
+SPEEDS = [("", "", 1.0), ("-slow", "s", 1.05)]
+PAUSE = {".": .75, "!": .7, "?": .75, ":": .5, ",": .32, ";": .5, "…": .2}
 BREAKS = "och som med vid på bredvid till i av från för men".split()
 BETWEEN = 1.05  # between two paragraphs
 
@@ -99,7 +101,8 @@ def say(unit, work, refs, seed=1, names=None):
         torch.manual_seed(int(seed))
         ref = f"{refs}/{who}.wav"
         y = model.generate(text=text, reference_wav_path=ref, prompt_wav_path=ref, prompt_text=PLAN["cast"][who],
-                           cfg_value=2.0, inference_timesteps=10, retry_badcase=False)
+                           cfg_value=2.0, inference_timesteps=10, retry_badcase=False,
+                           max_len=20 + len(text))  # now and then a take never stops by itself
         soundfile.write(f"{work}/raw/{name}-{seed}.wav", y, model.tts_model.sample_rate)
         print(name, seed, round(len(y) / model.tts_model.sample_rate, 1), "s", flush=True)
 
@@ -111,6 +114,7 @@ def used(unit):
 
 def clean(unit, work):
     import scipy.signal, soundfile, torch, transformers
+    from mend_voice import mend
     d = os.environ.get("SIDON", "sidon")
     prep = transformers.SeamlessM4TFeatureExtractor.from_pretrained(os.environ.get("W2V", "facebook/w2v-bert-2.0"))
     feat, dec = (torch.jit.load(f"{d}/{n}_cpu.pt", map_location="cpu").eval() for n in ("feature_extractor", "decoder"))
@@ -123,8 +127,10 @@ def clean(unit, work):
         y = scipy.signal.sosfilt(scipy.signal.butter(2, 50, "hp", fs=16000, output="sos"), .9 * y / abs(y).max())
         with torch.inference_mode():
             h = feat(prep(np.pad(y.astype(np.float32), (160, 24160)), sampling_rate=16000, return_tensors="pt")["input_features"])["last_hidden_state"]
-            soundfile.write(out, dec(h.transpose(1, 2)).view(-1).numpy()[:n], SR)
-        print(out, flush=True)
+            z = dec(h.transpose(1, 2)).view(-1).numpy()[:n]
+        z, places = mend(load(raw), z, SR)
+        soundfile.write(out, z, SR)
+        print(out, "mended at", " ".join(f"{t}s" for t, _ in places) or "no place", flush=True)
 
 
 def times(unit, work):
@@ -278,6 +284,7 @@ def join(unit, work, only="", folder="app/public/story"):
                 i = sum(len(paras[p][j][1].split()) for p, j in said if paras[p][j][0] == who)
                 said[name, k] = i
     quiet = lambda s: np.zeros(int(max(0, s) * SR))
+    normal = {}
     for end, slow, longer in speeds(unit):
         page = {}
         for name, segs in paras.items():
@@ -294,7 +301,13 @@ def join(unit, work, only="", folder="app/public/story"):
                     # the sound already ends with its own quiet tail
                     out += [x, quiet(wait * longer - .24)]
         for p, parts in page.items():
-            y, f = np.concatenate([quiet(.1), *parts[:-1], quiet(.2)]), f"{folder}/{unit}-{p}{end}.mp3"
+            parts = [quiet(.1), *parts[:-1], quiet(.2)]
+            if slow:  # parts: a sound, a wait, a sound, ...
+                waits = range(2, len(parts) - 1, 2)
+                extra = min(.25, max(0, SLOWER * normal[p] - sum(map(len, parts))) / SR / len(waits))
+                parts = [np.concatenate([x, quiet(extra)]) if i in waits else x for i, x in enumerate(parts)]
+            y, f = np.concatenate(parts), f"{folder}/{unit}-{p}{end}.mp3"
+            normal.setdefault(p, len(y))
             save(y, f)
             print(f, round(len(y) / SR, 1), "s", os.path.getsize(f) // 1000, "KB", flush=True)
 
