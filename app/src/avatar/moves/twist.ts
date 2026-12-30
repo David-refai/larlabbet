@@ -81,7 +81,9 @@ export function twist(r: Rig) {
 }
 /* The shoulder lifts with the arm. In the recordings it does (6 cm when the arm is level or higher, measured over all of them); an arm that is reached to a place needs it said, or it comes out of the side of the chest with a notch beside
    the neck. `y` = how far up the arm points in the directions of the chest, -1 down to 1 up */
-export function shrug(r: Rig, s: Side, y: number) { r.b["shoulder" + s].quaternion.setFromAxisAngle(out.set(0, 0, s === "L" ? 1 : -1), .47 * soft(-.85, .05, y)); }
+/* how far the shoulder is lifted (radians) when the upper arm points `y` up: -1 = it hangs, 0 = level */
+export const rise = (y: number) => .47 * soft(-.85, .05, y);
+export function shrug(r: Rig, s: Side, y: number) { r.b["shoulder" + s].quaternion.setFromAxisAngle(out.set(0, 0, s === "L" ? 1 : -1), rise(y)); }
 /* how far an arm is lifted away from the body: 0 = it hangs, or is held out a little, 1 = straight out or higher (then the shade under it goes away, shade.ts) */
 export const lifted = (r: Rig, s: Side) => soft(.12, .62, 1 + axis.copy(r.rest["fore" + s]).sub(r.rest["arm" + s]).normalize().applyQuaternion(r.b["arm" + s].quaternion).y);
 /* how far the left and the right elbow are bent, radians, for the fold in shade.ts (0 = straight) */
