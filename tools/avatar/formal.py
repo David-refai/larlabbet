@@ -46,11 +46,11 @@ def top_blazer():
 def top_knitvest():
     """a knitted vest with a V neck and ribbed edges, over a white shirt with its collar out"""
     zv = .985; c = room(calm(loose(Shell("sweater"), least=.016), .388), arm=0, elbow=0, cuff=0, body=.005); c.v = c.v + shellnormals(c) * .0065; L = vcut(c, zv, w1=.060); hem = c.v[c.rim(HEMSIDE)[0]]
-    v, t, n, holes = cutsleeves(c); s = piece(v, t, N=n); s["at"] = beside(v); arms = [binding(v[l], q, .014) for l, q in zip(holes, (1, -1))]
+    v, t, n, holes, _ = vestholes(c); s = piece(v, t, N=n); s["at"] = beside(v); arms = [binding(v[l], q, .014) for l, q in zip(holes, (1, -1))]
     vest = glue(s, edgeband(c, L, .016), band(hem, [0, 0, 1], .044, out=-.0005, tight=.965, prof=CUFF), *arms); b, strip, rest, S = shirt(pocket=False)
     def inv(X): k = np.clip((X[:, 2] - zv) / (1.24 - zv), 0, 1); return np.where(X[:, 1] < .035, np.minimum(.060 * (.7 * k + .3 * k * k * (3 - 2 * k)) - .005 - np.abs(X[:, 0]), X[:, 2] - zv - .015), -1)      # the part that shows in the V, up to the middle of its band
     front = [trim(p, inv(p["V"])) for p in (b, strip, *[q for q in rest if inv(q["V"]).min() > 0])]; sleeves = beneath(only(glue(b, *rest), lambda v: (np.abs(v[:, 0]) > .105) & ((v[:, 2] > .98) | (np.abs(v[:, 0]) > .19))), vest)
-    st, lf, _ = shirtcollar(S, glue(*front, vest), stitch=None, top=True); lf = {k: v for k, v in lf.items() if k not in ("thin", "edge", "away")}; return glue(vest, *[light(p) for p in (*front, sleeves, st, lf)])
+    st, lf, _ = shirtcollar(S, glue(*front, vest), stitch=None, top=True); lf = {k: v for k, v in lf.items() if k not in ("thin", "edge", "away")}; return over_shirt(vest, glue(*[light(p) for p in (*front, sleeves, st, lf)]))
 
 def ruffle(sk, z, down=.070, n=260, waves=26, seed=3, out=.004):
     """a gathered ruffle sewn round the skirt at height z: it stands off at the seam and flares out lower down in soft waves"""

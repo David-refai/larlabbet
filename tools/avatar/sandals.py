@@ -41,7 +41,10 @@ def standson(k, deep, room, thick=1., closed=False):
                 p, q = s[np.abs(s[:, 2] - z) < .003], f[np.abs(f[:, 2] * e + up - z) < .005]
                 if len(p) > 3 and len(q) > 1 and half(p) > .015: w = min(w, (p[:, 0].max() - room - m) / max(q[:, 0].max() - c, .004), (m - p[:, 0].min() - room) / max(c - q[:, 0].min(), .004))
         out.append([-y, c, m, min(1., w), up, e, -(y * g + d)])
-    q = np.array(out)[::-1]; q[:, 2:-1] = gaussian_filter1d(q[:, 2:-1], .8, axis=0, mode="nearest"); return [[round(float(v), 4) for v in r] for r in q]
+    q = np.array(out)[::-1]; q[:, 2:-1] = gaussian_filter1d(q[:, 2:-1], .8, axis=0, mode="nearest")
+    if not closed: t = int(np.argmin(np.abs(q[:, 0] - TOES))); q[t + 1:, 1:4] = q[t, 1:4]      # every toe is moved and narrowed as its root is: narrowed row by row they would spread like a fan and lie in each other
+    return [[round(float(v), 4) for v in r] for r in q]
+TOES = .090                 # where the toes begin, metres in front of the ankle
 def opened(f, *how):
     def run(): b, k = f(); return dict(parted(("shoe", mirrored(b))), wide=True, twin=True, hem=hemroom(b), bed=standson(k, *how))
     return run

@@ -35,7 +35,7 @@ export function settle(p: Plan, grade: number, seen: Seen): Settled {
   const figures: Box[] = p.spots.filter(s => !seen.cups.includes(s.key)).map(s => ({l: s.x - .5, r: s.x + .5, b: s.u, t: s.u + 2.1}));
   /* the big ones first: they may move a little and shrink a little; then the small ones, which are left out where there is no room */
   p.things.filter(t => t.mark === "big").forEach(t => {
-    const s = Math.sign(t.x), all = [1, .92, .84, .76, .68, .6].flatMap(k => steps(-.6, .75, .15).flatMap(dx => steps(-.3, .6, .1).map(du => ({...t, x: t.x + s * dx, u: t.u + du, size: t.size * k})))).filter(c => { const b = boxOf(grade, c); return b.r < p.edge + .35 && b.l > -p.edge - .35; });
+    const s = Math.sign(t.x), all = [1, .92, .84, .76, .68, .6, .54].flatMap(k => steps(-.6, .75, .15).flatMap(dx => steps(-.3, .6, .1).map(du => ({...t, x: t.x + s * dx, u: t.u + du, size: t.size * k})))).filter(c => { const b = boxOf(grade, c); return b.r < p.edge + .35 && b.l > -p.edge - .35; });
     const {won} = best(all.length ? all : [t], c => boxOf(grade, c), c => Math.abs(c.x - t.x) * .3 + Math.abs(c.u - t.u) * .4 + (1 - c.size / t.size) * 3, [...fixed, ...first, ...marks]); things.push(won); marks.push(boxOf(grade, won)); });
   p.things.filter(t => t.mark === "small").forEach(t => {
     const all = [1, .88, .76].flatMap(k => steps(-p.edge + 1.6, p.edge - 1.6, .15).flatMap(x => steps(-.1, .7, .1).map(du => ({...t, x, u: t.u + du, size: t.size * k})))).filter(c => { const b = boxOf(grade, c); return b.b > t.u - .14 && b.l > -p.edge + 2.35 && b.r < p.edge - 2.35; }); // on the grass, not on the road

@@ -13,6 +13,7 @@ PAINT={
  'deck':lambda: plank('deck','#c57c3f','#eaa95e','#743a32'), 'wood':lambda: plank('wood','#cf8745','#f0b568','#7b3f33'), 'dwood':lambda: plank('dwood','#7d4630','#a86a45','#452430'), 'shin':lambda: paint('shin','#4f9a94','#98d8c4','#22585f',.6,.25,.06,1.2,.7,.35,isl=.12),
  'iron':lambda: paint('iron','#5d6480','#9ca5c2','#2c3050',.4,.45,.05,1,.6,.4), 'wheat':lambda: paint('wheat','#f3c84e','#fff0a0','#b5762e',.8,.15,.08,3), 'fire':lambda: kit.emit('fire','#ff8a2e',1.4),
 }
+PAINT=g9.PAINT|PAINT      # the pages of its landmarks come from grade 9: what has no paint here keeps that grade's
 toon.SOFT|={'fire'}
 EDGE=lambda t: 1.3*(abs(((t+.5)%1)-.5)*-4+1)*.8      # sides that go in and out in straight lines, like a canyon
 CURB=((.585,-.02),(.585,.29),(.60,.31),(.79,.31),(.805,.29),(.805,-.02)); BLOCK=1.75; GAP=.035; CUT='cut'; SQUARE=True
