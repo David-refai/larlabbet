@@ -441,7 +441,7 @@ def add_covers(pk, items, P, W, T, reg, MO, ONLY=None, log=print):
             if "rings-" + n in pk.meshes: pk.inwards("rings-" + n, "flat", close)
         pk.add("cover-" + k, v, t, np.c_[np.clip(a_ * 1.1 * g["ao"], 0, 1), g["c"]], uv=g["uv"], wide=True, keep="hang" in MORE.get(k, {}), morphs=coarse(mo) if soft else None, **kw); items["cover-" + k] = dict(slot="cover", mat="scarf", dim=pk._add(np.round(touch((v, t), skin).reshape(-1, 1) * 63).astype(np.uint8) * 4), **MORE.get(k, {}), **(dict(rings=hung) if hung else {})); log("cover-" + k, v, t)
     if not ONLY or "hat-beanie" in ONLY:
-        skin = (P, T[reg == 0]); B, l, info = beanie(skin); A, K = B.shape[:2]; g = seamed(cloth(B, l, x="knit"), A, K); g["uv"][:, 0] = np.repeat(np.arange(A + 1) * RIBS / A + .5, K); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
+        skin = (P + .6 * MO["flat"], T[reg == 0]); B, l, info = beanie(skin); A, K = B.shape[:2]; g = seamed(cloth(B, l, x="knit"), A, K); g["uv"][:, 0] = np.repeat(np.arange(A + 1) * RIBS / A + .5, K); v, t = g["V"], g["T"]; a_ = ambient(Rays((v, t), skin), v, g["N"], far=.10, off=.002)
         pk.add("hat-beanie", v, t, np.c_[np.clip(a_ * 1.1, 0, 1), g["c"]], uv=g["uv"], nm=g["N"], wide=True, bone="head"); items["hat-beanie"] = dict(slot="hat", mat="scarf", rings=lobes()[0], **info); log("hat-beanie", v, t)
     return made
 if __name__ == "__main__":                                              # python3 covers.py classic ... : simulates these again and keeps them in cache/ (needs the bpy package)
