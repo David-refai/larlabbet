@@ -63,7 +63,19 @@ def headscale(X):
         i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i]; h = p[np.argmin(p[:, 1])]; w = ss(.009, .030, _ROOT[i])[:, None]
         dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
         t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
+    for q in (1, -1):
+        i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i] * [q, 1, 1]; f = (p - p.mean(0)) @ np.c_[EARBACK, [0, 0, 1.]] * 1e3 + EARMID; d = np.c_[earline(f) - f, earlean(f)] * ss(.004, .016, _ROOT[i])[:, None] * 1e-3
+        X[i] = (p + d[:, :1] * EARBACK + d[:, 1:2] * [0, 0, 1.] + d[:, 2:] * EAROUT) * [q, 1, 1]
     return chinbreak(X) + taut()
+def earlean(p):
+    """how far (mm) the ear stands out more above and less below, so that seen from the front it narrows down to the lobe"""
+    return (np.interp(p[:, 1], [-45, -25, 0, 25, 45], [-7, -5, 0, 5, 6]) * np.clip((p[:, 0] + 22) / 50, 0, 1))[:, None]
+EAROUT = unit(np.array([.98318, .18264, 0.])); EARBACK = np.array([-EAROUT[1], EAROUT[0], 0]); EARMID = np.array([8.03, -1.43])      # the way the ear faces, backwards along it, and the middle of its points in the millimetres of ears.py
+def earline(p):
+    """the outline of a real ear, wide above and narrow below (David 2026-12-30: not round, with a lobe): p = millimetres backwards and up in the ear's own plane, moved to where they belong.
+    The front stays at the cheek. The upper back goes out, the lower back comes in towards the lobe, and the lobe hangs a little lower"""
+    a, b = p[:, 0], p[:, 1]; up = [-52, -42, -33, -23.5, -14, -4, 11, 26, 36, 46]; back = np.interp(b, up, [4, 12, 23, 29, 31.5, 33, 33.5, 30, 24, 8]); out = np.interp(b, up, [-5, -5.5, -8.5, -7, -2.5, 2, 5, 5.5, 5, 5])
+    return np.c_[a + out * np.clip((a + 22) / (back + 22), 0, 1.15), b - 4.5 * ss(-14, -44, b) + 2 * ss(20, 44, b)]
 BREAK = dict(dent=.0095, pad=.0045, down=.0040, tuck=.0090)
 def chinbreak(X, dent=None, pad=None, down=None, tuck=None):
     """the soft break between the cheek and the chin (David 2026-12-23, from a Snapchat girl): seen at an angle the cheek comes down and in, the outline turns a little

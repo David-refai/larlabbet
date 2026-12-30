@@ -1,10 +1,11 @@
 """The folds of the ear. The base mesh has only a bowl with a thick, smooth rim, so the front of the ear is laid out flat and given a relief of its own, drawn here by hand from how
 an ear is built: a rolled rim, a groove inside it, the inner ridge that forks at the top, the bowl, the two small flaps at the ear canal and a soft lobe.
-The outline, the back and the place on the head stay as they are, so glasses, earrings, hats and head cloths sit as before."""
+The outline (wide above, narrow below, with a lobe) is made in face.py (`earline`, `earlean`), for every head; the numbers here are from before it and are moved along with it."""
 from geom import *
 from scipy.interpolate import RBFInterpolator, CubicSpline
-AT, OUTWARD = np.array([.158, .042, 1.472]), unit(np.array([[.98318, .18264, 0.]]))[0]                       # the middle of the bowl, and the way the ear faces
-BACK, UP = np.array([-OUTWARD[1], OUTWARD[0], 0]), np.array([0, 0, 1.])
+from face import EAROUT as OUTWARD, EARBACK as BACK, earline, earlean
+AT = np.array([.158, .042, 1.472])                       # the middle of the bowl
+UP = np.array([0, 0, 1.])
 # points of the relief in mm: backwards, up, out from the ear's plane
 LINES = dict(
     rim=[(-17, 26, -4), (-12.5, 35, 3), (-3, 39.5, 9.5), (8, 38.5, 16), (18, 32, 22), (25, 21.5, 26), (28.3, 8, 27), (28, -6, 24.5), (24.5, -18.5, 18), (18.5, -29, 10.5), (11, -37, 3.5)],
@@ -12,9 +13,9 @@ LINES = dict(
     ridge=[(8, -23, 4), (12, -14, 13.5), (14, -3, 18), (13, 7, 18.5), (10, 15, 16.5), (7.5, 21, 14.5), (4, 25.5, 11.5)], fork=[(9.5, 8.5, 15.5), (3.5, 10.5, 9), (-3.5, 14, 1.5), (-10, 18.5, -6)],
     root=[(-15, 18, -9), (-13.5, 11.5, -11), (-10.5, 6.5, -13.5)], flap=[(-14, 0, -13), (-12.5, -5.5, -7), (-11, -11, -9.5)])
 SPOTS = [(3, 17.5, 2), (-1, 21, -6), (-6, 24, -10), (3.5, 3, -12), (-4, 7, -16), (5.5, -9, -12), (-0.5, -3, -18), (-6.5, -5, -20.5), (-1, -14.5, -15.5),
-         (-5, -18, -16), (1, -22.5, -2.5), (5, -24.5, 1), (0, -32, -6), (-7, -34, -9), (7, -35, -2), (-10, -27, -13), (0, -40, -6)]          # the hollow in the fork, the bowl, the canal, the notch, the lobe
+         (-5, -18, -16), (1, -22.5, -2.5), (5, -24.5, 1), (-1, -29, -7.5), (0, -36, -2.5), (-7, -36, -3.5), (7, -36, -1), (-13, -30, -9), (-9, -27, -10), (0, -41, -6), (-12, -39, -8)]          # the hollow in the fork, the bowl, the canal, the notch, the lobe
 SOFT = 3.
-FRONT = [(-21, 33), (-22, 14), (-21, 0), (-21, -14), (-21, -26), (-19, -34)]                                  # where the ear ends towards the face
+FRONT = [(-21, 33), (-22, 14), (-21, 0), (-22, -14), (-26, -22), (-26, -36)]                                  # where the ear ends towards the face
 def flat(P): q = (P - AT) * 1e3; return np.c_[q @ BACK, q @ UP, q @ OUTWARD]
 def outline(e):
     """what the ear covers seen straight from outside, as a polygon"""
@@ -47,7 +48,7 @@ def folds(P, T, ear):
         w = f[u]; e = np.searchsorted(u, border(tri)); M = adj(len(u), e) * .5
         for k in range(60): w[b] += (.6, -.62)[k % 2] * ((M @ w)[b] - w[b])                                     # the edge runs in steps from one row of points to the next: drawn out to an even curve
         xy = w[:, :2].copy(); xy[a] = spsolve(D[a][:, a].tocsc(), -(D[a][:, b] @ xy[b])); h = w[:, 2]
-        C = np.r_[np.concatenate([along(v) for v in LINES.values()]), SPOTS]; rim = np.c_[xy[b], h[b]]; C = np.r_[C[cKDTree(rim[:, :2]).query(C[:, :2])[0] > 3.], rim]; C = C[np.unique(np.round(C[:, :2], 1), axis=0, return_index=True)[1]]
+        C = np.r_[np.concatenate([along(v) for v in LINES.values()]), SPOTS]; C = np.c_[earline(C[:, :2]), C[:, 2:] + earlean(C)]; rim = np.c_[xy[b], h[b]]; C = np.r_[C[cKDTree(rim[:, :2]).query(C[:, :2])[0] > 3.], rim]; C = C[np.unique(np.round(C[:, :2], 1), axis=0, return_index=True)[1]]
         z = RBFInterpolator(C[:, :2], C[:, 2], kernel="thin_plate_spline", smoothing=SOFT)(xy); z[b] = h[b]; P[u] = (AT + (xy[:, :1] * BACK + xy[:, 1:] * UP + z[:, None] * OUTWARD) * 1e-3) * m
         near = np.zeros(len(P)); near[u[b]] = 1; A = adj(len(P), E)
         for k in (1., 1., .8, .5, .25): near = np.where(near == 0, k * (A @ near > 0), near)

@@ -128,7 +128,7 @@ def hug(at, ang, r, wire):
     a = np.linspace(0, 2 * np.pi, 25); g = np.sin(np.radians(ang)); d = np.array([g * s_, g * c, -np.cos(np.radians(ang))]); return tube(at - d * .0025 + (np.outer(np.cos(a), d) + np.outer(np.sin(a), [c, -s_, 0])) * r, wire, 8, x=1.)
 def on_rim(F, back, up, out):
     """a place on the rolled rim of the left ear, in the millimetres of ears.py, moved along with the face's own ear"""
-    p = ears.AT + (back * ears.BACK + up * ears.UP + out * ears.OUTWARD) * 1e-3; return p + (F - P0)[EARR[cKDTree(P0[EARR]).query(p)[1]]]
+    q = np.array([[back, up]]); out += ears.earlean(q)[0, 0]; back, up = ears.earline(q)[0]; p = ears.AT + (back * ears.BACK + up * ears.UP + out * ears.OUTWARD) * 1e-3; return p + (F - P0)[EARR[cKDTree(P0[EARR]).query(p)[1]]]
 LOBE = on_ear(-8)
 def rings(kind, face):
     """earrings on both ears. set = David's picture 10: a thick ring in the lobe, a small one above it and one high on the rim"""
