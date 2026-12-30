@@ -40,7 +40,8 @@ const bare = ({face, body}: Pics): Pics => ({face, body});
 const facing = () => document.documentElement.clientWidth < 632 ? DOWN : ACROSS; /* the islands lie in a zigzag down the page on a narrow screen (path.tsx) */
 const KEY = "horisont-figpics", VER = 43, KEEP = 4;
 type Saved = {k: string; p: Pics}[];
-const keyOf = (l: Look3) => VER + "." + CELLS + JSON.stringify(clean(l));
+/* DRAWN goes up when the same figure is drawn in another way, so that pictures kept on a device are drawn again (1: with its shadow on the ground) */
+const DRAWN = 1, keyOf = (l: Look3) => VER + "." + CELLS + "." + DRAWN + JSON.stringify(clean(l));
 const mem = new Map<string, Pics>(), busy = new Map<string, Promise<Pics>>();
 function stored(): Saved { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 export function picsNow(l: Look3 | null): Pics | null {

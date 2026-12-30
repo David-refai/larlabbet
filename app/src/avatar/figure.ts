@@ -18,6 +18,7 @@ import {SKIN, HAIRC, EYEC, CLOTH, HIDE, FRAME, HEIGHT, BEARD_IDS, BODIES, COVER_
 import {eyeMaterial, eyePicture, facePicture, irisRoom, type Eye, type EyeUniforms, type Marks} from "./paint";
 import {Mimic, ways, whole, type Net} from "./mimic";
 import {Veil, lining, sides} from "./veil";
+import {ISLES, ground} from "./ground";
 import {material, scalp, dimmed, shadowOf, uni, type Kind} from "./shade";
 import {MATT, sidelight, type Stuff} from "./fabric";
 import type {Shot} from "./trip";
@@ -872,32 +873,33 @@ export function snap(st: ReturnType<typeof studio>, f: Figure3, v: View, step: T
 /* ---------- pictures ---------- */
 /* one hidden renderer with one figure makes all still pictures: keeping them means the shaders are compiled once.
    They are put away when nothing has been drawn for a while. Everything is drawn at double size and made smaller, so thin hair stays smooth. */
-let shared: {st: ReturnType<typeof studio>; f: Figure3; out: HTMLCanvasElement} | null = null, rest = 0;
+let shared: {st: ReturnType<typeof studio>; f: Figure3; out: HTMLCanvasElement; under: ReturnType<typeof ground>} | null = null, rest = 0;
 function open(d: Data) {
-  if (!shared) { shared = {st: studio(), f: new Figure3(d), out: document.createElement("canvas")}; shared.st.s.add(shared.f.root); }
-  clearTimeout(rest); rest = window.setTimeout(() => { shared?.f.dispose(); shared?.st.dispose(); shared?.st.r.forceContextLoss(); shared = null; }, 20000); return shared;
+  if (!shared) { shared = {st: studio(), f: new Figure3(d), out: document.createElement("canvas"), under: ground(ISLES, false)}; shared.st.s.add(shared.f.root); }
+  clearTimeout(rest); rest = window.setTimeout(() => { shared?.f.dispose(); shared?.under.dispose(); shared?.st.dispose(); shared?.st.r.forceContextLoss(); shared = null; }, 20000); return shared;
 }
 /* waits until the pieces are here and the graphics card has its programs ready, without stopping the page meanwhile; if that can't be told, the first picture simply takes longer */
 export const warm = (st: ReturnType<typeof studio>) => st.r.compileAsync(st.s, st.cam).then(() => {}, () => {});
 export async function warmBooth(d: Data, l: Look3) { await need(d, l); if (shared) return; const {st, f} = open(d); f.wear(l); await warm(st); }
 /* the booth with this look on its figure, for a picture with a camera of its own (walker.ts) */
 export async function stage(d: Data, l: Look3) { await warmBooth(d, l); const b = open(d); b.f.wear(l); return b; }
-export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number, h: number, layers?: Layer[], turned?: number) {
-  const {st, f, out} = open(d);
-  st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); const [y, see, yaw] = spot(f, v); aim(st, f, y, see, turned ?? yaw, w / h); st.r.render(st.s, st.cam);
+/* stands = with its shadow on the ground (ground.ts) */
+export function booth(d: Data, l: Look3, mv: Move, t: number, v: View, w: number, h: number, layers?: Layer[], turned?: number, stands = false) {
+  const {st, f, out, under} = open(d);
+  st.r.setSize(w * 2, h * 2, false); f.wear(l); f.pose(mv, t, layers); const [y, see, yaw] = spot(f, v); aim(st, f, y, see, turned ?? yaw, w / h); if (stands) { st.s.add(under.all); under.lay(st, f, f.gait.size); } st.r.render(st.s, st.cam); under.all.removeFromParent();
   out.width = w; out.height = h; const g = out.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(st.r.domElement, 0, 0, w, h); return out;
 }
 export const pause = () => new Promise(r => setTimeout(r));
 export async function shoot(d: Data, l: Look3) {
   await warmBooth(d, l); const face = booth(d, l, "idle", 0, "face", 256, 256).toDataURL("image/webp", .9); await pause();
-  return {face, body: booth(d, l, "idle", 0, "body", 324, 480).toDataURL("image/webp", .9)};
+  return {face, body: booth(d, l, "idle", 0, "body", 324, 480, undefined, undefined, true).toDataURL("image/webp", .9)};
 }
 /* one sheet with every picture of the figure on the islands that moves (trip.ts says which, `cols` in a row). Drawn on its own, after the other pictures, so nothing waits for it.
    Each is as wide as the standing picture at half size, and taller (HOP_SEE) */
 const CELL_W = 162, CELL_H = Math.round(240 * HOP_SEE / 2.06);
 export async function shootMoves(d: Data, l: Look3, shots: Shot[], cols: number) {
   await warmBooth(d, l); const c = document.createElement("canvas"); c.width = CELL_W * cols; c.height = CELL_H * Math.ceil(shots.length / cols); const g = c.getContext("2d")!;
-  for (const [i, {mv, t, w, yaw}] of shots.entries()) { await pause(); g.drawImage(mv === "run" ? booth(d, l, mv, t, "hop", CELL_W, CELL_H, [], yaw) : booth(d, l, "idle", 0, "hop", CELL_W, CELL_H, [{mv, t, w}], yaw), i % cols * CELL_W, Math.floor(i / cols) * CELL_H); }
+  for (const [i, {mv, t, w, yaw}] of shots.entries()) { await pause(); g.drawImage(mv === "run" ? booth(d, l, mv, t, "hop", CELL_W, CELL_H, [], yaw, true) : booth(d, l, "idle", 0, "hop", CELL_W, CELL_H, [{mv, t, w}], yaw, true), i % cols * CELL_W, Math.floor(i / cols) * CELL_H); }
   return packed(c);
 }
 /* such a sheet is large, so it is packed beside the page */
