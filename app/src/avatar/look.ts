@@ -154,6 +154,8 @@ export const PHONE_COLOURS: [string, string][] = [["graphite", "Mörkgrå"], ["i
 export const WIRES = ["round", "brow", "aviator"], GLASS_START: Record<string, string> = {round: "gold", square: "ink", bold: "cocoa", cat: "plum", brow: "silver", aviator: "gold", sun: "ink", sport: "graphite"};
 /* the numbered choices: the place in the list is the number that is saved, so new ones go last */
 export const FACES = ["Oval", "Rund", "Smal", "Bred", "Hjärta", "Lång", "Päron", "Diamant", "Fyllig", "Kantig"];
+/* David crossed out the pear (6) on 2026-12-30: it is not shown any more, and a figure saved with it gets the full face (8) */
+export const FACE_ORDER = [0, 1, 2, 3, 4, 5, 7, 8, 9];
 export const CHINS = ["Mjuk", "Spetsig", "Rund", "Bred", "Grop", "Liten", "Lång", "Framskjuten", "Tillbakadragen"];
 /* cheekbones and jawline (faces.py BONES, JAWS): 0 = as the face shape has them */
 export const BONES = ["Vanliga", "Höga", "Markerade", "Runda"], JAWS = ["Vanlig", "Mjuk", "Markerad", "Smal"];
@@ -195,7 +197,7 @@ const held = (kind: string) => opts(WAITING.filter(w => w.startsWith(kind + "-")
 export function clean(l: Partial<Look3>): Look3 {
   const s = START, bottom = one(l.bottom, [...BOTTOMS, ...held("bot")], s.bottom), old = l.hair === "hijab", lashK = l.lashK === undefined ? +!!l.lash : num(l.lashK, LASHES.length);
   return {
-    skin: num(l.skin, SKIN.length, s.skin), face: num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), ...mouthOf(l), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
+    skin: num(l.skin, SKIN.length, s.skin), face: l.face === 6 ? 8 : num(l.face, FACES.length), chin: num(l.chin, CHINS.length), nose: num(l.nose, NOSES.length), eye: num(l.eye, EYES.length), eyes: num(l.eyes, EYEC.length), ...mouthOf(l), brow: num(l.brow, BROWS.length), beard: num(l.beard, BEARDS.length), body: num(l.body, BODIES),
     freck: !!l.freck, lash: lashBand(lashK), gloss: !!l.gloss,
     bone: num(l.bone, BONES.length), jaw: num(l.jaw, JAWS.length), dimple: !!l.dimple,
     hair: one(l.hair, HAIRS, s.hair), hairC: num(l.hairC, HAIRC.length, s.hairC), scarfC: colour(l.scarfC, s.scarfC),

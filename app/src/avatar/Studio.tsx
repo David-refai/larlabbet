@@ -4,7 +4,7 @@ import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import "./studio.css";
 import {asked, engine, firstLook, meshes, myLook, myTurn, pics, saveLook} from "./index";
 import {CONTOURS, FRECKS, LASHES, LASH_ORDER, MAKEUP_OLDER, MOLES, MOLE_COLOURS, MOLE_SIZES, ROUGES, SHADOWS, STICKS, lashBand} from "./look";
-import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODY_NAMES, BODY_ORDER, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, inOrder, noRings, seems, turn, underChin, type Look3, type Opt, type Turn} from "./look";
+import {BAGS, BAG_START, BOT_START, SHOE_START, SHOE_COLOURS, SETS, SMART, BEARDS, BEARD_ORDER, BONES, JAWS, JEANS, BODY_NAMES, BODY_ORDER, BOTTOM_COLOURS, BRANDABLE, BROWS, BROW_ORDER, CHINS, CLOTH, COATS, COAT_COLOURS, COLOURS, COVERS, COVER_COLOURS, COVER_START, DENIMS, DRESSES, DRESS_COLOURS, DRESS_START, EYEC, EYES, EYE_NAMES, FACES, FACE_ORDER, FRAME, FRAME_COLOURS, GLASSES, GLASS_START, HAIRC, HAIRS, HATS, HAT_COLOURS, HAT_START, HAIR_NAMES, HEIGHTS, KINDS, LIPS, MOUTHS, NOSES, PHONES, PHONE_COLOURS, READY, RINGS, SHOES, SKIN, SKIRTS, SWEATERS, TIED, TOP_START, TRACK_BOTTOMS, TRACK_TOPS, TROUSERS, WIRES, WIRE_COLOURS, asKind, clean, covered, firstFor, inOrder, noRings, seems, turn, underChin, type Look3, type Opt, type Turn} from "./look";
 import {apart} from "./apart";
 import {random} from "./chance";
 import type {View} from "./figure";
@@ -199,7 +199,7 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
   /* everything is put on in the colour its card shows (TOP_START and the others in look.ts), and a top or a bottom takes off the dress */
   const clothes = (id: string): Partial<Look3> => ({dress: "", ...(id === look.top ? {} : {topC: TOP_START[id] || look.topC})}), pants = (id: string): Partial<Look3> => ({dress: "", ...(id === look.bottom ? {} : {botC: BOT_START[id] || (JEANS.includes(id) ? "denim" : "navy")})});
   const show: Record<Part, () => ReactNode> = {
-    shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape")}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}</>,
+    shape: () => <>{skin}{shapes("Ansiktsform", FACES, "face", "shape", FACE_ORDER)}{shapes("Haka", CHINS, "chin", "chin")}{shapes("Kindben", BONES, "bone", "shape")}{shapes("Käklinje", JAWS, "jaw", "chin")}{flip("Gropar i kinderna", "dimple")}</>,
     eyes: () => <><Dots label="Ögonfärg" list={EYEC.map((c, i) => ({id: i, c, name: EYE_NAMES[i]}))} now={look.eyes} pick={(eyes: number) => set({eyes})} />{shapes("Ögonform", EYES, "eye", "eye")}</>,
     makeup: () => <>{few("Fräknar", ["Inga", ...FRECKS], look.freck ? look.freckK + 1 : 0, i => ({freck: i > 0, freckK: Math.max(0, i - 1)}), "nose")}
       {/* beauty marks: each place is switched on and off by itself, and its picture shows that one alone */}
