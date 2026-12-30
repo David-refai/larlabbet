@@ -29,7 +29,7 @@ import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, ca
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
-type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; twin?: 1; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
+type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; twin?: 1; mo?: Record<string, [number, number, number, number, number?]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number; braid?: number};
 type Item = {rise?: Rise; slot: string; mat: string; stuff?: Stuff; dye?: string[]; probes?: number[][]; trunk?: number[]; straps?: Strap[]; carry?: number[]; duo?: string; pal?: string[]; hem?: Hem; web?: number; bed?: Bed; hall?: Hall; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; gown?: number; knobs?: [number, number][]; rings?: Record<string, number[]>; hood?: number; stride?: number; /* a long coat: how far down it reaches and how much room there is for a skirt under it */ over?: number[]; /* where its hem is, in tenths of a millimetre, in 24 directions round the body from the front over the left side: it shades what is under it */ edge?: number[]; of?: string; with?: [string, string?, string?, Stuff?][]};
@@ -275,11 +275,12 @@ function gown(p: Float32Array, was: Float32Array, arm: Float32Array) {
    A file without them draws the hand as before */
 const FISTS = ["fistL", "fistR", "thumbL", "thumbR", "sideL", "sideR", "upL", "upR"], QF = new THREE.Quaternion();
 function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
-  const [r, at, first, n] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
+  const [r, at, first, n, way] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
   for (let i = 0; i < v.length; i++) dp[first * 3 + i] = v[i] * sc;
   const nm = (p: Float32Array) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", buf(p, 3)); t.setIndex(all.index); t.computeVertexNormals(); const a = t.getAttribute("normal").array as Float32Array; t.dispose(); return a; };
   const moved = Float32Array.from(rest, (x, i) => x + dp[i]), n0 = nm(rest), n1 = nm(moved), dn = new Float32Array(rest.length);
-  for (let i = first * 3; i < (first + n) * 3; i++) dn[i] = n1[i] - n0[i];
+  if (way != null) { const a = signed(rows(d.raw, way, n, 3, 1)); for (let i = 0; i < a.length; i++) dn[first * 3 + i] = a[i] * 2 / 127; }      // the raised hand's lie in the file (hands.py lit())
+  else for (let i = first * 3; i < (first + n) * 3; i++) dn[i] = n1[i] - n0[i];
   return {p: buf(dp, 3), n: buf(dn, 3)};
 }
 function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: Record<string, THREE.Bone>) {
