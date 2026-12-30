@@ -427,7 +427,7 @@ const ECTX=[
  ()=>{const p2=rint(8,12),dl=rint(2,5),p1=p2+dl,x=rint(4,15),F1=5*rint(5,12),F2=F1+dl*x,D=DIVS();
   return{x,cards:[[TT("Taxi A","Taxi A","سيارة الأجرة A"),[TT(`${F1} kr i startavgift`,`${F1} kr starting fee`,`رسوم البدء: ${F1} كرونة`),TT(`+ ${p1} kr per km`,`+ ${p1} kr per km`,`و${p1} كرونة لكل كيلومتر`)]],
     [TT("Taxi B","Taxi B","سيارة الأجرة B"),[TT(`${F2} kr i startavgift`,`${F2} kr starting fee`,`رسوم البدء: ${F2} كرونة`),TT(`+ ${p2} kr per km`,`+ ${p2} kr per km`,`و${p2} كرونة لكل كيلومتر`)]]],
-   qq:t3("Hur många km ska resan vara för att det ska kosta lika?","How many km must the ride be for both to cost the same?","كم كيلومترًا يجب أن تكون الرحلة لتتساوى التكلفة؟"),
+   qq:t3("Hur lång ska resan vara (i km) för att taxibilarna ska kosta lika mycket?","How many km must the ride be for both to cost the same?","كم كيلومترًا يجب أن تكون الرحلة لتتساوى التكلفة؟"),
    lines:[[`${F1} + ${p1}x`,`${F2} + ${p2}x`,`− ${p2}x`],[`${F1} + ${dl}x`,`${F2}`,`− ${F1}`],[`${dl}x`,`${F2-F1}`,`${D} ${dl}`],["x",`${x}`]]}}];
 LESSONS.push({id:"eq7",subject:"math",grades:"7",kind:"wb",
  title:t3("Ekvationer med x på båda sidor","Equations with x on both sides","معادلات فيها x في الطرفين"),
