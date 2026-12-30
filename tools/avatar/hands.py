@@ -15,33 +15,44 @@ HAND = np.isin(FS, [f for v in FINGER.values() for f in v] + [PALM, BALL])
 FINE = HAND.copy()                                     # the hand gets the extra points
 # for each finger: its width at the root and at the tip (m), depth as part of the width, how far the knuckles stand out on the back,
 # the pads on the palm side, and half the angle the nail takes up (degrees)
-SHAPE = {"index": (.0204, .0188, .86, .0003, .0002, 40.), "middle": (.0210, .0193, .86, .0003, .0002, 40.), "grip": (.0200, .0184, .86, .0003, .0002, 40.),
-         "little": (.0172, .0156, .87, .0003, .0002, 40.), "thumb": (.0224, .0200, .88, .0014, .0008, 42.)}   # David 21:16 and 2026-12-27 13:10 (his reference sheets): round, slightly tapered fingers, the little one thinnest; the thumb thicker than all of them
+SHAPE = {"index": (.0204, .0188, .91, .0003, .0002, 40.), "middle": (.0210, .0193, .91, .0003, .0002, 40.), "grip": (.0200, .0184, .91, .0003, .0002, 40.),
+         "little": (.0172, .0156, .91, .0003, .0002, 40.), "thumb": (.0224, .0200, .88, .0014, .0008, 42.)}   # David 21:16 and 2026-12-27 13:10 (his reference sheets): round, slightly tapered fingers, the little one thinnest; the thumb thicker than all of them
 LOW, BESIDE, DEEP = .86, .14, 1.4                     # the shade on the palm side, on the sides between the fingers, and the power on the shade between them
 EDGE = [("index", -1, (-.026, -.016, 0., .010, .020, .028), (.0093, .0098, .0106, .0118, .0142, .0190)),
         ("little", 1, (-.028, -.020, -.008, 0., .012, .024, .036), (.0080, .0083, .0092, .0105, .0135, .0163, .0185))]   # the outline of the hand on its two sides, see shape()
 OUTER = np.array([-.026, -.018, -.010, 0., .010, .020, .038]), np.array([.0146, .0132, .0118, .0104, .0099, .0097, .0096])     # the same edge of the index finger drawn smooth at the end (fair()): places from its root joint out along the finger, how far out from its line
 PINKY = (.318, .324, .330, .336, .342, .351), (.0150, .0162, .0167, .0171, .0173, .0174)          # and the outer edge of the folded little finger, from its middle joint to its root: how far out of the palm, how far back. One thickness, so that its folded end doesn't stand out below it as a bump (17:56)
-THUMB_EDGES = (-.024, -.015, -.006, 0., .006, .012, .018, .023), (.0093, .0095, .0096, .0096, .0096, .0095, .0089, .0076), (.0151, .0132, .0122, .0118, .0112, .0102, .0088, .0069)     # the thumb's edges in the open hand: place from the joint before the nail along the thumb, how far out on the side of the index finger, and on the other
-HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0196, .0180, .0160, .0140, .0126, .0128, .0155))
+THUMB_EDGES = (-.024, -.015, -.006, 0., .006, .012, .018, .023), (.0093, .0095, .0096, .0096, .0096, .0095, .0089, .0076), (.0163, .0140, .0126, .0119, .0112, .0102, .0088, .0069)     # the thumb's edges in the open hand: place from the joint before the nail along the thumb, how far out on the side of the index finger, and on the other
+HEEL = (-.022, (.795, .805, .815, .825, .835, .845, .856), (.0194, .0178, .0155, .0131, .0112, .0106, .0145))
 CMC, MCP = (.335, -.036, .838), (.3341, -.0668, .7895)      # the thumb's joints at the wrist and where it leaves the hand (left hand); the one before the nail is measured (joints()). The two outer parts are nearly as long as each other, about a quarter and a bit more of the hand's width, as measured in David's reference (2026-12-27 18:33: the folded thumb was a third too long, most of it in the middle part)
 WAIST = (-.034, -.024, -.014, -.006, 0., .006, .013, .021, .030), (.0126, .0124, .0122, .0119, .0115, .0112, .0105, .0090, .0066)     # half the thumb's width, at places along it from the joint before the nail (m): one even width with a slim end, no waist at the joint (David 2026-12-27 14:36: nothing crooked)
 FILL = (-.020, .0190, -.0034)                            # and on the side toward the index finger: where along it, how long, how much fuller. Slimmer at the root, so that this edge runs in one straight line from the hand to the end and doesn't look swollen (David's lines of 14:36 and 17:56)
 LEAN = .0016                                             # and its end leans that much to the same side (m), so that the straight edge runs on to the tip and the other edge curves in to it
-END = -.0010                                           # the thumb's last part this much shorter (m)
-PADS = (.772, .046, .0075, .0014), (.770, .027, .0070, .0013), (.7715, .008, .0070, .0013), (.777, -.006, .0060, .0010), (.805, -.001, .0135, .0026)
-VALLEY = (.788, .034), (.816, .025), .0080, .0024
+END = -.0030                                           # the thumb's last part this much shorter (m)
+PADS = (.774, .046, .0088, .0036), (.772, .027, .0086, .0038), (.774, .008, .0086, .0036), (.780, -.006, .0074, .0028), (.805, -.001, .0135, .0026)
+VALLEY = (.788, .034), (.806, .0282), .0080, .0016
+BOWL = (-.0055, .0420, .0145, .0145, .0068), (-.0020, .0245, .0080, .0110, .0022), (-.0300, .0310, .0110, .0120, -.0012)     # the open palm is a bowl and not a flat board (David 2026-12-27 21:17: the depth of the palm was gone): across the hand and over the wrist in the frame of TRACE_AT, half its size across and along, how deep (m; less than 0 = it stands up: the thumb's muscle). Laid on last, on a palm that is smooth already, so that nothing breaks its soft round shape
+CREASE = {"index": (0, .0035), "middle": (.0015, .0045), "grip": (.0015, .0045), "little": (.0010, .0045)}     # on the palm side the two folds of a straight finger lie nearer the hand than its joints do, so that they part it in three nearly equal pieces, as measured in David's two sheets of 2026-12-27 (m; the same in shade.ts skinOf())
+WRIST = (.000, .034)                                     # the skin this near the ring where the hand meets the arm is drawn smooth (m)
+BALL = (.790, .800, .810, .820, .830, .838, .845, .852, .858), (0., .0014, .0028, .0036, .0030, .0008, -.0016, -.0014, 0.)     # and the edge of the hand from the thumb's root to the wrist is round, as the muscle there is: height, how much further out (m)
+TRACE_AT = (.339, -.022, .840), (.218, -.086, -.972), (.097, .995, 0.), (.990, -.086, .136)     # the outline of the open hand as in David's sheet of 2026-12-27 21:28, traced from its picture: where the wrist is in the left hand, the way up to the fingers, across to the little finger, and out of the back
+TRACE = ((-1, .024, (0., .005, .010, .015, .020, .025, .030, .035, .040, .045, .050, .056, .062), (.0322, .0368, .0415, .0455, .0490, .0518, .0540, .0557, .0570, .0582, .0594, .0612, .0640)),
+         (1, .016, (0., .005, .010, .015, .020, .025, .030, .035, .040, .045, .050, .055, .060, .066, .072), (.0284, .0314, .0344, .0370, .0390, .0403, .0412, .0418, .0420, .0419, .0420, .0425, .0435, .0452, .0474)),
+         (0, .009, (.004, .010, .015, .020, .025, .030, .035, .040, .045, .050, .055, .060, .066), (.0212, .0224, .0236, .0247, .0255, .0260, .0262, .0259, .0247, .0237, .0232, .0236, .0246)))     # its two edges, on the thumb's side (-1) and under the little finger (1), and the pads of the palm seen from the side (0): how far in from there the skin goes with it, height over the wrist, how far out (m)
+DOME = (-.004, .004, .020, .045, .066, .082), (.0008, .0014, .0026, .0034, .0040, 0.)     # and the back of the hand is rounder than the base mesh's: height over the wrist, how much further out (m)
+SLEEVE = -.045                                           # what the wrist moves for this goes over into the arm down to here, as softly as a skin can (m over the wrist)
+WEBS = (("index", "middle", .0012), ("middle", "grip", .0040), ("grip", "little", .0038)), .024, .0040     # the skin between two fingers reaches this much further out, as there; over how long a piece of the fingers it is taken up, and how near the middle between the two (m)
 CUP = {"index": (-.0027, .0014), "middle": (.0035, 0.), "grip": (.0010, -.0016), "little": (.0104, -.0060)}   # how far each finger's root moves as it folds, as the bones of a real hand do: out of the palm, and across it toward the middle finger (m; cupped() in moves/hands.ts). The fingers then lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others (14:53)
 KNOB = (.0016, .0013)                                     # a folded finger's middle joint: how far it stands out, and how much less there is on both sides of that (m)
 LAST = (1.5, .9)                                          # and its last joint in the fist, just over the nail, in shares of KNOB: it stands out too, so that one sees the nail go into the palm (David 2026-12-27 16:14)
 TOUCH = {"index": (.8038, .0492), "middle": (.799, .0297), "grip": (.8005, .0105), "little": (.807, -.006)}   # where the nails of a closed fist go into the palm (height, forwards)
 PRESS = .0016, .0016                                     # there the palm gives way, and swells below the fingertips (m)
 WIDE, SQUARE = (.0098, .0101, .0096, .0082), 3.           # half the width of the folded fingers, index to little: where the seam between two of them lies; and how square a finger is on the side that lies against the next (2 = round)
-CORNER = .0028                                           # how far the thumb's joint at the edge of the hand stands out (m)
+CORNER = .0014                                           # how far the thumb's joint at the edge of the hand stands out (m)
 THENAR, BEND, SOFT = (.030, .013), (.0045, .0025), 2      # how far from its line the thumb's first part takes the skin with it, how near the two outer joints the skin goes from one part to the next (m), and rounds of blending
 KNUCKLE = .0022                                        # how far the knuckles at the roots of the four fingers stand out on the back of the hand
 PROX = {"index": .004, "middle": .004, "grip": .004, "little": .0045, "thumb": 0.}   # the first part of each finger this much longer (m): in a fist it is the long side seen from the back
-LONGER = {"index": 1.06, "middle": 1.06, "grip": 1.06, "little": 1.06, "thumb": 1.06}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
+LONGER = {"index": 1.045, "middle": 1.085, "grip": 1.08, "little": 1.07, "thumb": 1.03}   # David 2026-12-24: the fingers a little longer (from where each grows out of the hand)
 TIP = 3.0                                              # the round tip: the last rings of the mesh (of 14) that make it
 NAIL = (.665, .305)                                    # the middle of the nail along the last part of the finger, and half its length, as parts of that part's length (nailAt() in shade.ts paints it there)
 ROLL = 45.                                             # the thumb's nail looks this much (degrees) away from the back of the hand, towards the free side of the thumb
@@ -134,8 +145,8 @@ def shape(P, S, T):
             # knuckles on the back over each joint and the root, pads on the palm side between them
             Aj = [np.interp(j, np.arange(top + 1), A) for j in joints]; up = np.clip(np.sin(th), 0, 1) ** 2; dn = np.clip(-np.sin(th), 0, 1) ** 1.5
             bump = sum(knk * np.exp(-((a - x) / .0042) ** 2) for x in Aj) * up
-            mids = [(x + y) / 2 for x, y in zip([0] + Aj, Aj + [At])]; bump += sum(pad * np.exp(-((a - x) / .0055) ** 2) for x in mids) * dn
-            bump -= sum(.0003 * np.exp(-((a - x) / .0030) ** 2) for x in Aj) * dn                         # soft, shallow folds on the palm side
+            Ap = [x - o for x, o in zip(Aj, CREASE.get(name, (0, 0)))]; mids = [(x + y) / 2 for x, y in zip([0] + Ap, Ap + [At])]; bump += sum(pad * np.exp(-((a - x) / .0055) ** 2) for x in mids) * dn
+            bump -= sum(.0003 * np.exp(-((a - x) / .0030) ** 2) for x in Ap) * dn                         # soft, shallow folds on the palm side
             # the round tip
             tip = a > At; ang = np.clip((a - At) / max(R, 1e-6), 0, 1) * np.pi / 2; rho = np.where(tip, np.cos(ang) ** .9, 1.)   # a round tip, not a squared one (David 16:53)
             along = np.where(tip, At + R * np.sin(ang), a)
@@ -153,7 +164,7 @@ def shape(P, S, T):
             k = ss(0, .9, s)[:, None]                                                                       # from the root the skin goes over smoothly from the palm into the finger
             # the stored light (shade.ts turns little light into the skin's own warm dark tone): darker on the palm side, on the sides that face the next finger,
             # in the creases of the palm side and on the underside of the tip; and the shade the bake finds between two fingers deeper (a power)
-            kk = ss(0, 3., s); fac = 1 - (1 - LOW) * dn - BESIDE * np.abs(co) ** 3 * (np.abs(si) < .7) - sum(.16 * np.exp(-((a - x) / .0028) ** 2) for x in Aj) * dn ** .7
+            kk = ss(0, 3., s); fac = 1 - (1 - LOW) * dn - BESIDE * np.abs(co) ** 3 * (np.abs(si) < .7) - sum(.13 * np.exp(-((a - x + o) / .0028) ** 2) for x, o in zip(Aj, CREASE.get(name, (0, 0)))) * dn ** .7
             fac = np.clip(fac, .35, 1); shade[ix, 0] = 1 + (DEEP - 1) * kk; shade[ix, 1] = 1 + (fac - 1) * kk
             roots.append(np.flatnonzero((S @ own > 1e-6) & (S @ l0 < .35)))
             P[ix] = P[ix] + (q - P[ix]) * k; nail[ix] = np.maximum(nail[ix], np.clip(.5 + g * .8, 0, 1) * (v_ > .3))
@@ -179,12 +190,18 @@ def shape(P, S, T):
         # the soft shade of the palm's hollow next to the thumb's muscle, which gives the mound its edge (the creases are drawn in shade.ts handLines)
         hol = np.exp(-(np.linalg.norm((P - [mid[0] - sg * .025, mid[1] - .006, mid[2] - .010])[:, 1:], axis=1) / .012) ** 2)
         shade[:, 1] *= 1 - .24 * hol * pal
+    # the skin of the hand meets the skin of the arm in one ring of points. What is shaped here fades out before it, or the hand sits on a bare arm like the cuff of a glove
+    from scipy.sparse import coo_matrix, diags; from scipy.sparse.linalg import splu; from scipy.spatial import cKDTree
+    E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
+    ring = HANDP & (A_ @ (~HANDP).astype(float) > 0); far = cKDTree(P[ring]).query(P)[0]; inner = ss(.001, .016, far)
     # and the palm's own hills and valleys (David 2026-12-27 14:53: bends in the palm that show its depth): a pad at the root of each finger, a long one along the edge under the little finger, and a valley
     # between that one and the thumb's muscle, from the middle of the palm down to the wrist. PADS, VALLEY = height, forwards, how wide, how much (m); the same places as palmTone() in shade.ts
     for sg in (1., -1.):
-        h_, f_ = P[:, 2], -P[:, 1]; pal = ss(.000, -.010, (P[:, 0] - np.mean([JT[f][0][0] for f in ("index", "middle", "grip", "little")]) * sg) * sg) * HANDP * (P[:, 0] * sg > .25)
+        h_, f_ = P[:, 2], -P[:, 1]; pal = ss(.000, -.010, (P[:, 0] - np.mean([JT[f][0][0] for f in ("index", "middle", "grip", "little")]) * sg) * sg) * HANDP * (P[:, 0] * sg > .25) * inner
         up = sum(v * np.exp(-((h_ - a) ** 2 + (f_ - b) ** 2) / w ** 2) for a, b, w, v in PADS); a, b, w, v = VALLEY; e = np.subtract(b, a); u = np.clip(((h_ - a[0]) * e[0] + (f_ - a[1]) * e[1]) / (e @ e), 0, 1)
         P[:, 0] -= sg * (up - v * np.exp(-((h_ - a[0] - u * e[0]) ** 2 + (f_ - a[1] - u * e[1]) ** 2) / w ** 2)) * pal
+        near = HANDP & (P[:, 0] * sg > .28) & (f_ > .03); zb = np.arange(.784, h_[near].max(), .0025); ed = np.array([f_[near & (np.abs(h_ - z) < .003)].max() for z in zb]); ed = np.convolve(np.pad(ed, 1, "edge"), [.25, .5, .25], "valid")
+        P[:, 1] -= np.interp(h_, *BALL) * ss(.020, .002, np.interp(h_, zb, ed) - f_) * near
     # the outline of the hand (David 2026-12-27 13:10, his reference): the outer side of the index and of the little finger runs on into the edge of the hand in one soft line. In the
     # base mesh the finger is pinched at its root and the palm stands out beside it like the cuff of a glove. t = from the root joint into the hand, wide = how far the edge is from the finger's line
     for sg in (1., -1.):
@@ -200,9 +217,26 @@ def shape(P, S, T):
         P[hh, 1] = HEEL[0] + (P[hh, 1] - HEEL[0]) * (1 + ((np.interp(zz, *HEEL[1:]) - HEEL[0]) / np.interp(zz, zb, cu) - 1) * k)
         # the thumb's middle joint stands out a little at the edge of the hand
         M_ = np.array(MCP) * [sg, 1, 1]; o_ = unit(np.array([.35 * sg, -.85, -.35])); r = P - M_; m = HANDP & (P[:, 0] * sg > .25); P[m] += np.outer((CORNER * np.exp(-(np.linalg.norm(r - np.outer(r @ o_, o_), axis=1) / .0085) ** 2) * ss(.002, .009, r @ o_))[m], o_)
+    # the wrist: the heel of the hand goes over into the arm in one soft curve
+    i = np.flatnonzero(far < WRIST[1]); Ai = A_[i]; ki = (1 - ss(*WRIST, far[i]))[:, None] * .5
+    for _ in range(36): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki
+    # the outline of the open hand as in David's sheet (TRACE), the rounder back and the webs between the fingers further out
+    for sg in (1., -1.):
+        P0_, up, ac, bk = (np.array(v) * [sg, 1, 1] for v in TRACE_AT); up, ac, bk = unit(up), unit(ac), unit(bk); r = P - P0_; h_ = r @ up; own = (P[:, 0] * sg > .28) & (np.linalg.norm(r, axis=1) < .13)
+        for name, other, much in WEBS[0]:
+            A0, a_ = _stretch(name, sg); B0, b_ = _stretch(other, sg); d_ = [np.linalg.norm((P - c) - np.outer((P - c) @ a, a), axis=1) for c, a in ((A0, a_), (B0, b_))]; ax = unit(a_ + b_); mid = (A0 + B0) / 2; t = (P - mid) @ ax
+            k = np.exp(-((d_[0] - d_[1]) / 2 / WEBS[2]) ** 2) * own * HANDP * (np.linalg.norm((P - mid) - np.outer(t, ax), axis=1) < .016); P += np.outer(much * k * np.where(t < 0, ss(-.018, 0, t), np.clip(1 - t / WEBS[1], 0, 1) ** 2), ax)
+        thumb = S @ np.isin(np.arange(len(P0)), Q[np.isin(FS, FINGER["thumb"])].ravel()).astype(float) > .4
+        Y = P.copy(); low = h_ < .002; soft = own & low & (h_ > SLEEVE); W_ = own & ((~thumb & (h_ < .076)) | (h_ < .064))
+        for o_, reach, at, wide in TRACE: o_ = ac * o_ if o_ else -bk; P = fair(P, E, W_ if o_ @ bk > -.5 else own & (~thumb | (h_ < .068)), up, o_, (np.array(at) + P0_ @ up, np.array(wide) + P0_ @ o_), reach=reach, ends=(.0005, .010), rounds=6)
+        P += np.outer(np.interp(h_, *DOME) * ss(-.004, .010, (P - P0_) @ bk) * own * np.clip(1 - (((P - P0_) @ ac - .004) / .048) ** 2, 0, 1), bk)
+        i = np.flatnonzero(soft); D = P - Y; D[low] = 0; B_ = A_[i]; L_ = diags(deg[i]) - B_[:, i]; D[i] = splu(L_.tocsc()).solve(B_ @ D); P = np.where(low[:, None], Y + D, P)     # below the wrist the skin follows as a stretched cloth does, without a step
+        #    the palm is one soft surface: what is left of steps between its hills is smoothed out
+        k = own * ss(.004, -.004, (P - P0_) @ bk) * ss(-.002, .008, h_) * ss(.084, .076, h_) * (1 - ss(.05, .5, thumb.astype(float))); i = np.flatnonzero(k > 0); Ai = A_[i]; ki = .5 * k[i, None]
+        for _ in range(16):
+            for lam in (1., -1.03): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki * lam
+        r = P - P0_; x_, y_ = r @ ac, r @ up; P += np.outer(sum(v * np.exp(-((x_ - a) / c) ** 2 - ((y_ - b) / d) ** 2) for a, b, c, d, v in BOWL) * ss(.004, -.008, r @ bk) * own * HANDP, bk)
     # the webs between the fingers: the skin round the roots is drawn smooth, so the gap between two fingers ends in a soft saddle and not in a cut
-    from scipy.sparse import coo_matrix; from scipy.spatial import cKDTree
-    E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); A_ = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); deg = np.asarray(A_.sum(1)).ravel()
     rt = np.concatenate(roots); d = cKDTree(P[rt]).query(P)[0]; k = (1 - ss(.0015, .0105, d)) * HANDP; i = np.flatnonzero(k > 0); Ai = A_[i]; ki = k[i, None] * .5
     for _ in range(36):                                                                                  # Taubin: smooth without shrinking, so a finger leaves the hand as wide as it is (David 21:37)
         for lam in (1., -1.06): P[i] += ((Ai @ P) / deg[i, None] - P[i]) * ki * lam

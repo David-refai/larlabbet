@@ -293,11 +293,16 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
   /* and where the ring and the little finger are both folded they lie flat against each other (sideL, sideR), in the peace sign too, where the other two stand */
   const two = f.length > 4 ? roots.map(l => l.slice(2)) : [], both = (l: THREE.Bone[]) => { let m = 1; for (const b of l) { const t = Math.min(1, Math.max(0, (2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) - .64) / .45)); m = Math.min(m, t * t * (3 - 2 * t)); } return m; };
   const joints = ["L", "R"].flatMap(q => ["index", "middle", "grip", "little", "thumb"].map(n => bones[n + "Tip" + q])), how = new Array(10).fill(0) as number[];
+  /* where the tip of each finger is, seen from its last joint (tools/avatar/hands.py joints(), rig.py): sideways for the left hand, up, forwards */
+  const TIPS = [[-.0056, -.0187, -.0013], [-.0064, -.0193, -.0034], [-.0038, -.0181, -.0055], [-.0024, -.0137, -.0042]], last = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => [bones[n + "Tip" + q], bones[n + "End" + q]]));
   s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l));
     /* where the thumbs are, for the shade they throw on the fingers under them (shade.ts overlaid()) */
     /* and how far each finger is bent, so that the colour of the skin over its joints follows it (shade.ts skinOf()) */
     joints.forEach((b, i) => { const a = b ? 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) : 0; how[i] = Math.min(1, Math.max(0, (a - .45) / (i % 5 === 4 ? .6 : .9))); });
-    for (const m of [s.material].flat()) { const u = uni(m), at = u?.thumbs.value as THREE.Vector3[] | undefined; if (u) u.bend.value = how; if (at) th.forEach((l, i) => { if (!l[1]) return; at[i * 3].setFromMatrixPosition(l[0].matrixWorld); at[i * 3 + 1].setFromMatrixPosition(l[1].matrixWorld); at[i * 3 + 2].set(i ? .0035 : -.0035, -.0153, .0099).applyMatrix4(l[1].matrixWorld); }); } };
+    for (const m of [s.material].flat()) { const u = uni(m), at = u?.thumbs.value as THREE.Vector3[] | undefined, to = u?.ends.value as THREE.Vector3[] | undefined; if (u) u.bend.value = how;
+      /* and the fingers over the palm (shade.ts closing()) */
+      if (to) last.forEach((l, i) => l.forEach(([mid, end], k) => { if (!mid || !end) return; to[i * 8 + k * 2].setFromMatrixPosition(mid.matrixWorld); to[i * 8 + k * 2 + 1].set(i ? -TIPS[k][0] : TIPS[k][0], TIPS[k][1], TIPS[k][2]).applyMatrix4(end.matrixWorld); }));
+      if (at) th.forEach((l, i) => { if (!l[1]) return; at[i * 3].setFromMatrixPosition(l[0].matrixWorld); at[i * 3 + 1].setFromMatrixPosition(l[1].matrixWorld); at[i * 3 + 2].set(i ? .0035 : -.0035, -.0153, .0099).applyMatrix4(l[1].matrixWorld); }); } };
   s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
 }
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
