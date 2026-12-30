@@ -300,7 +300,7 @@ function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: R
     /* where the thumbs are, for the shade they throw on the fingers under them (shade.ts overlaid()) */
     /* and how far each finger is bent, so that the colour of the skin over its joints follows it (shade.ts skinOf()) */
     joints.forEach((b, i) => { const a = b ? 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) : 0; how[i] = Math.min(1, Math.max(0, (a - .45) / (i % 5 === 4 ? .6 : .9))); });
-    for (const m of [s.material].flat()) { const u = uni(m), at = u?.thumbs.value as THREE.Vector3[] | undefined, to = u?.ends.value as THREE.Vector3[] | undefined; if (u) u.bend.value = how;
+    for (const m of [s.material].flat()) { const u = uni(m), at = u?.thumbs.value as THREE.Vector3[] | undefined, to = u?.ends.value as THREE.Vector3[] | undefined; if (u) { u.bend.value = how; (u.raise.value as THREE.Vector2).set(w[6] || 0, w[7] || 0); }
       /* and the fingers over the palm (shade.ts closing()) */
       if (to) last.forEach((l, i) => l.forEach(([mid, end], k) => { if (!mid || !end) return; to[i * 8 + k * 2].setFromMatrixPosition(mid.matrixWorld); to[i * 8 + k * 2 + 1].set(i ? -TIPS[k][0] : TIPS[k][0], TIPS[k][1], TIPS[k][2]).applyMatrix4(end.matrixWorld); }));
       if (at) th.forEach((l, i) => { if (!l[1]) return; at[i * 3].setFromMatrixPosition(l[0].matrixWorld); at[i * 3 + 1].setFromMatrixPosition(l[1].matrixWorld); at[i * 3 + 2].set(i ? .0035 : -.0035, -.0153, .0099).applyMatrix4(l[1].matrixWorld); }); } };

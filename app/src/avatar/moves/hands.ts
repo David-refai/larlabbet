@@ -40,9 +40,9 @@ export function joint(r: Rig, side: Side, finger: Finger, i: 0 | 1 | 2, bend: nu
   return true;
 }
 /* thumbs up (David 2026-12-30: the thumb does not stand clearly up). Round a closed fist an open thumb stands straight up over the index finger: the whole of it lifts at the wrist (`base.away` below 0), its end bends a little back,
-   and its joint slides out of the hand (LIFT, m, the same as UP_LIFT in tools/avatar/hands.py), as far as `base.away` has lifted it. So every way to pose the hand gets the slide */
-const UP = {away: .07, across: -.244, turn: 0, fold: -.454, base: {away: -.489, across: -.14, turn: 0}}, LIFT = .0035;
-export const upright = (base?: Bone) => base ? soft(.16, .47, -base.rotation.x) : 0;
+   and its joint slides along the thumb's own way (LIFT, m, below 0 into the hand, the same as UP_LIFT in tools/avatar/hands.py), as far as `base.away` has lifted it. So every way to pose the hand gets the slide */
+const UP = {away: -.1414, across: -.1955, turn: 0, fold: -.3543, base: {away: -.3194, across: -.2496, turn: .0471}}, LIFT = -.0040;
+export const upright = (base?: Bone) => base ? soft(.15, .31, -base.rotation.x) : 0;
 /* in a closing hand the bones at the roots of the fingers move too, as in a real one: each root goes out of the palm and across it toward the middle finger (CUP, m, the same as in tools/avatar/hands.py) as its finger
    bends. So the folded fingers lie close side by side, the middle one reaches furthest and the others end nearly in one line (David 2026-12-27 17:35), and the little finger's knuckle stands in line with the others and not
    outside the fist (14:53). It follows the bone itself, so every way to pose the hand gets it */
