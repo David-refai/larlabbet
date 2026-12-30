@@ -101,14 +101,14 @@ def _outline(Y, E, on, a, o, at):
     return np.array(out)
 
 
-def fair(Y, E, on, a, o, line, reach=.006, ends=(.004, .004), rounds=5):
+def fair(Y, E, on, a, o, line, reach=.006, ends=(.004, .004), rounds=5, much=1.):
     """draws an outline smooth: at the places line[0] along a the surface is to reach line[1] in the direction o (David 2026-12-27 17:56: no wiggles along the index finger). The points near the outline go there, those
-    `reach` metres in from it stay, and it fades out over the two ends. Returns the points"""
+    `reach` metres in from it stay, and it fades out over the two ends; much = how much each point goes along. Returns the points"""
     at = np.arange(line[0][0], line[0][-1] + 1e-6, .001); from scipy.interpolate import PchipInterpolator
     want = PchipInterpolator(*line)(at); Y = Y.copy()
     for _ in range(rounds):
         cur = _outline(Y, E, on, a, o, at); ok = np.isfinite(cur); need = np.clip(np.where(ok, want - np.where(ok, cur, 0), 0), -.004, .004); need = np.convolve(np.pad(need, 1, "edge"), [.25, .5, .25], "valid"); i = np.flatnonzero(on); t = Y[i] @ a
-        k = ss(at[0], at[0] + ends[0], t) * ss(at[-1], at[-1] - ends[1], t) * ss(reach, reach * .2, np.interp(t, at, np.where(ok, cur, 9.)) - Y[i] @ o); Y[i] += np.outer(np.interp(t, at, need) * k, o)
+        k = ss(at[0], at[0] + ends[0], t) * ss(at[-1], at[-1] - ends[1], t) * ss(reach, reach * .2, np.interp(t, at, np.where(ok, cur, 9.)) - Y[i] @ o); Y[i] += np.outer(np.interp(t, at, need) * k * (much if np.isscalar(much) else much[i]), o)
     return Y
 
 
@@ -591,13 +591,13 @@ UP_BARS = {"index": (-19.4, -43.1, 28.9, 1.6), "middle": (-40.9, -63.4, 30.6, 1.
 UP_KNUCKLES = (-103., -98., -91.5, -87., -82.7, -78., -72.5, -67., -62.7, -58., -52.5, -47., -41.7, -36., -31., -25., -19.), (0., .5, 1.4, .3, -1.6, .3, 1.8, .3, -1.7, .4, 2.2, .3, -1.8, .2, 1.5, .5, 0.)
 
 
-def _round_end(Z, E, on, axes, I, bar, deep=10.):
+def _round_end(Z, E, on, axes, I, bar, deep=10., much=1.):
     """the bent finger's end as one sees it in the thumbs-up: a full, round corner above and below (the points are moved out or in from a middle point, all in the same proportion, so that no corner stands out)"""
     hi, lo, end, top = bar; e = E[on[E].all(1)]; i = np.flatnonzero(on); f = np.linspace(0, 1, 9)[:, None]; bins = np.linspace(-90, 90, 37); Z = Z.copy()
     for _ in range(4):
         a, b = ((Z - I) @ axes[0] * 1e3 - (end - deep), (Z - I) @ axes[1] * 1e3 - (hi + lo) / 2); x, y = ((g[e[:, 0]] * (1 - f) + g[e[:, 1]] * f).ravel() for g in (a, b)); ok = x > 0; t = np.degrees(np.arctan2(y[ok], x[ok])); d = np.hypot(x, y)[ok]
         c = np.array([d[np.abs(t - m) < 4].max(initial=0) for m in bins]); half = (hi - lo) / 2; n = np.where(bins > 0, 2.4 - .4 * (top - 1), 2.15); q = np.radians(bins); w = (np.abs(np.cos(q) / deep) ** n + np.abs(np.sin(q) / half) ** n) ** (-1 / n)
-        m = np.where(c > 0, w / np.maximum(c, 1), 1); t, d = np.degrees(np.arctan2(b[i], a[i])), np.hypot(a[i], b[i]); k = 1 + (np.interp(t, bins, m) - 1) * ss(.4, .95, d / np.maximum(np.interp(t, bins, c), 1)) * ss(0, 3, a[i])
+        m = np.where(c > 0, w / np.maximum(c, 1), 1); t, d = np.degrees(np.arctan2(b[i], a[i])), np.hypot(a[i], b[i]); k = 1 + (np.interp(t, bins, m) - 1) * ss(.4, .95, d / np.maximum(np.interp(t, bins, c), 1)) * ss(0, 3, a[i]) * much[i]
         Z[i] += np.outer((k - 1) * a[i] / 1e3, axes[0]) + np.outer((k - 1) * b[i] / 1e3, axes[1])
     return Z
 
@@ -637,7 +637,8 @@ def raised(P, W, T, IX, F):
         for _ in range(3):
             v = (Z - I) @ vi * 1e3
             for f, (hi, lo, end, top_) in UP_BARS.items():
-                near = one(f) & (v > (pose[f + NAMES_[1] + q][1] - I) @ vi * 1e3 - 7.5); at = (-17., -5., 5., end - 10., end - 5.6, end - 3., end - 1.2); d = np.array([0, 0, 0, 0, .3, 2., 4.4]); Z = fair(Z, E, one(f) if f == 'index' else near, ac, up, flat(((-2., 2.) + at[2:], hi - d * top_) if f == 'index' else (at, hi - d * top_), 1), reach=.009, ends=(.006, .0005)); Z = fair(Z, E, near, ac, -up, flat((at, lo + d), -1), reach=.009, ends=(.006, .0005))
+                # only the side one sees: the part of the finger that bends in behind it keeps its thickness
+                deep = v - (pose[f + NAMES_[1] + q][1] - I) @ vi * 1e3; much = ss(-8, -2, deep); near = one(f) & (deep > -5); at = (-17., -5., 5., end - 10., end - 5.6, end - 3., end - 1.2); d = np.array([0, 0, 0, 0, .3, 2., 4.4]); Z = fair(Z, E, one(f) if f == 'index' else near, ac, up, flat(((-2., 2.) + at[2:], hi - d * top_) if f == 'index' else (at, hi - d * top_), 1), reach=.009, ends=(.006, .0005)); Z = fair(Z, E, near, ac, -up, flat((at, lo + d), -1), reach=.009, ends=(.006, .0005), much=much); Z = fair(Z, E, one(f) & (deep > 1), ac, -up, flat((at, lo + d), -1), reach=.007, ends=(.006, .0005))
             Z = fair(Z, E, one("index") | one("middle") | one("grip") | one("little"), up, ac, line(UP_FRONT, 1), reach=.012, ends=(.002, .002))
         # under the flare of the thumb's root the skin goes on in one line to the back of the hand (UP_WEB): seen from above the root stood out over the hand like a boot
         u, h, v = ((Z - I) @ a * 1e3 for a in (ac, up, vi)); web = hand & (np.abs(v - 1) < 13) & (u < 0) & (h < 4) & (h > -48); Z = fair(Z, E, web, up, -ac, line(UP_WEB, -1), reach=.014, ends=(.006, .004), rounds=8); k = (.6 * hand * ss(-2, -8, u) * ss(-2, -10, h) * ss(-44, -34, h) * ss(17, 10, np.abs(v - 1)))[:, None]
@@ -650,7 +651,7 @@ def raised(P, W, T, IX, F):
         Z = Z0 + D; u, h, v = ((Z - I) @ a * 1e3 for a in (ac, up, vi)); k = (.6 * hand * np.maximum.reduce([ss(-22, -30, u) * ss(-14, -20, h) * ss(-56, -46, h), ss(8, 0, u) * ss(-12, -18, h) * ss(-44, -37, h) * ss(6, 14, v), ss(2, 8, u) * ss(.5, .9, W[:, [IX["little" + e + q] for e in NAMES_]].sum(1)) * ss(-81, -85, h)]))[:, None]          # the index finger's knuckle and the end of the little finger round, without corners
         for _ in range(16):
             for lam in (1., -1.04): Z = Z + lam * k * ((A @ Z) / deg[:, None] - Z)
-        for f, (hi, lo, end, top_) in UP_BARS.items(): Z = _round_end(Z, E, one(f), (ac, up), I, (hi, lo, end, top_))
+        for f, bar in UP_BARS.items(): deep = (Z - pose[f + NAMES_[1] + q][1]) @ vi * 1e3; Z = _round_end(Z, E, one(f) & (deep > -7), (ac, up), I, bar, much=ss(-9, -2, deep))
         # the folds between the fingers go on in toward the knuckles, narrow and level, and die away there (David 2026-12-30 12:17: a little longer)
         u, h, v = ((Z - I) @ a * 1e3 for a in (ac, up, vi)); web = hand & (tip < .1) & (v > 40)
         for s_, w_ in zip(*UP_FOLD[:2]): Z -= np.outer(UP_FOLD[2] * np.exp(-((h - s_ - .8 * ss(-8, -18, u)) / w_) ** 2) * ss(-22, -8, u) * ss(4, -3, u) * web, vi)
