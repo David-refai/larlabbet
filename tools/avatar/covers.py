@@ -365,7 +365,7 @@ def make(k, body, sk, face):
     """-> the piece, does it follow the body (else only the head). body, face = what it lies on"""
     if k in HIJABS:
         how = dict(HIJABS[k]); w = how.pop("wound", None); P, l, neck = shawl(body, sk, **how); W = w and windup(P, used(body), w)
-        rows = placed(l, neck, 96, short=.024 * over_hem(180 - 360 * np.arange(len(l)) / len(l))) if w else None; P, l = thin(P, l, 96, 41, rows=rows); X, L = rolled(P, l); g = [cloth(X, L, x="crepe" if w else "jersey", deep=.0017 if w else .0060)]
+        rows = placed(l, neck, 96, short=.024 * over_hem(180 - 360 * np.arange(len(l)) / len(l))) if w else None; P, l = thin(P, l, 96, 41, rows=rows); X, L = rolled(P, l, k == "sport"); g = [cloth(X, L, x="crepe" if w else "jersey", deep=.0017 if w else .0060)]
         if w: g.append(cloth(W, x="crepe", u0=.5, deep=.0012))
         if k != "sport": g.append(cloth(under(sk, back=HIJABS[k].get("open_", 0) + 4), ring=False, b=1., x="jersey"))
         return {**glue(*g), **(dict(low=X.shape[0] * X.shape[1]) if w else {})}, True

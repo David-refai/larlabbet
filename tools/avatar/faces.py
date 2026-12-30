@@ -100,18 +100,19 @@ def edge(X, share, length, form=(), under=0.):
         r = np.abs(X[:, 0]) / np.interp(z, kz, np.maximum(kh, .02)); low = ss(m - .1 * (m - c), m - .55 * (m - c), z); reach = ss(.45, 1.02, r) * (1 - low) + np.minimum(r, 1.) * low
         D = np.zeros_like(X); D[:, 0] = SIDE * np.interp(z, kz, kd) * reach * back * neck; Y = X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .8, 14) * hold[:, None]
     return eyesback(Y, X1)
+LONGER = 0.          # all nine longer from the eyes to the chin, as a share of the head's width: .045 is the longer version David was shown beside this one on 2026-12-30
 def S(share, length, **k):
     """a finished face with this edge: made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it.
     Every shape starts from the same girl, so the eyes, the nose and the mouth are alike in all ten and only the pupil's own choices change them"""
-    return finish(girl(), then=lambda q: edge(q, share, length, **k))
+    return finish(girl(), then=lambda q: edge(q, share, length + LONGER, **k))
 # from the chin upwards, at EDGE_D
 FACES = {1: lambda: S([.26, .42, .56, .67, .77, .85, .91, .95, .96, .96], .53, form=[(.62, .60, .008, .26, .26)]),                                   # 2 on the sheet: round, full cheeks beside the nose and the mouth
-         2: lambda: S([.20, .30, .38, .45, .53, .61, .68, .75, .81, .85], .595, form=[(.90, .72, .005, .14, .20), (.52, .74, -.004, .18, .20)]),        # 8: narrow, a V down to a small chin, the cheekbones high
+         2: lambda: S([.21, .32, .40, .46, .52, .58, .64, .70, .76, .80], .605, form=[(.90, .70, .004, .14, .20), (.52, .74, -.004, .18, .20)]),        # 8: narrow, a V down to a small chin, the cheekbones high
          3: lambda: S([.32, .48, .61, .73, .84, .91, .94, .95, .95, .94], .595, form=[(.42, .88, .006, .16, .16), (.62, .62, -.004, .22, .16)]),        # 3: square, flat cheeks that end in the corners of the jaw
-         4: lambda: S([.17, .26, .34, .43, .53, .63, .72, .79, .85, .89], .585, form=[(.86, .62, .007, .18, .22)]),                                    # 4: a heart, soft apples high up over a small pointed chin
+         4: lambda: S([.15, .25, .36, .48, .60, .72, .81, .88, .93, .95], .570, form=[(.80, .62, .011, .20, .24)]),                                    # 4: a heart, soft apples high up over a small pointed chin
          5: lambda: S([.26, .38, .48, .56, .64, .71, .77, .82, .86, .89], .615, form=[(.62, .70, -.005, .24, .20)]),                                   # 6: long, straight and flat cheeks
          6: lambda: S([.36, .53, .69, .82, .92, .99, 1.03, 1.03, 1.01, .98], .595, form=[(.44, .72, .012, .22, .26)]),                                  # 7: a pear, the weight of the cheeks down by the mouth and the jaw
-         7: lambda: S([.18, .28, .37, .46, .56, .66, .75, .82, .88, .92], .595, form=[(.90, .78, .011, .13, .18), (.55, .72, -.013, .17, .17)]),        # 5: a diamond, cheekbones that stand out and the cheeks in under them
+         7: lambda: S([.25, .35, .42, .49, .57, .66, .76, .86, .95, .99], .600, form=[(.92, .80, .014, .12, .17), (.52, .72, -.017, .17, .17)]),        # 5: a diamond, cheekbones that stand out and the cheeks in under them
          8: lambda: S([.40, .57, .69, .79, .87, .94, .98, 1.01, 1.02, 1.01], .57, form=[(.66, .62, .012, .26, .28), (.28, .60, .005, .14, .28)], under=.016),   # 9: chubby, full cheeks all over, a soft double chin
          9: lambda: S([.29, .42, .52, .60, .68, .76, .83, .87, .89, .90], .605, form=[(.92, .78, .013, .12, .18), (.58, .70, -.024, .17, .16), (.40, .94, .006, .12, .12)])}   # 10: angular, sharp cheekbones, hollow cheeks, a strong jaw
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016),
