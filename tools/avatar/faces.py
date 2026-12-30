@@ -66,18 +66,47 @@ def outline(X, w=None, long=0., full=0., under=0., hollow=0., bone=0., round=0.)
     if under: g = ss(.02, -.02, Y0) * np.exp(-((ZZ - 1.336) / .010) ** 2) * fall(X0, .035, .070) * ~EAR; D[:, 1] -= under * .4 * g; D[:, 2] -= under * g
     lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; eye = np.exp(-((ZZ - 1.462) / .022) ** 2) * fall(X0, .065, .085) * FRONT
     return X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .9, 44) * ss(1.285, 1.315, ZB)[:, None]                                    # the neckline stays where it is, or the skin would come through the collar
-def O(X, w=None, **k):
-    """a finished face with another outline: it is made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it"""
-    return finish(X, then=lambda q: outline(q, w, **k))
-FACES = {1: lambda: O(like(K, .75), dict(chin=.020, jaw=.022, mouth=.020, cheek=.016, bone=.005), long=-.008, full=.006, round=.15),                 # round, like a small child
-         2: lambda: O(girl(), dict(chin=-.006, jaw=-.011, mouth=-.011, cheek=-.010, bone=-.006), long=.020),                                  # a narrow oval
-         3: lambda: O(boy(.55), dict(chin=.026, jaw=.028, mouth=.016, cheek=.006)),                                                           # broad, with a square jaw
-         4: lambda: O(girl(), dict(chin=-.015, jaw=-.015, mouth=-.004, cheek=.006), bone=.009, long=.008),                                   # a heart: wide cheeks, a small chin
-         5: lambda: O(girl(), dict(chin=.008, jaw=.005, mouth=-.004, cheek=-.008, bone=-.006), long=.034),                                   # long, with straight sides
-         6: lambda: O(like(K, .35), dict(chin=.030, jaw=.036, mouth=.022, cheek=.008, eye=-.004, temple=-.010), long=.014, round=.18),                 # a pear: narrow at the top, heavy jaws
-         7: lambda: O(girl(), dict(chin=-.017, jaw=-.019, mouth=-.011, cheek=-.002, eye=-.003, temple=-.008), bone=.015, long=.018),        # a diamond: cheekbones, narrow brow, pointed chin
-         8: lambda: O(like(K, .9), dict(chin=.036, jaw=.034, mouth=.030, cheek=.028, bone=.016), long=-.010, full=.006, under=.016, round=.30),        # chubby: round all over, a soft double chin
-         9: lambda: O(boy(.6), dict(chin=.020, jaw=.028, mouth=.006, cheek=-.003), bone=.014, hollow=.012, long=.024)}                      # angular: cheekbones, hollow cheeks, a strong jaw
+# ---------- the ten faces after David's sheet of 2026-12-30: the edge of the face is measured and laid where the sheet has it ----------
+EDGE_D = np.array([.05, .10, .16, .23, .31, .40, .50, .61, .73, .86])          # heights above the edge of the chin, in half head widths
+_TQ = quads2tris(V0, Q); _EQ = np.unique(np.sort(np.r_[_TQ[:, [0, 1]], _TQ[:, [1, 2]], _TQ[:, [2, 0]]], 1), axis=0); _EQ = _EQ[(~EAR)[_EQ].all(1)]
+def halfwidth(X, z, front=9.):
+    """half the width of the head at the height z, the ears not counted; front = only the skin in front of that y (the chin before the neck)"""
+    a, b = X[_EQ[:, 0]], X[_EQ[:, 1]]; c = (a[:, 2] - z) * (b[:, 2] - z) < 0; a, b = a[c], b[c]; p = a + ((z - a[:, 2]) / (b[:, 2] - a[:, 2]))[:, None] * (b - a); p = p[p[:, 1] < front]
+    return np.abs(p[:, 0]).max() if len(p) else 0.
+def heights(X):
+    """the heights of the eyes, the mouth, the edge of the chin and the top of a grown head, and half its greatest width"""
+    m = X[INMOUTH & (X0 < .004)]; m = m[np.argmin(m[:, 1]), 2]; e = X[RIM][:, 2].mean(); c = X[(X0 < .004) & (X[:, 1] < -.085) & (X[:, 2] > m - .13) & ~INMOUTH & (X[:, 2] < m), 2].min(); t = X[~EAR, 2].max()
+    return e, m, c, t, max(halfwidth(X, z) for z in np.linspace(e + .05, t - .05, 12))
+def edge(X, share, length, full=0., under=0., hollow=0., bone=0.):
+    """share = half the width of the face at EDGE_D, as a share of half the head's width; length = from the eyes to the chin, as a share of the head's width. The edge is moved, measured and moved again
+    until it is there. The numbers are read off the sheet from the chin upwards, so every jaw and chin keeps the slope it has there. Our face is shorter from the eyes to the chin (.48 of the head's width against .71; David
+    wanted the head no longer), so ours ends at the eyes with less cheek: laid between the eyes and the chin instead, the same numbers would make every jaw flat and every chin a point.
+    The rest is form that a front view only shows as light, see outline()"""
+    share = np.asarray(share, float); e, m, c, top, H = heights(X); X = outline(X, long=c - (e - 2 * H * length), full=full, under=under, bone=bone)
+    want = share * H; ask = np.zeros(len(share)); back = ss(.075, .0, Y0) * ~EAR; ZB = ZZ + .4 * np.maximum(-Y0 - .03, 0); hold = ss(1.285, 1.315, ZB); lips = ss(1.360, 1.368, ZZ) * ss(1.402, 1.394, ZZ) * fall(X0, .032, .044) * FRONT; eye = np.exp(-((ZZ - 1.462) / .022) ** 2) * fall(X0, .065, .085) * FRONT; Y = X
+    neck = ss(-.030, -.070, X[:, 1]) + (1 - ss(-.030, -.070, X[:, 1])) * ss(c + .012, c + .045, X[:, 2])                                  # the neck behind the chin keeps its width
+    for _ in range(9):
+        c = heights(Y)[2]; zs = c + EDGE_D * H; have = np.array([halfwidth(Y, z, -.045 if d < .36 else .02) for z, d in zip(zs, EDGE_D)]); ask += .8 * (want - have) * (zs < e - .010); ask = np.where(zs < e - .010, ask, 0)
+        z = X[:, 2]; kz, kd, kh = np.r_[c - .012, zs, e + .03, 2.], np.r_[ask[0] * .6, ask, 0, 0], np.r_[have[0] * .8, have, H, H]
+        r = np.abs(X[:, 0]) / np.interp(z, kz, np.maximum(kh, .02)); low = ss(m - .1 * (m - c), m - .55 * (m - c), z); reach = ss(.45, 1.02, r) * (1 - low) + np.minimum(r, 1.) * low
+        D = np.zeros_like(X); D[:, 0] = SIDE * np.interp(z, kz, kd) * reach * back * neck; Y = X + lap(D, E0, ~INMOUTH * (1 - lips) * (1 - eye) * .8, 14) * hold[:, None]
+    if hollow:                                                                                              # the cheek falls in between the cheekbone and the jaw, from beside the mouth back towards the ear
+        d, r = (Y[:, 2] - c) / H, np.abs(Y[:, 0]) / np.interp(Y[:, 2], zs, want); v = np.exp(-((d - .56 - .35 * (r - .72)) / .15) ** 2 - ((r - .74) / .15) ** 2) * ss(.03, -.02, Y0) * ~EAR * ~INMOUTH
+        Y = Y - lap(normals(Y, _TQ) * (hollow * v)[:, None], E0, ~INMOUTH * (1 - lips) * .7, 5)
+    return Y
+def S(X, share, length, **k):
+    """a finished face with this edge: made after the head has been joined to the neck, so a longer chin or a double chin is not lost there, and before the eyes, so they lie the same on it"""
+    return finish(X, then=lambda q: edge(q, share, length, **k))
+# from the chin upwards, at EDGE_D
+FACES = {1: lambda: S(like(K, .75), [0.26, 0.42, 0.56, 0.67, 0.77, 0.85, 0.91, 0.95, 0.97, 0.98], .48, full=.006),                    # 2 on the sheet: round, like a small child
+         2: lambda: S(girl(), [0.2, 0.3, 0.38, 0.45, 0.53, 0.61, 0.68, 0.75, 0.81, 0.85], .55),                                     # 8: narrow, a V down to a small chin
+         3: lambda: S(boy(.55), [0.32, 0.48, 0.61, 0.73, 0.84, 0.91, 0.94, 0.95, 0.95, 0.95], .55),                                  # 3: square, straight sides down to the corners of the jaw
+         4: lambda: S(girl(), [0.17, 0.26, 0.34, 0.43, 0.53, 0.63, 0.72, 0.79, 0.85, 0.89], .53, bone=.004),                        # 4: a heart, a small pointed chin
+         5: lambda: S(girl(), [0.26, 0.38, 0.48, 0.56, 0.64, 0.71, 0.77, 0.82, 0.86, 0.89], .61),                                    # 6: long, with straight sides
+         6: lambda: S(like(K, .35), [0.36, 0.52, 0.67, 0.79, 0.88, 0.95, 0.99, 1.01, 1.01, 1.0], .57),                          # 7: a pear, heavy round jaws
+         7: lambda: S(girl(), [0.18, 0.28, 0.37, 0.46, 0.56, 0.66, 0.75, 0.82, 0.88, 0.92], .55, bone=.016, hollow=.009),            # 5: a diamond, cheekbones and hollow cheeks
+         8: lambda: S(like(K, .9), [0.4, 0.57, 0.69, 0.79, 0.87, 0.94, 0.99, 1.02, 1.03, 1.02], .50, full=.006, under=.016),    # 9: chubby, a soft double chin
+         9: lambda: S(boy(.6), [0.29, 0.42, 0.52, 0.6, 0.68, 0.76, 0.83, 0.87, 0.89, 0.9], .59, bone=.020, hollow=.019)}           # 10: angular, cheekbones, hollow cheeks, a strong jaw
 NOSES = {1: dict(out=.0050, down=.0062, bridge=.0042), 2: dict(wide=.0072, out=-.0004, wing=.0034), 3: dict(out=.0020, down=-.0064, bridge=-.0030), 4: dict(scan=1., bridge=.0055, out=.0040, wide=.0030, down=.0016),
          5: dict(bulb=1.10, width=.22, flare=.0020, out=.0025),                                                              # fleshy: a big round end, the most common nose
          6: dict(width=.85, flare=.0050, broad=1.0, bridge=-.0060, flat=.0050, bulb=.35),                                    # flat and wide: low broad bridge, wide base
