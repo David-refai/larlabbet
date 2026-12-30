@@ -2,7 +2,7 @@
      node joints.mjs <part.bin, or the folder with one file for each piece> <pieces> [builds] [out.png] [least square millimetres] [half]
    Pieces by the names of their files with commas between (top-tee,bot-jeans,dress-tiered,shoe-high,bag-cross,cover-classic), or tops, bottoms, dresses, shoes, bags, covers, all. A build is 0, 4girl, 7boy. `half` also looks half-way to each end.
    Prints for each piece what was found, with the joint that makes it, and draws the largest ones with a ring round them in out.png. "sheet" instead of the builds draws the movement itself in the first of the pieces.
-   About 45 seconds for a piece on one build. What counts as a fault, and the movement: joints.ts */
+   About 50 seconds for a piece on one build. What counts as a fault, and the movement: joints.ts */
 import {build} from "vite"; import {readFileSync, statSync, writeFileSync} from "fs"; import {createRequire} from "module"; import {whole} from "./whole.mjs";
 const root = new URL("../../", import.meta.url).pathname, {chromium} = createRequire(import.meta.url)(process.env.PW || "playwright"), [from = root + "app/public/body/avatar", what = "tops", builds = "0", out = "", least = 100, half] = process.argv.slice(2);
 const r = await build({root, configFile: false, logLevel: "error", build: {write: false, minify: false, target: "es2022", lib: {entry: root + "tools/avatar/joints.ts", formats: ["iife"], name: "P"}}}), js = (Array.isArray(r) ? r[0] : r).output[0].code, bin = (statSync(from).isDirectory() ? whole(from) : readFileSync(from)).toString("base64");

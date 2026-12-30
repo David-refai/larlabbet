@@ -83,7 +83,7 @@ else if (probe > .5) {
 export class Check {
   f: any; st: ReturnType<typeof studio>; private rt = new THREE.WebGLRenderTarget(W, W, {minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false}); private probe = {value: 0}; private done = new WeakMap<THREE.Material, {value: number}>(); private px = new Uint8Array(W * W * 4); private ids: string[] = []; private look: Partial<L.Look3> = {};
   static async of(bin: string) { return new Check(await unpack(Uint8Array.from(atob(bin), c => c.charCodeAt(0)).buffer)); }
-  constructor(d: Awaited<ReturnType<typeof unpack>>) { this.f = new Figure3(d); this.st = studio(undefined, W, W); this.st.s.add(this.f.root); }
+  constructor(private d: Awaited<ReturnType<typeof unpack>>) { this.f = new Figure3(d); this.st = studio(undefined, W, W); this.st.s.add(this.f.root); }
   private aim(y: number, up = 0, see = SEE) { const c = this.st.cam, dist = see / 2 / Math.tan(10 * RAD); c.aspect = 1; c.updateProjectionMatrix(); c.position.set(0, y + Math.sin(up) * dist, Math.cos(up) * dist); c.lookAt(0, y, 0); c.updateMatrixWorld(); }
   private turn(deg: number) { this.f.root.rotation.y = deg * RAD; this.f.root.updateMatrixWorld(true); }
   private mark() {
@@ -97,8 +97,8 @@ export class Check {
   private hide() {
     const {f} = this, seen: Map<number, number>[] = Array.from({length: 200}, () => new Map()), ways: Map<number, number>[] = Array.from({length: 200}, () => new Map()), backs: Set<number>[] = Array.from({length: 200}, () => new Set()), key = (x: number, y: number, z: number) => (Math.round(x / CELL) + 128) * 65536 + (Math.round(y / CELL) + 8) * 256 + Math.round(z / CELL) + 128;
     for (const n of this.ids) {
-      const g: THREE.BufferGeometry = f.mesh[n].geometry, a = new Float32Array(g.getAttribute("position").count * 4), rim = this.rim(g); for (let i = 0; i < rim.length; i++) a[i * 4 + 3] = rim[i]; for (const [from, m] of f.tights(n) as number[][]) for (let i = from; i < from + m; i++) a[g.index!.getX(i) * 4 + 2] = 1;
-      g.setAttribute("hid", new THREE.BufferAttribute(a, 4)); g.setAttribute("bak", new THREE.BufferAttribute(new Float32Array(a.length / 4), 1)); }
+      /* the same attribute every time a piece is worn, or its buffers pile up */
+      const g: THREE.BufferGeometry = f.mesh[n].geometry, own = (n: string, k: number) => { const was = g.getAttribute(n) as THREE.BufferAttribute; if (was) { (was.array as Float32Array).fill(0); was.needsUpdate = true; return was.array; } const a = new Float32Array(g.getAttribute("position").count * k); g.setAttribute(n, new THREE.BufferAttribute(a, k)); return a; }, a = own("hid", 4), rim = this.rim(g); for (let i = 0; i < rim.length; i++) a[i * 4 + 3] = rim[i]; for (const [from, m] of f.tights(n) as number[][]) for (let i = from; i < from + m; i++) a[g.index!.getX(i) * 4 + 2] = 1; own("bak", 1); }
     for (const out of [false, true]) { slot.cheer_ = (r: Rig) => { BASES.idle(r); if (out) both(r, {lift: 38}, 1); }; f.trunk = null; f.pose("cheer_", 0);
       for (const y of [1.02, .47]) for (const up of [0, .6]) for (let a = 0; a < 360; a += up ? 90 : 30) { this.aim(y, up, 1); this.turn(a); const how = this.draw(1).slice(), way = this.draw(3).slice(), p = this.draw(2);
         for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const l = seen[p[i + 3] - 1], q = key((p[i] / 255 - .5) * BOX[0] * 2, p[i + 1] / 255 * BOX[1], (p[i + 2] / 255 - .5) * BOX[0] * 2); if (out && this.ids[p[i + 3] - 1] === "skin") continue; if (l && !way[i + 3]) { if (p[i + 1] / 255 * BOX[1] > .72 === y > .72) backs[p[i + 3] - 1].add(q); /* not from below, in under a hem */ } else if (l) { l.set(q, Math.max(l.get(q) || 0, how[i + 2] / 255 * 8)); const w = ways[p[i + 3] - 1]; w.set(q, (w.get(q) || 0) | 1 << (+!!way[i] + 2 * +!!way[i + 1] + 4 * +!!way[i + 2])); } } } }
@@ -117,7 +117,11 @@ export class Check {
   }
   /* does something that faces the same way as (x, y, z) lie there? `mask` has one bit for each of the eight ways between the axes. The inside of a hem lies a few millimetres from its outside, but faces the other way */
   private faces(mask: number, x: number, y: number, z: number) { for (let k = 0; k < 8; k++) if (mask >> k & 1 && (k & 1 ? x : -x) + (k & 2 ? y : -y) + (k & 4 ? z : -z) > .2) return true; return false; }
-  wear(look: Partial<L.Look3>) { this.look = look; this.f.wear(L.clean({...L.START, ...look})); this.f.bare(false); for (const e of this.f.eyes) e.visible = false; if (this.f.hairs) this.f.hairs.visible = false; this.mark(); this.hide(); return this.ids; }
+  private dress(look: Partial<L.Look3>) { if (this.look === look) return this; this.look = look; this.f.wear(L.clean({...L.START, ...look})); this.f.bare(false); for (const e of this.f.eyes) e.visible = false; if (this.f.hairs) this.f.hairs.visible = false; return this; }
+  wear(look: Partial<L.Look3>) { this.dress({...look}); this.mark(); this.hide(); return this.ids; }
+  /* the pictures are drawn by a figure of their own: when one renderer did both, the body was measured wrongly after a picture and a change from boy to girl */
+  private eye?: Check;
+  picture(q: Pick<Fault, "t" | "turn" | "low"> & Partial<Fault>, size = 300, see = .5) { return (this.eye ||= new Check(this.d)).dress(this.look).shot(q, size, see); }
   /* the faults of one moment from one side */
   at(t: number, turn: number, low: boolean, least: number, pose = () => show(this.f, t, -turn * RAD)): Omit<Fault, "row" | "k" | "t">[] {
     pose(); this.aim(low ? .56 : 1.16); this.turn(turn); const p = this.draw(1), N = W * W, id = (i: number) => p[i * 4], front = (i: number) => p[i * 4 + 1] >= 128, hid = (i: number) => p[i * 4 + 1] % 128 > 95, mm = (SEE / W * 1000) ** 2, out: Omit<Fault, "row" | "k" | "t">[] = [], done = new Uint8Array(N), all_ = Array.from({length: 200}, (_, i) => (this.ids[i % 100] || "") + (i < 100 ? "" : " tights")), cloth = all_.map((n, i) => i < 100 && CLOTH.test(n)), over = all_.map((n, i) => i < 100 && OVER.test(n));
@@ -139,12 +143,12 @@ export class Check {
     return out;
   }
   /* the same moment as the page shows it, with a ring round the place, `size` pixels wide */
-  picture(q: Pick<Fault, "t" | "turn" | "low"> & Partial<Fault>, size = 300, see = .5) {
-    const {r, s, cam} = this.st, c = document.createElement("canvas"), g = (c.width = c.height = size, c.getContext("2d")!); show(this.f, q.t, -q.turn * RAD); r.setSize(size * 2, size * 2, false); this.probe.value = 0; const y0 = q.low ? .56 : 1.16;
+  private shot(q: Pick<Fault, "t" | "turn" | "low"> & Partial<Fault>, size: number, see: number) {
+    const {r, s, cam} = this.st, c = document.createElement("canvas"), g = (c.width = c.height = size, c.getContext("2d")!); show(this.f, q.t, -q.turn * RAD); r.setSize(size * 2, size * 2, false); const y0 = q.low ? .56 : 1.16;
     this.aim(y0); if (q.x != null) { const k = SEE / see, cut = (v: number) => Math.max(0, Math.min(1 - 1 / k, v - .5 / k)); cam.setViewOffset(size * 2 * k, size * 2 * k, cut(q.x) * size * 2 * k, cut(q.y!) * size * 2 * k, size * 2, size * 2); const ax = (q.x - cut(q.x)) * k * size, ay = (q.y! - cut(q.y!)) * k * size; this.turn(q.turn); r.render(s, cam); cam.clearViewOffset();
       g.fillStyle = "#cfe0f6"; g.fillRect(0, 0, size, size); g.drawImage(r.domElement, 0, 0, size, size); g.strokeStyle = "#e0002a"; g.lineWidth = 2.5; g.beginPath(); g.arc(ax, ay, Math.max(12, q.w! * k * size * .9 + 8), 0, 7); g.stroke(); }
     else { this.turn(q.turn); r.render(s, cam); g.fillStyle = "#cfe0f6"; g.fillRect(0, 0, size, size); g.drawImage(r.domElement, 0, 0, size, size); }
-    r.setSize(W, W, false); return c;
+    return c;
   }
   /* every row at its end, from one side, as one sheet: to look at the movement itself */
   sheet(which: ("up" | "low")[], turn: number, size: number, cols: number) {
