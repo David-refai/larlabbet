@@ -64,7 +64,7 @@ class Face:
     def off(s, P, r):
         """moves a path just outside the head (not the ears)"""
         d, i = s.tree.query(P, k=5); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; hp, hn = (s.sk[i] * w[..., None]).sum(1), unit((s.nb[i] * w[..., None]).sum(1)); return P + hn * np.maximum(r - ((P - hp) * hn).sum(1), 0)[:, None]
-EAR_TOP, EAR_BACK, EAR_LOW = (.1405, .036, 1.5265), (.131, .072, 1.506), (.119, .084, 1.476)   # over the root of the right ear and down behind it, on the default face
+EAR_TOP, EAR_BACK, EAR_LOW = (.1405, .036, 1.5335), (.131, .074, 1.511), (.119, .084, 1.476)   # over the root of the right ear and down behind it, on the default face
 def glasses(kind, face, n=92):
     """-> (frame, lenses). The same points in the same order for every face"""
     k = KINDS_[kind]; low = "bridge" in k; at = lambda q: np.c_[q[:, 0] * PX, k["curve"] * (q[:, 0] * PX) ** 2 - .10 * q[:, 1] * PX - (0 if low else .0085) * fall(np.abs(q[:, 0]), 6, 40), EYEZ + q[:, 1] * PX]; I = spline(np.array(k["lens"], float)); c = I.mean(0); wire = k.get("wire"); metal = dict(x=1.)

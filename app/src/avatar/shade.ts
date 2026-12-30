@@ -219,9 +219,9 @@ vec3 bristles(vec2 p, float k, float px){ vec3 o = vec3(1., .5, 0.); float S = 1
 export type Uniforms = Record<string, THREE.IUniform>; type U = Uniforms;
 const mats = new WeakMap<THREE.Material, U>();
 export const uni = (m: THREE.Material) => mats.get(m)!;
-/* the head's own form in the skin (David 2026-12-30, his sheet of ten faces): the light is on the front of the face, and where the skin turns away to the sides, and on the neck under the jaw, it goes over into a deeper and redder tone of itself */
+/* the head's own form in the skin (David 2026-12-30, his sheet of ten faces): the light is on the front of the face, and where the skin turns away to the sides, and on the neck under the jaw, it goes over into a deeper and redder tone of itself; a little more light down the middle of the face */
 const FORM = `{ float head = smoothstep(1.30, 1.36, vRest.y + .5 * max(0., .05 - abs(vRest.x))), away = 1. - saturate(dot(normal, normalize(vViewPosition))), low = smoothstep(1.400, 1.345, vRest.y) * smoothstep(.085, .045, vRest.z);
-  float deep = head * smoothstep(.12, .85, away) * .75; vec3 tone = mix(vec3(1.), vec3(.62, .44, .38), deep) * mix(vec3(1.), vec3(.66, .50, .45), low * smoothstep(1.285, 1.31, vRest.y));
+  float deep = head * smoothstep(.06, .80, away), mid = head * exp(-pow(vRest.x / .062, 2.)) * smoothstep(.04, .09, vRest.z); vec3 tone = pow(mix(vec3(1.), vec3(.59, .43, .38), deep), vec3(1. + .35 * smoothstep(.35, .75, dot(diffuseColor.rgb, vec3(.3, .6, .1))))) /* fair skin needs more of it to show as much */ * (1. + .07 * mid) * mix(vec3(1.), vec3(.66, .50, .45), low * smoothstep(1.285, 1.31, vRest.y));
   reflectedLight.directDiffuse *= tone; reflectedLight.indirectDiffuse *= tone; reflectedLight.directSpecular *= 1. - .6 * deep; reflectedLight.indirectSpecular *= 1. - .6 * deep; }\n`;
 const DIRECT = "vec3 irradiance = dotNL * directLight.color;", SPEC = "reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );";
 const lights = (f: (s: string) => string) => f(THREE.ShaderChunk.lights_physical_pars_fragment);
