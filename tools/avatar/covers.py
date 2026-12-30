@@ -390,14 +390,23 @@ def carried(m, l, over):
     """a wider jaw or a longer chin takes the edge round the face with it: the cloth behind the edge follows, less and less over 13 cm. What is rolled in behind the edge and the fold that lies on the cloth (the last points) go with the cloth, so that no layer comes through another. l = metres from the edge for every point of the cloth, over = the place on it that each point of the fold lies over"""
     m = m.copy(); A = len(l); q = m[:l.size].reshape(*l.shape, 3); q += (q[:, 4:5] - q) * fall(l, .010, .130)[..., None]; q[:, :4] = q[:, 4:5]; c = over[:, 0, 0] * A; on = lambda c: np.stack([np.stack([np.interp(L, l[i % A, 4:], q[i % A, 4:, k]) for k in range(3)], -1) for i, L in zip(c.astype(int), over[..., 1])])
     f = (c % 1)[:, None, None]; m[-over[..., 0].size:] = (on(c) * (1 - f) + on(c + 1) * f).reshape(-1, 3); return m
+WIDEST = ("face8", "face3", "face1", "face9")
 def clear_of(v, mo, P, MO, T, A=96, gap=.0025):
     """a tight cloth stays outside the skin with every face shape: where a full cheek would come out through it, the cloth goes out as far, and what is round it follows. The edge that is rolled in behind the face is left alone"""
     K = len(v) // A; out = dict(mo); free = np.ones((A, K)); free[:, :4] = 0; P = P + MO["flat"]; low = (ss(1.425, 1.400, v[:, 2]) * ss(1.27, 1.29, v[:, 2])).reshape(A, K)
     def into(Q, c): N = normals(Q, T); d, i = cKDTree(Q).query(c, 6); s = ((c[:, None] - Q[i]) * N[i]).sum(-1).min(1); return np.where((d[:, 0] < .020) & (s > -.012), np.maximum(gap - s, 0), 0).reshape(A, K), N[i].mean(1)
-    was = into(P, v)[0]
+    was = into(P, v)[0]; w = ss(4, 10, np.arange(K))[None, :, None]
+    # points side by side can follow different places on the jaw and the neck, which tears a crease under the ear: the move is evened out, but not at the edge round the face. The cloth next to the edge goes with it, less and less over seven steps (7 cm), or the edge hangs under a long chin as a lip
+    near = 1 - ss(4.5, 11.5, np.arange(K))[None, :, None]; near[:, :5] = 0
+    def even(m): m = m.reshape(A, K, 3); m = m + (m[:, 4:5] - m) * near; q = np.stack([gaussian_filter(m[..., i], 2.5, mode=("wrap", "nearest")) for i in range(3)], -1); return (m * (1 - w) + q * w).reshape(-1, 3).astype(np.float32)
+    def room(q): p = np.maximum(q[0] - was, 0) * free * low; p = np.maximum(p, gaussian_filter(maximum_filter(p, 3, mode=("wrap", "nearest")), 1.2, mode=("wrap", "nearest"))) * free; return (unit(q[1]) * p.reshape(-1, 1)).astype(np.float32)
     for n, m in mo.items():
-        if n[:4] != "face": continue
-        p, N = into(P + MO[n], v + m); p = np.maximum(p - was, 0) * free * low; p = np.maximum(p, gaussian_filter(maximum_filter(p, 3, mode=("wrap", "nearest")), 1.2, mode=("wrap", "nearest"))) * free; out[n] = m + (unit(N) * p.reshape(-1, 1)).astype(np.float32)
+        m = out[n] = even(m)
+        if n[:4] == "face": out[n] = m + room(into(P + MO[n], v + m))
+    # a broad chin or a marked jaw takes its room where the fullest faces need it
+    for n in [n for n in mo if n in MO and n[:4] == "chin" and (n[4:].isdigit() or n[4] == "J")]:
+        need = [into(P + MO[f] + MO[n], v + out[f] + out[n]) for f in WIDEST if f in mo]
+        if need: out[n] = out[n] + room((np.max([q[0] for q in need], 0), need[0][1]))
     return out
 def coarse(mo, steps=89):
     """the moves that follow a face shape, only where they can be seen and in steps of about a tenth of a millimetre (89 steps go evenly into the file's 2047): that halves what they weigh in the file"""
