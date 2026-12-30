@@ -1,0 +1,17 @@
+{
+  "cast": {
+    "narrator": "Hej och välkommen. I dag räknar vi med bråk och procent. Vi tar en sak i taget, och du får svara på en fråga på vägen.",
+    "yasmin": "Hej, jag heter Yasmin. Jag tycker om att läsa och leka på rasten.",
+    "amir": "Hej, jag heter Amir. Jag går i sjuan och spelar fotboll varje dag.",
+    "karin": "God morgon, alla barn. Nu ska vi börja dagens lektion. Ta fram era böcker.",
+    "elsa": "Hej, jag heter Elsa. Kom, så springer vi till den stora gungan.",
+    "leo": "Hej, jag heter Leo. Jag har en hund som heter Kexi. Han är jättesnäll."
+  },
+  "units": {
+    "sv4a": {
+      "slow": true,
+      "speakers": ["amir", "karin", "karin", "yasmin", "elsa", "amir", "yasmin", "yasmin"],
+      "takes": {"karin": 2, "amir": 2, "elsa": 3, "yasmin": 2, "2a": 2, "2b": 2, "1as": 2, "1bs": 2, "3as": 2, "3bs": 3, "4as": 4, "4bs": 2, "5as": 2, "5bs": 2, "5b": 3}
+    }
+  }
+}
