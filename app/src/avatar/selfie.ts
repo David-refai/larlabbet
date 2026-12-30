@@ -16,6 +16,8 @@ export type Selfie = Pose & {
   id: string; name: string;
   /* the face: 0 = still, 1 = clearly on (moves/face.ts). plain: the look's own expression gives way */
   face?: Partial<Record<Part, number>>; plain?: number;
+  /* the figure's left and right eye pressed shut, as in a wink: both lids draw together and the skin folds round them (with lidL or lidR at 1) */
+  press?: [number, number];
   /* drawn on top, in front of or behind the figure (stickers.ts) */
   add?: Sticker[];
   /* a tint over the skin: anger, cold */
@@ -49,7 +51,7 @@ export function selfieShot(f: Figure3, st: ReturnType<typeof studio>, look: Look
   st.r.setSize(size * 2, size * 2, false); st.cam.aspect = 1; st.cam.updateProjectionMatrix(); const X = H.x + (s.cx || 0) * k; st.cam.position.set(X, y + .02 * dist, dist); st.cam.lookAt(X, y, 0); st.cam.updateMatrixWorld();
   /* the eyes on the one who looks, unless the selfie says where they look */
   const face = {...s.face}; if (face.side == null && face.rise == null && !s.away) { const v = f.bones.head.worldToLocal(st.cam.position.clone()).sub(new THREE.Vector3(0, 1.4965, .07).sub(rest.head)); face.side = Math.max(-.4, Math.min(.4, Math.atan2(v.x, v.z))); face.rise = Math.max(-.26, Math.min(.26, Math.atan2(v.y, Math.hypot(v.x, v.z)))); }
-  f.face(mood(face), undefined, s.plain ?? 0);
+  f.face(mood(face), undefined, s.plain ?? 0, s.press);
   st.r.setClearColor(0x000000, 0); st.r.render(st.s, st.cam);
   for (const o of added) { o.removeFromParent(); o.traverse(x => { const m = x as THREE.Mesh; m.geometry?.dispose(); ([] as THREE.Material[]).concat(m.material || []).forEach(q => { (q as THREE.MeshPhysicalMaterial).map?.dispose(); q.dispose(); }); }); }
   out.width = out.height = size; const g = out.getContext("2d")!; g.save(); g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); g.clip();

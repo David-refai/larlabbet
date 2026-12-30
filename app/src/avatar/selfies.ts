@@ -13,7 +13,7 @@ export const SELFIES: Selfie[] = [
   {id: "smile", name: "Stort leende", head: [-.04, -.1, -.08], face: grin, plain: 1},
   {id: "wave", name: "Hej!", head: [0, 0, -.08], see: .8, face: {...grin, jaw: .7}, plain: 1, R: {at: "besideHead", hand: "spread", gap: .11, off: [.02, .06, .02], palm: [-.2, 0, 1], point: [.25, 1, 0]}},
   /* a wink: the brow comes down over the shut eye and the cheek up under it (David 2026-12-24) */
-  {id: "wink", name: "Blinkar", head: [0, .1, .14], face: {upL: .5, upR: 1.5, outR: .5, cheekR: 1.5, lidR: 1.1, underR: .9, inR: -1, tailR: -.9, inL: .4, tailL: .3}, plain: 1},
+  {id: "wink", name: "Blinkar", head: [0, .1, .14], face: {upL: .5, upR: 1.6, outR: .7, cheekR: 1, lidR: 1.14, inR: -.5, tailR: -.5, inL: .5, tailL: .5}, press: [0, 1], plain: 1},
   {id: "thumbs", name: "Tummar upp", face: {...grin, jaw: .8}, plain: 1, ...both({at: [.14, -.1, .27], hand: "thumb", point: [-.1, .6, .8], palm: [-1, 0, 0]})},
   {id: "think", name: "Tänker", head: [-.04, .16, .1], face: {upR: .3, upL: -.2, lower: .5, rise: .24, side: .3, inL: .7, tailR: .6}, away: true, R: {at: "chin", by: "index", hand: "point", point: [-.25, 1, .1], palm: [-1, 0, .25]}},
   {id: "doubt", name: "Skeptisk", head: [-.04, -.2, -.08], yaw: 12, face: {lower: 1, upper: .3, upL: -.6, outR: .8, upR: .3, side: -.38, tailL: 1.5, inL: .6, inR: -.6, lidR: .45, lidL: -.1}, away: true},
@@ -25,7 +25,7 @@ export const SELFIES: Selfie[] = [
   {id: "fist", name: "Kämpar", see: .78, cx: -.05, face: {upL: .8, upR: .8, jaw: .25, upper: .4, inL: -1.2, inR: -1.2, mid: -.6, lidL: .25, lidR: .25}, plain: 1, R: {at: "besideHead", hand: "fist", gap: .1, off: [0, -.05, .06], palm: [-.2, 0, 1], point: [0, 1, 0]}},
   {id: "chill", name: "Avslappnad", head: [-.08, 0, 0], see: .92, face: {...smile, upL: 1.1, lidL: .45, lidR: .45}, plain: 1, ...both({at: "behindHead", hand: "cup", elbow: .62})},
   {id: "heart", name: "Ett hjärta till dig", head: [0, 0, .12], see: .8, face: {...smile, upL: 1.1, upR: 1.1}, plain: 1, props: ["heldHeart"], ...both({at: [.075, -.10, .20], by: "palm", palm: [-1, 0, .15], point: [0, .75, .65], hand: grip(.05)})},
-  {id: "tongue", name: "Busar med tungan", head: [0, -.08, -.16], face: {jaw: .55, upL: 1.2, upR: .6, lidL: 1.1, underL: .4, cheekL: 1, inR: .4}, plain: 1, props: ["tongue"]},
+  {id: "tongue", name: "Busar med tungan", head: [0, -.08, -.16], face: {jaw: .55, upL: 1.2, upR: .6, lidL: 1.14, cheekL: 1, inL: -.4, tailL: -.4, inR: .4}, press: [1, 0], plain: 1, props: ["tongue"]},
   {id: "laugh", name: "Skrattar så det rinner", head: [-.16, 0, .08], face: {jaw: 1.8, upper: .8, upL: 1.6, upR: 1.6, cheekL: 1.6, cheekR: 1.6, lidL: 1.1, lidR: 1.1, underL: .6, underR: .6, inL: .8, inR: .8}, plain: 1, props: ["tears"]},
   {id: "sleep", name: "Sover", head: [.12, 0, .26], room: .07, face: {lidL: 1.1, lidR: 1.1, jaw: 1.1, upL: -1.2, upR: -1.2, outL: -.5, outR: -.5, lower: -.3, inL: .3, inR: .3}, plain: 1, props: ["zzz"]},
   {id: "angel", name: "Ängel", head: [-.05, 0, .1], room: .08, face: {lidL: 1.1, lidR: 1.1, upL: 1, upR: 1, cheekL: .7, cheekR: .7, inL: .6, inR: .6}, plain: 1, props: ["halo"]},
