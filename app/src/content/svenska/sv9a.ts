@@ -164,7 +164,7 @@ word("studie", {sv: "studie (en)", m: "studi(e|en|er|erna)", d: t3("En undersök
 word("faktor9", {sv: "faktor (en)", m: "faktor(n|er|erna)?", d: t3("En sak som påverkar resultatet, en av flera orsaker.", "A thing that affects the result, one of several causes.", "عامل يؤثر في النتيجة، أحد عدة أسباب."), ex: "Sömnen är en faktor, men inte den enda.", tr: {en: "factor", ar: "عامل"}, syn: ["orsak"], wrong: ["slutsats", "studie"], gap: ["Mobilen på kvällen är också en", "faktor", "."], gapForm: "faktor", form: "en faktor – faktorer"});
 word("paverka", {sv: "påverka", m: "påverka(r|de|t|s)?", d: t3("Göra så att något eller någon ändras.", "Make something or someone change.", "أن تجعل شيئًا أو شخصًا يتغيّر."), ex: "Sömnen påverkar hur man lär sig.", tr: {en: "affect, influence", ar: "يؤثّر"}, syn: ["inverka på"], wrong: ["jämföra", "utreda"], gap: ["För lite sömn", "påverkar", "både humör och betyg."], gapForm: "påverkar", form: "påverka – påverkade – har påverkat"});
 word("slutsats", {sv: "slutsats (en)", m: "slutsats(en|er|erna)?", d: t3("Det man kommer fram till när man har vägt allt.", "What you arrive at when you have weighed everything up.", "ما تتوصل إليه بعد أن توازن كل شيء."), ex: "Vår slutsats är att skolan borde börja klockan nio.", tr: {en: "conclusion", ar: "استنتاج"}, syn: ["resultat"], wrong: ["faktor", "studie"], gap: ["Sist i texten skriver man sin", "slutsats", "."], gapForm: "slutsats", form: "en slutsats – slutsatser"});
-word("jamfora", {sv: "jämföra", m: "jämför(a|de|t|else(n|r)?)?", d: t3("Titta på två saker samtidigt för att se likheter och skillnader.", "Look at two things at once to see what is alike and different.", "أن تنظر إلى شيئين معًا لترى التشابه والاختلاف."), ex: "De jämförde två skolor med olika starttid.", tr: {en: "compare", ar: "يقارن"}, wrong: ["påverka", "utreda"], gap: ["Sara ville", "jämföra", "de två skolorna."], gapForm: "jämföra", form: "jämföra – jämförde – har jämfört"});
+word("jamfora", {sv: "jämföra", m: "jämför(a|de|t|else(n|r)?)?", d: t3("Titta på två saker samtidigt för att se likheter och skillnader.", "Look at two things at once to see what is alike and different.", "أن تنظر إلى شيئين معًا لترى التشابه والاختلاف."), ex: "De jämförde två skolor med olika starttid.", tr: {en: "compare", ar: "يقارن"}, wrong: ["påverka", "utreda"], gap: ["Sara ville", "jämföra", "de två skolorna med varandra."], gapForm: "jämföra", form: "jämföra – jämförde – har jämfört"});
 word("konsekvens", {sv: "konsekvens (en)", m: "konsekvens(en|er|erna)?", d: t3("Något som händer på grund av ett beslut eller en händelse.", "Something that happens because of a decision or an event.", "شيء يحدث نتيجة قرار أو حدث."), ex: "En senare skolstart får konsekvenser för bussarna.", tr: {en: "consequence", ar: "نتيجة / تبعة"}, syn: ["följd"], wrong: ["faktor", "merit"], gap: ["Varje förslag har en", "konsekvens", "för någon annan."], gapForm: "konsekvens", form: "en konsekvens – konsekvenser"});
 word("utredande9", {sv: "utredande text", m: "utredande", d: t3("En text som undersöker en fråga sakligt och väger olika sidor mot varandra.", "A text that examines a question objectively and weighs different sides.", "نص يدرس مسألة بموضوعية ويوازن بين الجوانب."), ex: "En utredande text slutar i en slutsats, inte i ett skrik.", tr: {en: "expository text", ar: "نص استقصائي"}});
 word("fragestallning9", {sv: "frågeställning", m: "frågeställning(en|ar|arna)?", d: t3("Den fråga som texten ska undersöka.", "The question the text is going to examine.", "السؤال الذي سيدرسه النص."), ex: "Frågeställning: Ska skolan börja senare?", tr: {en: "research question", ar: "سؤال البحث"}});
@@ -200,8 +200,8 @@ const UTR: [string, string][] = [
 const UTRN: Record<string, [string, string]> = {f: ["frågeställning", "b"], p: ["argument för", "g"], m: ["argument mot", "r"], s: ["slutsats", "o"]};
 const CONN: [string, string][] = [
   ["___ en studie från universitetet sover tonåringar för lite.", "Enligt"],
-  ["___ kostar en senare skolstart både pengar och nya busstider.", "Däremot"],
-  ["___ talar forskningen för en senare start.", "Sammanfattningsvis"],
+  ["Forskningen talar för en senare start. ___ talar bussarnas tider emot.", "Däremot"],
+  ["Vi har nu vägt alla argument. ___ talar mer för en senare start än emot.", "Sammanfattningsvis"],
   ["___ är bussarnas tider ett problem, men hälsan väger tyngre.", "Visserligen"],
   ["___ sömnen påverkar betygen bör skolan börja senare.", "Eftersom"]];
 
@@ -229,7 +229,7 @@ defineUnit({
     {text: ["För att jämföra ringde Sara till en skola i nästa kommun, där lektionerna börjar 09.00. Rektorn där berättade att frånvaron på första lektionen hade minskat, men att föräldrarna hade klagat under den första terminen.",
       "Amir skrev upp båda sakerna. Att jämföra betyder att man tar med det som talar emot också, sa han till sig själv. Annars är det ingen utredning, bara reklam."],
       pic: P9B[5], say: t3("Varför skriver Amir upp både det positiva och klagomålen?", "Why does Amir write down both the good part and the complaints?", "لماذا يكتب أمير الجانب الإيجابي والشكاوى معًا؟")},
-    {text: ["På torsdagen skrev de vägningen. Sömnen påverkar hälsa, humör och betyg under alla tre åren på gymnasiet. Bussarnas tider går att ändra, men ingen kan ändra en tonårings dygnsrytm med ett schema.",
+    {text: ["På torsdagen skrev de vägningen. Sömnen påverkar hälsa, humör och betyg under alla tre åren på högstadiet. Bussarnas tider går att ändra, men ingen kan ändra en tonårings dygnsrytm med ett schema.",
       "Deras slutsats blev: skolan borde börja 08.30 i stället för 08.10, som ett försök under en termin. Sedan skulle man jämföra frånvaron före och efter. Ett litet steg var lättare att utreda än ett stort."],
       pic: P9B[6], say: t3("Vad blir deras slutsats, och varför just ett litet steg?", "What is their conclusion, and why such a small step?", "ما استنتاجهما، ولماذا خطوة صغيرة؟")},
     {text: ["När de redovisade ritade Lena fyra rutor på tavlan: frågeställning, argument för och emot, vägning, slutsats. ”Ni har gjort alla fyra”, sa hon. ”Och ni har inte gömt det som talade emot er.”",
@@ -285,9 +285,9 @@ defineUnit({
 
 /* =============== unit 3: Novellen: Tåget (berättarperspektiv) =============== */
 word("perrong", {sv: "perrong (en)", m: "perrong(en|er|erna)?", d: t3("Den upphöjda kanten vid spåret där man väntar på tåget.", "The raised platform by the track where you wait for the train.", "الرصيف المرتفع بجانب السكة حيث تنتظر القطار."), ex: "Han stod längst ut på perrongen.", tr: {en: "platform", ar: "رصيف القطار"}, syn: ["plattform"], wrong: ["spår", "vänthall"], gap: ["Tåget stod kvar vid", "perrongen", "i två minuter."], gapForm: "perrongen", form: "en perrong – perronger"});
-word("konduktor", {sv: "konduktör (en)", m: "konduktör(en|er|erna)?", d: t3("Den som arbetar på tåget och kontrollerar biljetterna.", "The person who works on the train and checks the tickets.", "من يعمل في القطار ويفحص التذاكر."), ex: "Konduktören bad om hans biljett.", tr: {en: "train conductor", ar: "محصّل القطار"}, wrong: ["chaufför", "pilot"], gap: ["En", "konduktör", "gick genom vagnen."], gapForm: "konduktör", form: "en konduktör – konduktörer"});
+word("konduktor", {sv: "konduktör (en)", m: "konduktör(en|er|erna)?", d: t3("Den som arbetar på tåget och kontrollerar biljetterna.", "The person who works on the train and checks the tickets.", "من يعمل في القطار ويفحص التذاكر."), ex: "Konduktören bad om hans biljett.", tr: {en: "train conductor", ar: "محصّل القطار"}, wrong: ["chaufför", "pilot"], gap: ["En", "konduktör", "gick genom vagnen och tittade på biljetterna."], gapForm: "konduktör", form: "en konduktör – konduktörer"});
 word("frammande", {sv: "främmande", m: "främmande", d: t3("Okänd; någon eller något man inte känner igen.", "Unknown; someone or something you do not recognise.", "غريب؛ شخص أو شيء لا تعرفه."), ex: "Alla ansikten på perrongen var främmande.", tr: {en: "strange, unfamiliar", ar: "غريب"}, syn: ["okänd"], opp: ["bekant"], wrong: ["tom", "ljus"], gap: ["Han satte sig mitt bland", "främmande", "människor."], gapForm: "främmande", form: "främmande (oförändrad)"});
-word("blick", {sv: "blick (en)", m: "blick(en|ar|arna)?", d: t3("Hur någon ser på något, och själva sättet att se.", "The way someone looks at something, and the look itself.", "النظرة وطريقة النظر."), ex: "Hon mötte hans blick i fönstret.", tr: {en: "look, gaze", ar: "نظرة"}, syn: ["öga"], wrong: ["röst", "hopp"], gap: ["Han sänkte", "blicken", "mot biljetten."], gapForm: "blicken", form: "en blick – blickar"});
+word("blick", {sv: "blick (en)", m: "blick(en|ar|arna)?", d: t3("Hur någon ser på något, och själva sättet att se.", "The way someone looks at something, and the look itself.", "النظرة وطريقة النظر."), ex: "Hon mötte hans blick i fönstret.", tr: {en: "look, gaze", ar: "نظرة"}, syn: ["ögonkast"], wrong: ["röst", "hopp"], gap: ["Han sänkte", "blicken", "mot biljetten."], gapForm: "blicken", form: "en blick – blickar"});
 word("tveka", {sv: "tveka", m: "tveka(r|de|t)?", d: t3("Inte kunna bestämma sig, vänta en sekund för länge.", "Be unable to decide, wait one second too long.", "أن تتردّد ولا تستطيع الحسم."), ex: "Han tvekade framför den öppna dörren.", tr: {en: "hesitate", ar: "يتردّد"}, syn: ["vara osäker"], opp: ["bestämma sig"], wrong: ["skynda", "sova"], gap: ["Hon", "tvekade", "innan hon steg på."], gapForm: "tvekade", form: "tveka – tvekade – har tvekat"});
 word("avgang9", {sv: "avgång (en)", m: "avgång(en|ar|arna)?", d: t3("När ett tåg eller en buss åker, och själva turen.", "When a train or bus leaves, and the departure itself.", "موعد مغادرة القطار أو الباص، والرحلة نفسها."), ex: "Nästa avgång går 17.42.", tr: {en: "departure", ar: "مغادرة / رحلة"}, opp: ["ankomst"], wrong: ["perrong", "biljett"], gap: ["Högtalaren ropade ut nästa", "avgång", "."], gapForm: "avgång", form: "en avgång – avgångar"});
 word("ångra", {sv: "ångra", m: "ångra(r|de|t)?", d: t3("Känna att man gjorde fel och önska att man valt annat.", "Feel that you did the wrong thing and wish you had chosen differently.", "أن تشعر أنك أخطأت وتتمنى لو اخترت غير ذلك."), ex: "Jag vill inte ångra det här om tio år.", tr: {en: "regret", ar: "يندم"}, syn: ["känna ånger"], wrong: ["tveka", "hoppas"], gap: ["Tänk om jag", "ångrar", "mig i morgon?"], gapForm: "ångrar", form: "ångra – ångrade – har ångrat"});
@@ -350,7 +350,7 @@ defineUnit({
       pic: P9C[3], say: t3("Det här är en inre monolog: tankarna skrivna som de låter. Vad är berättaren rädd för?", "This is an inner monologue: the thoughts written as they sound. What is the narrator afraid of?", "هذا مونولوج داخلي: الأفكار كما تُسمع. مما يخاف الراوي؟")},
     {text: ["”En kvinna på bänken lyfte sin blick och såg rakt på mig. Hon var främmande, men hon log som om hon kände mig.",
       "’Tåget väntar inte’, sa hon. Sedan tittade hon ner i sin bok igen, som om hon inte hade sagt något alls.”"],
-      pic: P9C[4], say: t3("En främmande kvinna säger fyra ord. Varför är de viktiga just nu?", "A strange woman says four words. Why do they matter right now?", "تقول امرأة غريبة أربع كلمات. لماذا هي مهمة الآن؟")},
+      pic: P9C[4], say: t3("En främmande kvinna säger tre ord. Varför är de viktiga just nu?", "A strange woman says three words. Why do they matter right now?", "تقول امرأة غريبة ثلاث كلمات. لماذا هي مهمة الآن؟")},
     {text: ["”Högtalaren ropade ut avgången. Konduktören lyfte handen. Jag tvekade en sekund till, en sekund som var längre än hela veckan.",
       "Sedan tog jag två steg och stod på tåget. Dörrarna gick ihop bakom mig. Jag visste fortfarande inte om det var hopp eller skräck jag kände i magen, och jag var inte säker på att jag skulle veta det i morgon heller.”"],
       pic: P9C[5], say: t3("Novellen slutar öppet. Vad vet läsaren inte?", "The short story has an open ending. What doesn't the reader know?", "تنتهي القصة بنهاية مفتوحة. ما الذي لا يعرفه القارئ؟")},
@@ -365,13 +365,13 @@ defineUnit({
     {draw: () => [A.wipe(), A.tx(T("Vem berättar?", "Who is telling the story?", "من يحكي؟"), 400, 60, 38, "b"),
       ...boxes([["Jag", "r", "jag-form"], ["stod på perrongen och tvekade.", null]], 190, 32),
       ...boxes([["Han", "b", "tredje person"], ["stod på perrongen och tvekade.", null]], 310, 32),
-      A.tx(T("jag: nära, inifrån    han: lite längre bort, utifrån", "jag: close, from inside    han: further away, from outside", "jag: قريب من الداخل    han: أبعد من الخارج"), 400, 430, 26, "k")],
+      A.tx(T("jag: nära, inifrån · han: lite längre bort, utifrån", "jag: close, from inside · han: further away, from outside", "jag: قريب من الداخل · han: أبعد من الخارج"), 400, 430, 26, "k")],
      say: t3("Berättaren kan säga jag eller han och hon. Jag-formen placerar läsaren inne i huvudet. Tredje person ger mer överblick, men mindre närhet. Välj innan du börjar, och byt inte mitt i.", "The narrator can say I or he and she. The first person puts the reader inside the head. The third person gives more overview but less closeness. Choose before you start, and don't switch halfway.", "يمكن للراوي أن يقول «أنا» أو «هو/هي». صيغة المتكلم تضع القارئ داخل الرأس، والغائب يمنح نظرة أوسع لكن قربًا أقل. اختر قبل أن تبدأ ولا تبدّل في المنتصف.")},
     {draw: () => {const X = [240, 560], rows = [["jag", "han"], ["mig", "honom"], ["min", "hans"], ["mitt", "hans"], ["mina", "hans"]];
       return [A.wipe(), A.tx(T("Byter du perspektiv byter du ord", "Change the perspective, change the words", "إذا بدّلت المنظور بدّلت الكلمات"), 400, 56, 30, "b"),
         A.tx("jag-form", X[0], 130, 30, "r"), A.tx("tredje person", X[1], 130, 30, "b"), A.p(R.line(120, 152, 680, 152, .3), "k", 2),
         ...rows.flatMap((r, j) => [A.tx(r[0], X[0], 200 + j * 56, 34, "r"), A.tx(r[1], X[1], 200 + j * 56, 34, "b"), A.arrow(330, 190 + j * 56, 450, 190 + j * 56, "k")])];},
-     say: t3("Varje pronomen måste bytas, annars glider texten. Jag blir han, mig blir honom, min blir hans. Läs igenom din novell och leta efter ett ensamt jag som blev kvar.", "Every pronoun has to change, otherwise the text slips. Jag becomes han, mig becomes honom, min becomes hans. Read your story through and look for a lonely jag that was left behind.", "يجب تغيير كل ضمير وإلا اضطرب النص. jag تصبح han و mig تصبح honom و min تصبح hans. أعد قراءة قصتك وابحث عن ضمير متكلم بقي وحده.")},
+     say: t3("Varje pronomen måste bytas, annars glider texten. Jag blir han, mig blir honom, min blir hans. Men är han själv subjekt i meningen blir min till sin: Jag tog min biljett, han tog sin biljett. Läs igenom din novell och leta efter ett ensamt jag som blev kvar.", "Every pronoun has to change, otherwise the text slips. Jag becomes han, mig becomes honom, min becomes hans. But when he himself is the subject, min becomes sin: Jag tog min biljett, han tog sin biljett. Read your story through and look for a lonely jag that was left behind.", "يجب تغيير كل ضمير وإلا اضطرب النص. jag تصبح han و mig تصبح honom و min تصبح hans. لكن إذا كان هو نفسه فاعل الجملة تصبح min كلمة sin: ‏Jag tog min biljett, han tog sin biljett. أعد قراءة قصتك وابحث عن ضمير متكلم بقي وحده.")},
     {draw: () => [A.wipe(), A.tx(T("Inre monolog", "Inner monologue", "المونولوج الداخلي"), 400, 58, 38, "b"),
       A.tx("Gå på nu. Gå på. Vad väntar du på?", 400, 170, 32, "r"),
       qt(T("tankarna precis som de låter – korta, hackiga", "the thoughts just as they sound – short, jumpy", "الأفكار كما تُسمع: قصيرة ومتقطعة"), 400, 220, 24, "k"),
@@ -385,7 +385,7 @@ defineUnit({
     {q: "Vad säger kvinnan på bänken?", o: ["”Tåget väntar inte.”", "”Du har glömt din biljett.”", "”Sätt dig här hos mig.”"], why: "Del 5: hon säger ”Tåget väntar inte” och läser vidare."},
     {q: "Vad gör berättaren till slut?", o: ["Han tar två steg och går på tåget.", "Han går hem igen.", "Han river sin biljett."], why: "Del 6: ”Sedan tog jag två steg och stod på tåget.”"},
     {q: "Varför känns det som om alla tittar, fast ingen känner honom?", o: ["Han är nervös och tror att hans hemlighet syns.", "Perrongen är tom och tyst.", "Konduktören har pekat ut honom."], why: "Alla är främmande, men han bär på ett val han inte berättat hemma. Nervositeten gör blickarna större än de är."},
-    {q: "Varför är kvinnans fyra ord viktiga?", o: ["De tvingar honom att bestämma sig just nu.", "De berättar när tåget går.", "De visar att hon känner hans familj."], why: "”Tåget väntar inte” säger att tiden att tveka är slut – valet måste göras på perrongen."},
+    {q: "Varför är kvinnans tre ord viktiga?", o: ["De tvingar honom att bestämma sig just nu.", "De berättar när tåget går.", "De visar att hon känner hans familj."], why: "”Tåget väntar inte” säger att tiden att tveka är slut – valet måste göras på perrongen."},
     {q: "Vad menar Lena med att varje perspektiv kostar något?", o: ["Jag-formen ger närhet men bara en persons kunskap.", "Att det tar längre tid att skriva i jag-form.", "Att tredje person alltid är bättre."], why: "Del 7: i jag-form hör vi allt han tänker, men vi får aldrig veta vad kvinnan känner."},
     {q: "Vad menar Amir med att novellen är ”jag om fyra månader”?", o: ["Hans eget val av gymnasium kommer att kännas likadant.", "Han ska verkligen åka tåg i mars.", "Han ska byta skola om fyra månader."], why: "Del 8: tåget står för valet; om fyra månader ska han välja gymnasium."},
     {q: "Varför passar jag-form och inre monolog så bra just i den här novellen?", o: ["Hela händelsen är ett inre val, inte en yttre handling.", "Novellen har många personer som ska beskrivas.", "Jag-form gör alltid texter kortare."], why: "Det som händer utanför är litet: ett tåg, en perrong. Spänningen finns i huvudet, och dit kommer läsaren bara genom jag och tankarna."}],
@@ -437,7 +437,7 @@ const P9D = [
   pic(`<rect width="300" height="300" fill="#eaf4ff"/>${floor(228, "#9aa4b5")}${poster(96, 140, "9B VISAR", "#7cc4f0", 96)}${kid(216, 180, AMIR, AMIRH, .95)}${phone(256, 168, .6)}${hand("vem tjänar?", 150, 46, 26, "#d63b2f")}`, "#eaf4ff")];
 
 const ADS: [string, string][] = [
-  ["Nio av tio tandläkare rekommenderar vår tandkräm.", "l"],
+  ["Åtta av tio testpersoner fick färre hål med vår tandkräm.", "l"],
   ["Studier visar att batteriet räcker 40 procent längre.", "l"],
   ["Jämför priserna själv: 12 kronor mot 19 kronor.", "l"],
   ["Tänk på hur ensam du blir utan appen.", "p"],
@@ -542,9 +542,9 @@ defineUnit({
 /* =============== unit 5: Personligt brev till gymnasiet (formellt brev) =============== */
 word("ansokan", {sv: "ansökan (en)", m: "ansökan|ansökning(ar|arna|en)?", d: t3("De papper man skickar in när man söker en plats eller ett jobb.", "The papers you send in when you apply for a place or a job.", "الأوراق التي ترسلها عند التقديم لمكان أو عمل."), ex: "Hans ansökan skulle vara inne den femtonde februari.", tr: {en: "application", ar: "طلب تقديم"}, wrong: ["referens", "intresse"], gap: ["Sista dagen för", "ansökan", "var i februari."], gapForm: "ansökan", form: "en ansökan – ansökningar"});
 word("intresse", {sv: "intresse (ett)", m: "intresse(t|n|na|ns)?", d: t3("Något man tycker om att lära sig mer om eller hålla på med.", "Something you like learning more about or doing.", "شيء تحب أن تتعلمه أو تمارسه."), ex: "Mitt största intresse är att bygga och programmera robotar.", tr: {en: "interest", ar: "اهتمام"}, syn: ["hobby"], wrong: ["erfarenhet", "egenskap"], gap: ["Skriv om ett", "intresse", "som hör till programmet."], gapForm: "intresse", form: "ett intresse – intressen"});
-word("erfarenhet", {sv: "erfarenhet (en)", m: "erfarenhet(en|er|erna)?", d: t3("Det man har gjort tidigare och lärt sig av.", "What you have done before and learnt from.", "ما فعلته سابقًا وتعلمت منه."), ex: "Jag har erfarenhet av att leda ett lag.", tr: {en: "experience", ar: "خبرة"}, syn: ["vana"], wrong: ["intresse", "motivation"], gap: ["Han hade", "erfarenhet", "av att laga cyklar."], gapForm: "erfarenhet", form: "en erfarenhet – erfarenheter"});
-word("egenskap", {sv: "egenskap (en)", m: "egenskap(en|er|erna)?", d: t3("Något som är typiskt för en person, till exempel tålmodig eller noggrann.", "Something typical of a person, for example patient or careful.", "صفة في الشخص، مثل الصبر أو الدقة."), ex: "Noggrann är en egenskap som passar tekniker.", tr: {en: "quality, trait", ar: "صفة"}, syn: ["drag"], wrong: ["erfarenhet", "referens"], gap: ["Nämn en", "egenskap", "och ge ett exempel på den."], gapForm: "egenskap", form: "en egenskap – egenskaper"});
-word("motivation", {sv: "motivation (en)", m: "motivation(en)?", d: t3("Kraften som gör att man vill och orkar göra något.", "The force that makes you want to do something and keep going.", "الدافع الذي يجعلك تريد الاستمرار."), ex: "Min motivation är att jag vill bygga något som används.", tr: {en: "motivation", ar: "دافع"}, syn: ["drivkraft"], wrong: ["egenskap", "utbildning"], gap: ["Brevet ska visa din", "motivation", "."], gapForm: "motivation", form: "en motivation (ingen plural)"});
+word("erfarenhet", {sv: "erfarenhet (en)", m: "erfarenhet(en|er|erna)?", d: t3("Det man har gjort tidigare och lärt sig av.", "What you have done before and learnt from.", "ما فعلته سابقًا وتعلمت منه."), ex: "Jag har erfarenhet av att leda ett lag.", tr: {en: "experience", ar: "خبرة"}, syn: ["vana"], wrong: ["intresse", "motivation"], gap: ["Han hade lagat cyklar i två år och hade därför lång", "erfarenhet", "."], gapForm: "erfarenhet", form: "en erfarenhet – erfarenheter"});
+word("egenskap", {sv: "egenskap (en)", m: "egenskap(en|er|erna)?", d: t3("Något som är typiskt för en person, till exempel tålmodig eller noggrann.", "Something typical of a person, for example patient or careful.", "صفة في الشخص، مثل الصبر أو الدقة."), ex: "Noggrann är en egenskap som passar tekniker.", tr: {en: "quality, trait", ar: "صفة"}, syn: ["drag"], wrong: ["erfarenhet", "referens"], gap: ["Att vara noggrann är en bra", "egenskap", "hos en tekniker."], gapForm: "egenskap", form: "en egenskap – egenskaper"});
+word("motivation", {sv: "motivation (en)", m: "motivation(en)?", d: t3("Kraften som gör att man vill och orkar göra något.", "The force that makes you want to do something and keep going.", "الدافع الذي يجعلك تريد الاستمرار."), ex: "Min motivation är att jag vill bygga något som används.", tr: {en: "motivation", ar: "دافع"}, syn: ["drivkraft"], wrong: ["egenskap", "utbildning"], gap: ["Skriv varför du vill gå utbildningen. Det visar din", "motivation", "."], gapForm: "motivation", form: "en motivation (ingen plural)"});
 word("utbildning", {sv: "utbildning (en)", m: "utbildning(en|ar|arna)?", d: t3("Det man läser för att lära sig ett yrke eller ett ämne.", "What you study to learn a job or a subject.", "ما تدرسه لتتعلم مهنة أو مادة."), ex: "Utbildningen är tre år och slutar med ett projekt.", tr: {en: "education, programme of study", ar: "تعليم / برنامج دراسي"}, syn: ["kurs"], wrong: ["ansökan", "referens"], gap: ["Han sökte en", "utbildning", "med inriktning mot teknik."], gapForm: "utbildning", form: "en utbildning – utbildningar"});
 word("ambitios", {sv: "ambitiös", m: "ambitiös(t|a)?", d: t3("Som vill nå långt och är beredd att arbeta för det.", "Wanting to get far and ready to work for it.", "طموح ومستعد للعمل من أجل هدفه."), ex: "Hon är ambitiös utan att trampa på andra.", tr: {en: "ambitious", ar: "طموح"}, syn: ["målmedveten"], opp: ["likgiltig"], wrong: ["främmande", "osäker"], gap: ["Jag är", "ambitiös", "och lämnar sällan något halvfärdigt."], gapForm: "ambitiös", form: "ambitiös – ambitiöst – ambitiösa"});
 word("referens", {sv: "referens (en)", m: "referens(en|er|erna)?", d: t3("En person som kan svara på frågor om dig, till exempel en lärare.", "A person who can answer questions about you, for example a teacher.", "شخص يمكن أن يجيب عن أسئلة بشأنك، مثل معلّم."), ex: "Lena ställde upp som referens.", tr: {en: "referee, reference", ar: "جهة تزكية"}, wrong: ["mottagare", "ansökan"], gap: ["Längst ner skrev han sin", "referens", ": Lena Ek, lärare."], gapForm: "referens", form: "en referens – referenser"});
@@ -616,7 +616,7 @@ defineUnit({
     {text: ["Till sist behövde han en referens. Han frågade Lena, som läste brevet en gång till och sedan sa ja. ”Skriv mitt namn, min titel och min skolmejl”, sa hon. ”En referens utan kontaktuppgifter är ingen referens.”",
       "Hon strök också två saker: en mening om att han var ”helt okej i matte” och en smiley. ”Det där hör hemma i ett sms”, sa hon. ”Inte i en ansökan.”"],
       pic: P9E[6], say: t3("Vad måste stå med om en referens, och vad stryker Lena?", "What must a reference include, and what does Lena cross out?", "ماذا يجب أن تتضمنه جهة التزكية، وماذا تحذف لينا؟")},
-    {text: ["Den fjortonde februari läste Amir brevet en sista gång. Hälsningsfras, syfte, erfarenhet, egenskaper, en artig avslutning, namn, telefonnummer, referens. Inga smileys. Två stavfel som han hittade i nästa sista stund.",
+    {text: ["Den fjortonde februari läste Amir brevet en sista gång. Hälsningsfras, syfte, erfarenhet, egenskaper, en artig avslutning, namn, telefonnummer, referens. Inga smileys. Två stavfel som han hittade i sista stund.",
       "Han tryckte på skicka. Sedan satt han kvar en stund med en konstig blandning av hopp och tomhet. Ansökan var inne. Nu var det inte längre hans tur att göra något, och det var en känsla han fick lära sig att stå ut med."],
       pic: P9E[7], say: t3("Vilket syfte har ett personligt brev, och hur känner Amir sig efteråt?", "What is the purpose of a personal letter, and how does Amir feel afterwards?", "ما هدف الرسالة الشخصية، وكيف يشعر أمير بعدها؟")}],
   wordsSay: t3("Ord för en ansökan. Tryck på ett ord för betydelse, böjning och exempel.", "Words for an application. Tap a word for the meaning, the forms and an example.", "كلمات لطلب التقديم. اضغط على كلمة لترى المعنى والصيغ ومثالًا."),
@@ -651,7 +651,7 @@ defineUnit({
   gram(lv, write) {
     if (write || lv === 2) {
       const [s, w] = pick(FRAS);
-      return {kind: "text", ans: [w], show: w,
+      return {kind: "text", ans: w === "därför" ? [w, "för"] : [w], show: w,
         q: [...head(t3("Skriv ordet som saknas i den artiga frasen.", "Write the word missing from the polite phrase.", "اكتب الكلمة الناقصة في العبارة المهذبة.")), ...svLines(s, 210, 36)],
         sol: svLines(s.replace("___", w), 400, 34, "g"),
         hint: {say: t3("Fasta fraser i brev: Med vänliga hälsningar, Jag vill härmed ansöka, Jag ser fram emot.", "Fixed phrases in letters: Med vänliga hälsningar, Jag vill härmed ansöka, Jag ser fram emot.", "عبارات ثابتة في الرسائل: Med vänliga hälsningar و Jag vill härmed ansöka و Jag ser fram emot."), draw: []}};
@@ -668,7 +668,7 @@ defineUnit({
     return choice([form, inf, other], form,
       [...head(t3("Vilken mening passar i ett formellt brev?", "Which sentence fits in a formal letter?", "أي جملة تناسب رسالة رسمية؟")), qt(T("mottagare: en rektor du inte känner", "reader: a head teacher you don't know", "المُرسَل إليه: مدير لا تعرفه"), 400, 150, 26, "r")],
       [...svLines(form, 360, 32, "g"), A.tx(T("formellt språk", "formal language", "لغة رسمية"), 400, 460, 30, "b")],
-      t3("Formellt: hela ord, artiga fraser, inget typ, snabbt eller grym.", "Formal: whole words, polite phrases, no typ, snabbt or grym.", "الرسمي: كلمات كاملة وعبارات مهذبة، بلا typ أو snabbt أو grym."));
+      t3("Formellt: hela ord, artiga fraser, inget typ, tjena eller grym.", "Formal: whole words, polite phrases, no typ, tjena or grym.", "الرسمي: كلمات كاملة وعبارات مهذبة، بلا typ أو tjena أو grym."));
   },
   help: [{say: t3("Hälsning → varför jag skriver → varför just jag → artig avslutning → namn och referens.", "Greeting → why I am writing → why me → polite closing → name and reference.", "تحية ← لماذا أكتب ← لماذا أنا ← خاتمة مهذبة ← الاسم وجهة التزكية."),
     draw: () => [A.tx("Hej!", 400, 150, 36, "b"), A.tx("Jag vill härmed ansöka …", 400, 230, 34, "g"), A.tx("I två år har jag …", 400, 310, 34, "o"), A.tx("Med vänliga hälsningar", 400, 390, 34, "r")]}]
@@ -691,7 +691,7 @@ const radioMic = (x: number, y: number, s = 1) => `<g transform="translate(${x} 
 
 const P9F = [
   pic(floor(222, "#cbb894") + board(hand("dialekter", 150, 66, 32, "#1f4fb0") + hand("vems svenska är rätt?", 150, 112, 22, "#d63b2f")) + adult(66, 126, LENA, LENAH, 1.05) + kid(216, 136, SARA, SARAH, .95) + kid(266, 196, AMIR, AMIRH, .6), "#eef4fb"),
-  pic(`<rect width="300" height="300" fill="#eaf4ff"/>${mapSE(172, 158, 1)}${bubbleWord(66, 80, "glytt", "#2f8a4a")}${bubbleWord(60, 190, "la", "#7b5ea7")}${bubbleWord(128, 272, "påg", "#d63b2f")}`, "#eaf4ff"),
+  pic(`<rect width="300" height="300" fill="#eaf4ff"/>${mapSE(172, 158, 1)}${bubbleWord(66, 80, "nalta", "#2f8a4a")}${bubbleWord(60, 190, "la", "#7b5ea7")}${bubbleWord(128, 272, "påg", "#d63b2f")}`, "#eaf4ff"),
   pic(floor(230, "#cbb894") + desk(34, 200, 232) + LAPTOP(118, 156, 1, hand("Skåne", 0, -2, 22, "#1f4fb0")) + kid(226, 126, SARA, SARAH, .9) + bubbleWord(70, 70, "rälig", "#d63b2f"), "#f1f6ec"),
   pic(`<rect width="300" height="300" fill="#dbeaf7"/>${floor(228, "#9aa4b5")}${radioMic(220, 150, 1.2)}${kid(84, 170, "#c0603a", "#1d2433", .95)}${hand("rikssvenska", 120, 54, 26, "#1f4fb0")}`, "#dbeaf7"),
   pic(floor(232, "#cbb894") + kid(80, 150, AMIR, AMIRH, .95) + kid(206, 150, NOAH, NOAHH, .95) + bubble(80, 66, 124, "fett gött", 20, "#2f8a4a") + bubble(214, 70, 108, "sjukt bra", 20, "#7b5ea7"), "#fdf6e6"),
@@ -699,17 +699,18 @@ const P9F = [
   pic(floor(222, "#cbb894") + board(hand("dialekt = region", 150, 62, 24, "#1f4fb0") + hand("sociolekt = grupp", 150, 98, 24, "#2f8a4a") + hand("slang = snabb", 150, 134, 24, "#d63b2f")) + adult(70, 128, LENA, LENAH, 1.05) + kid(230, 138, AMIR, AMIRH, .92), "#f6f0fb"),
   pic(floor(234, "#cbb894") + desk(36, 204, 228) + paper(104, 154, -4, 5, .95) + kid(104, 94, AMIR, AMIRH, .9) + kid(216, 106, SARA, SARAH, .85) + hand("mitt uttal", 150, 44, 26, "#2f8a4a"), "#fdf6e6")];
 
-const DIA: [string, string, string, string, string][] = [
-  ["påg", "pojke", "Skåne", "flicka", "cykel"],
-  ["glytt", "barn", "Norrland", "gubbe", "hund"],
-  ["la", "ju", "Göteborg", "inte", "snabbt"],
-  ["rälig", "otäck", "Småland", "rolig", "hungrig"],
-  ["tjôta", "prata", "Norrland", "springa", "sova"],
-  ["gôrgott", "mycket gott", "Göteborg", "ganska dåligt", "alldeles kallt"],
-  ["hynna", "hinna", "Dalarna", "hoppa", "hälsa"]];
+/* [dialect word, standard word, region, wrong, wrong, other answers that are just as right] */
+const DIA: [string, string, string, string, string, string[]][] = [
+  ["påg", "pojke", "Skåne", "flicka", "cykel", ["kille", "grabb"]],
+  ["nalta", "lite", "Norrland", "mycket", "aldrig", ["litet", "lite grann", "en liten bit"]],
+  ["la", "väl", "Göteborg", "inte", "snabbt", ["nog"]],
+  ["rälig", "otäck", "Skåne", "rolig", "hungrig", ["äcklig", "ful", "hemsk", "läskig"]],
+  ["tjôta", "prata", "Göteborg", "springa", "sova", ["snacka", "småprata", "tala"]],
+  ["gôrgott", "mycket gott", "Göteborg", "ganska dåligt", "alldeles kallt", ["jättegott", "väldigt gott", "mycket bra"]],
+  ["krösamos", "lingonsylt", "Småland", "potatismos", "äppelmos", ["lingonmos"]]];
 const VAR: [string, string][] = [
   ["Han säger påg i stället för pojke, som i Skåne.", "dialekt"],
-  ["Hennes r hörs tydligt för att hon är uppvuxen i Småland.", "dialekt"],
+  ["Hennes r skorrar för att hon är uppvuxen i Skåne.", "dialekt"],
   ["I Göteborg lägger de in la i meningen.", "dialekt"],
   ["Nian säger fett gött om allt som är bra.", "slang"],
   ["Orden byts ut varje år och de äldre förstår dem inte.", "slang"],
@@ -719,14 +720,14 @@ const VAR: [string, string][] = [
 
 defineUnit({
   id: "sv9f", year: 9, ord: 6, title: t3("Dialekter i Sverige", "Dialects in Sweden", "اللهجات في السويد"), storyTitle: "Dialekter i Sverige",
-  icon: icon(`<rect y="140" width="320" height="40" fill="#7cc08a"/>${mapSE(90, 96, .78)}${hand("påg?", 212, 62, 30, "#d63b2f")}${hand("glytt?", 232, 108, 30, "#2f8a4a")}${hand("la?", 206, 152, 30, "#7b5ea7")}`, "#eaf4ff"),
+  icon: icon(`<rect y="140" width="320" height="40" fill="#7cc08a"/>${mapSE(90, 96, .78)}${hand("påg?", 212, 62, 30, "#d63b2f")}${hand("nalta?", 232, 108, 30, "#2f8a4a")}${hand("la?", 206, 152, 30, "#7b5ea7")}`, "#eaf4ff"),
   words: ["rikssvenska", "uttal", "slang", "sociolekt", "region", "variation", "fordom", "tonfall"],
   terms: ["dialektord9", "standardsprak9"],
   story: [
     {text: ["”Sista temat före våren”, sa Lena. ”Språklig variation. Vi ska jämföra dialekter, slang och det som brukar kallas rikssvenska, och vi ska ställa en obekväm fråga: vems svenska räknas som den rätta?”",
       "Sara räckte upp handen innan Lena hade skrivit klart. ”Min kusin i Malmö säger påg i stället för pojke. Min mormor säger att han talar fel.” ”Bra exempel”, sa Lena. ”Vi börjar där.”"],
       pic: P9F[0], say: t3("Vilken obekväm fråga ställer Lena?", "Which uncomfortable question does Lena ask?", "أي سؤال محرج تطرحه لينا؟")},
-    {text: ["De ritade en karta över Sverige och satte ord på den. Påg i Skåne, glytt i Norrland, la i Göteborg, rälig i Småland. Varje region hade sina egna ord, och de flesta orden var hundratals år gamla.",
+    {text: ["De ritade en karta över Sverige och satte ord på den. Påg i Skåne, nalta i Norrland, la i Göteborg, krösamos i Småland. Varje region hade sina egna ord, och de flesta orden var hundratals år gamla.",
       "”Ett dialektord är inte ett fel som har smugit sig in”, sa Lena. ”Det är ofta äldre än ordet i läroboken. Variation är inte sönderfall. Det är hur språk lever.”"],
       pic: P9F[1], say: t3("Vad säger Lena om dialektord och variation?", "What does Lena say about dialect words and variation?", "ماذا تقول لينا عن الكلمات اللهجية والتنوّع؟")},
     {text: ["Sara ringde upp sin kusin och spelade in en minut. Klassen lyssnade. Orden var nästan samma, men uttalet var annorlunda: r:et, vokalerna, och ett tonfall som gick uppåt i slutet av meningarna.",
@@ -750,7 +751,7 @@ defineUnit({
   wordsSay: t3("Ord om språklig variation. Tryck på ett ord för betydelse och exempel.", "Words about variation in language. Tap a word for the meaning and an example.", "كلمات عن التنوّع اللغوي. اضغط على كلمة لترى المعنى ومثالًا."),
   grammar: [
     {draw: () => [A.wipe(), A.tx(T("Dialektord och rikssvenska", "Dialect words and standard Swedish", "كلمات لهجية والسويدية المعيارية"), 400, 54, 30, "b"),
-      ...[["påg", "pojke", "Skåne"], ["glytt", "barn", "Norrland"], ["la", "ju", "Göteborg"], ["rälig", "otäck", "Småland"]].flatMap((r, j) =>
+      ...[["påg", "pojke", "Skåne"], ["nalta", "lite", "Norrland"], ["la", "väl", "Göteborg"], ["krösamos", "lingonsylt", "Småland"]].flatMap((r, j) =>
         [A.tx(r[0], 220, 150 + j * 76, 34, "r"), A.arrow(300, 140 + j * 76, 420, 140 + j * 76, "k"), A.tx(r[1], 520, 150 + j * 76, 34, "b"), qt(r[2], 660, 150 + j * 76, 24, "g")]),
       A.p(R.line(120, 100, 700, 100, .3), "k", 2)],
      say: t3("Samma sak kan ha olika namn i olika delar av landet. Ordet till vänster hör till en region, ordet till höger till standardspråket. Ingen av dem är ett fel; de hör bara hemma på olika platser.", "The same thing can have different names in different parts of the country. The word on the left belongs to a region, the one on the right to the standard language. Neither is a mistake; they just belong in different places.", "قد يكون للشيء نفسه أسماء مختلفة في مناطق مختلفة. الكلمة على اليسار تنتمي إلى منطقة، والكلمة على اليمين إلى اللغة المعيارية، ولا إحداهما خطأ.")},
@@ -778,8 +779,8 @@ defineUnit({
     {q: "Varför är texten de skriver en faktatext, och inte en insändare om dialekter?", o: ["Den beskriver och förklarar variationen med karta, exempel och slutsats.", "Den vill att läsaren skriver under en protestlista.", "Den berättar en påhittad historia."], why: "Faktatexten informerar sakligt: karta, ljudfiler, exempel och en slutsats om regionala och sociala skillnader."}],
   gram(lv, write) {
     if (write || lv === 2) {
-      const [d, riks, reg] = pick(DIA);
-      return {kind: "text", ans: [riks], show: riks,
+      const [d, riks, reg, , , also] = pick(DIA);
+      return {kind: "text", ans: [riks, ...also], show: riks,
         q: [...head(t3("Skriv ordet på rikssvenska.", "Write the word in standard Swedish.", "اكتب الكلمة بالسويدية المعيارية.")), A.tx(d, 400, 220, 64, "r"), qt(reg, 400, 290, 28, "g")],
         sol: [A.tx(`${d}  =  ${riks}`, 400, 400, 44, "g"), qt(reg, 400, 460, 28, "k")],
         hint: {say: t3("Tänk på vad ordet betyder i en vanlig lärobokstext.", "Think of what the word means in an ordinary textbook text.", "فكّر في معنى الكلمة في نص مدرسي عادي."), draw: []}};
