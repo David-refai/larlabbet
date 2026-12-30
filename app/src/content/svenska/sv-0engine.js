@@ -80,15 +80,15 @@ function svWire(el){el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wor
   el.querySelectorAll(".svpage>.svtext>.svread>[data-snd]").forEach(b=>b.onclick=()=>svListen(b));
   el.querySelectorAll(".svpage>.svtext>.svread [data-rate]").forEach(b=>b.onclick=()=>{S.readRate=+b.dataset.rate;save();
     b.parentNode.querySelectorAll("[data-rate]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(svBtn){const l=svBtn;svQuiet();svListen(l)}})}
-/* reading speed: slow is a recording of its own (a slowed browser voice trembles), fast is the normal one played faster */
-const SV_RATES=[[.75,"0,75×"],[1,"1×"],[1.25,"1,25×"]],svRate=()=>SV_RATES.some(r=>r[0]===S.readRate)?S.readRate:1;
+/* reading speed. No slow one: a slowed voice trembles, so it needs a recording of its own */
+const SV_RATES=[[1,"1×"],[1.25,"1,25×"]],svRate=()=>SV_RATES.some(r=>r[0]===S.readRate)?S.readRate:1;
 const svReadBar=p=>`<div class="svread"><button class="svsnd" data-snd="${p.snd}" aria-pressed="false">${svSndLabel(false)}</button><span class="svrates" role="group" aria-label="${L(t3("Läshastighet","Reading speed","سرعة القراءة"))}">${SV_RATES.map(([r,l])=>`<button data-rate="${r}" aria-pressed="${r===svRate()}">${l}</button>`).join("")}</span></div><small class="svai">${L(t3("AI-röst","AI voice","صوت بالذكاء الاصطناعي"))}</small>`;
 /* a story page read aloud: the button starts and stops it; turning the page or leaving the lesson stops it */
 let svAudio=null,svBtn=null;
 const svSndLabel=on=>on?"⏹ "+L(t3("Stopp","Stop","إيقاف")):"🔊 "+L(t3("Lyssna","Listen","استمع"));
 function svQuiet(){if(svAudio){svAudio.onended=svAudio.onerror=null;svAudio.pause();svAudio=null}if(svBtn){svBtn.textContent=svSndLabel(false);svBtn.setAttribute("aria-pressed","false");svBtn=null}}
 function svListen(b){const again=b===svBtn;svQuiet();if(again)return;
-  const r=svRate();svAudio=new Audio(r<1?b.dataset.snd.replace(".mp3","-slow.mp3"):b.dataset.snd);svAudio.playbackRate=Math.max(1,r);svBtn=b;b.textContent=svSndLabel(true);b.setAttribute("aria-pressed","true");
+  const r=svRate();svAudio=new Audio(b.dataset.snd);svAudio.playbackRate=r;svBtn=b;b.textContent=svSndLabel(true);b.setAttribute("aria-pressed","true");
   svAudio.onended=svAudio.onerror=svQuiet;svAudio.play().catch(()=>{if(svBtn===b)svQuiet()})}
 /* story text with the unit's words (and earlier units' words) made tappable */
 function svMark(text,newKeys){const hits=[];

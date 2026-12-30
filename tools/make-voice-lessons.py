@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read the pages of a Swedish unit aloud: a narrator, and a voice of their own for every character who speaks.
-Writes app/public/story/<unit>-<page>.mp3 and <unit>-<page>-slow.mp3. Four steps, WORK is any folder:
+Writes app/public/story/<unit>-<page>.mp3. Four steps, WORK is any folder:
 
   python3 tools/make-voice-lessons.py say   sv4a WORK REFS [seed] [names, e.g. karin,5b]   VoxCPM2 speaks, WORK/raw
   python3 tools/make-voice-lessons.py clean sv4a WORK    Sidon restores the sound to studio quality
@@ -15,7 +15,8 @@ Needs: pip install "torch==2.8.0" "torchaudio==2.8.0" voxcpm transformers faster
 Models (set the folder to use a local copy): VOXCPM openbmb/VoxCPM2, SIDON sarulab-speech/sidon-v0.1 (feature_extractor_cpu.pt,
 decoder_cpu.pt), W2V facebook/w2v-bert-2.0 (preprocessor_config.json), WHISPER KBLab/kb-whisper-large (CTranslate2).
 On four processor cores one second of speech takes about eight seconds; run `say` with nothing else beside it.
-No recording is ever stretched: a slowed voice trembles, and one hears it. The slow version is read again, phrase by phrase.
+No recording is ever stretched: a slowed voice trembles, and one hears it. A slow version is read again,
+phrase by phrase ("slow": true in the plan; <unit>-<page>-slow.mp3). Keep WORK/raw: a changed sentence only needs its own takes.
 Then add the unit to app/src/svenska/story-voice.ts, and listen: a sentence can lose a word. Another seed gives another take."""
 import difflib, glob, json, os, re, subprocess, sys
 import numpy as np
@@ -23,7 +24,7 @@ import numpy as np
 PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice-cast.json"), encoding="utf8"))
 SAY = [("4A", "fyra A"), ("5A", "fem A"), ("6A", "sex A")]  # written one way, said another
 SR = 48000
-# file ending, the narrator's takes, how much longer the pauses are
+# file ending, the narrator's takes, how much longer the pauses are; the slow reading only for a unit with "slow": true
 SPEEDS = [("", "", 1.0), ("-slow", "s", 1.4)]
 PAUSE = {".": .75, "!": .7, "?": .75, ":": .5, ",": .32, ";": .5, "…": .3}
 BREAKS = "och som med vid på bredvid till i av från för men".split()
@@ -58,6 +59,10 @@ def script(unit):
     return paras, lines
 
 
+def speeds(unit):
+    return SPEEDS if PLAN["units"][unit].get("slow") else SPEEDS[:1]
+
+
 def calm(text):
     """the slow reading: a short stop (…) before the small words that begin a new phrase"""
     out, since, words = [], 0, text.split()
@@ -83,7 +88,7 @@ def say(unit, work, refs, seed=1, names=None):
     import soundfile, torch
     from voxcpm import VoxCPM
     paras, lines = script(unit)
-    jobs = [(n + e, "narrator", (calm if e else str)(" ".join(t for _, t in s))) for n, s in paras.items() for _, e, _ in SPEEDS] + [(w, w, " ".join(t)) for w, t in lines.items()]
+    jobs = [(n + e, "narrator", (calm if e else str)(" ".join(t for _, t in s))) for n, s in paras.items() for _, e, _ in speeds(unit)] + [(w, w, " ".join(t)) for w, t in lines.items()]
     model = VoxCPM.from_pretrained(os.environ.get("VOXCPM", "openbmb/VoxCPM2"), load_denoiser=False, optimize=False)
     os.makedirs(f"{work}/raw", exist_ok=True)
     for name, who, text in jobs:
@@ -101,7 +106,7 @@ def say(unit, work, refs, seed=1, names=None):
 
 def used(unit):
     paras, lines = script(unit)
-    return [take(unit, n) for n in [*(p + e for _, e, _ in SPEEDS for p in paras), *lines]]
+    return [take(unit, n) for n in [*(p + e for _, e, _ in speeds(unit) for p in paras), *lines]]
 
 
 def clean(unit, work):
@@ -212,12 +217,14 @@ def trim(y, first, last):
         isles.pop(0)
     # a k, t or p at the end lets go after a short silence of its own
     let_go = 16 if re.sub(r"\W", "", last)[-1:] in "kptg" else 0
-    while len(isles) > 1 and isles[-1][2] < -20 and isles[-1][0] - isles[-2][1] > let_go:
-        dropped = isles.pop()
-        on = on[:dropped[0]]
-    if let_go and len(isles) > 1 and isles[-1][2] < -20:
-        isles[-1] = (isles[-1][0], min(isles[-1][1], isles[-1][0] + 14), isles[-1][2])
-        on = on[:isles[-1][1] + 6]
+    strong = max(k for k, x in enumerate(isles) if x[2] >= -20)
+    end = isles[strong + 1:strong + 2]
+    if end and end[0][0] - isles[strong][1] <= let_go:
+        end = [(end[0][0], min(end[0][1], end[0][0] + 14), end[0][2])]
+        on = on[:end[0][1] + 6]
+    else:
+        on, end = on[:end[0][0]] if end else on, []
+    isles = isles[:strong + 1] + end
     a, b = max(0, isles[0][0] - 5), min(len(on), isles[-1][1] + 24)
     # a stop in the middle of a phrase, where nothing is written, becomes a short one
     keep = np.ones(b - a, bool)
@@ -271,7 +278,7 @@ def join(unit, work, only="", folder="app/public/story"):
                 i = sum(len(paras[p][j][1].split()) for p, j in said if paras[p][j][0] == who)
                 said[name, k] = i
     quiet = lambda s: np.zeros(int(max(0, s) * SR))
-    for end, slow, longer in SPEEDS:
+    for end, slow, longer in speeds(unit):
         page = {}
         for name, segs in paras.items():
             if only and name[:-1] not in only.split(","):
