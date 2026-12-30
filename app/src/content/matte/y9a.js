@@ -38,9 +38,9 @@ const sqFill=(X0,Y0,P,Q,t,s1=48,s2=36)=>[[X0,Y0,P,P,"b"],[X0+P,Y0,Q,P,"o"],[X0,Y
 function foil(toks,ia,ib,ja,jb,y,size){const r=row(toks,400,y,size,.12),P=r.pos,t=y-size*.78,u=y+12;
  return[...r.o,A.arrow(P[ia],t,P[ja],t,"b",-34),A.arrow(P[ia]-4,t-4,P[jb],t,"o",-62),A.arrow(P[ib],u,P[ja],u,"o",34),A.arrow(P[ib]+4,u+4,P[jb],u,"g",62)]}
 const QUAD={steps:[
- {say:t3("En kvadratisk gräsmatta har sidan x meter. Vi gör den 3 meter längre åt båda hållen. Den nya arean är (x + 3)².",
-   "A square lawn has sides of x metres. We make it 3 metres longer in both directions. The new area is (x + 3)².",
-   `مرجة مربعة طول ضلعها x متر. نزيد طولها 3 أمتار في الاتجاهين، فتصبح مساحتها الجديدة ${LRI("(x + 3)²")}.`),
+ {say:t3("En kvadratisk gräsmatta har sidan x meter. Vi gör den 3 meter längre och 3 meter bredare. Den nya arean är (x + 3)².",
+   "A square lawn has sides of x metres. We make it 3 metres longer and 3 metres wider. The new area is (x + 3)².",
+   `مرجة مربعة طول ضلعها x متر. نزيد كلًّا من طولها وعرضها 3 أمتار، فتصبح مساحتها الجديدة ${LRI("(x + 3)²")}.`),
   draw:()=>[A.wipe(),...sqArea(110,105,200,90,"x","3"),A.tx(L(t3("Ny area","New area","المساحة الجديدة")),610,160,36,"b"),A.tx("(x + 3)²",610,245,66)]},
  {say:t3("Arean består av fyra delar: den gamla kvadraten x², två rektanglar på 3x och ett hörn på 3 · 3 = 9. Tillsammans blir det x² + 6x + 9.",
    "The area is made of four parts: the old square x², two rectangles of 3x and a corner of 3 × 3 = 9. Together that makes x² + 6x + 9.",
@@ -78,10 +78,10 @@ LESSONS.push({id:"quad9",subject:"math",grades:"9",kind:"wb",
  icon:ICO(`<rect x="40" y="28" width="86" height="86" fill="#2257c9" fill-opacity=".12"/><rect x="126" y="28" width="36" height="86" fill="#e07b00" fill-opacity=".15"/><rect x="40" y="114" width="86" height="36" fill="#e07b00" fill-opacity=".15"/><rect x="126" y="114" width="36" height="36" fill="#1e9e5a" fill-opacity=".18"/><path d="M40 28H162V150H40ZM126 28V150M40 114H162" stroke="#1d2433" stroke-width="3" fill="none"/><text x="83" y="82" ${CV} font-size="32" fill="#2257c9">x²</text><text x="144" y="78" ${CV} font-size="20" fill="#e07b00">3x</text><text x="83" y="140" ${CV} font-size="20" fill="#e07b00">3x</text><text x="144" y="140" ${CV} font-size="20" fill="#1e9e5a">9</text><text x="245" y="78" ${CV} font-size="36" fill="#1d2433">(x + 3)²</text><text x="245" y="126" ${CV} font-size="26" fill="#1e9e5a">x² + 6x + 9</text>`),
  steps:QUAD.steps,mount:wbMount(QUAD),
  gen(level){const M=MUL();
-  /* level 1, word problem: a square lawn made b metres longer in both directions, (x + b)² without brackets */
+  /* level 1, word problem: a square lawn made b metres longer and b metres wider, (x + b)² without brackets */
   if(level===1&&Math.random()<.3){const b=rint(2,6),P=150,Q=b*20,X0=110,Y0=180;
    return{kind:"pair",ans:[2*b,b*b],...(lang==="ar"?{sep:"،",labels:[t3("","","معامل x"),t3("","","العدد الثابت")]}:{sep:"x +"}),show:lang==="ar"?LRI(`x² + ${2*b}x + ${b*b}`):`x² + ${2*b}x + ${b*b}`,hc:2,
-    q:[A.wipe(),A.tx(L(t3(`En kvadratisk gräsmatta har sidan x m. Den görs ${b} m längre åt båda hållen.`,`A square lawn has side x m. It is made ${b} m longer in both directions.`,`مرجة عشب مربعة طول ضلعها x م. نزيد طولها ${b} م في الاتجاهين.`)),400,50,28),
+    q:[A.wipe(),A.tx(L(t3(`En kvadratisk gräsmatta med sidan x m görs ${b} m längre och ${b} m bredare.`,`A square lawn with side x m is made ${b} m longer and ${b} m wider.`,`مرجة عشب مربعة طول ضلعها x م. نزيد كلًّا من طولها وعرضها ${b} م.`)),400,50,28),
      A.tx(L(t3("Skriv den nya arean utan parentes: x² + □x + □","Write the new area without brackets: x² + □x + □","اكتب المساحة الجديدة دون أقواس: x² + □x + □")),400,96,30,"b"),
      ...sqArea(X0,Y0,P,Q,"x",String(b),"b","o"),A.tx(`(x + ${b})²`,600,260,56)],
     sol:[...sqFill(X0,Y0,P,Q,["x²",`${b}x`,`${b}x`,String(b*b)],44,30),A.tx(`= x² + ${b}x + ${b}x + ${b*b}`,600,340,36),...ansBox(`= x² + ${2*b}x + ${b*b}`,430,42,600)]}}
@@ -147,9 +147,9 @@ const QEQ={steps:[
     txe("t",X(6)+46,Y(0)+32,30,"k"),txe("h",X(0)-26,Y(9)-24,30,"k"),A.p(d,"b",4.5),A.p(R.circ(X(1.2),Y(6*1.2-1.44)-16,14),"o",4),A.hatch(`M${X(1.2)-14},${Y(5.76)-16}a14,14 0 1,0 28,0a14,14 0 1,0 -28,0`,"o"),
     A.tx("h = 6t − t²",600,110,46),A.tx(L(t3("På marken: h = 0","On the ground: h = 0","على الأرض: h = 0")),600,170,30,"b"),A.tx("6t − t² = 0",600,240,44),A.tx("t(6 − t) = 0",600,315,44),
     A.p(dots([[X(0),Y(0)],[X(6),Y(0)]]),"g",20),...ansBox("t = 0",405,44,505),...ansBox("t = 6",405,44,695)]}},
- {say:t3("x² + 6x = 16. Dela 6x i två delar på 3x. Hörnet 3 · 3 = 9 fattas, så lägg till 9 på båda sidor: (x + 3)² = 25. Då är x + 3 = ±5, alltså x = 2 eller x = −8.",
-   "x² + 6x = 16. Split 6x into two parts of 3x. The corner 3 × 3 = 9 is missing, so add 9 to both sides: (x + 3)² = 25. Then x + 3 = ±5, so x = 2 or x = −8.",
-   `${LRI("x² + 6x = 16")}. نقسم ${LRI("6x")} إلى جزأين كلٌّ منهما ${LRI("3x")}. ينقص الركنُ ${LRI("3 × 3 = 9")}، فنضيف 9 إلى الطرفين: ${LRI("(x + 3)² = 25")}. إذن ${LRI("x + 3 = ±5")}، أي ${LRI("x = 2")} أو ${LRI("x = −8")}.`),
+ {say:t3("x² + 6x = 16. Dela 6x i två delar på 3x. Hörnet 3 · 3 = 9 fattas, så lägg till 9 på båda sidor: (x + 3)² = 25. Det kallas kvadratkomplettering. Då är x + 3 = ±5, alltså x = 2 eller x = −8.",
+   "x² + 6x = 16. Split 6x into two parts of 3x. The corner 3 × 3 = 9 is missing, so add 9 to both sides: (x + 3)² = 25. This is called completing the square. Then x + 3 = ±5, so x = 2 or x = −8.",
+   `${LRI("x² + 6x = 16")}. نقسم ${LRI("6x")} إلى جزأين كلٌّ منهما ${LRI("3x")}. ينقص الركنُ ${LRI("3 × 3 = 9")}، فنضيف 9 إلى الطرفين: ${LRI("(x + 3)² = 25")}. وهذا يُسمّى إكمال المربع. إذن ${LRI("x + 3 = ±5")}، أي ${LRI("x = 2")} أو ${LRI("x = −8")}.`),
   draw:()=>{const X0=100,Y0=130,P=180,Q=70;return[A.wipe(),
    A.p(`M${X0},${Y0}H${X0+P+Q}V${Y0+P}H${X0+P}V${Y0+P+Q}H${X0}Z`+R.line(X0+P,Y0,X0+P,Y0+P,.3)+R.line(X0,Y0+P,X0+P,Y0+P,.3),"k",4.5),
    A.hatch(`M${X0},${Y0}h${P}v${P}h${-P}Z`,"b"),A.hatch(`M${X0+P},${Y0}h${Q}v${P}h${-Q}Z`,"o"),A.hatch(`M${X0},${Y0+P}h${P}v${Q}h${-P}Z`,"o"),
@@ -321,7 +321,7 @@ const seg=(X,Y,xa,ya,xb,yb,c)=>A.p(R.line(X(xa),Y(ya),X(xb),Y(yb),.3),c,4.5);
 const sys=(e1,e2,c1="k",c2="k",y1=125,y2=185,size=46)=>{const w=Math.max(W(e1,size),W(e2,size)),x=400-w/2;return[brace(x-18,y1-44,y2+14),A.tx(e1,x,y1,size,c1,"start"),A.tx(e2,x,y2,size,c2,"start")]};
 const R8=[0,1,2,3,4,5,6,7,8];
 const SYS={steps:[
- {say:t3("Två klättergym. A kostar 150 kr i avgift plus 30 kr per besök. B kostar 60 kr per besök. Vid x besök kostar A y = 30x + 150 kr och B y = 60x kr.",
+ {say:t3("Två klättergym. A kostar 150 kr i avgift plus 30 kr per besök. B kostar 60 kr per besök. För x besök är kostnaden y = 30x + 150 kr på A och y = 60x kr på B.",
    "Two climbing gyms. A costs a 150 kr fee plus 30 kr per visit. B costs 60 kr per visit. For x visits, A costs y = 30x + 150 kr and B costs y = 60x kr.",
    `صالتان للتسلّق. في الصالة A رسوم قدرها 150 كرونة إضافةً إلى 30 كرونة لكل زيارة. وفي الصالة B تدفع 60 كرونة لكل زيارة. عند x زيارة تكون التكلفة ${LRI("y = 30x + 150")} كرونة في A و${LRI("y = 60x")} كرونة في B.`),
   draw:()=>[A.wipe(),A.p(R.rect(60,70,320,200,.4),"b",4),A.p(R.rect(420,70,320,200,.4),"o",4),
@@ -343,8 +343,8 @@ const SYS={steps:[
   draw:()=>[A.wipe(),A.tx(L(t3("Substitutionsmetoden","The substitution method","طريقة التعويض")),400,46,32,"b"),...sys("y = 30x + 150","y = 60x","b","o",118,174,42),
    A.tx("60x",388,262,44,"o","end"),A.tx("= 30x + 150",400,262,44,"b","start"),...note("− 30x",262,650),...eqR("30x","150",332,44),...note(`${DIVS()} 30`,332,650),
    A.hl(250,360,430,128),...eqR("x","5",402,44,"g"),...eqR("y",`60 ${MUL()} 5 = 300`,466,44,"g")]},
- {say:t3("Nu y = 2x + 1 och x + y = 7. Byt ut y i den andra ekvationen mot 2x + 1. Då blir 3x + 1 = 7, så x = 2. Sedan är y = 2 · 2 + 1 = 5.",
-   "Now y = 2x + 1 and x + y = 7. Replace y in the second equation with 2x + 1. Then 3x + 1 = 7, so x = 2. Then y = 2 × 2 + 1 = 5.",
+ {say:t3("Nu har vi y = 2x + 1 och x + y = 7. Byt ut y i den andra ekvationen mot 2x + 1. Då blir 3x + 1 = 7, så x = 2. Sedan är y = 2 · 2 + 1 = 5.",
+   "Now we have y = 2x + 1 and x + y = 7. Replace y in the second equation with 2x + 1. Then 3x + 1 = 7, so x = 2. Then y = 2 × 2 + 1 = 5.",
    `الآن ${LRI("y = 2x + 1")} و${LRI("x + y = 7")}. نعوّض عن y في المعادلة الثانية بـ ${LRI("2x + 1")}، فتصبح ${LRI("3x + 1 = 7")}، إذن ${LRI("x = 2")}. ثم ${LRI("y = 2 × 2 + 1 = 5")}.`),
   draw:()=>{const r=row(["x +",{s:"(2x + 1)",c:"b"},"= 7"],400,262,44,.2);return[A.wipe(),A.tx(L(t3("Byt ut y","Replace y","عوّض عن y")),400,46,32,"b"),...sys("y = 2x + 1","x + y = 7","b","k",118,174,42),
    A.arrow(470,104,r.pos[1]+70,226,"b",-46),...r.o,...eqR("3x + 1","7",332,44),...note("− 1",332,620),...eqR("3x","6",398,44),...note(`${DIVS()} 3`,398,620),
@@ -448,7 +448,7 @@ Object.assign(HELPX,{
    A.tx(N[0],115,222,32,"b"),...[100,120,140,160,180,200].map((v,i)=>txe(v,C(i),222,30,"b")),
    A.tx(N[1],115,302,32,"o"),...[0,40,80,120,160,200].map((v,i)=>txe(v,C(i),302,30,"o")),
    A.loop(C(5),220,44,118,"g"),...ansBox(L(t3("vecka 5: båda har 200 kr","week 5: both have 200 kr","الأسبوع 5: مع كلٍّ منهما 200 كرونة")),430,40)]}},
-  {say:t3("En hamburgare kostar lika mycket som två läsk. Hamburgare plus läsk kostar 90 kr. Byt ut hamburgaren mot två läsk: tre läsk kostar 90 kr, så en läsk kostar 30 kr.",
+  {say:t3("En hamburgare kostar lika mycket som två läsk. En hamburgare och en läsk kostar tillsammans 90 kr. Byt ut hamburgaren mot två läsk: tre läsk kostar 90 kr, så en läsk kostar 30 kr.",
    "A burger costs the same as two sodas. A burger plus a soda costs 90 kr. Replace the burger with two sodas: three sodas cost 90 kr, so one soda costs 30 kr.",
    "سعر الهامبرغر يساوي سعر علبتَي مشروب غازي. الهامبرغر مع علبة مشروب يكلّفان 90 كرونة. نعوّض عن الهامبرغر بعلبتين: ثلاث علب تكلّف 90 كرونة، إذن العلبة الواحدة تكلّف 30 كرونة."),
   draw:()=>{const kr=L(t3("90 kr","90 kr","90 كرونة"));return[...burger(200,110),A.tx("=",290,124,52),soda(370,108),soda(440,108),

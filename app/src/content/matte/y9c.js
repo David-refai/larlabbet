@@ -271,7 +271,7 @@ LESSONS.push(fixGen({id:"surf9",subject:"math",grades:"9",kind:"wb",
   if(level===1&&Math.random()<.3){let r,h;do{r=rint(3,6);h=rint(8,15)}while(!okPi(p=>2*p*r*h));
    const C=cylQ(r,h,false),man=rnd(2*Math.PI*r*h);
    return{kind:"num",ans:man,show:wu(fmt(man),"cm2"),hc:2,
-    q:[A.wipe(),...head2(T("Etiketten täcker hela burkens sida, men inte botten och lock.","The label covers the whole side of the can, but not the bottom or lid.","يغطّي الملصق جانب العلبة كله، لكن ليس القاع ولا الغطاء."),
+    q:[A.wipe(),...head2(T("Etiketten täcker hela sidan på burken, men inte botten och locket.","The label covers the whole side of the can, but not the bottom or lid.","يغطّي الملصق جانب العلبة كله، لكن ليس القاع ولا الغطاء."),
       T("Hur stor är etikettens area? Avrunda till hela cm².","What is the area of the label? Round to whole cm².","ما مساحة الملصق؟ قرّب إلى أقرب عدد صحيح.")),...C.q],
     sol:[C.sol[0],C.sol[1],C.sol[2],fin(A.hl(505,330,270,62)),fin(A.tx(wu(`A ≈ ${fmt(man)}`,"cm2"),640,376,40,"g"))]}}
   if(level===1){let r,h;do{r=rint(2,8);h=rint(3,15)}while(!okPi(p=>2*p*r*h+2*p*r*r));
@@ -292,7 +292,7 @@ LESSONS.push(fixGen({id:"surf9",subject:"math",grades:"9",kind:"wb",
    q:[A.wipe(),...head2(T("Pennburken har inget lock. Hur stor är dess begränsningsarea?","The pencil pot has no lid. What is its surface area?","علبة الأقلام بلا غطاء. ما مساحتها الكلية؟"),T("Avrunda till hela cm².","Round to the nearest whole cm².","قرّب الناتج إلى أقرب عدد صحيح.")),...C.q],sol:C.sol}}
 }));
 fixHelp({surf9:[
- {say:t3("Begränsningsarea är som presentpapper: hur mycket papper behövs för att täcka hela paketet? Vik upp kartongen, så blir den sex rektanglar. Lägg ihop deras areor.",
+ {say:t3("Begränsningsarea är som presentpapper: hur mycket papper behövs för att täcka hela paketet? Vik ut kartongen, så blir den sex rektanglar. Lägg ihop deras areor.",
    "Surface area is like wrapping paper: how much paper do you need to cover the whole present? Unfold the box and it becomes six rectangles. Add up their areas.",
    "المساحة الكلية مثل ورق تغليف الهدايا: كم ورقةً نحتاج لنغطي الهدية كلها؟ افرد العلبة فتصبح ستة مستطيلات، ثم اجمع مساحاتها."),
   draw:()=>{const c=cub(60,200,180,120,110),F=boxNet(400,110,120,70,60);
@@ -320,7 +320,7 @@ const SCALE9={steps:[
    "نكبّر مكعبًا بحيث يصبح طول كل حرفٍ ضعفَ ما كان. مقياس الطول 2."),
   draw:()=>{const a=cubeN(50,300,70,1),b=cubeN(200,230,140,2);return[A.wipe(),...a.o,...b.o,b.grid,qt(wu("1","cm"),85,410,28),qt(wu("2","cm"),270,410,28),
    A.arrow(150,250,206,214,"b",-20),A.tx(T("längdskala = 2","length scale = 2","مقياس الطول = 2"),620,130,36,"b")]}},
- {say:t3("Varje sida blir 2 · 2 = 4 gånger så stor. Areaskalan är 2² = 4.",
+ {say:t3("Varje sidoyta blir 2 · 2 = 4 gånger så stor. Areaskalan är 2² = 4.",
    "Each face becomes 2 × 2 = 4 times as big. The area scale is 2² = 4.",
    `تصبح مساحة كل وجهٍ ${LRI("2 × 2 = 4")} أضعاف ما كانت. مقياس المساحة ${LRI("2² = 4")}.`),
   draw:()=>[A.hatch("M50,300h70v70h-70Z","o"),A.hatch("M200,230h140v140h-140Z","o"),...[[235,290],[305,290],[235,360],[305,360]].map(([x,y],i)=>qt(i+1,x,y-8,28,"o")),
@@ -330,17 +330,18 @@ const SCALE9={steps:[
    `يصبح الحجم ${LRI("2 × 2 × 2 = 8")} أضعاف ما كان، فالمكعب الكبير يتسع لثمانية مكعبات صغيرة. مقياس الحجم ${LRI("2³ = 8")}.`),
   draw:()=>{const b=cub(200,230,140,140,140);return[A.hatch(b.top,"r"),A.hatch(b.side,"r"),A.tx(T("volymskala = 2³ = 8","volume scale = 2³ = 8","مقياس الحجم = 2³ = 8"),620,330,36,"r"),
    A.hl(480,370,280,60),A.tx(T("8 små kuber","8 small cubes","8 مكعبات صغيرة"),620,412,34,"g")]}},
- {say:t3("Det gäller alla likformiga figurer. Med längdskalan k blir areaskalan k² och volymskalan k³. Baklänges tar vi roten ur.",
-   "This works for all similar shapes. With the length scale k, the area scale is k² and the volume scale is k³. To go backwards, we take the root.",
-   "هذا يصحّ لكل الأشكال المتشابهة: إذا كان مقياس الطول k فمقياس المساحة k² ومقياس الحجم k³. وللرجوع نأخذ الجذر."),
+ {say:t3("Det gäller alla likformiga figurer. Med längdskalan k blir areaskalan k² och volymskalan k³. Baklänges: kvadratroten ur areaskalan ger k, och kubikroten ur volymskalan ger k. ∛27 = 3, för 3 · 3 · 3 = 27.",
+   "This works for all similar shapes. With the length scale k, the area scale is k² and the volume scale is k³. Going backwards: the square root of the area scale gives k, and the cube root of the volume scale gives k. ∛27 = 3, because 3 × 3 × 3 = 27.",
+   `هذا يصحّ لكل الأشكال المتشابهة: إذا كان مقياس الطول k فمقياس المساحة k² ومقياس الحجم k³. وللرجوع: الجذر التربيعي لمقياس المساحة يعطي k، والجذر التكعيبي لمقياس الحجم يعطي k. ${LRI("∛27 = 3")} لأن ${LRI("3 × 3 × 3 = 27")}.`),
   draw:()=>{const X=[150,400,650],C=["b","o","r"],H=L(t3(["längdskala","areaskala","volymskala"],["length scale","area scale","volume scale"],["مقياس الطول","مقياس المساحة","مقياس الحجم"]));
    const rows=[["2","4","8"],["3","9","27"],["10","100",fmt(1000)]],o=[A.wipe()];
    X.forEach((x,i)=>o.push(A.band(x-110,40,220,330,C[i]),A.tx(H[i],x,82,32,C[i]),A.tx(["k","k²","k³"][i],x,126,36,C[i])));o.push(A.p(R.line(50,144,750,144,.4),"k",3));
    rows.forEach((r,j)=>r.forEach((v,i)=>o.push(A.tx(v,X[i],205+j*65,42))));
-   o.push(A.hl(150,400,500,62),A.tx(lang==="ar"?`مقياس المساحة 25 ← ${LRI("k = √25 = 5")}`:T("areaskala 25 → k = √25 = 5","area scale 25 → k = √25 = 5",""),400,444,36,"g"));return o}},
- {say:t3("En pizza med diametern 30 cm mot en med 15 cm. Längdskalan är 2, så den stora har 2² = 4 gånger så mycket pizza!",
-   "A pizza with a 30 cm diameter against one with 15 cm. The length scale is 2, so the big one has 2² = 4 times as much pizza!",
-   `بيتزا قطرها 30 سم مقابل بيتزا قطرها 15 سم. مقياس الطول 2، إذن في الكبيرة ${LRI("2² = 4")} أضعاف كمية البيتزا!`),
+   o.push(A.hl(24,400,366,62),A.tx(lang==="ar"?`مقياس المساحة 25 ← ${LRI("k = √25 = 5")}`:T("areaskala 25 → k = √25 = 5","area scale 25 → k = √25 = 5",""),207,442,30,"o"),
+    A.hl(410,400,366,62),A.tx(lang==="ar"?`مقياس الحجم 27 ← ${LRI("k = ∛27 = 3")}`:T("volymskala 27 → k = ∛27 = 3","volume scale 27 → k = ∛27 = 3",""),593,442,30,"r"));return o}},
+ {say:t3("Jämför en pizza med diametern 30 cm och en med diametern 15 cm. Längdskalan är 2, så den stora har 2² = 4 gånger så mycket pizza!",
+   "Compare a pizza with a 30 cm diameter and one with a 15 cm diameter. The length scale is 2, so the big one has 2² = 4 times as much pizza!",
+   `قارن بيتزا قطرها 30 سم وأخرى قطرها 15 سم. مقياس الطول 2، إذن في الكبيرة ${LRI("2² = 4")} أضعاف كمية البيتزا!`),
   draw:()=>{const D=DIVS();return[A.wipe(),...pizza(110,300,60),...pizza(330,280,120),A.p(R.dashed(50,300,170,300,9),"k",2.5),A.p(R.dashed(210,280,450,280,9),"k",2.5),
    qt(wu("15","cm"),110,395,28),qt(wu("30","cm"),330,440,28),
    A.tx(`k = 30 ${D} 15 = 2`,625,150,36,"b"),A.tx(T("areaskala = 2² = 4","area scale = 2² = 4","مقياس المساحة = 2² = 4"),625,230,34,"o"),
@@ -411,7 +412,7 @@ LESSONS.push(fixGen({id:"scale9",subject:"math",grades:"9",kind:"wb",
     A.tx(`k = ∛${k**3} = ${k}`,640,262,36,"b"),fin(A.hl(505,290,270,62)),fin(A.tx(wu(`${hs} ${M} ${k} = ${ans}`,"cm"),640,336,38,"g"))]}}
 }));
 fixHelp({scale9:[
- {say:t3("Bygg med sockerbitar. En kub som är 2 bitar lång har 2 · 2 = 4 bitar på varje sida och 2 · 2 · 2 = 8 bitar totalt.",
+ {say:t3("Bygg med sockerbitar. En kub som är 2 bitar lång har 2 · 2 = 4 bitar på varje sidoyta och 2 · 2 · 2 = 8 bitar totalt.",
    "Build with sugar cubes. A cube that is 2 cubes long has 2 × 2 = 4 cubes on each face and 2 × 2 × 2 = 8 cubes in total.",
    `ابنِ بمكعبات السكر. المكعب الذي طوله قطعتان فيه ${LRI("2 × 2 = 4")} قطع على كل وجه، و${LRI("2 × 2 × 2 = 8")} قطع في المجموع.`),
   draw:()=>{const M=MUL(),a=cubeN(60,250,70,1),sq=cubeN(270,180,140,2),b=cubeN(540,180,140,2);
@@ -421,7 +422,7 @@ fixHelp({scale9:[
 Object.assign(HINTSX,{scale9:[
  {say:t3("Räkna först ut längdskalan k. Arean blir k² gånger så stor.","First work out the length scale k. The area becomes k² times as big.","احسب أولًا مقياس الطول k، ثم اضرب المساحة في k²."),cut:g=>g.sol.slice(0,1)},
  {say:t3("Räkna först ut längdskalan k. Volymen och vikten blir k³ gånger så stora.","First work out the length scale k. The volume and the weight become k³ times as big.","احسب أولًا مقياس الطول k، ثم اضرب الحجم أو الوزن في k³."),cut:g=>g.sol.slice(0,1)},
- {say:t3("Dela den stora arean eller volymen med den lilla. Längdskalan är roten ur kvoten.","Divide the big area or volume by the small one. The length scale is the root of that.","اقسم المساحة أو الحجم الأكبر على الأصغر. مقياس الطول هو جذر الناتج."),cut:g=>g.sol.slice(0,2)}]});
+ {say:t3("Dela den stora arean eller volymen med den lilla. Längdskalan är kvadratroten ur kvoten för area och kubikroten ur kvoten för volym.","Divide the big area or volume by the small one. The length scale is the square root of that for area and the cube root for volume.","اقسم المساحة أو الحجم الأكبر على الأصغر. مقياس الطول هو الجذر التربيعي للناتج في المساحة، والجذر التكعيبي في الحجم."),cut:g=>g.sol.slice(0,2)}]});
 
 /* =====================================================================
    4. pythapp9: Pythagoras in real life
@@ -466,7 +467,7 @@ const PYTH9={steps:[
    o.push(A.p(R.dashed(X(1),Y(2),X(7),Y(2),9),"o",4),A.p(R.dashed(X(7),Y(2),X(7),Y(10),9),"b",4),A.p(R.line(X(1),Y(2),X(7),Y(10),.2),"r",5),ra(X(7),Y(2),-1,-1,14),
     A.p(dots([[X(1),Y(2)],[X(7),Y(10)]]),"r",16),qt("A",X(1)-20,Y(2)+6,30,"r"),qt("B",X(7)-24,Y(10)+4,30,"r"),qt("6",X(4),Y(2)+30,28,"o"),qt("8",X(7)+20,Y(6)+8,28,"b"),
     A.tx(`Δx = 7 − 1 = 6`,620,140,34,"o"),A.tx(`Δy = 10 − 2 = 8`,620,210,34,"b"),A.tx(`AB² = 6² + 8² = 100`,620,285,32),A.hl(490,322,260,62),A.tx(`AB = √100 = 10`,620,368,36,"g"));return o}},
- {say:t3("Snickarknepet: mät 30 cm och 40 cm från hörnet. Är avståndet mellan märkena 50 cm är hörnet rätt, eftersom 30² + 40² = 50².",
+ {say:t3("Snickarknepet: mät 30 cm och 40 cm från hörnet. Är avståndet mellan märkena 50 cm är vinkeln rät, eftersom 30² + 40² = 50².",
    "The builder's trick: measure 30 cm and 40 cm from the corner. If the distance between the marks is 50 cm, the corner is square, because 30² + 40² = 50².",
    `حيلة النجّارين: قِس 30 سم و40 سم من الزاوية. إذا كانت المسافة بين العلامتين 50 سم فالزاوية قائمة، لأن ${LRI("30² + 40² = 50²")}.`),
   draw:()=>{const cx=110,cy=410;return[A.wipe(),A.hatch(`M${cx-30},${cy}h400v30h-400Z`,"o"),A.hatch(`M${cx-30},${cy}v-330h30v330Z`,"o"),A.p(R.rect(cx-30,cy,400,30,.3)+R.rect(cx-30,cy-330,30,330,.3),"o",4),
@@ -496,7 +497,7 @@ LESSONS.push(fixGen({id:"pythapp9",subject:"math",grades:"9",kind:"wb",
      fin(A.hl(500,318,260,62)),fin(A.tx(wu(`${w+h} − ${fmt(rnd(c))} = ${fmt(ans)}`,"m"),630,364,fitS(`${w+h} − ${rnd(c)} = ${ans} m`,250,38),"g"))]}}
   /* level 2: the carpenter's check, is the corner a right angle? */
   if(level===2&&Math.random()<.3){const [a0,b0,c0]=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17]]),k=c0>12?5:10,a=a0*k,b=b0*k,yes=Math.random()<.5,c=yes?c0*k:c0*k+pick([-3,-2,-1,1,2,3]),ok=a*a+b*b===c*c;
-   const O=[t3("Ja, hörnet är rätt (90°)","Yes, the corner is right (90°)","نعم، الزاوية قائمة (90°)"),t3("Nej, hörnet är inte 90°","No, the corner is not 90°","لا، الزاوية ليست 90°")],ans=ok?0:1,cx=110,cy=420,sx=Math.min(300/b,300/a),pa=a*sx,pb=b*sx;
+   const O=[t3("Ja, vinkeln är rät (90°)","Yes, it is a right angle (90°)","نعم، الزاوية قائمة (90°)"),t3("Nej, vinkeln är inte rät","No, it is not a right angle","لا، الزاوية ليست قائمة")],ans=ok?0:1,cx=110,cy=420,sx=Math.min(300/b,300/a),pa=a*sx,pb=b*sx;
    return{kind:"choice",opts:O,ans,show:L(O[ans]),hc:2,
     q:[A.wipe(),...head2(T(`En snickare mäter ${a} cm och ${b} cm från hörnet. Mellan märkena är det ${c} cm.`,`A carpenter measures ${a} cm and ${b} cm from the corner. The marks are ${c} cm apart.`,`يقيس نجّار ${wu(a,"cm")} و${wu(b,"cm")} من الركن، والمسافة بين العلامتين ${wu(c,"cm")}.`),
       L(pick([t3("Är hörnet rätvinkligt?","Is the corner a right angle?","هل الزاوية قائمة؟"),t3("Avgör om vinkeln är rät.","Decide if the angle is a right angle.","حدّد هل الزاوية قائمة.")]))),
@@ -559,5 +560,5 @@ fixHelp({pythapp9:[
 Object.assign(HINTSX,{pythapp9:[
  {say:t3("Diagonalen är hypotenusan. Använd c² = a² + b². Snett över: jämför diagonalen med de två kanterna tillsammans.","The diagonal is the hypotenuse. Use c² = a² + b². Across: compare the diagonal with the two edges together.",`القطر هو الوتر. استخدم ${LRI("c² = a² + b²")}. عبر الملعب: قارن القطر بالحافتين معًا.`),cut:g=>g.sol.slice(0,2)},
  {say:t3("Stegen är hypotenusan. Ta stegens längd i kvadrat minus avståndet i kvadrat.","The ladder is the hypotenuse. Take the ladder's length squared minus the distance squared.","السلّم هو الوتر. اطرح مربع المسافة من مربع طول السلّم."),cut:g=>g.sol.slice(0,1)},
- {say:t3("Rita en rätvinklig triangel mellan punkterna. Räkna stegen i x-led och i y-led. Är hörnet rätt? Jämför a² + b² med c².","Draw a right-angled triangle between the points. Count the steps along x and along y. Is the corner right? Compare a² + b² with c².","ارسم مثلثًا قائم الزاوية بين النقطتين، ثم عُدّ الخطوات أفقيًا وعموديًا. هل الزاوية قائمة؟ قارن a² + b² مع c²."),cut:g=>g.sol.slice(0,2)}]});
+ {say:t3("Rita en rätvinklig triangel mellan punkterna. Räkna stegen i x-led och i y-led. Är vinkeln rät? Jämför a² + b² med c².","Draw a right-angled triangle between the points. Count the steps along x and along y. Is it a right angle? Compare a² + b² with c².","ارسم مثلثًا قائم الزاوية بين النقطتين، ثم عُدّ الخطوات أفقيًا وعموديًا. هل الزاوية قائمة؟ قارن a² + b² مع c²."),cut:g=>g.sol.slice(0,2)}]});
 }

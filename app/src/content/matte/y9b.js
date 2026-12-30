@@ -92,9 +92,9 @@ const LN={steps:[
     tl(L(t3("efter 2 h: 80 %","after 2 h: 80%","بعد ساعتين: 80%")),RX,135,30,"r"),tl(L(t3("efter 5 h: 50 %","after 5 h: 50%","بعد 5 ساعات: 50%")),RX,180,30,"r"),
     ...stepTri(P,2,80,5,50,"Δx = 3","Δy = −30"),
     ...frow([["t","k ="],["f","−30","3"],["t","="],["t","−10","g"]],RX,250,40)]}},
- {say:t3("Sätt in punkten (2, 80): 80 = −10 · 2 + m, så m = 100. Ekvationen y = −10x + 100 betyder: fulladdad från början och 10 % mindre varje timme.",
-   "Put in the point (2, 80): 80 = −10 × 2 + m, so m = 100. The equation y = −10x + 100 means: fully charged at the start and 10% less every hour.",
-   `نعوّض النقطة (2, 80): ${LRI("80 = −10 × 2 + m")}، إذن ${LRI("m = 100")}. المعادلة ${LRI("y = −10x + 100")} تعني: البطارية مشحونة بالكامل في البداية وتنقص 10% كل ساعة.`),
+ {say:t3("Sätt in punkten (2, 80): 80 = −10 · 2 + m, så m = 100. Ekvationen y = −10x + 100 betyder: fulladdad från början, och laddningen minskar med 10 procentenheter varje timme.",
+   "Put in the point (2, 80): 80 = −10 × 2 + m, so m = 100. The equation y = −10x + 100 means: fully charged at the start, and the charge drops by 10 percentage points every hour.",
+   `نعوّض النقطة (2, 80): ${LRI("80 = −10 × 2 + m")}، إذن ${LRI("m = 100")}. المعادلة ${LRI("y = −10x + 100")} تعني: البطارية مشحونة بالكامل في البداية، وتنقص الشحنة 10 نقاط مئوية كل ساعة.`),
   draw:()=>{const P=plot({l:90,r:410,t:100,b:440,x0:0,x1:10,y0:0,y1:100,gx:1,gy:10,xs:2,ys:20,xl:"h",yl:"%"});
    return[A.tx(`80 = −10 ${MUL()} 2 + m`,RX,325,38),A.tx("m = 100",RX,375,40,"g"),
     A.hl(RX-170,398,340,66),A.tx("y = −10x + 100",RX,448,48,"g")]}}
@@ -307,8 +307,8 @@ const EX={steps:[
    return[A.wipe(),...P.o,A.p(curve(P,x=>160*.5**(x/5),0,20),"b",4.5),...pts.slice(1,4).map(x=>A.p(R.dashed(P.X(x),P.Y(160*.5**(x/5)),P.X(x),P.ax,9),"o",3)),A.p(dots(pts.map(x=>[P.X(x),P.Y(160*.5**(x/5))])),"r",15),
     A.tx(L(t3("Koffein i kroppen","Caffeine in the body","الكافيين في الجسم")),640,90,34,"b"),A.tx(L(t3("halveringstid 5 h","half-life 5 h","عمر النصف 5 ساعات")),640,145,32,"r"),
     ...[0,1,2,3].map(i=>tl(`${i*5} h: ${160/2**i} mg`,640,210+i*50,32,i===3?"g":"k")),A.tx(L(t3(`${MUL()} 0,5 var 5:e timme`,"× 0.5 every 5 hours","يُضرب في 0.5 كل 5 ساعات")),640,430,30,"o")]}},
- {say:t3("Är förändringsfaktorn större än 1 växer det. Är den mellan 0 och 1 minskar det. +3 % ger 1,03 och −20 % ger 0,80.",
-   "If the change factor is greater than 1, it grows. If it is between 0 and 1, it shrinks. +3% gives 1.03 and −20% gives 0.80.",
+ {say:t3("Är förändringsfaktorn större än 1 ökar värdet. Är den mellan 0 och 1 minskar värdet. +3 % ger 1,03 och −20 % ger 0,80.",
+   "If the change factor is greater than 1, the value grows. If it is between 0 and 1, the value shrinks. +3% gives 1.03 and −20% gives 0.80.",
    "إذا كان معامل التغيّر أكبر من 1 فالكمية تنمو، وإذا كان بين 0 و1 فهي تتناقص. ‎+3%‎ تعطي 1.03، و‎−20%‎ تعطي 0.80."),
   draw:()=>{const o=[A.wipe()],C=[220,580];[[x=>2**x,"b",t3("tillväxt","growth","نمو"),"a > 1",[["+3 %",1.03],["+25 %",1.25],[L(t3("fördubbling","doubling","تضاعف")),2]]],
    [x=>2**-x,"r",t3("minskning","decay","تناقص"),"0 < a < 1",[["−20 %",.8],["−3 %",.97],[L(t3("halvering","halving","تنصيف")),.5]]]].forEach(([f,c,nm,cond,ex],i)=>{
@@ -471,9 +471,9 @@ LESSONS.push({id:"pct9",subject:"math",grades:"9",kind:"wb",
 });
 
 Object.assign(HELPX,{
- exp9:[{say:t3("Du berättar en hemlighet för 2 kompisar. Var och en berättar för 2 nya, och så vidare. 1, 2, 4, 8, 16: antalet fördubblas i varje steg.",
-   "You tell a secret to 2 friends. Each of them tells 2 new people, and so on. 1, 2, 4, 8, 16: the number doubles at every step.",
-   "تخبر صديقين بسرّ، ثم يخبر كل واحد منهما شخصين جديدين، وهكذا. 1 ثم 2 ثم 4 ثم 8 ثم 16: يتضاعف العدد في كل خطوة."),
+ exp9:[{say:t3("Du berättar en hemlighet för 2 kompisar. Var och en berättar för 2 nya, och så vidare. 1, 2, 4, 8, 16: antalet nya personer fördubblas i varje steg.",
+   "You tell a secret to 2 friends. Each of them tells 2 new people, and so on. 1, 2, 4, 8, 16: the number of new people doubles at every step.",
+   "تخبر صديقين بسرّ، ثم يخبر كل واحد منهما شخصين جديدين، وهكذا. 1 ثم 2 ثم 4 ثم 8 ثم 16: يتضاعف عدد الأشخاص الجدد في كل خطوة."),
   draw:()=>{const o=[],Y=i=>70+i*80,X=(i,j)=>400+(j-(2**i-1)/2)*(i<4?680/2**i:44);let ln="";
    for(let i=1;i<5;i++)for(let j=0;j<2**i;j++)ln+=R.line(X(i-1,j>>1),Y(i-1)+10,X(i,j),Y(i)-10,.2);
    o.push(A.p(ln,"#9aa8c4",2.5));for(let i=0;i<5;i++){o.push(A.p(dots([...Array(2**i)].map((_,j)=>[X(i,j),Y(i)])),i===4?"g":"b",i===4?20:22),tl(2**i,40,Y(i)+9,30,"o"))}

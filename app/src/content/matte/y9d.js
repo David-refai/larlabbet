@@ -72,11 +72,11 @@ const COMB={steps:[
    o.push(A.p(leaves.map(([y,ly])=>R.line(286,y,418,ly,.3)).join(""),"k",3));
    o.push(...shapes(PANTS,leaves.map(([,ly,j])=>[450,ly,PC[j]]),50));
    o.push(...leaves.map(([,ly],i)=>txe(i+1,510,ly+10,30,"g")));return o}},
- {say:t3("Varje tröja kan kombineras med 2 byxor. 3 val gånger 2 val: 3 · 2 = 6. Det kallas multiplikationsprincipen.",
+ {say:t3("Varje tröja kan kombineras med 2 par byxor. 3 val gånger 2 val: 3 · 2 = 6. Det kallas multiplikationsprincipen.",
    "Each top goes with 2 pairs of trousers. 3 choices times 2 choices: 3 × 2 = 6. This is called the multiplication principle.",
    `كل قميص يمكن أن يُلبس مع بنطالين. عدد الخيارات 3 مضروبًا في 2: ${LRI("3 × 2 = 6")}. وهذا يُسمّى مبدأ الضرب.`),
   draw:()=>[A.p(R.loop(510,270,26,196),"g"),A.hl(568,232,192,62),A.tx(`3 ${MUL()} 2 = 6`,664,280,52,"g"),
-   A.tx(L(t3("kombinationer","outfits","تشكيلات")),664,340,30,"g"),A.tx(L(t3("3 tröjor","3 tops","3 قمصان")),664,140,28,"b"),A.tx(L(t3("2 byxor var","2 trousers each","بنطالان لكل قميص")),664,180,28,"o")]},
+   A.tx(L(t3("kombinationer","outfits","تشكيلات")),664,340,30,"g"),A.tx(L(t3("3 tröjor","3 tops","3 قمصان")),664,140,28,"b"),A.tx(L(t3("2 par byxor var","2 trousers each","بنطالان لكل قميص")),664,180,28,"o")]},
  {say:t3("Lägg till 2 par skor. Nu blir det 3 · 2 · 2 = 12 kombinationer. Multiplicera antalet val i varje steg.",
    "Add 2 pairs of shoes. Now there are 3 × 2 × 2 = 12 outfits. Multiply the number of choices at each step.",
    `أضف زوجين من الأحذية. يصبح العدد ${LRI("3 × 2 × 2 = 12")} تشكيلة. اضرب عدد الخيارات في كل خطوة.`),
@@ -221,7 +221,7 @@ const P35=[[3,5],[2,5]],PW=[[3,5],[2,5],[3,5],[2,5]],PWO=[[2,4],[2,4],[3,4],[1,4
 const prodRow=(T,i,a,b,res,size=36,col="k")=>mrow([F(...a),MUL(),F(...b),"=",{f:res,c:"g",ans:true}],T.X2+56,T.Y2[i]+10,size,col,"start");
 const Pw=(t,y,c)=>{const w=L(t),hw=(lang==="ar"?w.length*13:tw(w,40))/2,x=560;return[A.tx("P(",x-hw-4,y,44,c,"end"),A.tx(w,x,y,40,c),A.tx(") =",x+hw+4,y,44,c,"start")]};
 const PRB={steps:[
- {say:t3("I påsen finns 3 röda och 2 gröna godisbitar. Du tar en utan att titta. Chansen att få en röd är 3/5.",
+ {say:t3("I påsen finns 3 röda och 2 gröna godisbitar. Du tar en bit utan att titta. Chansen att få en röd är 3/5.",
    "The bag has 3 red and 2 green sweets. You take one without looking. The chance of getting a red one is 3/5.",
    `في الكيس 3 قطع حلوى حمراء وقطعتان خضراوان. تأخذ واحدة دون أن تنظر. احتمال أن تكون حمراء هو ${LRI("3/5")}.`),
   draw:()=>[A.wipe(),...BAGS.candy(230,250,1.7,3,2),...Pw(t3("röd","red","حمراء"),212,"r"),...A.frac(3,5,690,198,44,"r"),
@@ -313,7 +313,7 @@ const CRT={steps:[
    "لكن المحور y يبدأ من 92 وليس من 0. إذا رسمنا من 0 يصبح العمودان متقاربين جدًا في الطول. الفرق 4 نقاط مئوية فقط."),
   draw:()=>{const C=bars9({x:510,y:110,w:240,h:280,base:0,top:100,step:20,vals:[98,94],names:["A","B"],cols:["b","o"]});
    return[A.loop(84,391,30,20,"r"),...C.axis,...C.B,...C.N,A.tx(L(t3("börjar på 0","starts at 0","يبدأ من 0")),630,476,30,"g")]}},
- {say:t3("Ett företag sålde 2 miljoner mobiler förra året och 4 miljoner i år. Bilden blev dubbelt så hög och dubbelt så bred, så ytan blev fyra gånger så stor. Det ser ut som fyra gånger fler!",
+ {say:t3("Ett företag sålde 2 miljoner mobiler förra året och 4 miljoner i år. Bilden blev dubbelt så hög och dubbelt så bred, så ytan blev fyra gånger så stor. Det ser ut som fyra gånger så många!",
    "A company sold 2 million phones last year and 4 million this year. The picture got twice as tall and twice as wide, so its area became four times as big. It looks like four times as many!",
    "باعت شركة مليوني هاتف في العام الماضي و4 ملايين هذا العام. صارت الصورة أطول بمرتين وأعرض بمرتين، فأصبحت مساحتها أكبر بأربع مرات. فيبدو العدد أكبر بأربع مرات!"),
   draw:()=>[A.wipe(),A.tx(L(t3("Sålda mobiler","Phones sold","الهواتف المبيعة")),400,56,38,"b"),phone(150,380,64,110,"o"),phone(380,380,128,220,"b"),
@@ -373,11 +373,13 @@ LESSONS.push({id:"crit9",subject:"math",grades:"9",kind:"wb",
     {a:t3("glass","ice cream","البوظة"),b:t3("solbränna","sunburn","حروق الشمس"),c:t3("varmt och soligt väder","hot sunny weather","الطقس الحار المشمس"),
      s:t3("Ju mer glass som säljs, desto fler får solbränna.","The more ice cream is sold, the more people get sunburnt.","كلما زادت مبيعات البوظة زاد عدد المصابين بحروق الشمس.")},
     {a:t3("brandmän","firefighters","رجال الإطفاء"),b:t3("skador","damage","الأضرار"),c:t3("hur stor branden är","how big the fire is","حجم الحريق"),
+     p:[t3("Fler brandmän orsakar större skador.","More firefighters cause more damage.","زيادة رجال الإطفاء تسبّب زيادة الأضرار."),t3("Större skador orsakar fler brandmän.","More damage causes more firefighters.","زيادة الأضرار تسبّب زيادة رجال الإطفاء.")],
      s:t3("Ju fler brandmän som kommer, desto större blir skadorna.","The more firefighters come, the bigger the damage.","كلما زاد عدد رجال الإطفاء زادت الأضرار.")},
     {a:t3("skostorlek","shoe size","مقاس الحذاء"),b:t3("läsförmåga","reading skill","مهارة القراءة"),c:t3("barnens ålder","the children's age","عمر الأطفال"),
+     p:[t3("Större skor gör att barn läser bättre.","Bigger shoes make children read better.","الأحذية الأكبر تجعل الأطفال يقرؤون بشكل أفضل."),t3("Bättre läsförmåga gör att barn får större skor.","Better reading gives children bigger shoes.","تحسّن القراءة يجعل أحذية الأطفال أكبر.")],
      s:t3("Barn med större skor läser ofta bättre.","Children with bigger shoes often read better.","الأطفال ذوو الأحذية الأكبر يقرؤون غالبًا بشكل أفضل.")}]);
-   const O=[t3(`Något annat, ${L(C.c)}, påverkar båda.`,`Something else, ${L(C.c)}, affects both.`,`شيء آخر، ${L(C.c)}، يؤثّر في الاثنين.`),t3(`Mer ${L(C.a)} orsakar mer ${L(C.b)}.`,`More ${L(C.a)} causes more ${L(C.b)}.`,`زيادة ${L(C.a)} تسبّب زيادة ${L(C.b)}.`),
-    t3(`Mer ${L(C.b)} orsakar mer ${L(C.a)}.`,`More ${L(C.b)} causes more ${L(C.a)}.`,`زيادة ${L(C.b)} تسبّب زيادة ${L(C.a)}.`)],sh=shuffle([0,1,2]),ans=sh.indexOf(0);
+   const O=[t3(`Något annat, ${L(C.c)}, påverkar båda.`,`Something else, ${L(C.c)}, affects both.`,`شيء آخر، ${L(C.c)}، يؤثّر في الاثنين.`),C.p?C.p[0]:t3(`Mer ${L(C.a)} orsakar mer ${L(C.b)}.`,`More ${L(C.a)} causes more ${L(C.b)}.`,`زيادة ${L(C.a)} تسبّب زيادة ${L(C.b)}.`),
+    C.p?C.p[1]:t3(`Mer ${L(C.b)} orsakar mer ${L(C.a)}.`,`More ${L(C.b)} causes more ${L(C.a)}.`,`زيادة ${L(C.b)} تسبّب زيادة ${L(C.a)}.`)],sh=shuffle([0,1,2]),ans=sh.indexOf(0);
    const q=[...head([C.s,pick([t3("Vilken förklaring är rimligast?","Which explanation is most reasonable?","أي تفسير هو الأرجح؟"),t3("Avgör vad sambandet beror på.","Decide what the connection is caused by.","حدّد سبب هذه العلاقة.")])],30,52),
     A.p(R.rect(110,200,200,90,.3),"b",4),A.tx(L(C.a),210,256,fit(L(C.a),30,180),"b"),A.p(R.rect(490,200,200,90,.3),"o",4),A.tx(L(C.b),590,256,fit(L(C.b),30,180),"o"),
     A.p(R.dashed(320,245,480,245,10),"k",3),A.tx("?",400,230,40,"r")];
@@ -406,12 +408,12 @@ LESSONS.push({id:"crit9",subject:"math",grades:"9",kind:"wb",
   if(level===1){let N,n,k;do{N=pick([300,400,500,600,800,1200]);n=pick([20,25,50,100]);k=rint(Math.ceil(n*.1),Math.floor(n*.9))}while(N*k%n);
    const act=pick(ACT),ans=N*k/n,p=100*k/n,cols=n===25?5:10,rows=n/cols,cs=n===100?15:n===25?26:26,gx=620-cols*cs/2,gy=150;
    const ar100=n===100?"طالب":"طالبًا";
-   const q=[...head([t3(`Skolan har ${N} elever. Du frågar ${n} slumpvis valda elever.`,`The school has ${N} students. You ask ${n} randomly chosen students.`,`في المدرسة ${N} طالب. تسأل ${n} ${ar100} يُختارون عشوائيًا.`),
+   const q=[...head([t3(`Skolan har ${fmt(N)} elever. Du frågar ${n} slumpvis valda elever.`,`The school has ${fmt(N)} students. You ask ${n} randomly chosen students.`,`في المدرسة ${fmt(N)} طالب. تسأل ${n} ${ar100} يُختارون عشوائيًا.`),
      t3(`${k} av dem ${act.sv}.`,`${k} of them ${act.en}.`,`${k} منهم ${act.ar}.`),
      t3(`Ungefär hur många elever på hela skolan ${act.sv}?`,`About how many students at the whole school ${act.en}?`,`كم طالبًا في المدرسة كلها ${act.ar} تقريبًا؟`)],28,44,40)];
    const sch=crowd(80,180,10,8,30);let gd="";for(let r=0;r<=rows;r++)gd+=R.line(gx,gy+r*cs,gx+cols*cs,gy+r*cs,.1);for(let c=0;c<=cols;c++)gd+=R.line(gx+c*cs,gy,gx+c*cs,gy+rows*cs,.1);
    const cells=[];for(let i=0;i<k;i++){const r=Math.floor(i/cols),c=i%cols;cells.push(`M${gx+c*cs},${gy+r*cs}h${cs}v${cs}h${-cs}Z`)}
-   q.push(A.p(R.rect(60,160,310,240,.3),"k",3),A.p(dots(sch),"#8a94a6",12),A.tx(L(t3(`hela skolan: ${N}`,`whole school: ${N}`,`المدرسة كلها: ${N}`)),215,440,28),
+   q.push(A.p(R.rect(60,160,310,240,.3),"k",3),A.p(dots(sch),"#8a94a6",12),A.tx(L(t3(`hela skolan: ${fmt(N)}`,`whole school: ${fmt(N)}`,`المدرسة كلها: ${fmt(N)}`)),215,440,28),
     A.hatch(cells.join(""),"o"),A.p(gd,"k",2.5),A.tx(L(t3(`urvalet: ${n}`,`sample: ${n}`,`العيّنة: ${n}`)),620,gy+rows*cs+36,28));
    const yb=gy+rows*cs+36;
    return{kind:"num",ans,show:fmt(ans),q,sol:[...mrow([F(k,n),"=",dec9(k/n,3),"=",pct9(p)],620,yb+56,32,"o"),
@@ -474,7 +476,7 @@ const PRG={steps:[
    "يستطيع الحاسوب أيضًا أن يرمي حجر نرد 600 مرة في ثانية واحدة. لا نعرف بالضبط ما سيطبعه، لكنه نحو سدس 600، أي قرابة 100 ستة."),
   draw:()=>{const sx=N9("sex"),k=N9("kast");return[A.wipe(),...code9(["import random",`${sx} = 0`,"for i in range(600):",[1,`${k} = random.randint(1, 6)`],[1,`if ${k} == 6:`],[2,`${sx} = ${sx} + 1`],`print(${sx})`]),
    A.tx(L(t3("== betyder ”är lika med”","== means “is equal to”","== تعني «يساوي»")),250,450,26,"o"),
-   ...mrow([F(1,6),MUL(),"600","≈ 100"],650,140,40,"b"),A.tx(L(t3("tre körningar:","three runs:","ثلاث مرات تشغيل:")),650,250,28),
+   ...mrow([F(1,6),MUL(),"600","= 100"],650,140,40,"b"),A.tx(L(t3("tre körningar:","three runs:","ثلاث مرات تشغيل:")),650,250,28),
    A.tx("97     104     101",650,300,36,"g"),A.tx(L(t3("nästan 100 varje gång","almost 100 every time","قرابة 100 في كل مرة")),650,360,28,"g")]}}
 ]};
 const mach=(f,k)=>[A.p(R.rect(570,110,150,76,.3),"b",4),A.tx(f,645,158,30,"b"),A.arrow(500,148,562,148,"k"),A.tx(k,520,130,28,"o"),A.arrow(728,148,782,148,"k"),A.tx("?",760,130,30,"g")];
