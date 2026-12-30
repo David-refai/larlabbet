@@ -25,7 +25,7 @@ import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {Lashes, MASCARA} from "./lashes";
 import {markPicture} from "./brands";
-import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, carry, cupped, feeling, upright, gripAt, hangFrom, folded, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
+import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, Around, along, breathe, carry, cupped, feeling, upright, gripAt, hangFrom, folded, joined, LAST, lifted, ROUND as LOOPS, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
@@ -673,9 +673,11 @@ export class Figure3 {
     this.lashK = this.mesh.lash ? l.lashK || 1 : 0; this.comb();
     this.stride = Math.min(1, ...Object.keys(want).map(n => items[n]?.stride ?? 1)); /* a skirt makes the steps shorter */
     const bagArms = (bagn && items[bagn].arms) || [0, 0], wide = items[dress]?.arms || [0, 0]; this.spread = [0, 1].map(i => Math.max(bagArms[i], wide[i]));      /* a wide skirt holds them out too */
+    this.trunk = new Around(Object.keys(this.mesh).filter(n => /^(top|bot|dress|suit)-/.test(n) && this.geo[n].getAttribute("skinWeight")).map(n => this.geo[n]));
     this.tall = HEIGHT[l.h] || HEIGHT[1]; this.takes(names.find(n => items[n]?.carry), clothes); this.pose("idle", 0);
     const more = beside(this.mesh.skin as THREE.SkinnedMesh, Object.keys(this.mesh).filter(n => /^(top|bot|dress|suit)-/.test(n)).map(n => this.mesh[n] as THREE.SkinnedMesh), this.names); if (Math.max(...more) > 0) { this.spread = this.spread.map((q, i) => q + more[i]); if (this.hold) this.hold.stance = []; this.pose("idle", 0); }      /* and so does a wide coat (beside.ts) */
   }
+  private trunk: Around | null = null;
   /* a bag under the arm holds it out a little (`arms` in the bag's row: radians for the left and the right arm) */ private spread = [0, 0]; private tall = HEIGHT[1]; private on: Record<string, number> = {}; private under = {hat: "", tipped: 0, hair: [] as string[]}; private body = 0; private who = 0; private iris = ""; private lid = 0; private stride = 1;
   /* a bag in the hand (moves/carry.ts): the arm is held out just so far that the bag hangs free of what is worn round the legs. `carry` in its row = where the hand holds it, and half its thickness */
   private strapped = ""; private hold: Hold | null = null; private inHand: THREE.Mesh | null = null;
@@ -691,14 +693,16 @@ export class Figure3 {
   pose(mv: Move, t: number, layers: Layer[] = [], you = 0) {
     const b = this.bones, rig = this.rig; this.clock = t; rig.you = you; rig.stride = this.road ? 1 : this.stride; /* on a road the whole step is made smaller (onRoad) */
     rig.wide = BUILD[this.body]?.out || 0; rig.g = +(this.who === 1); rig.m = +(this.who === 2); rig.near = rig.g * .032 - rig.m * .026;
-    const hold = this.hold; if (hold && !hold.stance.length) stanceOf(rig, hold); for (const n in b) b[n].rotation.set(0, 0, 0);
-    b.hips.position.copy(this.rest.hips);
-    for (const s of ["L", "R"] as const) { b["shoulder" + s].position.copy(this.rest["shoulder" + s]).sub(this.rest.chest); rig.foot[s].way.set(0, 0, 0); rig.foot[s].turn.identity(); }
+    const hold = this.hold; if (hold && !hold.stance.length) stanceOf(rig, hold);
+    const none = () => { for (const n in b) b[n].rotation.set(0, 0, 0); b.hips.position.copy(this.rest.hips); for (const s of ["L", "R"] as const) { b["shoulder" + s].position.copy(this.rest["shoulder" + s]).sub(this.rest.chest); rig.foot[s].way.set(0, 0, 0); rig.foot[s].turn.identity(); } };
+    /* the arms go round the body and what is worn, not through it (clear.ts): what that takes is worked out the first time a move is used in an outfit. Only for the recorded moves: an arm that is posed by hand (arm.ts) stays as it was put */
+    const trunk = this.trunk; for (const n of [mv, ...layers.map(l => l.mv)]) if (trunk && (n in LOOPS || n in LAST) && !trunk.has(n)) trunk.make(rig, n, {long: LOOPS[n as "run"] || LAST[n as "wave"] || 1, round: n in LOOPS, at: joined(n) || BASES[n as Base] || GESTURES[n as Gesture]}, () => { none(); BASES.idle(rig); });
+    none();
     /* standing: the feet stay where they are in the stance (`stands`), whatever the body above them does */
-    const base = mv in BASES ? mv as Base : "idle", stand = base === "idle"; BASES[base](rig, t); if (stand) { stands(rig, this.feet); if (t > 0 && base === mv) breathe(rig, t); }
+    const base = mv in BASES ? mv as Base : "idle", stand = base === "idle"; BASES[base](rig, t); trunk?.put(rig, base, t); if (stand) { stands(rig, this.feet); if (t > 0 && base === mv) breathe(rig, t); }
     this.felt.fill(0); this.away = this.plain = 0;
     for (const l of base !== mv ? [{mv: mv as Gesture, t, w: 1}, ...layers] : layers) if (l.w > .001) {
-      const w = Math.min(1, l.w), e = feeling(l.mv, l.t); this.lay(GESTURES[l.mv], l.t, w); this.away += (+AWAY.has(l.mv) - this.away) * w; this.plain += (+PLAIN.has(l.mv) - this.plain) * w;
+      const w = Math.min(1, l.w), e = feeling(l.mv, l.t); this.lay((r, t) => { GESTURES[l.mv](r, t); trunk?.put(r, l.mv, t); }, l.t, w); this.away += (+AWAY.has(l.mv) - this.away) * w; this.plain += (+PLAIN.has(l.mv) - this.plain) * w;
       if (e) for (let i = 0; i < e.length; i++) this.felt[i] += (e[i] - this.felt[i]) * w;
     }
     const on = base !== mv ? 1 : Math.min(1, layers.reduce((a, l) => a + l.w, t)); if (stand && on > 0 && !STEPS.has(mv) && !layers.some(l => STEPS.has(l.mv))) reach(rig, this.feet, on);
@@ -725,7 +729,7 @@ export class Figure3 {
   private rig: Rig = (() => {
     const S = this, rx = (n: string, x: number, y = 0, z = 0) => { S.bones[n].rotation.set(x, y, z); };
     const foot = () => ({way: new THREE.Vector3(), turn: new THREE.Quaternion()});
-    return {b: this.bones, rest: this.rest, g: 0, m: 0, near: 0, wide: 0, stride: 1, you: 0, rx, foot: {L: foot(), R: foot()}, out: (side: "L" | "R") => S.rig.wide + S.spread[side === "L" ? 0 : 1],
+    return {b: this.bones, rest: this.rest, g: 0, m: 0, near: 0, wide: 0, stride: 1, you: 0, rx, foot: {L: foot(), R: foot()}, worn: () => Object.fromEntries(Object.keys(S.mesh).map(n => [n, S.geo[n]])), get skull() { return S.tall.head / S.tall.k; }, out: (side: "L" | "R") => S.rig.wide + S.spread[side === "L" ? 0 : 1],
       bend: (n: "foreL" | "foreR", x: number, inn = 0) => { const b = S.bones[n]; b.quaternion.setFromAxisAngle(ELBOW[n], -x); if (inn) b.quaternion.premultiply(turn.setFromAxisAngle(Z, n === "foreL" ? -inn : inn)); },
       arm: (side: "L" | "R", x: number, out: number, y = 0) => { const s = side === "L" ? 1 : -1, w = S.rig.wide; rx("arm" + side, x, y * s, s * ((out < 0 ? out + w : out) + S.spread[side === "L" ? 0 : 1])); }};
   })();

@@ -63,6 +63,8 @@ The measure is the grey hoodie and the jeans in `klader-tyg/STANDARD-val-2.jpg` 
 
 Before you send a picture, look at four sides and close up, in a light, a middle and a dark colour, on builds 0, 4, 6 and 7, girl and boy, and with long hair, a hijab and a bag. Nothing may come through.
 
+Run the joint test on every new piece before that: `node tools/avatar/joints.mjs` takes every joint to its end and says where the body or what is worn under the piece comes through (how to run it: "Every joint to its end" in `docs/avatar.md`). It finds places; look at each one yourself.
+
 ## 4. Rules for everybody
 
 - **For pupils aged 8 to 15.** Clothes suit that age. The figure is always dressed, child-like and neutral, with a flat chest and no grown-up waist or hips. Beards only in years 7–9.
