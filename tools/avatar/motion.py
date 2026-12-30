@@ -417,7 +417,7 @@ def ponder():
 def idea():
     """thinks with a hand at the chin, and then: I know!"""
     t = rocketbox("f-cheer-04").cut(.7, 5.7); x = np.arange(len(t)) / t.fps; t = clear(t, "R", when=step(2.0, 2.4, x)); w = window(t, 2.35, 3.5, .3)
-    t = move(t, "R", (-.08, 0, .04), w); t = hand(t, "R", mul(turn(Y, -.9), turn(X, -2.9)), w); t = grip(t, "R", 0, 1.25, .9, w); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))   # the finger straight up beside the head
+    t = move(t, "R", (-.08, 0, .04), w); t = hand(t, "R", mul(turn(Y, -2.0), turn(X, -2.9)), w); t = grip(t, "R", 0, 1.25, .9, w); return retime(t, 1 - .38 * window(t, 3.1, 4.3, .3))   # the finger straight up beside the head, turned so far that the thumb and the index finger are nearest to the viewer: seen from the little finger's side it could be taken for the middle finger
 def laugh():
     """laughs out loud: the head goes back, the whole body shakes and bends forward, the eyes close, and then it gets its breath again"""
     t = splice(rocketbox("f-gestic-laugh-loud"), (.1, 6.2), (8.5, 10.1), fade=.4); t = feel(feel(turned(t, .85, .85), window(t, .5, 5.6, .5), upper=.45, up=.1), window(t, 6.0, 9, .4), lid=-.22); return glee(t)
