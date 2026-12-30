@@ -25,11 +25,11 @@ import {beardGeometry, onSkin, stubble, BURNS, type BeardInfo} from "./beard";
 import {curlGeometry, type Curls} from "./curls";
 import {Lashes, MASCARA} from "./lashes";
 import {markPicture} from "./brands";
-import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, carry, feeling, gripAt, hangFrom, folded, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
+import {AWAY, BASES, CAPS, GESTURES, LINE, MORE, PART, PLAIN, along, breathe, carry, cupped, feeling, upright, gripAt, hangFrom, folded, lifted, mood, onRoad, onShoulders, reach, Skirt, stance, stanceOf, stands, twist, type Base, type Gesture, type Hold, type Layer, type Mood, type Asks, type Rig, type Under} from "./moves";
 export type {Layer} from "./moves";
 export {Life} from "./moves";
 
-type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; twin?: 1; mo?: Record<string, [number, number, number, number]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
+type MeshInfo = {n: number; t: number; lo: number[]; sc: number[]; p: number; c: number; i: number; nm?: number; si?: number; sw?: number; uv?: number; us?: number[]; al?: number; f?: number; fl?: number[]; bone?: string; parts?: [string, number, number][]; twin?: 1; mo?: Record<string, [number, number, number, number, number?]>; locks?: Locks[]; beard?: BeardInfo; curls?: Curls[]};
 /* a group of locks of hair: m paths of n points, k points round each lock, in = an inner layer, f = hangs free, so that no hat presses it; the numbers are explained in tools/avatar/hair.py */
 type Locks = {m: number; n: number; k: number; tip: number[]; w: number; h: number; lo: number[]; sc: number[]; p: number; nm: number; x: number; q: number; c?: number; flip?: number; in?: number; f?: number; s?: number; turn?: number; braid?: number};
 type Item = {rise?: Rise; slot: string; mat: string; stuff?: Stuff; dye?: string[]; probes?: number[][]; trunk?: number[]; straps?: Strap[]; carry?: number[]; duo?: string; pal?: string[]; hem?: Hem; web?: number; bed?: Bed; hall?: Hall; arms?: number[]; hides?: string[]; seam?: number[]; shine?: number; line?: number[][]; scalp?: number[]; dim?: number; tuck?: boolean; tail?: number; fringe?: number; ears?: number; rim?: number[]; fit?: (number | null)[]; peak?: number[]; drop?: number; knot?: number[]; logo?: string; tint?: string; dark?: number; bare?: number; cap?: number; hang?: number[]; gown?: number; knobs?: [number, number][]; rings?: Record<string, number[]>; hood?: number; stride?: number; /* a long coat: how far down it reaches and how much room there is for a skirt under it */ over?: number[]; /* where its hem is, in tenths of a millimetre, in 24 directions round the body from the front over the left side: it shades what is under it */ edge?: number[]; of?: string; with?: [string, string?, string?, Stuff?][]};
@@ -274,6 +274,43 @@ function gown(p: Float32Array, was: Float32Array, arm: Float32Array) {
   }
 }
 /* one figure's copy of a piece: its own points, everything else borrowed */
+/* the corrective shape of the closed fist (tools/avatar/hands.py fist()): relative morph targets on the skin, fistL and fistR, with their normals. Each is blended in
+   by how far that hand's four fingers are bent at their roots, read from the bones before the skin is drawn, so every movement, clip or still pose gets it.
+   A file without them draws the hand as before */
+const FISTS = ["fistL", "fistR", "thumbL", "thumbR", "sideL", "sideR", "upL", "upR"], QF = new THREE.Quaternion();
+function fistTarget(d: Data, all: THREE.BufferGeometry, k: string) {
+  const [r, at, first, n, way] = moveOf(d, "skin", k), v = new Int16Array(rows(d.raw, at, n, 3, 2).buffer), sc = r / 2047, rest = all.getAttribute("rest").array as Float32Array, dp = new Float32Array(rest.length);
+  for (let i = 0; i < v.length; i++) dp[first * 3 + i] = v[i] * sc;
+  const nm = (p: Float32Array) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", buf(p, 3)); t.setIndex(all.index); t.computeVertexNormals(); const a = t.getAttribute("normal").array as Float32Array; t.dispose(); return a; };
+  const moved = Float32Array.from(rest, (x, i) => x + dp[i]), n0 = nm(rest), n1 = nm(moved), dn = new Float32Array(rest.length);
+  if (way != null) { const a = signed(rows(d.raw, way, n, 3, 1)); for (let i = 0; i < a.length; i++) dn[first * 3 + i] = a[i] * 2 / 127; }      // the raised hand's lie in the file (hands.py lit())
+  else for (let i = first * 3; i < (first + n) * 3; i++) dn[i] = n1[i] - n0[i];
+  return {p: buf(dp, 3), n: buf(dn, 3)};
+}
+function fistOn(d: Data, g: THREE.BufferGeometry, s: THREE.SkinnedMesh, bones: Record<string, THREE.Bone>) {
+  const mo = d.h.meshes.skin.mo; if (!mo?.fistL || !mo.fistR) return;
+  const all = geometry(d, "skin"), f = (all.userData.fist ||= FISTS.filter(k => mo[k]).map(k => fistTarget(d, all, k))) as {p: THREE.BufferAttribute; n: THREE.BufferAttribute}[];
+  g.morphAttributes.position = f.map(q => q.p); g.morphAttributes.normal = f.map(q => q.n); g.morphTargetsRelative = true; s.updateMorphTargets();
+  const roots = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => bones[n + q]).filter(Boolean)), w = s.morphTargetInfluences!;
+  /* a fist bends the roots about 1.4 radians (moves/hands.ts); from a hand half closed on the shape comes in, and never while the index finger (the first) stands: half of it made that finger's edge wavy when it points */
+  const bent = (l: THREE.Bone[]) => { if (!l.length) return 0; let a = 0; for (const b of l) a += 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))); a = Math.min(a / l.length, 2 * Math.acos(Math.min(1, Math.abs(QF.copy(l[0].quaternion).w)))); const t = Math.min(1, Math.max(0, (a - .64) / .61)); return t * t * (3 - 2 * t); };
+  /* the thumb's own shape (hands.py folded()) comes in as it folds over the fingers: both its last joint and the one where it leaves the hand must bend */
+  const th = f.length > 2 ? ["L", "R"].map(q => [bones["thumb" + q], bones["thumbTip" + q]]) : [], over = (l: THREE.Bone[]) => { let m = 1; l.forEach((b, i) => { const a = 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))), t = Math.min(1, Math.max(0, (a - .45) / (i ? .7 : .6))); m = Math.min(m, t * t * (3 - 2 * t)); }); return m; };
+  /* and where the ring and the little finger are both folded they lie flat against each other (sideL, sideR), in the peace sign too, where the other two stand */
+  const two = f.length > 4 ? roots.map(l => l.slice(2)) : [], both = (l: THREE.Bone[]) => { let m = 1; for (const b of l) { const t = Math.min(1, Math.max(0, (2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) - .64) / .45)); m = Math.min(m, t * t * (3 - 2 * t)); } return m; };
+  const joints = ["L", "R"].flatMap(q => ["index", "middle", "grip", "little", "thumb"].map(n => bones[n + "Tip" + q])), how = new Array(10).fill(0) as number[];
+  /* where the tip of each finger is, seen from its last joint (tools/avatar/hands.py joints(), rig.py): sideways for the left hand, up, forwards */
+  const TIPS = [[-.0056, -.0187, -.0013], [-.0064, -.0193, -.0034], [-.0038, -.0181, -.0055], [-.0024, -.0137, -.0042]], last = ["L", "R"].map(q => ["index", "middle", "grip", "little"].map(n => [bones[n + "Tip" + q], bones[n + "End" + q]]));
+  s.onBeforeRender = () => { w[0] = bent(roots[0]); w[1] = bent(roots[1]); th.forEach((l, i) => w[2 + i] = over(l)); two.forEach((l, i) => w[4 + i] = both(l)); if (f.length > 6) { w[6] = upright(bones.thumbBaseL); w[7] = upright(bones.thumbBaseR); }     /* and the raised thumb of a thumbs-up (upL, upR) */
+    /* where the thumbs are, for the shade they throw on the fingers under them (shade.ts overlaid()) */
+    /* and how far each finger is bent, so that the colour of the skin over its joints follows it (shade.ts skinOf()) */
+    joints.forEach((b, i) => { const a = b ? 2 * Math.acos(Math.min(1, Math.abs(QF.copy(b.quaternion).w))) : 0; how[i] = Math.min(1, Math.max(0, (a - .45) / (i % 5 === 4 ? .6 : .9))); });
+    for (const m of [s.material].flat()) { const u = uni(m), at = u?.thumbs.value as THREE.Vector3[] | undefined, to = u?.ends.value as THREE.Vector3[] | undefined; if (u) { u.bend.value = how; (u.raise.value as THREE.Vector2).set(w[6] || 0, w[7] || 0); }
+      /* and the fingers over the palm (shade.ts closing()) */
+      if (to) last.forEach((l, i) => l.forEach(([mid, end], k) => { if (!mid || !end) return; to[i * 8 + k * 2].setFromMatrixPosition(mid.matrixWorld); to[i * 8 + k * 2 + 1].set(i ? -TIPS[k][0] : TIPS[k][0], TIPS[k][1], TIPS[k][2]).applyMatrix4(end.matrixWorld); }));
+      if (at) th.forEach((l, i) => { if (!l[1]) return; at[i * 3].setFromMatrixPosition(l[0].matrixWorld); at[i * 3 + 1].setFromMatrixPosition(l[1].matrixWorld); at[i * 3 + 2].set(i ? .0035 : -.0035, -.0153, .0099).applyMatrix4(l[1].matrixWorld); }); } };
+  s.onBeforeShadow = s.onBeforeRender as unknown as typeof s.onBeforeShadow;
+}
 function copy(g: THREE.BufferGeometry) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; }
 const RINGS = 12, ringAt = (j: number, x: number, y: number) => j / RINGS * (1 + .028 / Math.max(.02, Math.hypot(x, y))); // rings of points on an eyeball, the last one a little outside the edge of the lids
 /* closing lids slide over the eyeball: halfway (w) they are as far from its middle as between open and shut, never on the straight line through it */
@@ -503,11 +540,11 @@ export class Figure3 {
   private eyes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[] = [];
   private paint: {face: THREE.Texture; surf: THREE.Texture} | null = null; private paintKey = "";
   constructor(private d: Data) {
-    for (const [n, p, at] of d.h.bones) {
-      const b = new THREE.Bone(); b.name = n; const w = new THREE.Vector3(...at as [number, number, number]); this.rest[n] = w; this.bones[n] = b;
-      if (p) { b.position.copy(w).sub(this.rest[p]); this.bones[p].add(b); } else { b.position.copy(w); this.root.add(b); }
-    }
+    for (const [n, , at] of d.h.bones) { const b = new THREE.Bone(); b.name = n; this.rest[n] = new THREE.Vector3(...at as [number, number, number]); this.bones[n] = b; }
+    /* all of them first: a joint may hang on one that comes later in the list (the thumb on thumbBase) */
+    for (const [n, p] of d.h.bones) { const b = this.bones[n]; b.position.copy(this.rest[n]); if (p) { b.position.sub(this.rest[p]); this.bones[p].add(b); } else this.root.add(b); }
     /* the joints along the arms (moves/twist.ts) sit where the arm's own joint is; they are not in the files */
+    cupped(this.bones, this.rest);
     for (const [n, on] of MORE) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[on].clone(); this.bones[n] = b; this.bones[on].add(b); }
     for (const [n, on, to] of CAPS) { const b = new THREE.Bone(); b.name = n; this.rest[n] = this.rest[to].clone(); b.position.copy(this.rest[to]).sub(this.rest[on]); this.bones[n] = b; this.bones[on].add(b); }
     for (const [n, q] of LINE) this.rest[n] = new THREE.Vector3(...q);
@@ -568,7 +605,7 @@ export class Figure3 {
     if (it?.carry) { m = new THREE.Mesh(g, mt); this.root.add(m); }
     else if (info.bone === "head" && /^(hair|cap|tie)-/.test(name) && falls(this.d, name, g)) { const s = new THREE.SkinnedMesh(g, mt); this.root.add(s); s.bind(this.tress, this.bind); m = s; }
     else if (info.bone) { m = new THREE.Mesh(g, mt); const b = this.rest[info.bone]; m.position.set(-b.x, -b.y, -b.z); this.bones[info.bone].add(m); }
-    else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; if (g.getAttribute("loose")) s.customDepthMaterial = shadowOf(uni(mt)); }
+    else { const s = new THREE.SkinnedMesh(g, info.parts ? [mt] as unknown as THREE.Material : mt); this.root.add(s); s.bind(this.skel, this.bind); m = s; if (name === "skin") fistOn(this.d, g, s, this.bones); if (g.getAttribute("loose")) s.customDepthMaterial = shadowOf(uni(mt)); }
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = name; m.userData.kind = kind + (stuff || ""); m.renderOrder = kind === "hair" ? 2 : kind === "lash" ? 1 : 0; this.mesh[name] = m; return m;
   }
   /* puts on everything the look asks for and takes the rest off */
@@ -609,7 +646,7 @@ export class Figure3 {
     const edgeOf = (n: string) => items[shapeOf(this.d.h, n)]?.edge, hem = (p: string) => Object.keys(want).some(n => n.startsWith("dress-")) && p === "top-" ? undefined : edgeOf(Object.keys(want).find(n => n.startsWith(p) && edgeOf(n)) || ""), upper = tucked ? undefined : hem("top-"), skirtHem = hem("bot-");
     for (const n of Object.keys(this.mesh)) { const bot = n.startsWith("bot-"), e = bot ? upper : n === "skin" || n.startsWith("shoe-") ? skirtHem : undefined, q = this.mesh[n].material, u = uni((Array.isArray(q) ? q[0] : q) as THREE.Material); if (!u?.edgeK) continue; u.edgeK.value.set(e ? bot ? .84 : .76 : 0, bot ? .044 : .10); if (e) u.edge.value = e.map(x => x * 1e-4); }
     /* ears lie flat under a head cloth. They stand out from the head (face.py), so hair that covers them (`ears`) lays them back too, and a little further still, or they would show as a bump between the cheek and the hair */
-    const hood = Object.keys(want).some(n => items[n]?.hood) && !hide.has("hood"), over = Object.keys(want).map(n => items[n]?.over).find(q => q), on: Record<string, number> = {flat: cover ? 1 : lain === 1 ? 1.35 : lain, hood: hood ? 1 : 0, coat: over ? over[0] : 0, room: over ? over[1] : 0, sleeve: hide.has("fore") ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0, ["veil" + cover.slice(5)]: 1, under: high && !tucked ? 1 : 0, ...tucked ? {["in-" + high]: 1} : {}}; for (const k of faceOf(l)) on[k] = 1; if (l.chin) on["chin" + l.chin] = chinShare(l); if (l.jaw) on["chinJ" + l.jaw] = jawShare(l);
+    const hood = Object.keys(want).some(n => items[n]?.hood) && !hide.has("hood"), over = Object.keys(want).map(n => items[n]?.over).find(q => q), on: Record<string, number> = {flat: cover ? 1 : lain === 1 ? 1.35 : Math.max(lain, hat === "hat-beanie" ? .6 : 0) /* the beanie is pulled over the ears */, hood: hood ? 1 : 0, coat: over ? over[0] : 0, room: over ? over[1] : 0, sleeve: hide.has("fore") ? 1 : 0, laid: (cover ? cover !== "cover-turban" : LAID.includes(l.hair)) ? 1 : 0, ["veil" + cover.slice(5)]: 1, under: high && !tucked ? 1 : 0, ...tucked ? {["in-" + high]: 1} : {}}; for (const k of faceOf(l)) on[k] = 1; if (l.chin) on["chin" + l.chin] = chinShare(l); if (l.jaw) on["chinJ" + l.jaw] = jawShare(l);
     this.on = on; this.mouth = l.mouth || 0; this.lid = this.d.h.eyes[l.eye] ? l.eye : 0; this.who = KINDS.findIndex(q => q.id === l.kind) + 1; this.body = (l.body < BODIES ? l.body : 0) + this.who * BODIES; this.stand(); const ph = l.phones && this.mesh["phones-" + l.phones] ? "phones-" + l.phones : "", worn = hat || cover; let sit: Seat | null = null;
     /* under a turban or the beanie only what hangs in the lobe is drawn, and the turban covers the lobes too, so there it is let down until it shows below the edge (`lobes` in tools/avatar/covers.py) */
     const drops = this.mesh["rings-" + l.rings], low = items[cover || hat]?.rings?.[l.rings]; if (drops && low) drops.position.y -= low[0];

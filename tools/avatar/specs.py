@@ -5,8 +5,10 @@ but a wire along the lens. Every piece is built again for each face and nose, an
 just as close on every face and the arms reach every pair of ears.
 tint: r = light, g = second colour (silver hinges, a slider), b = soft and dark (cushions, pads), a = metal."""
 from clothes import *
+import ears
 from hair import C, Skull
 from scipy.interpolate import CubicSpline
+from scipy.ndimage import maximum_filter1d
 PX, EYEZ = .00071, 1.4950
 KINDS_ = dict(
     round=dict(lens=[(159, 0), (150, 33), (127, 57), (94, 66), (61, 57), (38, 33), (29, 0), (38, -33), (61, -57), (94, -66), (127, -57), (150, -33)], wire=.0020, hinge=(157, 21), bridge=[(33, 24), (18, 30), (0, 32)], pads=1, curve=.6),
@@ -62,7 +64,7 @@ class Face:
     def off(s, P, r):
         """moves a path just outside the head (not the ears)"""
         d, i = s.tree.query(P, k=5); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1)[:, None]; hp, hn = (s.sk[i] * w[..., None]).sum(1), unit((s.nb[i] * w[..., None]).sum(1)); return P + hn * np.maximum(r - ((P - hp) * hn).sum(1), 0)[:, None]
-EAR_TOP, EAR_BACK, EAR_LOW = (.1405, .036, 1.5265), (.131, .072, 1.506), (.119, .084, 1.476)   # over the root of the right ear and down behind it, on the default face
+EAR_TOP, EAR_BACK, EAR_LOW = (.1405, .036, 1.5335), (.131, .074, 1.511), (.119, .084, 1.476)   # over the root of the right ear and down behind it, on the default face
 def glasses(kind, face, n=92):
     """-> (frame, lenses). The same points in the same order for every face"""
     k = KINDS_[kind]; low = "bridge" in k; at = lambda q: np.c_[q[:, 0] * PX, k["curve"] * (q[:, 0] * PX) ** 2 - .10 * q[:, 1] * PX - (0 if low else .0085) * fall(np.abs(q[:, 0]), 6, 40), EYEZ + q[:, 1] * PX]; I = spline(np.array(k["lens"], float)); c = I.mean(0); wire = k.get("wire"); metal = dict(x=1.)
@@ -89,6 +91,10 @@ def glasses(kind, face, n=92):
     for _ in range(2): q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]
     r = .0045
     for _ in range(4): q[5:] += (face.off(q[5:], r) - q[5:]) * np.linspace(.2, 1, 35)[:, None]; q[2:-1] = .25 * q[1:-2] + .5 * q[2:-1] + .25 * q[3:]
+    # behind the ear it lies outside the skin that joins the ear to the head as well
+    j = np.where(q[:, 1] > top[1] + .004)[0]; out = ears.OUTWARD; h_, _, ok = face.rays[0].hit(q[j] - out * .020, out); need = np.zeros(len(q)); need[j] = np.where(ok, np.clip(((h_ - q[j]) @ out) + r * .8, 0, .016), 0); need[j[0]:] = maximum_filter1d(need, 5)[j[0]:]
+    for _ in range(14): need[1:-1] = .25 * need[:-2] + .5 * need[1:-1] + .25 * need[2:]
+    q += out * need[:, None]
     s = np.linspace(0, 1, 40)
     if thin: right += [tube(q, np.where(s < .72, .0014, .0014 + .0011 * ss(.72, .80, s)), 7, x=1.), ribbon(q[:4] + [0, .0012, 0], [0, 0, 1.], .0050, .0034, **metal)]
     else:
@@ -125,13 +131,16 @@ def hug(at, ang, r, wire):
     """a small ring round the rim of the ear"""
     t = np.radians(SKULL["ear"]); c, s_ = np.cos(t), np.sin(t)                                       # the ear is turned out from the head round a vertical line (face.py), and so is the ring
     a = np.linspace(0, 2 * np.pi, 25); g = np.sin(np.radians(ang)); d = np.array([g * s_, g * c, -np.cos(np.radians(ang))]); return tube(at - d * .0025 + (np.outer(np.cos(a), d) + np.outer(np.sin(a), [c, -s_, 0])) * r, wire, 8, x=1.)
+def on_rim(F, back, up, out):
+    """a place on the rolled rim of the left ear, in the millimetres of ears.py, moved along with the face's own ear"""
+    q = np.array([[back, up]]); out += ears.earlean(q)[0, 0]; back, up = ears.earline(q)[0]; p = ears.AT + (back * ears.BACK + up * ears.UP + out * ears.OUTWARD) * 1e-3; return p + (F - P0)[EARR[cKDTree(P0[EARR]).query(p)[1]]]
 LOBE = on_ear(-8)
 def rings(kind, face):
     """earrings on both ears. set = David's picture 10: a thick ring in the lobe, a small one above it and one high on the rim"""
     F = face.F; at = lambda i, o: F[i] + unit(NB[i]) * o; l = F[LOBE] + [.004, -.004, .0085]
     if kind == "hoop": p = [ring(l, .0185, .0016, 62)]
     elif kind == "stud": p = [ball(l + [.004, -.004, .001], .0052, x=1.), ball(l + [.0022, -.0022, .001], np.array([.0045, .0045, .0058]), b=.5, x=1.)]
-    else: p = [ring(l, .0130, .0031, 60), hug(F[on_ear(24, 2.)], 24, .0072, .0021), hug(F[on_ear(118, 2.)], 118, .0072, .0021)]
+    else: p = [ring(l, .0130, .0031, 60), hug(on_rim(F, 29.0, -15.0, 13.5), 62, .0072, .0021), hug(on_rim(F, 20.0, 32.5, 15.5), 128, .0072, .0021)]
     return glue(*[q for x in p for q in (x, dict(x, V=x["V"] * [-1, 1, 1], T=x["T"][:, ::-1], N=x["N"] * [-1, 1, 1]))])
 def add_specs(pk, items, FM, eyes, ONLY=None, log=print):
     """called from build.py: glass-<kind> and lens-<kind>, phones, rings-<kind>; all follow the head bone"""

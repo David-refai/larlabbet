@@ -48,6 +48,8 @@ SKULL = dict(temple=.012, back=.012, occiput=.012, nape=.012, neck=.06, ear=7., 
 def _detail(X, w): return X - lap(X, E0, w, 30)
 _EW = EAR * 1.
 EARD = (_detail(V0, _EW) * .9 - _detail(G, _EW)) * ss(.006, .016, _ROOT)[:, None]                            # the rim and the bowl of the base mesh's own ear, which the models had smoothed away
+_edge = E0[EAR[E0[:, 0]] != EAR[E0[:, 1]]].ravel(); _edge = _edge[_R[_edge, 1] > .060]                       # where the ear's part of the mesh ends behind the ear
+_BEHIND = .75 * fall(cKDTree(_R[_edge]).query(_R)[0], .005, .014) * ss(.050, .064, _ry)
 def headscale(X):
     X = _grown(X + EARD * SKULL["shape"]); D = _skull(X); E = EAR
     for q in (1, -1):                                                                                        # each ear moves as one piece with the skin round its root
@@ -63,7 +65,20 @@ def headscale(X):
         i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i]; h = p[np.argmin(p[:, 1])]; w = ss(.009, .030, _ROOT[i])[:, None]
         dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
         t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
-    return chinbreak(X) + taut()
+    for q in (1, -1):
+        i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i] * [q, 1, 1]; f = (p - p.mean(0)) @ np.c_[EARBACK, [0, 0, 1.]] * 1e3 + EARMID; d = np.c_[earline(f) - f, earlean(f, ss(.010, .026, _ROOT[i]))] * ss(.004, .016, _ROOT[i])[:, None] * 1e-3
+        X[i] = (p + d[:, :1] * EARBACK + d[:, 1:2] * [0, 0, 1.] + d[:, 2:] * EAROUT) * [q, 1, 1]
+    return chinbreak(lap(X, E0, _BEHIND, 16)) + taut()                                                       # no edge where the skin behind the ear meets the head
+OPEN, SUNK = .22, 5.5
+def earlean(p, open=1.):
+    """how far (mm) the ear stands out more above and less below, so that seen from the front it narrows down to the lobe, and OPEN of the way back: turned towards the front (David 2026-12-30, his ten faces: each ear shows about a tenth of the head's width). open = less near the root, so that the skin behind the ear stays where it is and the arms of glasses have room. SUNK = the whole ear sits this much further in, so that from the front the cheek hides its inner part (David 2026-12-30)"""
+    return (np.interp(p[:, 1], [-45, -25, 0, 25, 45], [-7, -5, 0, 5, 6]) * np.clip((p[:, 0] + 22) / 50, 0, 1) + open * (OPEN * np.clip(p[:, 0] + 22, 0, None) - SUNK * ss(-22, 2, p[:, 0])))[:, None]
+EAROUT = unit(np.array([.98318, .18264, 0.])); EARBACK = np.array([-EAROUT[1], EAROUT[0], 0]); EARMID = np.array([8.03, -1.43])      # the way the ear faces, backwards along it, and the middle of its points in the millimetres of ears.py
+def earline(p):
+    """the outline of a real ear, wide above and narrow below (David 2026-12-30: not round, with a lobe): p = millimetres backwards and up in the ear's own plane, moved to where they belong.
+    The front stays at the cheek. The upper back goes out, the lower back comes in towards the lobe, and the lobe hangs a little lower. The top is drawn up, most towards the back, after the line David drew on the picture"""
+    a, b = p[:, 0], p[:, 1]; up = [-52, -42, -33, -23.5, -14, -4, 11, 26, 36, 46]; back = np.interp(b, up, [4, 12, 23, 29, 31.5, 33, 33.5, 30, 24, 8]); out = np.interp(b, up, [-5, -5.5, -10.5, -10, -4.5, 2, 6.5, 9, 10.5, 10])
+    return np.c_[a + out * np.clip((a + 22) / (back + 22), 0, 1.15), b - 6 * ss(-14, -44, b) + 11.5 * ss(4, 44, b) * (.78 + .32 * np.clip(a / 25, -.5, 1))]
 BREAK = dict(dent=.0095, pad=.0045, down=.0040, tuck=.0090)
 def chinbreak(X, dent=None, pad=None, down=None, tuck=None):
     """the soft break between the cheek and the chin (David 2026-12-23, from a Snapchat girl): seen at an angle the cheek comes down and in, the outline turns a little
