@@ -11,7 +11,7 @@ TERM("no_matspjalkning",{sv:"matspjälkning",m:W("matspjälkning(en)?"),d:t3("N�
 TERM("no_saliv",{sv:"saliv",m:W("saliv(en)?"),d:t3("Vätskan i munnen som gör maten mjuk och börjar dela upp den.","The liquid in the mouth that softens food and starts breaking it down.","السائل في الفم الذي يليّن الطعام ويبدأ بتفكيكه."),ex:"Saliv kallas också spott.",tr:{en:"saliva",ar:"اللعاب"}});
 TERM("no_matstrupe",{sv:"matstrupe",m:W("matstrup(e|en)"),d:t3("Röret som för maten från munnen till magsäcken.","The tube that carries food from the mouth to the stomach.","الأنبوب الذي ينقل الطعام من الفم إلى المعدة."),ex:"Matstrupen är ungefär 25 cm.",tr:{en:"gullet",ar:"المريء"}});
 TERM("no_magsack",{sv:"magsäck",m:W("magsäck(en|ar)?"),d:t3("En säck av muskler där maten blandas med magsaft.","A bag of muscle where food is mixed with stomach juice.","كيس عضلي يُخلط فيه الطعام بالعصارة المعدية."),ex:"Magsäcken knådar maten.",tr:{en:"stomach",ar:"المعدة"}});
-TERM("no_tunntarm",{sv:"tunntarm",m:W("tunntarm(en)?"),d:t3("En lång, smal tarm där näringen tas upp i blodet.","A long, thin gut where nutrients go into the blood.","أمعاء طويلة رفيعة تُمتصّ فيها المواد الغذائية إلى الدم."),ex:"Tunntarmen är cirka 6 meter lång.",tr:{en:"small intestine",ar:"الأمعاء الدقيقة"}});
+TERM("no_tunntarm",{sv:"tunntarm",m:W("tunntarm(en)?"),d:t3("En lång, smal tarm där näringen tas upp i blodet.","A long, thin gut where nutrients go into the blood.","أمعاء طويلة رفيعة تُمتصّ فيها المواد الغذائية إلى الدم."),ex:"Tunntarmen är ungefär 4 meter lång hos en vuxen.",tr:{en:"small intestine",ar:"الأمعاء الدقيقة"}});
 TERM("no_tjocktarm",{sv:"tjocktarm",m:W("tjocktarm(en)?"),d:t3("Tarmen där vatten tas upp från det som är kvar av maten.","The gut where water is taken from what is left of the food.","الأمعاء التي يُمتصّ فيها الماء مما تبقّى من الطعام."),ex:"Det som blir kvar blir bajs.",tr:{en:"large intestine",ar:"الأمعاء الغليظة"}});
 TERM("no_naring",{sv:"näring / näringsämne",m:W("närings?(ämne|ämnen|ämnena)?"),d:t3("Det i maten som kroppen behöver för energi och för att växa.","What in food the body needs for energy and to grow.","ما في الطعام مما يحتاجه الجسم للطاقة والنمو."),ex:"Protein är ett näringsämne.",tr:{en:"nutrient",ar:"مادة غذائية"}});
 TERM("no_hjarnan",{sv:"hjärna",m:W("hjärn(a|an|or)"),d:t3("Kroppens ledningscentral i huvudet. Den tänker, minns och styr.","The body's control centre in the head. It thinks, remembers and controls.","مركز التحكّم في الرأس؛ يفكّر ويتذكّر ويتحكّم."),ex:"Hjärnan skyddas av skallen.",tr:{en:"brain",ar:"الدماغ"}});
@@ -25,7 +25,7 @@ TERM("no_tallriksmodellen",{sv:"tallriksmodellen",m:W("tallriksmodell(en)?"),d:t
 TERM("no_protein",{sv:"protein",m:W("protein(et|er)?"),d:t3("Näringsämne som bygger muskler och celler. Finns i kött, fisk, ägg och bönor.","A nutrient that builds muscles and cells. In meat, fish, eggs and beans.","مادة غذائية تبني العضلات والخلايا، في اللحم والسمك والبيض والفول."),ex:"Ägg innehåller protein.",tr:{en:"protein",ar:"بروتين"}});
 TERM("no_kolhydrater",{sv:"kolhydrater",m:W("kolhydrat(er|erna)?"),d:t3("Näringsämnen som ger energi. Finns i bröd, pasta, ris och potatis.","Nutrients that give energy. In bread, pasta, rice and potatoes.","مواد غذائية تعطي الطاقة، في الخبز والمعكرونة والأرز والبطاطا."),ex:"Pasta ger kolhydrater.",tr:{en:"carbohydrates",ar:"النشويات / الكربوهيدرات"}});
 TERM("no_vitamin",{sv:"vitamin",m:W("vitamin(et|er|erna)?"),d:t3("Små ämnen i maten som håller kroppen frisk.","Tiny substances in food that keep the body healthy.","مواد صغيرة في الطعام تحافظ على صحة الجسم."),ex:"Frukt har mycket vitaminer.",tr:{en:"vitamin",ar:"فيتامين"}});
-TERM("no_bakterier",{sv:"bakterie",m:W("bakteri(e|en|er|erna)"),d:t3("Mycket små levande saker. Några kan göra oss sjuka.","Very tiny living things. Some can make us ill.","كائنات حية صغيرة جدًا، بعضها يُمرضنا."),ex:"Tvätta bort bakterier med tvål.",tr:{en:"bacteria",ar:"بكتيريا"}});
+TERM("no_bakterier",{sv:"bakterie",m:W("bakteri(e|en|er|erna)"),d:t3("Mycket små organismer som bara syns i mikroskop. Några kan göra oss sjuka.","Very tiny organisms that you can only see in a microscope. Some can make us ill.","كائنات حية صغيرة جدًا لا تُرى إلا بالمجهر، بعضها يُمرضنا."),ex:"Tvätta bort bakterier med tvål.",tr:{en:"bacteria",ar:"بكتيريا"}});
 
 /* ---------------------------------------------------------------
    5. no4e: digestion - the food's journey
@@ -57,12 +57,12 @@ const BODY5={steps:[
   draw:()=>{const st="M330 110 Q340 100 360 106 Q520 140 500 300 Q480 410 360 400 Q280 392 270 340 Q350 350 380 310 Q410 260 350 200 Z";
    const P=place("organ-stomach",320,272,0,{h:340});
    return[A.wipe(),ttl("3. Magsäcken"),P.art,...[[380,300],[440,360],[330,420],[460,250],[260,470]].map(([x,y])=>A.p(R.circ(...P.at(x,y),9),"g",3.5)),A.tx("magsaft (sur)",600,250,30,"g"),A.tx("knådar maten",600,300,30,"r"),A.tx("några timmar",600,350,30,"k")]}},
- {say:t3("Sedan kommer maten till tunntarmen. Den är ungefär sex meter lång, hoprullad i magen! Här delas maten upp helt, och näringen går in i blodet genom tarmväggen. Blodet bär sedan näringen till alla celler.",
-   "Next the food comes to the small intestine. It is about six metres long, coiled up in your belly! Here the food is broken down completely, and the nutrients pass into the blood through the gut wall. The blood then carries them to all the cells.",
-   "ثم يصل الطعام إلى الأمعاء الدقيقة، وطولها نحو ستة أمتار ملفوفة في البطن! هنا يتفكّك الطعام تمامًا، وتنتقل المواد الغذائية إلى الدم عبر جدار الأمعاء، ثم يحملها الدم إلى كل الخلايا."),
+ {say:t3("Sedan kommer maten till tunntarmen. Hos en vuxen är den ungefär fyra meter lång, hoprullad i magen! Här delas maten upp helt, och näringen går in i blodet genom tarmväggen. Blodet bär sedan näringen till alla celler.",
+   "Next the food comes to the small intestine. In an adult it is about four metres long, coiled up in the belly! Here the food is broken down completely, and the nutrients pass into the blood through the gut wall. The blood then carries them to all the cells.",
+   "ثم يصل الطعام إلى الأمعاء الدقيقة، وطولها عند البالغ نحو أربعة أمتار ملفوفة في البطن! هنا يتفكّك الطعام تمامًا، وتنتقل المواد الغذائية إلى الدم عبر جدار الأمعاء، ثم يحملها الدم إلى كل الخلايا."),
   draw:()=>{let d="M220 150";for(let r=0;r<5;r++){const y=150+r*56;d+=r%2?`L240 ${y}Q200 ${y+28} 240 ${y+56}`:`L520 ${y}Q560 ${y+28} 520 ${y+56}`}
    const P=place("organ-intestines",290,280,0,{h:350});
-   return[A.wipe(),ttl("4. Tunntarmen"),P.art,...callout(P.at(300,250),500,150,"tunntarmen","o",32),A.tx("ca 6 meter!",650,220,36,"o"),A.tx("näringen går",650,300,30,"r"),A.tx("in i blodet",650,340,30,"r"),A.arrow(...P.at(530,330),560,318,"r")]}},
+   return[A.wipe(),ttl("4. Tunntarmen"),P.art,...callout(P.at(300,250),500,150,"tunntarmen","o",32),A.tx("ca 4 meter!",650,220,36,"o"),A.tx("näringen går",650,300,30,"r"),A.tx("in i blodet",650,340,30,"r"),A.arrow(...P.at(400,350),560,318,"r")]}},
  {say:t3("Det som kroppen inte kan använda går vidare till tjocktarmen. Där tas vattnet upp, så att resten blir fastare. Det som blir kvar är bajs, och det lämnar kroppen när du går på toaletten.",
    "What the body can't use moves on to the large intestine. There the water is taken up, so the rest gets firmer. What is left is poo, and it leaves the body when you go to the toilet.",
    "ما لا يستطيع الجسم استعماله ينتقل إلى الأمعاء الغليظة، وهناك يُمتصّ الماء فيصبح الباقي أصلب. وما يتبقّى هو البراز، ويخرج من الجسم عندما تذهب إلى الحمّام."),
@@ -79,9 +79,9 @@ const BODY5={steps:[
    "الكبد أكبر عضو داخلي في الجسم. يصنع العصارة الصفراوية التي تُخزَّن في المرارة الصغيرة. وعندما تأكل شيئًا دهنيًا تنطلق العصارة إلى الأمعاء الدقيقة وتفكّك الدهون إلى قطرات صغيرة. ويُنظّف الكبد الدم أيضًا من المواد التي لا يريدها الجسم."),
   draw:()=>{const P=place("organ-liver",290,260,0,{h:250});return[A.wipe(),ttl("Levern"),P.art,...callout(P.at(178,318),520,370,"gallblåsan sparar galla","g",28),...callout(P.at(130,140),520,150,"levern gör galla","o",28),
    ...callout(P.at(400,120),520,240,"rensar blodet","r",28),A.tx("galla delar upp fett",400,470,30,"g")]}},
- {say:t3("Kroppen gör sig av med avfall på två sätt. Det som blir kvar av maten går ut genom tjocktarmen som bajs. Avfall i blodet tas om hand av njurarna. De silar blodet och gör urin, som rinner ner till urinblåsan. Där samlas den tills du går på toaletten.",
-   "The body gets rid of waste in two ways. What is left of the food leaves through the large intestine as poo. Waste in the blood is taken care of by the kidneys. They filter the blood and make urine, which runs down to the bladder. It is collected there until you go to the toilet.",
-   "يتخلّص الجسم من الفضلات بطريقتين: ما يتبقّى من الطعام يخرج من الأمعاء الغليظة برازًا، والفضلات في الدم تتولّاها الكليتان، فتصفّيان الدم وتصنعان البول الذي ينزل إلى المثانة، ويتجمّع فيها حتى تذهب إلى الحمّام."),
+ {say:t3("Kroppen gör sig av med avfall på flera sätt. Koldioxid andas du ut. Det som blir kvar av maten går ut genom tjocktarmen som bajs. Avfall i blodet tas om hand av njurarna. De silar blodet och gör urin, som rinner ner till urinblåsan. Där samlas den tills du går på toaletten.",
+   "The body gets rid of waste in several ways. You breathe out carbon dioxide. What is left of the food leaves through the large intestine as poo. Waste in the blood is taken care of by the kidneys. They filter the blood and make urine, which runs down to the bladder. It is collected there until you go to the toilet.",
+   "يتخلّص الجسم من الفضلات بعدّة طرق: ثاني أكسيد الكربون يخرج مع الزفير، وما يتبقّى من الطعام يخرج من الأمعاء الغليظة برازًا، والفضلات في الدم تتولّاها الكليتان، فتصفّيان الدم وتصنعان البول الذي ينزل إلى المثانة، ويتجمّع فيها حتى تذهب إلى الحمّام."),
   draw:()=>{const K=place("organ-kidneys",250,230,0,{h:270}),B=place("organ-bladder",600,300,0,{h:230});return[A.wipe(),ttl("Njurarna och urinblåsan"),K.art,B.art,
    ...callout(K.at(90,180),60,420,"njurarna silar blodet","r",28,"start"),A.arrow(330,330,520,330,"o"),A.tx("urin",425,312,30,"o"),...callout(B.at(440,330),700,170,"urinblåsan","o",28,"end"),
    ...callout(B.at(322,575),640,470,"ut på toaletten","b",26,"start")]}},
@@ -102,7 +102,7 @@ const BANK5=[
  {lv:1,q:"Vad gör magsaften?",a:"delar upp maten och dödar bakterier",w:["tar upp vatten","bär syre","gör maten större"]},
  {lv:1,q:"Var går näringen in i blodet?",a:"i tunntarmen",w:["i munnen","i matstrupen","i tjocktarmen"]},
  {lv:1,q:"Vad händer i tjocktarmen?",a:"vatten tas upp",w:["maten tuggas","syre tas upp","blodet pumpas"]},
- {lv:1,q:"Ungefär hur lång är tunntarmen?",a:"6 meter",w:["6 centimeter","60 meter","1 meter"]},
+ {lv:1,q:"Ungefär hur lång är tunntarmen hos en vuxen?",a:"4 meter",w:["4 centimeter","40 meter","40 centimeter"]},
  {lv:2,q:"Vilken ordning är rätt?",a:"mun, matstrupe, magsäck, tunntarm, tjocktarm",w:["mun, magsäck, matstrupe, tjocktarm, tunntarm","matstrupe, mun, tunntarm, magsäck, tjocktarm","mun, tjocktarm, magsäck, matstrupe, tunntarm"]},
  {lv:2,q:"Vad gör levern för matspjälkningen?",a:"gör galla som delar upp fett",w:["tuggar maten","pumpar blodet","tar in syre"]},
  {lv:2,q:"Varför måste maten delas upp i små delar?",a:"så att den kan komma in i blodet",w:["så att den smakar bättre","så att den blir varm","så att magen blir större"]},
@@ -252,8 +252,8 @@ const BANK7=[
  {lv:2,q:"Varför ska du tvätta händerna?",a:"för att få bort bakterier och virus",w:["för att bli starkare","för att växa","för att sova bättre"]},
  {lv:2,q:"Vad händer i hjärnan när du sover?",a:"den sorterar minnen",w:["den slutar fungera","den blir mindre","den pumpar blod"]},
  {lv:2,q:"Vad är bra med rörelse?",a:"hjärtat, lungorna och musklerna blir starkare",w:["man behöver inte sova","man slipper äta","skelettet blir svagare"]},
- {lv:2,q:"Vad ger vitaminer?",a:"en frisk kropp",w:["mer socker","mindre sömn","svagare ben"]},
- {lv:2,q:"Hur förlorar kroppen vatten?",a:"när du svettas, andas och kissar",w:["när du läser","när du sover bara","den förlorar aldrig vatten"]},
+ {lv:2,q:"Vad gör vitaminer?",a:"de håller kroppen frisk",w:["de gör maten söt","de ger dig mindre sömn","de gör benen svagare"]},
+ {lv:2,q:"Hur förlorar kroppen vatten?",a:"när du svettas, andas och kissar",w:["när du läser","bara när du sover","den förlorar aldrig vatten"]},
  {lv:1,q:"Skriv ordet: ett sätt att lägga upp maten med mest grönsaker heter …",a:["tallriksmodellen","tallriksmodell"],lines:["Skriv ordet som saknas:","Ett sätt att lägga upp maten","med mest grönsaker heter …"]},
  {lv:2,q:"Skriv ordet: näringsämnet som bygger muskler heter …",a:["protein","proteiner"],lines:["Skriv ordet som saknas:","Näringsämnet som bygger muskler heter …"]},
 ];
