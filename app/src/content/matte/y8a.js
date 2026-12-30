@@ -71,17 +71,17 @@ const cancelFrac=(b,m,n,cx,yl,z,sp)=>{const X=i=>cx-(m-1)*sp/2+i*sp,o=[],yn=yl-z
  if(m>n)o.push(A.loop((X(n)+X(m-1))/2,yn-z*.3,(m-n-1)*sp/2+z*.55,z*.55,"g"));
  return o};
 const P8={steps:[
- {say:t3("Ett klipp sprids på nätet. I varje omgång delar alla det med 2 nya personer. Efter 5 omgångar har 2 · 2 · 2 · 2 · 2 = 32 personer fått det.",
-   "A clip spreads online. In each round, everyone shares it with 2 new people. After 5 rounds, 2 × 2 × 2 × 2 × 2 = 32 people have got it.",
-   `ينتشر مقطع فيديو على الإنترنت. في كل جولة يرسله كل شخص إلى شخصين جديدين. بعد 5 جولات يصل إلى ${ISO("2 × 2 × 2 × 2 × 2 = 32")} شخصًا.`),
+ {say:t3("Ett klipp sprids på nätet. Alla som får det skickar det till 2 nya personer i nästa omgång. I omgång 5 får 2 · 2 · 2 · 2 · 2 = 32 nya personer klippet.",
+   "A clip spreads online. Everyone who gets it sends it to 2 new people in the next round. In round 5, 2 × 2 × 2 × 2 × 2 = 32 new people get the clip.",
+   `ينتشر مقطع فيديو على الإنترنت. كل من يصله يرسله إلى شخصين جديدين في الجولة التالية. في الجولة 5 يصل إلى ${ISO("2 × 2 × 2 × 2 × 2 = 32")} شخصًا جديدًا.`),
   draw:()=>{const M=MUL(),Y=k=>50+k*65,X=(k,j)=>{const n=2**k,sp=n>1?Math.min(56,470/(n-1)):0;return 505+(j-(n-1)/2)*sp};
    let ln="";for(let k=1;k<=5;k++)for(let j=0;j<2**k;j++)ln+=`M${f1(X(k-1,j>>1))},${Y(k-1)+8}L${f1(X(k,j))},${Y(k)-8}`;
    const o=[A.wipe(),A.p(dots([[505,Y(0)]]),"o",18),A.p(ln,"#9aa8c4",2)];
    for(let k=1;k<=5;k++)o.push(A.p(dots(Array.from({length:2**k},(_,j)=>[X(k,j),Y(k)])),k===5?"g":"b",k===5?11:15),...ex(`2^{${k}} = ${2**k}`,115,Y(k)+12,36,k===5?"g":"k"));
    o.push(...ex(`2 ${M} 2 ${M} 2 ${M} 2 ${M} 2 = 2^{5} = 32`,400,462,44));return o}},
- {say:t3("Vi skriver det kort som 2⁵, en potens. 2 är basen och 5 är exponenten. Exponenten säger hur många gånger basen multipliceras.",
-   "We write it briefly as 2⁵, a power. 2 is the base and 5 is the exponent. The exponent tells you how many times the base is multiplied.",
-   `نكتب ذلك باختصار ${ISO("2⁵")}، وهذه قوة. العدد 2 هو الأساس والعدد 5 هو الأس. يبيّن الأس عدد مرات ضرب الأساس في نفسه.`),
+ {say:t3("Vi skriver det kort som 2⁵, en potens. 2 är basen och 5 är exponenten. Exponenten säger hur många faktorer det är, här 5 tvåor.",
+   "We write it briefly as 2⁵, a power. 2 is the base and 5 is the exponent. The exponent tells you how many factors there are, here 5 twos.",
+   `نكتب ذلك باختصار ${ISO("2⁵")}، وهذه قوة. العدد 2 هو الأساس والعدد 5 هو الأس. يبيّن الأس عدد العوامل، وهي هنا خمس مرات العدد 2.`),
   draw:()=>{const M=MUL(),f=rowEx([{s:"="},{s:`2 ${M} 2 ${M} 2 ${M} 2 ${M} 2`}],560,210,50),[x1,x2]=f.xs[1];
    return[A.wipe(),...ex("[b|2]^{[r|5]}",190,280,150),A.tx(T("bas","base","الأساس"),110,430,40,"b"),A.arrow(122,395,160,302,"b",-14),
     A.tx(T("exponent","exponent","الأس"),330,92,40,"r"),A.arrow(300,108,258,150,"r",14),
@@ -105,8 +105,8 @@ const P8={steps:[
    const lp=[1,3,5,7].map((j,i)=>{const [a,b]=r.xs[j];return[A.loop((a+b)/2,188,38,42,"r"),qt(i+1,(a+b)/2,268,26,"r")]}).flat();
    return[A.wipe(),...ex(`(3^{[b|2]})^{[r|4]}`,400,95,66),...r.o,...lp,...ex(`= 3^{[b|2]+[b|2]+[b|2]+[b|2]} = 3^{[b|2] ${M} [r|4]} = [g|3^{8}]`,400,350,48),
     ...hlEx(`(a^{m})^{n} = a^{m ${M} n}`,400,458,44)]}},
- {say:t3("Vad är 2⁰? Varje steg nedåt i trappan delar vi med 2: 8, 4, 2 och till sist 1. Och 7⁴ / 7⁴ = 1. Alla tal utom 0 upphöjt till 0 blir 1.",
-   "What is 2⁰? Each step down the stairs we divide by 2: 8, 4, 2 and finally 1. And 7⁴ ÷ 7⁴ = 1. Any number except 0 to the power 0 is 1.",
+ {say:t3("Vad är 2⁰? Varje steg nedåt i trappan delar vi med 2: 8, 4, 2 och till sist 1. Och 7⁴ / 7⁴ = 1. Alla tal upphöjt till 0 blir 1, utom talet 0.",
+   "What is 2⁰? Each step down the stairs we divide by 2: 8, 4, 2 and finally 1. And 7⁴ ÷ 7⁴ = 1. Any number to the power 0 is 1, except the number 0.",
    `كم يساوي ${ISO("2⁰")}؟ في كل درجة إلى الأسفل نقسم على 2: 8 ثم 4 ثم 2 وأخيرًا 1. كذلك ${ISO("7⁴ ÷ 7⁴ = 1")}. أي عدد غير الصفر مرفوعًا إلى 0 يساوي 1.`),
   draw:()=>{const D=DIVS(),Y=i=>120+i*85,o=[A.wipe()];
    [3,2,1,0].forEach((e,i)=>o.push(...ex(`2^{${e}} = ${2**e}`,200,Y(i),52,e?"k":"g")));
@@ -147,7 +147,7 @@ LESSONS.push({id:"pow8",subject:"math",grades:"8",kind:"wb",
   if(Math.random()<.3){const k=pick([2,3,4,5]),n=rint(3,{2:9,3:6,4:5,5:4}[k]),v=k**n;
    return{kind:"num",ans:v,show:fmt(v),
     q:[A.wipe(),A.tx(T("Ett klipp sprids på nätet.","A clip spreads online.","ينتشر مقطع فيديو على الإنترنت."),400,62,34),
-     A.tx(T(`I varje omgång skickar alla det till ${k} nya personer.`,`In each round, everyone sends it to ${k} new people.`,`في كل جولة يرسله كل شخص إلى ${k} أشخاص جدد.`),400,112,32),
+     A.tx(T(`Alla som får det skickar det till ${k} nya personer i nästa omgång.`,`Everyone who gets it sends it to ${k} new people in the next round.`,`كل من يصله يرسله إلى ${k} أشخاص جدد في الجولة التالية.`),400,112,32),
      A.tx(T(`Beräkna hur många som får klippet i omgång ${n}.`,`Work out how many people get the clip in round ${n}.`,`احسب عدد من يصلهم المقطع في الجولة ${n}.`),400,162,32,"b"),
      ...ex(`1 → ${k} → ${k*k} → …`,400,260,52)],
     sol:[...mk1("e",`${n<=6?facs(k,n)+" = ":""}${k}^{${n}}`,400,350,46),...ansEx(`${k}^{${n}} = ${fmt(v)}`,400,450,52)]}}
@@ -179,9 +179,9 @@ const RT={steps:[
   draw:()=>{const M=MUL();return[A.wipe(),...gridRect(110,90,6,6,40,"b"),A.tx("6 m",230,378,34),A.tx("6 m",64,222,34),
    ...ex(`6 ${M} 6 = 6^{2} = 36`,590,170,50),A.tx(T("Arean är 36 m²","The area is 36 m²","المساحة 36 م²"),590,270,40,"b"),
    A.hl(415,330,350,64),A.tx(T("36 är ett kvadrattal","36 is a square number","36 عدد مربع"),590,375,40,"g")]}},
- {say:t3("Nu tvärtom: en kvadratisk terrass har arean 49 m². Hur lång är sidan? Vi söker talet som gånger sig självt blir 49. 7 · 7 = 49, så roten ur 49 är 7.",
-   "Now the other way round: a square patio has an area of 49 m². How long is a side? We look for the number that times itself makes 49. 7 × 7 = 49, so the square root of 49 is 7.",
-   `والآن بالعكس: شرفة مربعة مساحتها 49 م². كم طول ضلعها؟ نبحث عن العدد الذي إذا ضُرب في نفسه أعطى 49. ${ISO("7 × 7 = 49")}، إذن الجذر التربيعي للعدد 49 هو 7.`),
+ {say:t3("Nu tvärtom: en kvadratisk terrass har arean 49 m². Hur lång är sidan? Vi söker det positiva talet som gånger sig självt blir 49. 7 · 7 = 49, så roten ur 49 är 7.",
+   "Now the other way round: a square patio has an area of 49 m². How long is a side? We look for the positive number that times itself makes 49. 7 × 7 = 49, so the square root of 49 is 7.",
+   `والآن بالعكس: شرفة مربعة مساحتها 49 م². كم طول ضلعها؟ نبحث عن العدد الموجب الذي إذا ضُرب في نفسه أعطى 49. ${ISO("7 × 7 = 49")}، إذن الجذر التربيعي للعدد 49 هو 7.`),
   draw:()=>{const M=MUL();return[A.wipe(),...sqBox(90,100,230,"o"),A.tx("49 m²",205,232,46),A.tx("?",205,385,48,"r"),A.tx("?",55,232,48,"r"),
    ...ex(`? ${M} ? = 49`,590,140,52),...ex(`7 ${M} 7 = 49`,590,235,52,"b"),...hlEx("√{49} = 7",590,355,64),
    A.tx(T("Sidan är 7 m","The side is 7 m","طول الضلع 7 م"),590,450,36,"g")]}},
@@ -266,9 +266,9 @@ const SC={steps:[
    [3,2,1,0,-1,-2,-3].forEach((e,i)=>{const c=e<0?"r":e>0?"b":"k";o.push(...ex(`10^{${ng(e)}}`,250,Y(i),42,c,"end"),A.tx("=",285,Y(i),42,c),A.tx(e>=0?fmt(10**e):dd((10**e).toFixed(-e)),320,Y(i),42,c,"start"))});
    for(let i=0;i<6;i++)o.push(A.arrow(640,Y(i)-14,640,Y(i+1)-28,"o",-16),qt(`${D} 10`,700,Y(i)+14,26,"o"));
    o.push(A.tx(T("mindre än 1","less than 1","أصغر من 1"),525,Y(5)+10,30,"r"));return o}},
- {say:t3("Ett hårstrå är ungefär 0,00008 m tjockt. Flytta kommat 5 steg åt höger, så får du 8. Därför är 0,00008 = 8 · 10⁻⁵. Minus betyder att talet är mindre än 1.",
-   "A hair is about 0.00008 m thick. Move the decimal point 5 steps to the right and you get 8. So 0.00008 = 8 × 10⁻⁵. The minus means the number is less than 1.",
-   `سُمك الشعرة نحو 0.00008 م. ننقل الفاصلة 5 خطوات إلى اليمين فنحصل على 8. إذن ${ISO("0.00008 = 8 × 10⁻⁵")}. الإشارة السالبة تعني أن العدد أصغر من 1.`),
+ {say:t3("Ett hårstrå är ungefär 0,00008 m tjockt. Flytta kommat 5 steg åt höger, så får du 8. Därför är 0,00008 = 8 · 10⁻⁵. Minus i exponenten betyder att talet ligger mellan 0 och 1.",
+   "A hair is about 0.00008 m thick. Move the decimal point 5 steps to the right and you get 8. So 0.00008 = 8 × 10⁻⁵. The minus in the exponent means the number is between 0 and 1.",
+   `سُمك الشعرة نحو 0.00008 م. ننقل الفاصلة 5 خطوات إلى اليمين فنحصل على 8. إذن ${ISO("0.00008 = 8 × 10⁻⁵")}. الإشارة السالبة في الأس تعني أن العدد بين 0 و1.`),
   draw:()=>{const M=MUL(),J=jRow("000008",1,6,400,300,84);
    return[A.wipe(),A.p(hair,"o",7),A.tx(T(`ett hårstrå ≈ ${dd("0.00008")} m`,"a hair ≈ 0.00008 m","شعرة ≈ 0.00008 م"),400,140,34),...J.dig,...J.arcs,...J.neu,
     ...hlEx(`${dd("0.00008")} m = 8 ${M} 10^{−5} m`,400,445,46)]}},
@@ -446,7 +446,7 @@ Object.assign(HELPX,{
    `مع العشرات ترى القاعدة مباشرة: ${ISO("10³ × 10² = 1000 × 100 = 100000")}. ثلاثة أصفار وصفران تساوي خمسة أصفار، أي ${ISO("10⁵")}.`),
    draw:()=>{const M=MUL();return[...ex(`10^{[b|3]} ${M} 10^{[r|2]}`,400,90,60),...ex(`= ${fmt(1000)} ${M} 100`,400,190,52),...ex(`= ${fmt(100000)}`,400,280,52),
     A.tx(T("3 + 2 = 5 nollor","3 + 2 = 5 zeros","3 + 2 = 5 أصفار"),400,360,38,"b"),...hlEx("= 10^{5}",400,452,56)]}},
-  {say:t3("Delar du tar du bort nollor. 10⁵ / 10² = 100 000 / 100 = 1 000. Fem nollor minus två nollor blir tre nollor: 10³.",
+  {say:t3("När du delar tar du bort nollor. 10⁵ / 10² = 100 000 / 100 = 1 000. Fem nollor minus två nollor blir tre nollor: 10³.",
    "When you divide, you remove zeros. 10⁵ ÷ 10² = 100,000 ÷ 100 = 1,000. Five zeros minus two zeros make three zeros: 10³.",
    `عند القسمة نحذف أصفارًا: ${ISO("10⁵ ÷ 10² = 100000 ÷ 100 = 1000")}. خمسة أصفار ناقص صفرين تساوي ثلاثة أصفار: ${ISO("10³")}.`),
    draw:()=>{const D=DIVS();return[...ex(`10^{[b|5]} ${D} 10^{[r|2]}`,400,90,60),...ex(`= ${fmt(100000)} ${D} 100`,400,190,52),...ex(`= ${fmt(1000)}`,400,280,52),

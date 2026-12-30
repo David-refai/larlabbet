@@ -198,9 +198,9 @@ function uprPrism(cx,yb,rx,ry,H,n,rot){const base=[...Array(n)].map((_,i)=>{cons
 const VB0=OB(100,340,64),VB=OB(110,440,56);
 const boxLabs=(V,w,d,h,lw,ld,lh,sz=30)=>{const b=V(w/2,0,0),l=V(0,0,h/2);return[A.tx(lw,b[0],b[1]+40,sz),sideLab(V(w,0,0),V(w,d,0),V(w/2,d/2,h),ld,sz,"k",6),A.tx(lh,l[0]-48,l[1]+10,sz)]};
 const VOL={steps:[
- {say:t3("Ett prisma har två likadana basytor och raka sidor mellan dem. Lådans basyta är 4 · 3 = 12 cm², så ett lager rymmer 12 kuber på 1 cm³.",
-   "A prism has two identical bases with straight sides between them. The box's base is 4 × 3 = 12 cm², so one layer holds 12 cubes of 1 cm³.",
-   "للمنشور قاعدتان متطابقتان وأوجه جانبية مستقيمة بينهما. مساحة قاعدة الصندوق 4 × 3 = 12 سم²، فتتّسع الطبقة الواحدة لـ 12 مكعبًا حجم كل منها 1 سم³."),
+ {say:t3("Ett prisma har två likadana, parallella basytor och plana sidoytor mellan dem. Lådans basyta är 4 · 3 = 12 cm², så ett lager rymmer 12 kuber på 1 cm³.",
+   "A prism has two identical, parallel bases with flat side faces between them. The box's base is 4 × 3 = 12 cm², so one layer holds 12 cubes of 1 cm³.",
+   "للمنشور قاعدتان متطابقتان ومتوازيتان وأوجه جانبية مستوية بينهما. مساحة قاعدة الصندوق 4 × 3 = 12 سم²، فتتّسع الطبقة الواحدة لـ 12 مكعبًا حجم كل منها 1 سم³."),
   draw:()=>{const M=MUL();return[A.wipe(),A.hatch(pth([VB0(0,0,1),VB0(4,0,1),VB0(4,3,1),VB0(0,3,1)]),"b"),...boxD(VB0,4,3,1,"b",true),...boxLabs(VB0,4,3,1,lab(4,"cm"),lab(3,"cm"),lab(1,"cm")),
    A.tx(T("basyta","base","القاعدة"),620,150,40,"b"),A.tx(eqU(`B = 4 ${M} 3 = 12`,"cm2"),620,215,42,"b"),A.tx(T("1 lager = 12 kuber","1 layer = 12 cubes","طبقة واحدة = 12 مكعبًا"),620,310,36),A.tx(lab(12,"cm3"),620,365,40)]}},
  {say:t3("Lådan är 5 cm hög, alltså 5 lager: 12 · 5 = 60 cm³. Så räknar vi volymen av alla prismor: V = B · h, basytans area gånger höjden.",
@@ -231,6 +231,7 @@ const VOL={steps:[
    A.tx(T("1 dm³ = 1 liter","1 dm³ = 1 litre","1 دسم³ = 1 لتر"),630,140,40,"b"),A.tx(T("1 cm³ = 1 ml","1 cm³ = 1 ml","1 سم³ = 1 مل"),630,210,40,"b"),
    A.tx(T("339 cm³ = 339 ml","339 cm³ = 339 ml","339 سم³ = 339 مل"),630,300,40),A.hl(500,338,260,66),A.tx(T(`≈ ${dfmt(3.4)} dl`,`≈ ${dfmt(3.4)} dl`,`≈ ${dfmt(3.4)} دل`),630,386,46,"g")]}}
 ]};
+const ASKML=t3("Hur många ml rymmer burken? Avrunda till hela ml.","How many ml does the can hold? Round to a whole ml.","كم مل تتّسع العلبة؟ قرّب إلى أقرب مل.");
 LESSONS.push({id:"vol8",subject:"math",grades:"8",kind:"wb",
  title:t3("Volym av prisma och cylinder","Volume of prisms and cylinders","حجم المنشور والأسطوانة"),
  icon:ICO(`<path d="M40 140L110 140L75 80Z" fill="#e07b00" fill-opacity=".2" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><path d="M110 140L160 105L125 45L75 80M125 45" fill="none" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="235" cy="45" rx="45" ry="14" fill="#2257c9" fill-opacity=".2" stroke="#1d2433" stroke-width="3.5"/><path d="M190 45V140A45 14 0 0 0 280 140V45" fill="none" stroke="#1d2433" stroke-width="3.5"/><text x="160" y="172" ${CV} font-size="26" fill="#1e9e5a">V = B · h</text>`),
@@ -253,11 +254,12 @@ LESSONS.push({id:"vol8",subject:"math",grades:"8",kind:"wb",
    return{kind:"num",ans:Bv*Lg,show:lab(Bv*Lg,"cm3"),q,sol:[ftx(`B = ${b} ${M} ${ht} ${D} 2`,640,150,40,"o",270),ftx(eqU(`B = ${Bv}`,"cm2"),640,210,40,"o",270),ftx(`V = ${Bv} ${M} ${Lg}`,640,280,40,"k",270),fin(A.hl(500,312,280,66)),fin(ftx(eqU(`V = ${fmt(Bv*Lg)}`,"cm3"),640,360,44,"g",270))]}}
   let r,h,useD,v1,v2;do{r=rint(2,8);h=rint(4,20);useD=Math.random()<.4;v1=Math.round(Math.PI*r*r*h);v2=Math.round(3.14*r*r*h)}while(v1!==v2);
   const s=Math.min(300/(h+2*r*.3),250/(2*r),38),rx=r*s,ry=Math.max(12,rx*.3),H=h*s,cx=230,yt=265-H/2;
-  const q=[A.wipe(),A.tx(L(pick([t3("Vad är volymen? Avrunda till hela cm³.","What is the volume? Round to a whole cm³.","ما الحجم؟ قرّب إلى أقرب سم³."),t3("Beräkna burkens volym. Avrunda till hela cm³.","Calculate the volume of the can. Round to a whole cm³.","احسب حجم العلبة. قرّب إلى أقرب سم³."),t3("Hur många ml rymmer burken? Avrunda till hela ml.","How many ml does the can hold? Round to a whole ml.","كم مل تتّسع العلبة؟ قرّب إلى أقرب مل.")])),400,52,34),A.hatch(ellP(cx,yt,rx,ry)+"Z","b"),...cylD(cx,yt,rx,ry,H),
+  const ml=Math.random()<.33;
+  const q=[A.wipe(),A.tx(L(ml?ASKML:pick([t3("Vad är volymen? Avrunda till hela cm³.","What is the volume? Round to a whole cm³.","ما الحجم؟ قرّب إلى أقرب سم³."),t3("Beräkna burkens volym. Avrunda till hela cm³.","Calculate the volume of the can. Round to a whole cm³.","احسب حجم العلبة. قرّب إلى أقرب سم³.")])),400,52,34),A.hatch(ellP(cx,yt,rx,ry)+"Z","b"),...cylD(cx,yt,rx,ry,H),
    A.p(dots([[cx,yt]]),"r",10),A.p(useD?seg([cx-rx,yt],[cx+rx,yt],.1):seg([cx,yt],[cx+rx,yt],.1),"r",3.5),A.tx(useD?`d = ${lab(2*r,"cm")}`:`r = ${lab(r,"cm")}`,cx,yt-ry-16,32,"r"),
    A.p(seg([cx+rx+28,yt],[cx+rx+28,yt+H],.1)+`M${cx+rx+20},${yt}h16M${cx+rx+20},${yt+H}h16`,"k",2.5),A.tx(lab(h,"cm"),cx+rx+74,yt+H/2+10,30)];
-  const sol=[...(useD?[ftx(`r = ${2*r} ${D} 2 = ${r}`,620,140,38,"r",280)]:[]),ftx(`V = π ${M} r² ${M} h`,620,205,40,"k",290),ftx(`V = π ${M} ${r}² ${M} ${h}`,620,270,40,"k",290),fin(A.hl(480,312,280,66)),fin(ftx(eqU(`V ≈ ${fmt(v1)}`,"cm3"),620,360,44,"g",270))];
-  return{kind:"num",ans:v1,show:lab(fmt(v1),"cm3"),q,sol}}
+  const sol=[...(useD?[ftx(`r = ${2*r} ${D} 2 = ${r}`,620,140,38,"r",280)]:[]),ftx(`V = π ${M} r² ${M} h`,620,205,40,"k",290),ftx(`V = π ${M} ${r}² ${M} ${h}`,620,270,40,"k",290),fin(A.hl(480,312,280,66)),fin(ftx(eqU(`V ≈ ${fmt(v1)}`,"cm3"),620,360,44,"g",270)),...(ml?[ftx(T("1 cm³ = 1 ml","1 cm³ = 1 ml","1 سم³ = 1 مل"),620,424,34,"b",290)]:[])];
+  return{kind:"num",ans:v1,show:ml?T(`${fmt(v1)} ml`,`${fmt(v1)} ml`,`${fmt(v1)} مل`):lab(fmt(v1),"cm3"),q,sol}}
 });
 Object.assign(HELPX,{vol8:[
  {say:t3("Tänk på en trave pannkakor. Alla pannkakor är lika stora, så volymen är en pannkakas yta gånger hur hög traven är.",
@@ -299,9 +301,9 @@ function shadowBoard(p,s,H,S,labP,labS,labH,labSS,obj){const G=430,sc=Math.min(2
  o.push(A.p(seg([hx,G],[hx,G-H*sc],.1)+`M${f1(hx-8)},${f1(G-H*sc)}h16`,cH,2.5),txE(labH,hx-10,G-H*sc/2+12,X(labH)?48:28,cH),A.tx(labSS,xO+S*sc/2,G+(X(labSS)?46:40),X(labSS)?48:28,cS));
  return o}
 const SIM={steps:[
- {say:t3("Två figurer är likformiga om de har samma form men olika storlek. Vinklarna är lika stora, och alla sidor är förstorade lika många gånger.",
-   "Two shapes are similar if they have the same shape but different sizes. The angles are equal, and every side is enlarged the same number of times.",
-   "يكون الشكلان متشابهين إذا كان لهما الشكل نفسه بحجمين مختلفين: الزوايا متساوية، وكل الأضلاع مكبَّرة بالعدد نفسه من المرات."),
+ {say:t3("Två figurer är likformiga om de har samma form. Storleken kan vara olika. Vinklarna är lika stora, och alla sidor är förstorade lika många gånger.",
+   "Two shapes are similar if they have the same shape. The size can be different. The angles are equal, and every side is enlarged the same number of times.",
+   "يكون الشكلان متشابهين إذا كان لهما الشكل نفسه، وقد يختلف الحجم. الزوايا متساوية، وكل الأضلاع مكبَّرة بالعدد نفسه من المرات."),
   draw:()=>{const U3=triU(6,4,5),a=place(U3,28,175,320),b=place(U3,56,550,320);return[A.wipe(),A.tx(T("Likformiga trianglar","Similar triangles","مثلثان متشابهان"),400,62,42),
    ...simTri(a,[6,4,5],[],26),...simTri(b,[12,8,10],[],34)]}},
  {say:t3("Dividera sidor som hör ihop: 12 / 6 = 2, 8 / 4 = 2 och 10 / 5 = 2. Kvoten är alltid 2, och den kallas skalfaktor.",
@@ -413,9 +415,9 @@ const POLY={steps:[
    [3,4,5,6].forEach((n,i)=>o.push(qt(n,X[i],110,34,"b"),qt(n-2,X[i],190,34,"o"),qt(`${(n-2)*180}°`,X[i],270,30,"g")));
    o.push(qt("n",X[4],110,34,"b"),qt("n − 2",X[4],190,32,"o"),qt("?",X[4],270,34,"g"),A.p(seg([60,135],[760,135])+seg([60,215],[760,215])+seg([255,70],[255,295]),GRY,2));
    o.push(A.tx(T("Vinkelsumma","Angle sum","مجموع الزوايا"),400,355,34),A.hl(230,374,340,76),A.tx(`(n − 2) ${M} 180°`,400,432,56,"g"));return o}},
- {say:t3("I en regelbunden månghörning är alla vinklar lika stora. En fotboll har femhörningar med vinklarna 540° / 5 = 108° och sexhörningar med 720° / 6 = 120°.",
-   "In a regular polygon all the angles are equal. A football has pentagons with angles of 540° ÷ 5 = 108° and hexagons with 720° ÷ 6 = 120°.",
-   "في المضلع المنتظم تكون كل الزوايا متساوية. على كرة القدم خماسيات زاويتها 540° ÷ 5 = 108° وسداسيات زاويتها 720° ÷ 6 = 120°."),
+ {say:t3("I en regelbunden månghörning är alla sidor lika långa och alla vinklar lika stora. En fotboll har femhörningar med vinklarna 540° / 5 = 108° och sexhörningar med 720° / 6 = 120°.",
+   "In a regular polygon all the sides are equal and all the angles are equal. A football has pentagons with angles of 540° ÷ 5 = 108° and hexagons with 720° ÷ 6 = 120°.",
+   "في المضلع المنتظم تكون كل الأضلاع متساوية وكل الزوايا متساوية. على كرة القدم خماسيات زاويتها 540° ÷ 5 = 108° وسداسيات زاويتها 720° ÷ 6 = 120°."),
   draw:()=>{const D=DIVS(),P5=polyPts(200,230,130,5),P6=polyPts(590,230,130,6,-90),o=[A.wipe(),A.p(plines(P5),"k",4.5),arcs(P5,"r",24),A.p(plines(P6),"k",4.5),arcs(P6,"r",24)];
    P5.forEach((v,i)=>o.push(angLab(v,P5[(i+4)%5],P5[(i+1)%5],"108°",26,"r",18)));P6.forEach((v,i)=>o.push(angLab(v,P6[(i+5)%6],P6[(i+1)%6],"120°",26,"r",18)));
    o.push(A.tx(`540° ${D} 5 = 108°`,200,430,38,"g"),A.tx(`720° ${D} 6 = 120°`,590,430,38,"g"));return o}},
