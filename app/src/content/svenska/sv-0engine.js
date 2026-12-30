@@ -28,11 +28,11 @@ function svMount(U){return function(stage,ctrl){
   story.addEventListener("touchstart",e=>{sx=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
   story.addEventListener("touchend",e=>{if(!sx)return;const t=e.changedTouches[0],dx=t.clientX-sx[0],dy=t.clientY-sx[1];sx=null;
     if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)){const b=document.getElementById(dx<0?"next":"prev");if(b&&!b.disabled)b.click()}});
-  return{wb,step(k){wb.cancel();const s=U.steps[k];
+  return{wb,step(k){wb.cancel();svQuiet();const s=U.steps[k];
     if(s.html){wb.clear();const was=story.hidden?-1:at;show(true);svFlip(story,U,was,k,()=>s.html());at=k;svWire(story);return null}
     at=-1;
     show(false);return(async()=>{wb.clear();let j=k;while(j>0&&!U.steps[j-1].html)j--;for(;j<k;j++)if(!(await run0(U.steps[j].draw(),true)))return false;return run0(s.draw())})()},
-   stop(){wb.cancel()}}}}
+   stop(){wb.cancel();svQuiet()}}}}
 /* a page turn. A story page is a spread: picture on the left page, text on the right one.
    Forward, the right page lifts at the spine and turns over to the left, its back is the next picture;
    backward, the left page turns back to the right. The first page opens from a cover.
@@ -76,7 +76,15 @@ function svFlip(story,U,from,to,html){
     svLeaf=leaf;a.onfinish=()=>{leaf.remove();if(svLeaf===leaf)svLeaf=null};
   }
 }
-function svWire(el){el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wordCard([b.dataset.w]))}
+function svWire(el){el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wordCard([b.dataset.w]));
+  el.querySelectorAll(".svpage>.svtext>[data-snd]").forEach(b=>b.onclick=()=>svListen(b))}
+/* a story page read aloud: the button starts and stops it; turning the page or leaving the lesson stops it */
+let svAudio=null,svBtn=null;
+const svSndLabel=on=>on?"⏹ "+L(t3("Stopp","Stop","إيقاف")):"🔊 "+L(t3("Lyssna","Listen","استمع"));
+function svQuiet(){if(svAudio){svAudio.onended=svAudio.onerror=null;svAudio.pause();svAudio=null}if(svBtn){svBtn.textContent=svSndLabel(false);svBtn.setAttribute("aria-pressed","false");svBtn=null}}
+function svListen(b){const again=b===svBtn;svQuiet();if(again)return;
+  svAudio=new Audio(b.dataset.snd);svBtn=b;b.textContent=svSndLabel(true);b.setAttribute("aria-pressed","true");
+  svAudio.onended=svAudio.onerror=svQuiet;svAudio.play().catch(()=>{if(svBtn===b)svQuiet()})}
 /* story text with the unit's words (and earlier units' words) made tappable */
 function svMark(text,newKeys){const hits=[];
   Object.keys(TERMS).forEach(k=>{const w=TERMS[k];if(!w.m||!(newKeys.includes(k)||w.sw))return;const re=new RegExp(w.m.source,"gi");let m;
@@ -85,7 +93,7 @@ function svMark(text,newKeys){const hits=[];
   hits.forEach(h=>{if(h.s<pos)return;out+=esc(text.slice(pos,h.s))+`<button class="svw${newKeys.includes(h.k)?" new":""}" data-w="${h.k}">${esc(text.slice(h.s,h.e))}</button>`;pos=h.e});
   return out+esc(text.slice(pos))}
 function svPage(U,part){const p=U.story[part];return`<div class="svpage"><div class="svpic">${p.pic||U.pic}</div><div class="svtext">
-  ${part===0?`<h3>${esc(U.storyTitle)}</h3>`:""}${p.text.map(t=>`<p>${svMark(t,U.words)}</p>`).join("")}<span class="svnum">${part+1}/${U.story.length}</span></div></div>`}
+  ${part===0?`<h3>${esc(U.storyTitle)}</h3>`:""}${p.text.map(t=>`<p>${svMark(t,U.words)}</p>`).join("")}${p.snd?`<button class="svsnd" data-snd="${p.snd}" aria-pressed="false">${svSndLabel(false)}</button><small class="svai">${L(t3("AI-röst","AI voice","صوت بالذكاء الاصطناعي"))}</small>`:""}<span class="svnum">${part+1}/${U.story.length}</span></div></div>`}
 function svWordsPage(U){return`<div class="svwords">${U.words.map(k=>{const w=TERMS[k];return`<button class="svcard" data-w="${k}"><b>${esc(w.sv)}</b><span>${esc(w.form||"")}</span></button>`}).join("")}</div>`}
 /* builds the lesson steps: intro, story parts, the new words, grammar scenes */
 function svUnit(U){SVU[U.id]=U;WORDS[U.id]=U.words.concat(U.terms||[]);
@@ -130,6 +138,9 @@ const SVK={
 .svtext{padding:4% 5% 3%;display:flex;flex-direction:column;gap:.6em;position:relative;line-height:1.55}
 .svtext h3{margin:0;font-size:1.25em;color:#1f4fb0}.svtext p{margin:0}
 .svnum{position:absolute;bottom:3%;inset-inline-end:4%;font-size:.75em;color:#7d8aa5}
+.svsnd{align-self:flex-start;font:600 .8em/1.2 system-ui,sans-serif;color:#1f4fb0;background:#e7f0ff;border:1.5px solid #b9cdf3;border-radius:2em;padding:.5em 1.1em;min-height:44px;cursor:pointer}
+.svai{font:.62em/1.2 system-ui,sans-serif;color:#5b6884;margin-top:-.4em}
+.svsnd[aria-pressed=true]{background:#1f4fb0;color:#fff;border-color:#1f4fb0}
 .svw{font:inherit;color:inherit;background:none;border:0;padding:0 .08em;cursor:pointer;border-bottom:2px dotted #9aa8c4}
 .svw.new{color:#1f4fb0;font-weight:700;background:#e7f0ff;border-radius:.25em;border-bottom:0}
 .svbook{perspective:2400px;overflow-x:hidden}
@@ -158,4 +169,4 @@ const SVK={
 .answer input.txtin{width:min(26em,72vw);text-align:start;font-size:1.15rem}
 @media (max-width:620px){.svpage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.svpic{min-height:0;padding:2%}.svpic svg{height:100%}.svstage:not(.svtall) .svpic{display:none}.svstory{font-size:4.4cqw}.svwords{grid-template-columns:repeat(2,1fr);gap:2%}.svbook .svpage{grid-template-columns:1fr}.svbook .svpage::after{display:none}}`;document.head.appendChild(st)})();
 
-export {SVH,SVU,svMount,svLeaf,svFlip,svWire,svMark,svPage,svWordsPage,svUnit,svQ,svLines,svGen,SVK};
+export {SVH,SVU,svMount,svLeaf,svFlip,svWire,svAudio,svBtn,svSndLabel,svQuiet,svListen,svMark,svPage,svWordsPage,svUnit,svQ,svLines,svGen,SVK};

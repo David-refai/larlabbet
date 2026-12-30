@@ -5,6 +5,7 @@
 import * as core from "../legacy/core.js";
 import * as sv from "../content/svenska/sv-0engine.js";
 import {STORY_PICS} from "./story-pics";
+import {STORY_VOICE} from "./story-voice";
 
 export type T3 = {sv: string; en: string; ar: string};
 /** one drawing command on the whiteboard (A.tx, A.p, A.arrow, A.hl …) */
@@ -101,5 +102,7 @@ export function defineUnit(u: Unit) {
   /* a story page with a painted picture shows it instead of the drawn SVG */
   const story = u.story.map((p, i) => STORY_PICS.has(`${u.id}-${i + 1}`)
     ? {...p, pic: `<img class="svphoto" src="story/${u.id}-${i + 1}.webp" alt="" decoding="async">`} : p);
-  E.LESSONS.push(V.svUnit({...u, story, pic: H.pic("")}));
+  /* a page with a recording gets a listen button */
+  const read = story.map((p, i) => STORY_VOICE.has(u.id) ? {...p, snd: `story/${u.id}-${i + 1}.mp3`} : p);
+  E.LESSONS.push(V.svUnit({...u, story: read, pic: H.pic("")}));
 }
