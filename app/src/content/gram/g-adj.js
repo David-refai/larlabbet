@@ -22,7 +22,7 @@ topic({id:"egadj",no:13,grades:"4–9",title:["Adjectives and adverbs: adjektiv 
  short:"short + er · long: more + adjective · + than",
  tip:["Kort ord: er. Långt ord: more. Sedan than.","Short word: er. Long word: more. Then than.","كلمة قصيرة: er. كلمة طويلة: more. ثم than."],
  q:[["A car is ___ than a bike. (fast)","faster"],["This book is ___ than that one. (interesting)","more interesting"],["Today is ___ than yesterday. (hot)","hotter"],["My test was ___ than yours. (good)","better"],
-  ["She is ___ than her sister. (happy)","happier"],["The weather is ___ today. (bad)","worse"],["Gold is more expensive ___ silver.",["than","that","as"],0],["English is ___ than Chinese. (easy)","easier"]]},
+  ["She is ___ than her sister. (happy)","happier"],["The weather is ___ than last week. (bad)","worse"],["Gold is more expensive ___ silver.",["than","that","as"],0],["English is ___ than Chinese. (easy)","easier"]]},
 {name:"Superlatives: the biggest, the most",lv:"A2",
  say:["Superlativ visar den mest av alla: the plus est eller the most. Good blir the best, bad blir the worst.","The superlative shows the most of all: the plus est or the most. Good becomes the best, bad becomes the worst.","صيغة التفضيل تبيّن الأكثر من الجميع: the مع est أو the most. وgood تصبح the best وbad تصبح the worst."],
  rows:["{the} tall{est}  ·  {the} big{gest}  ·  {the} happ{iest}","{the most} beautiful  ·  {the most} important","{the best}  ·  {the worst}  ·  {the furthest}","She's {the fastest} runner [in] the class."],

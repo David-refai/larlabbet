@@ -1,7 +1,7 @@
 /* ENGELSK GRAMMATIK 3 · PERFECT: present perfect, for/since, perfect or past, perfect continuous, past perfect */
 import {topic} from "./g-0kit.js";
 topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort","Perfect tenses","الأزمنة التامة"],units:[
-{name:"Present perfect",lv:"A2",
+{name:"Present perfect",ask:"Use the present perfect.",lv:"A2",
  say:["Present perfect: have eller has plus verbets tredje form (past participle). Regelbundna verb: -ed. Oregelbundna: en egen form, till exempel been, seen, done, written.","Present perfect: have or has plus the third form of the verb (past participle). Regular verbs: -ed. Irregular: their own form, for example been, seen, done, written.","المضارع التام: have أو has ثم التصريف الثالث للفعل. المنتظم يأخذ ed-، والشاذ له صيغة خاصة مثل been وseen وdone وwritten."],
  rows:["+ I / You / We / They {have finished}.  ·  I{'ve} finished.","+ He / She / It {has finished}.  ·  She{'s} finished.","- I {haven't seen} it.  ·  He {hasn't called}.","? {Have} you ever {been} to Rome?  ·  {Has} she {left}?"],
  key:"I {have} [already] {finished} my homework, so I can play now.",tl:"perf",
@@ -14,7 +14,7 @@ topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort
  tip:["Have eller has, sedan tredje formen: seen, done, been, finished.","Have or has, then the third form: seen, done, been, finished.","have أو has ثم التصريف الثالث: seen وdone وbeen وfinished."],
  q:[["I ___ my homework. (finish)",["have finished","'ve finished"]],["She ___ to Japan twice. (be)",["has been","'s been"]],["We ___ that film. (see)",["have seen","'ve seen"]],["___ you ever eaten snails?",["Have","Has","Did"],0],
   ["He ___ his phone. He can't find it. (lose)",["has lost","'s lost"]],["They haven't ___ the letter yet.",["wrote","written","write"],1],["I have never ___ a horse. (ride)","ridden"],["My parents ___ a new car. (buy)",["have bought","'ve bought"]]]},
-{name:"for and since",lv:"A2",
+{name:"for and since",ask:"Use the present perfect.",lv:"A2",
  say:["För att säga hur länge något har pågått fram till nu använder vi present perfect med for eller since. For plus en tidslängd, since plus en startpunkt.","To say how long something has lasted until now, we use the present perfect with for or since. For plus a length of time, since plus a starting point.","لنقول كم استمر شيء حتى الآن نستعمل المضارع التام مع for أو since: for مع مدة زمنية، وsince مع نقطة البداية."],
  rows:["I {have lived} here [for] five years.  (a length of time)","I {have lived} here [since] 2021.  (a starting point)","How long {have} you {known} her?","[for] a week, two hours, ages  ·  [since] Monday, 9 o'clock, I was six"],
  key:"We {have been} friends [since] first grade, [for] six years now.",tl:"perfDur",
@@ -24,8 +24,8 @@ topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort
  short:"for + length  ·  since + starting point",
  tip:["Är det en tidslängd (two days)? For. Är det en starttid (Monday)? Since.","Is it a length (two days)? For. Is it a starting time (Monday)? Since.","هل هي مدة (two days)؟ for. هل هي بداية (Monday)؟ since."],
  q:[["I have lived here ___ 2019.",["for","since"],1],["She has been ill ___ three days.",["for","since"],0],["We have known them ___ a long time.",["for","since"],0],["He hasn't called ___ Monday.",["for","since"],1],
-  ["They ___ in Malmö since 2015. (live)",["have lived","'ve lived"]],["How long ___ you had your dog?",["have","did","are"],0],["I have been here ___ ten o'clock.",["for","since"],1],["My uncle ___ that car for ten years. (have)",["has had","'s had"]]]},
-{name:"Present perfect or past simple?",lv:"B1",
+  ["They ___ in Malmö since 2015. (live)",["have lived","'ve lived","have been living","'ve been living"]],["How long ___ you had your dog?",["have","did","are"],0],["I have been here ___ ten o'clock.",["for","since"],1],["My uncle ___ that car for ten years. (have)",["has had","'s had"]]]},
+{name:"Present perfect or past simple?",ask:"Present perfect or past simple?",lv:"B1",
  say:["Past simple när vi säger eller vet när något hände, en avslutad tid. Present perfect när tiden inte sägs, eller när tiden fortfarande pågår, som today och this week.","Past simple when we say or know when something happened, a finished time. Present perfect when the time isn't said, or when the time period is still going on, like today and this week.","الماضي البسيط حين نذكر أو نعرف متى حدث الشيء في وقت منتهٍ، والمضارع التام حين لا نذكر الوقت أو حين تكون المدة مستمرة مثل today وthis week."],
  rows:["I {have been} to Paris.  (no time: an experience)","I {went} to Paris [in 2022].  (a finished time)","{Have} you {seen} Ali [today]?  (today isn't over)","Not: I have seen him yesterday."],
  key:"I {have lost} my phone. I {lost} it [on the bus yesterday].",
@@ -36,7 +36,7 @@ topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort
  tip:["Står det när det hände (yesterday, ago, in 2020)? Past simple. Annars present perfect.","Does it say when it happened (yesterday, ago, in 2020)? Past simple. Otherwise present perfect.","هل ذُكر متى حدث (yesterday وago وin 2020)؟ الماضي البسيط، وإلا فالمضارع التام."],
  q:[["I ___ this film last week.",["have seen","saw"],1],["___ you ever been to Italy?",["Have","Did"],0],["We ___ in Spain in 2019.",["have been","were"],1],["She ___ her leg. She can't walk.",["has broken","broke"],0],
   ["When ___ you arrive?",["have","did"],1],["I ___ to the cinema yesterday. (go)","went"],["My brother ___ his exams yet. (not finish)",["hasn't finished"]],["Shakespeare ___ many plays. (write)","wrote"]]},
-{name:"Present perfect continuous",lv:"B1",
+{name:"Present perfect continuous",ask:"Use have / has been + -ing.",lv:"B1",
  say:["Present perfect continuous: have eller has plus been plus verbet med -ing. Det visar en handling som har pågått en tid fram till nu, ofta med ett synligt resultat.","Present perfect continuous: have or has plus been plus the verb with -ing. It shows an action that has been going on for a while until now, often with a visible result.","المضارع التام المستمر: have أو has ثم been ثم الفعل مع ing-، ويدل على فعل استمر مدة حتى الآن، وغالبًا مع نتيجة ظاهرة."],
  rows:["+ I {have been waiting} [for] an hour.","+ She {has been running}.  (She is out of breath.)","- They {haven't been sleeping} well.","? How long {have} you {been learning} English?"],
  key:"It {has been raining} [all day], and the streets are wet.",tl:"perfDur",
@@ -47,7 +47,7 @@ topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort
  tip:["Tre delar: have eller has, sedan been, sedan verbet med -ing.","Three parts: have or has, then been, then the -ing verb.","ثلاثة أجزاء: have أو has ثم been ثم الفعل مع ing-."],
  q:[["I ___ for the bus for twenty minutes. (wait)",["have been waiting","'ve been waiting"]],["She ___ all morning. She's tired. (work)",["has been working","'s been working"]],["How long have you been ___ the guitar?",["play","played","playing"],2],["They have ___ talking for hours.",["be","been","being"],1],
   ["My hands are dirty. I ___ in the garden. (work)",["have been working","'ve been working"]],["He ___ since breakfast. (cook)",["has been cooking","'s been cooking"]],["I ___ him for ten years.",["have known","have been knowing"],0],["It ___ since Monday. (snow)",["has been snowing","'s been snowing"]]]},
-{name:"Past perfect",lv:"B1",
+{name:"Past perfect",ask:"Use the past perfect.",lv:"B1",
  say:["Past perfect: had plus tredje formen. Den visar att något hände före en annan händelse i det förflutna.","Past perfect: had plus the third form. It shows that something happened before another event in the past.","الماضي التام: had ثم التصريف الثالث، ويدل على أن شيئًا حدث قبل حدث آخر في الماضي."],
  rows:["+ I {had finished} when he called.","- She {hadn't eaten} all day.","? {Had} you {met} him before?","1st: the train {had left}  →  2nd: we {arrived}"],
  key:"[When] we {got} to the station, the train {had} [already] {left}.",tl:"pastPerf",
@@ -57,5 +57,5 @@ topic({id:"egperf",no:3,grades:"6–9",title:["Perfect: har gjort och hade gjort
  short:"had + third form = the earlier past",
  tip:["Vilken händelse kom först? Den får had plus tredje formen.","Which event came first? That one takes had plus the third form.","أي الحدثين جاء أولًا؟ ذلك يأخذ had مع التصريف الثالث."],
  q:[["When I arrived, the film ___ . (already start)",["had already started"]],["She was hungry because she ___ breakfast. (not eat)",["hadn't eaten","had not eaten"]],["I had never ___ a camel before that day. (see)","seen"],["After he ___ his homework, he went out.",["had done","has done"],0],
-  ["They ___ home when it started to rain.",["had already gone","have already gone"],0],["By the time we got there, the shop ___ . (close)",["had closed"]],["___ you ever flown before your trip to Turkey?",["Had","Have","Did"],0],["The ground was wet. It ___ in the night. (rain)",["had rained"]]]},
+  ["They ___ home when it started to rain.",["had already gone","have already gone"],0],["By the time we got there, the shop ___ . (close)",["had closed"]],["___ you ever flown before your trip to Turkey?",["Had","Have","Did"],0],["The ground was wet. It ___ in the night. (rain)",["had rained","had been raining"]]]},
 ]});

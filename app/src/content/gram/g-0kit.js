@@ -81,17 +81,23 @@ const alts=a=>{const out=new Set([a,expand(a),contract(a),contract(expand(a))]);
   if(new RegExp(`\\b(${PRO})'s\\b`,"i").test(a))out.add(a.replace(new RegExp(`\\b(${PRO})'s\\b`,"i"),"$1 has"));
   if(/\bcannot\b/.test(d))out.add(d.replace(/\bcannot\b/,"can not"));return[...out]};
 
+/* right after a pronoun the short form is right too: "She ___ dinner": 's making = is making; "They ___ late": 're not = aren't */
+const SHORT={am:"'m",is:"'s",are:"'re",have:"'ve",has:"'s",had:"'d",will:"'ll",would:"'d"};
+const shorts=a=>{const m=/^(am|is|are|have|has|had|will|would)(\s+(.*))?$/i.exec(expand(a));if(!m)return[];const be=/^(am|is|are)$/i.test(m[1]);
+  return!be&&(!m[3]||/^to\b/.test(m[3]))?[]:[SHORT[m[1].toLowerCase()]+(m[3]?" "+m[3]:"")]};
+
 /* one question from a pool entry: ["She ___ (work) here.", "works" | ["works","..."]] typed, or ["...", [opts], index] chosen */
 export function question(u,it){const [s,a,k]=it,choice=Array.isArray(a)&&typeof k==="number",right=choice?a[k]:[].concat(a)[0];
   const gap=/_{2,}/.test(s),qs=s.replace(/_{2,}/,"{_____}"),
     full=!gap?`{${right}}`:right==="—"?s.replace(/\s*_{2,}\s*/," ").trim().replace(/^./,c=>c.toUpperCase()).replace(/\s*\([^)]*\)/,""):s.replace(right[0]==="'"?/\s*_{2,}/:/_{2,}/,`{${right}}`).replace(/\s*\([^)]*\)/,""),
-    ins=!gap?s:choice?"Choose the right answer.":"Write the missing word(s).";
+    ins=!gap?s:choice?"Choose the right answer.":"Write the missing word(s)."+(u.ask?" "+u.ask:"");
   const ord=choice?a.map((_,i)=>i).sort(()=>Math.random()-.5):null,opts=choice?ord.map(i=>a[i]):null;
-  const q=[A.wipe(),Object.assign(A.tx(ins,400,72,32,"b"),{dur:200}),...(gap?ln2(qs,400,250,46,"k","middle",720,{cf:"o"}):choice?opts.flatMap((o,i)=>[Object.assign(A.tx("ABC"[i],70,190+i*100,34,"o"),{dur:60}),ln(o,110,190+i*100,38,"k","start",660)]):[])];
+  const q=[A.wipe(),Object.assign(A.tx(ins,400,72,fitT(ins,740,32),"b"),{dur:200}),...(gap?ln2(qs,400,250,46,"k","middle",720,{cf:"o"}):choice?opts.flatMap((o,i)=>[Object.assign(A.tx("ABC"[i],70,190+i*100,34,"o"),{dur:60}),ln(o,110,190+i*100,38,"k","start",660)]):[])];
   const sol=[A.wipe(),...ln2(full,400,200,46,"k","middle",720,{cf:"g"}),...(u.short?ln2(u.short,400,330,30,"o","middle",700):[])];
   const hint={say:T3(u.tip||u.say),draw:u.short?ln2(u.short,400,420,30,"o","middle",700):[]};
   if(choice)return{kind:"choice",opts,ans:ord.indexOf(k),show:right,q,sol,hint};
-  return{kind:"text",exact:true,ans:[].concat(a).flatMap(alts),show:right,q,sol,hint}}
+  const after=/\b(i|you|he|she|it|we|they)\s+_{2,}/i.test(s);
+  return{kind:"text",exact:true,ans:[].concat(a).flatMap(x=>[...alts(x),...(after?shorts(x):[])]),show:right,q,sol,hint}}
 /* the drill of a unit: question n (0..4) comes from the n-th fifth of the pool, so they go from easy to hard and never repeat */
 const drillGen=u=>n=>{const L=u.q.length,lo=Math.floor(n*L/5),hi=Math.max(lo,Math.floor((n+1)*L/5)-1);return question(u,u.q[rint(lo,Math.min(hi,L-1))])};
 
