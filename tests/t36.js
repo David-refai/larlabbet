@@ -53,22 +53,12 @@ ok(await p.evaluate(()=>{hud();return document.querySelector('#hud .fire')&&docu
 await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 ok((await p.$$('#rooms .room')).length===2&&await p.evaluate(()=>document.querySelector('#rooms .room.on').dataset.k==='0'),'two rooms, the lesson starts in Klassrummet');
 ok(await p.evaluate(()=>document.querySelector('#say').textContent.length>20),'Olle\'s explanation shows whole at once');
-/* the written boards: line by line, no pen; every board ends with its answer */
-const board=async k=>{await p.evaluate(k=>lesson('eq7',k),k);await p.waitForSelector('.wr[data-end="1"]',{timeout:9000});
-  return p.evaluate(()=>{const e=document.querySelector('.wr'),sb=e.querySelector('svg').getBoundingClientRect(),out=[...e.querySelectorAll('svg text')].filter(t=>{const r=t.getBoundingClientRect();return r.width&&(r.left<sb.left-1||r.right>sb.right+1||r.bottom>sb.bottom+1||r.top<sb.top-12)}).map(t=>t.textContent);
-   /* the words stay beside their line and touch neither the maths nor each other */
-   const R=t=>t.getBoundingClientRect(),W=[...e.querySelectorAll('.wrw')],all=[...e.querySelectorAll('svg text')],hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>Math.min(a.height,b.height)*.45;
-   W.forEach(w=>all.forEach(t=>{if(!w.contains(t)&&R(t).width&&hit(R(w),R(t)))out.push('['+w.textContent.slice(0,24)+' / '+t.textContent.slice(0,16)+']')}));
-   return{lines:e.dataset.lines,text:all.map(t=>t.textContent).join(' '),words:W.map(w=>w.textContent).join(' '),arrows:e.querySelectorAll('svg path[stroke-dasharray]').length,out,pen:!!e.querySelector('image')}})};
-const B=[[0,'3x + 2 = x + 8 | 3x + 2 − x = x + 8 − x | 2x + 2 = 8','Ta bort x från båda sidor'],[1,'2x + 2 = 8 | 2x + 2 − 2 = 8 − 2 | 2x = 6 | 2x/2 = 6/2 | x = 3','Dela båda sidor med 2'],[3,'5x − 4 = 2x + 11 | 5x − 2x = 11 + 4 | 3x = 15 | x = 5','Flytta en term till andra sidan'],[5,'60 + 15x = 25x | 60 = 25x − 15x | 60 = 10x | 6 = x','x är antalet spel']];
-for(const vp of [[1366,768],[390,844]]){await p.setViewportSize({width:vp[0],height:vp[1]});
- for(const [k,want,note] of B){const r=await board(k);ok(r.lines===want&&r.words.includes(note)&&(k===0||/11|21|150/.test(r.text)&&r.words.includes('Kontroll'))&&r.arrows>1&&!r.out.length&&!r.pen,`written board ${k+1} at ${vp[0]} px: ${want.split(' | ').pop()}, explained in words, arrows, nothing outside or on top of each other ${r.out.join(' ')}`)}}
-await p.setViewportSize({width:1366,height:768});
+/* the written boards, where the pupil solves: tests/t56.js */
 await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 await p.click('#rooms .room[data-k="1"]');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>!!document.querySelector('.lesson.labon')&&!!document.querySelector('#stage .labroom.bench')),'the Labbet tab opens the lab room');
 const pans=()=>p.evaluate(()=>['L','R'].map(sd=>[...document.querySelectorAll(`.labroom .lb-item[data-s=${sd}]`)].map(e=>e.dataset.k==='bag')));
-let pv=await pans();ok(pv[0].filter(Boolean).length===3&&pv[0].length===5&&pv[1].filter(Boolean).length===1&&pv[1].length===9,'3x + 2 = x + 8 on the pans');
+let pv=await pans();ok(pv[0].filter(Boolean).length===4&&pv[0].length===5&&pv[1].filter(Boolean).length===2&&pv[1].length===9,'4x + 1 = 2x + 7 on the pans');
 ok(!!(await p.$('.labroom .lb-point')),'an arrow points at the first bag to take away');
 const tap=async(side,bag)=>{await p.evaluate(([side,bag])=>{const its=[...document.querySelectorAll(`.labroom .lb-item[data-s=${side}][data-k=${bag?'bag':'blk'}]`)];const e=its.pop();
   e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:0,clientY:0,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:0,clientY:0,pointerId:1}))},[side,bag]);await p.waitForTimeout(400)};
@@ -76,8 +66,8 @@ await tap('L',true);
 ok((await p.textContent('#lpeq')).includes('≠')&&!(await p.$('.labtoast[hidden]')),'one bag off one side: the scales tip (≠) and the lab says so');
 ok((await p.textContent('#say')).includes('andra sidan'),'and Olle says why it tips and what to do');
 await tap('R',true);await p.waitForTimeout(300);
-ok((await p.textContent('#lppath')).includes('2x + 2 = 8'),'the same off the other side: 2x + 2 = 8 joins the solution path');
-await tap('L',false);await tap('R',false);await tap('L',false);await tap('R',false);await p.waitForTimeout(400);
+ok((await p.textContent('#lppath')).includes('3x + 1 = x + 7'),'the same off the other side: 3x + 1 = x + 7 joins the solution path');
+await tap('R',true);await tap('L',true);await tap('L',false);await tap('R',false);await p.waitForTimeout(400);
 ok((await p.textContent('#lppath')).includes('2x = 6')&&(await p.textContent('#task')).includes('Fördela'),'2x = 6, then share the blocks');
 ok(await p.evaluate(()=>document.querySelector('#next').disabled),'Next waits for the task');
 await p.evaluate(()=>{const svg=document.querySelector('.labsvg'),m=svg.getScreenCTM();
@@ -105,11 +95,11 @@ ok(await p.evaluate(()=>!document.body.classList.contains('immersive')),'leaving
 
 /* a short lesson: quick checks between boards, and "Jag kan redan" */
 ok(await p.evaluate(()=>LESSONS.find(l=>l.id==='eq7').steps.length<=7&&LESSONS.find(l=>l.id==='ang7').steps.length<=7),'each lesson has at most 7 boards');
-await p.evaluate(()=>lesson('eq7',4));await p.waitForTimeout(400);
+await p.evaluate(()=>lesson('ang7',6));await p.waitForTimeout(400);
 ok(!!(await p.$('.labroom.quiz .qzc')),'a quick check sits between the boards');
-await p.click('.qzb[data-j="1"]');await p.waitForTimeout(100);
-ok(await p.evaluate(()=>document.querySelector('.qzb[data-j="1"]').classList.contains('bad')&&document.querySelector('#next').disabled),'a wrong tap is crossed out and gives a hint');
-await p.click('.qzb[data-j="0"]');await p.waitForTimeout(200);
+await p.click('.qzb[data-j="0"]');await p.waitForTimeout(100);
+ok(await p.evaluate(()=>document.querySelector('.qzb[data-j="0"]').classList.contains('bad')&&document.querySelector('#next').disabled),'a wrong tap is crossed out and gives a hint');
+await p.click('.qzb[data-j="1"]');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>document.querySelector('.qzf.ok')&&!document.querySelector('#next').disabled),'the right answer explains and opens Next');
 await p.evaluate(()=>lesson('eq7',0));await p.waitForTimeout(300);
 await p.click('#iskip');await p.waitForTimeout(200);

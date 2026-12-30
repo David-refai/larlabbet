@@ -3519,7 +3519,7 @@ function lesson(id,at=0){
       <div id="quiz"></div><div id="aibox"></div>
       <div class="row"><div class="row"><button class="btn helpb" id="help">${T("help")}</button>${lessonWords(Ls).length?`<button class="btn ghost" id="wlist" style="padding:5px 12px">📖 ${T("wordsBtn")}</button>`:""}<button class="btn aib" id="ai" hidden>${T("aiBtn")}</button><span class="task" id="task" hidden></span></div></div>
      </div></div></div>
-   <div class="lfoot"><div class="row"><button class="btn ghost" id="prev" title="${T("keyPrev")}">${T("prev")}</button><button class="btn ghost" id="again">${T("replay")}</button></div><div class="progress" id="prog"></div><button class="btn" id="next" title="${T("keyNext")}">${T("next")}</button></div></div>
+   <div class="lfoot"><div class="row"><button class="btn ghost" id="prev" title="${T("keyPrev")}">${T("prev")}</button><button class="btn ghost" id="again">${T("replay")}</button></div><div class="progress" id="prog"></div><div class="asks" id="ask" hidden></div><button class="btn" id="next" title="${T("keyNext")}">${T("next")}</button></div></div>
   </div>`;
   /* a lesson with rooms plays full screen, like entering a game (David 2026-12-20): a slim top bar (close, progress,
      Klassrummet/Labbet, settings), the board, one short line from Olle (tap for more), and a big Continue button.
@@ -3569,7 +3569,9 @@ function lesson(id,at=0){
   /* the room switch jumps to the next board of that kind (or the first one) */
   const roomGo=r=>{const is=j=>Ls.steps[j].lab!=="quiz"&&(isLab(Ls.steps[j])?1:0)===r;let j=Ls.steps.findIndex((_,k)=>k>i&&is(k));if(j<0)j=Ls.steps.findIndex((_,k)=>is(k));return j<0?0:j};
   const lockNext=()=>{next.disabled=!(typed&&taskDone&&!busy)};
-  const api={done(){if(taskDone)return;taskDone=true;taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);toast(T("great")+" +10");FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
+  /* steps the pupil has done stay open; first/all counts the turns on the written boards that were right at the first try */
+  const did=new Set,turns={first:0,all:0};
+  const api={mark(ok){if(did.has(i))return;turns.all++;if(ok)turns.first++},done(){if(taskDone)return;taskDone=true;did.add(i);taskEl.textContent="✓ "+T("great");taskEl.classList.add("ok");av.classList.add("happy");addXP(10);if(!Ls.steps[i].lock)toast(T("great")+" +10"),FUN.burst(...(r=>[r.left+r.width/2,r.top+r.height/2])($("#stage").getBoundingClientRect()),50);lockNext()},
     /* an interactive board talks through Olle; the task text can change as the child works */
     say(t){talk(t&&t.sv?LT(t):t,lockNext)},task(t){taskEl.hidden=false;taskEl.textContent=L(t)}};
   active=Ls.mount($("#stage"),$("#ctrl"),api);const ctx={wb:active.wb,talk:(t,c)=>talk(t,c),helpBtn,av,cur:null};
@@ -3584,7 +3586,7 @@ function lesson(id,at=0){
   function go(k){i=k;const s=Ls.steps[k];
     if(Ls.parts){$("#ctrl").innerHTML="";ctx.cur=null;next.hidden=prev.hidden=again.hidden=false;helpBtn.hidden=!Ls.help}
     if(s.drill){drillAt(k);return}
-    taskDone=!s.task;taskEl.hidden=!s.task;taskEl.classList.remove("ok");if(s.task)taskEl.textContent=L(s.task);
+    taskDone=!(s.task||s.lock)||!!s.lock&&(did.has(k)||(S.lessons[id]||{}).stars>0);taskEl.hidden=!s.task;taskEl.classList.remove("ok");if(s.task)taskEl.textContent=L(s.task);
     $("#quiz").innerHTML="";next.disabled=true;const r=active.step(k);
     if(r&&r.then){busy=true;r.then(()=>{if(i===k){busy=false;lockNext()}})}else busy=false;
     showWords([...new Set([...termsIn([s.say&&s.say.sv],true),...(lang!=="sv"?termsIn([L(s.say)]):[])])].slice(0,4));
@@ -3595,7 +3597,7 @@ function lesson(id,at=0){
   function recap(){recapped=true;const pts=Ls.recap?Ls.recap.map(r=>L(r)):Ls.steps.filter(s=>!s.lab&&!s.drill&&s.say).map(s=>firstS(L(s.say)));
     const labs=Ls.steps.filter(isLab).length;
     const el=document.createElement("div");el.className="irecap";el.innerHTML=`<div class="ircard"><div class="irtop">${OWL}<div><b>${esc(L(t3("Sammanfattning","Summary","الملخّص")))}</b><span>${esc(L(Ls.title))}</span></div></div>
-      <ol>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${labs?`<p class="irlab">🧪 ${esc(L(t3(`Du klarade ${labs} experiment i labbet.`,`You did ${labs} experiments in the lab.`,`أنجزت ${labs} تجارب في المختبر.`)))}</p>`:""}
+      <ol>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${labs?`<p class="irlab">🧪 ${esc(L(t3(`Du klarade ${labs} experiment i labbet.`,`You did ${labs} experiments in the lab.`,`أنجزت ${labs} تجارب في المختبر.`)))}</p>`:""}${turns.all?`<p class="irlab">✏️ ${esc(L(t3(`Du löste ${turns.first} av ${turns.all} steg rätt på första försöket.`,`You got ${turns.first} of ${turns.all} steps right at the first try.`,`حللت ${turns.first} من ${turns.all} خطوة صحيحة من المحاولة الأولى.`)))}</p>`:""}
       <div class="row irbtns"><button class="btn ghost" id="irback">${T("prev")}</button><button class="btn" id="irgo">${T(Ls.gen?"toPractice":"toChallenge")}</button></div></div>`;
     $(".lesson").appendChild(el);
     el.querySelector("#irback").onclick=()=>{el.remove();recapped=false};
