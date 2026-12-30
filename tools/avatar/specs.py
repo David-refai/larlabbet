@@ -8,6 +8,7 @@ from clothes import *
 import ears
 from hair import C, Skull
 from scipy.interpolate import CubicSpline
+from scipy.ndimage import maximum_filter1d
 PX, EYEZ = .00071, 1.4950
 KINDS_ = dict(
     round=dict(lens=[(159, 0), (150, 33), (127, 57), (94, 66), (61, 57), (38, 33), (29, 0), (38, -33), (61, -57), (94, -66), (127, -57), (150, -33)], wire=.0020, hinge=(157, 21), bridge=[(33, 24), (18, 30), (0, 32)], pads=1, curve=.6),
@@ -90,6 +91,10 @@ def glasses(kind, face, n=92):
     for _ in range(2): q[1:-1] = .25 * q[:-2] + .5 * q[1:-1] + .25 * q[2:]
     r = .0045
     for _ in range(4): q[5:] += (face.off(q[5:], r) - q[5:]) * np.linspace(.2, 1, 35)[:, None]; q[2:-1] = .25 * q[1:-2] + .5 * q[2:-1] + .25 * q[3:]
+    # behind the ear it lies outside the skin that joins the ear to the head as well
+    j = np.where(q[:, 1] > top[1] + .004)[0]; out = ears.OUTWARD; h_, _, ok = face.rays[0].hit(q[j] - out * .020, out); need = np.zeros(len(q)); need[j] = np.where(ok, np.clip(((h_ - q[j]) @ out) + r * .8, 0, .016), 0); need[j[0]:] = maximum_filter1d(need, 5)[j[0]:]
+    for _ in range(14): need[1:-1] = .25 * need[:-2] + .5 * need[1:-1] + .25 * need[2:]
+    q += out * need[:, None]
     s = np.linspace(0, 1, 40)
     if thin: right += [tube(q, np.where(s < .72, .0014, .0014 + .0011 * ss(.72, .80, s)), 7, x=1.), ribbon(q[:4] + [0, .0012, 0], [0, 0, 1.], .0050, .0034, **metal)]
     else:

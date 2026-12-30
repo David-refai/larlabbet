@@ -219,6 +219,10 @@ vec3 bristles(vec2 p, float k, float px){ vec3 o = vec3(1., .5, 0.); float S = 1
 export type Uniforms = Record<string, THREE.IUniform>; type U = Uniforms;
 const mats = new WeakMap<THREE.Material, U>();
 export const uni = (m: THREE.Material) => mats.get(m)!;
+/* the head's own form in the skin (David 2026-12-30, his sheet of ten faces): the light is on the front of the face, and where the skin turns away to the sides, and on the neck under the jaw, it goes over into a deeper and redder tone of itself */
+const FORM = `{ float head = smoothstep(1.30, 1.36, vRest.y + .5 * max(0., .05 - abs(vRest.x))), away = 1. - saturate(dot(normal, normalize(vViewPosition))), low = smoothstep(1.400, 1.345, vRest.y) * smoothstep(.085, .045, vRest.z);
+  float deep = head * smoothstep(.12, .85, away) * .75; vec3 tone = mix(vec3(1.), vec3(.62, .44, .38), deep) * mix(vec3(1.), vec3(.66, .50, .45), low * smoothstep(1.285, 1.31, vRest.y));
+  reflectedLight.directDiffuse *= tone; reflectedLight.indirectDiffuse *= tone; reflectedLight.directSpecular *= 1. - .6 * deep; reflectedLight.indirectSpecular *= 1. - .6 * deep; }\n`;
 const DIRECT = "vec3 irradiance = dotNL * directLight.color;", SPEC = "reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );";
 const lights = (f: (s: string) => string) => f(THREE.ShaderChunk.lights_physical_pars_fragment);
 /* the light comes from large soft lamps: a shadow is sharp where something touches and melts away further off */
@@ -707,7 +711,7 @@ export function material(kind: Kind, seam?: number[], made?: Stuff): THREE.MeshP
       .replace("#include <opaque_fragment>", "if (abs(vTint.a - .4) < .1) { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5); outgoingLight *= .94 + .06 * rim; outgoingLight += mix(vec3(dot(diffuseColor.rgb, vec3(.34))), diffuseColor.rgb, .6) * rim * .42 * smoothstep(.1, .9, vTint.r); }\n#include <opaque_fragment>");      /* the fuzz catches the light along the outline */
     if (kind === "hair") s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= .55 * vTint.r * gloss;");
     if (kind === "scarf") s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.sheenColor *= smoothstep(.15, .9, vTint.r);").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r);");
-    if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", LIFT("bl")).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
+    if (kind === "skin") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", LIFT("bl")).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + FORM + "reflectedLight.indirectSpecular *= smoothstep(.1, .9, vTint.r) * (1. - vTint.a);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat drk = smoothstep(.0, .22, dot(diffuseColor.rgb, vec3(.34))); material.sheenColor *= drk * (1. - .85 * bz); material.specularColor *= mix(.25, 1., drk);");
   };
   m.customProgramCacheKey = () => "av3-" + kind + (cloth ? "-" + stuff : "") + (skirt ? "-skirt" : kind === "flora" ? "-" + sz : kind === "cloth" && sz > 10 || kind === "cord" && sz === 10 ? "-flat" : more ? "-" + sz : "") + (pocket && "-" + pocket);

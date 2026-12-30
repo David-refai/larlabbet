@@ -64,12 +64,13 @@ def headscale(X):
         dx, dy = (p[:, 0] - h[0]) * q, p[:, 1] - h[1]; nx, ny = dx * c + dy * s_, -dx * s_ + dy * c
         t = np.c_[h[0] + q * nx, h[1] + ny, p[:, 2]]; t[:, 0] += q * SKULL["earout"]; X[i] = p + (t - p) * w
     for q in (1, -1):
-        i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i] * [q, 1, 1]; f = (p - p.mean(0)) @ np.c_[EARBACK, [0, 0, 1.]] * 1e3 + EARMID; d = np.c_[earline(f) - f, earlean(f)] * ss(.004, .016, _ROOT[i])[:, None] * 1e-3
+        i = np.where(E & (np.sign(_R[:, 0]) == q))[0]; p = X[i] * [q, 1, 1]; f = (p - p.mean(0)) @ np.c_[EARBACK, [0, 0, 1.]] * 1e3 + EARMID; d = np.c_[earline(f) - f, earlean(f, ss(.010, .026, _ROOT[i]))] * ss(.004, .016, _ROOT[i])[:, None] * 1e-3
         X[i] = (p + d[:, :1] * EARBACK + d[:, 1:2] * [0, 0, 1.] + d[:, 2:] * EAROUT) * [q, 1, 1]
     return chinbreak(X) + taut()
-def earlean(p):
-    """how far (mm) the ear stands out more above and less below, so that seen from the front it narrows down to the lobe"""
-    return (np.interp(p[:, 1], [-45, -25, 0, 25, 45], [-7, -5, 0, 5, 6]) * np.clip((p[:, 0] + 22) / 50, 0, 1))[:, None]
+OPEN = .22
+def earlean(p, open=1.):
+    """how far (mm) the ear stands out more above and less below, so that seen from the front it narrows down to the lobe, and OPEN of the way back: turned towards the front (David 2026-12-30, his ten faces: each ear shows about a tenth of the head's width). open = less near the root, so that the skin behind the ear stays where it is and the arms of glasses have room"""
+    return (np.interp(p[:, 1], [-45, -25, 0, 25, 45], [-7, -5, 0, 5, 6]) * np.clip((p[:, 0] + 22) / 50, 0, 1) + open * OPEN * np.clip(p[:, 0] + 22, 0, None))[:, None]
 EAROUT = unit(np.array([.98318, .18264, 0.])); EARBACK = np.array([-EAROUT[1], EAROUT[0], 0]); EARMID = np.array([8.03, -1.43])      # the way the ear faces, backwards along it, and the middle of its points in the millimetres of ears.py
 def earline(p):
     """the outline of a real ear, wide above and narrow below (David 2026-12-30: not round, with a lobe): p = millimetres backwards and up in the ear's own plane, moved to where they belong.
