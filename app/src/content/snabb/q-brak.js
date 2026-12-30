@@ -79,14 +79,15 @@ function gMul(n){
   if(n===0){let k,a,b;do{k=rint(2,5);[a,b]=cop(3,9)}while((k*a)%b===0);const w=mul(k,1,a,b);return fracQ("Multiplicera. Svara med ett bråk:",w,[k*a,b],
     hintT("Heltal gånger bråk: multiplicera bara täljaren. Nämnaren är kvar.","Whole number times a fraction: multiply only the numerator. The denominator stays.","عدد صحيح في كسر: اضرب البسط فقط ويبقى المقام كما هو."),{show:fs(...w.r)})}
   if(n===3){const[a,b]=cop(2,6),N=b*rint(2,8),w=frOf(a,b,N);return numQ(`Hur mycket är ${a}/${b} av ${N}?`,w,a*N/b,
-    hintT(`Dela först ${N} i ${b} lika delar. Ta sedan ${a} sådana delar.`,`First split ${N} into ${b} equal parts. Then take ${a} of those parts.`,`قسّم ${N} أولًا إلى ${b} أجزاء متساوية، ثم خذ ${a} من هذه الأجزاء.`,hintLine(`${N} / ${b} = ?`)))}
+    hintT(`Dela först ${N} i ${b} lika delar. Ta sedan ${a} av delarna.`,`First split ${N} into ${b} equal parts. Then take ${a} of those parts.`,`قسّم ${N} أولًا إلى ${b} أجزاء متساوية، ثم خذ ${a} من هذه الأجزاء.`,hintLine(`${N} / ${b} = ?`)))}
   let a,b,c,d;do{[a,b]=cop(2,n===1?5:9);[c,d]=cop(2,n===1?5:9)}while(n===1?gcd(a*c,b*d)>1:gcd(a*c,b*d)===1||b===d);
   const w=mul(a,b,c,d);return fracQ("Multiplicera. Svara med ett bråk:",w,[a*c,b*d],
     hintT("Täljare gånger täljare och nämnare gånger nämnare. Förkorta sedan om det går.","Numerator times numerator and denominator times denominator. Then simplify if you can.","البسط في البسط والمقام في المقام، ثم اختصر إن أمكن."),{show:fs(...w.r)})}
 
+const DEL={2:"halvor",3:"tredjedelar",4:"fjärdedelar",5:"femtedelar"};
 function gDiv(n){
   if(n===0){const k=rint(2,6),d=rint(2,5),w=div(k,1,1,d);return numQ("Dividera:",w,k*d,
-    hintT(`Hur många ${d}-delar får plats i ${k} hela? Det är ${k} · ${d}.`,`How many pieces of size 1/${d} fit in ${k} wholes? That is ${k} × ${d}.`,`كم قطعة حجمها ${LRI("1/"+d)} تتسع في ${k} أعداد كاملة؟ إنها ${LRI(k+" × "+d)}.`))}
+    hintT(`Hur många ${DEL[d]} får plats i ${k} hela? Det är ${k} · ${d}.`,`How many pieces of size 1/${d} fit in ${k} wholes? That is ${k} × ${d}.`,`كم قطعة حجمها ${LRI("1/"+d)} تتسع في ${k} أعداد كاملة؟ إنها ${LRI(k+" × "+d)}.`))}
   if(n===1){const[a,b]=cop(2,7),k=rint(2,4),w=div(a,b,k,1);return fracQ("Dividera. Svara med ett bråk:",w,[a,b*k],
     hintT(`Att dela med ${k} är samma sak som att ta gånger 1/${k}.`,`Dividing by ${k} is the same as multiplying by 1/${k}.`,`القسمة على ${k} هي نفسها الضرب في ${LRI("1/"+k)}.`),{show:fs(...w.r)})}
   let a,b,c,d;do{[a,b]=cop(2,n===2?5:8);[c,d]=cop(2,n===2?5:8)}while((a*d)%(b*c)===0||(n===4?a*d<=b*c:false));
@@ -131,7 +132,7 @@ part("🍕",S("Grunder","Basics","الأساسيات"),[
    "الاختصار عكس ذلك: نقسم البسط والمقام على العدد نفسه. يصبح 6/8 هو 3/4 عندما نقسم على 2. يكون الكسر في أبسط صورة عندما لا يمكن اختصاره أكثر."),
   draw:()=>[A.wipe(),...bar(250,50,440,64,8,6,"b"),...A.frac(6,8,150,84,44,"b"),A.arrow(470,130,470,180,"r"),LT2("slå ihop två och två",490,165,24,"r","start"),
    ...bar(250,190,440,64,4,3,"g"),...A.frac(3,4,150,224,44,"g"),
-   LT2("Förkorta: dela med samma tal uppe och nere",400,320,30,"b"),...rowC([F(6,8),X("="),F(3,4,"g")],330,400,44).acts,LT2("÷ 2",395,368,26,"r"),
+   LT2("Förkorta: dela med samma tal uppe och nere",400,320,30,"b"),...rowC([F(6,8),X("="),F(3,4,"g")],330,400,44).acts,LT2("/ 2",395,368,26,"r"),
    LT2("enklaste form",600,410,30,"g"),okM(720,398)]},
  wex({prob:[F(2,3)],rows:[[F("2·4","3·4")],[F(8,12)]],notes:["vi vill ha nämnaren 12: 12 / 3 = 4",""]},
    S("Exempel 1: skriv 2/3 med nämnaren 12. 12 är 3 gånger 4, så vi förlänger med 4. Svar: 8/12.","Example 1: write 2/3 with denominator 12. 12 is 3 times 4, so we expand by 4. Answer: 8/12.","مثال 1: اكتب 2/3 بمقام 12. العدد 12 يساوي 3 في 4، لذلك نوسّع بالعدد 4. الجواب: 8/12.")),
@@ -139,7 +140,7 @@ part("🍕",S("Grunder","Basics","الأساسيات"),[
    S("Exempel 2: skriv 3/5 med nämnaren 20. 20 delat med 5 är 4. Gånger 4 uppe och nere ger 12/20.","Example 2: write 3/5 with denominator 20. 20 divided by 5 is 4. Times 4 top and bottom gives 12/20.","مثال 2: اكتب 3/5 بمقام 20. العدد 20 مقسومًا على 5 يساوي 4. نضرب البسط والمقام في 4 فنحصل على 12/20.")),
  wex({prob:[F(12,18)],rows:[[F(2,3)]],notes:["6 går i både 12 och 18: dela med 6"]},
    S("Exempel 3: förkorta 12/18. Både 12 och 18 kan delas med 6. 12 delat med 6 är 2 och 18 delat med 6 är 3. Svar: 2/3.","Example 3: simplify 12/18. Both 12 and 18 can be divided by 6. 12 ÷ 6 = 2 and 18 ÷ 6 = 3. Answer: 2/3.","مثال 3: اختصر 12/18. يقبل 12 و18 القسمة على 6. ‏12 ÷ 6 = 2 و18 ÷ 6 = 3. الجواب: 2/3.")),
- wex({prob:[F(24,36)],rows:[[F(12,18)],[F(6,9)],[F(2,3)]],notes:["÷ 2","÷ 2","÷ 3"]},
+ wex({prob:[F(24,36)],rows:[[F(12,18)],[F(6,9)],[F(2,3)]],notes:["/ 2","/ 2","/ 3"]},
    S("Exempel 4: ser du inte det största talet direkt? Förkorta i små steg. 24/36 blir 12/18, sedan 6/9, sedan 2/3. Samma svar!","Example 4: can't see the biggest number at once? Simplify in small steps. 24/36 becomes 12/18, then 6/9, then 2/3. Same answer!","مثال 4: لا ترى العدد الأكبر مباشرة؟ اختصر على خطوات صغيرة: 24/36 ثم 12/18 ثم 6/9 ثم 2/3. الجواب نفسه!")),
  {drill:{gen:gBas,n:5,intro:S("Din tur! Förläng och förkorta.","Your turn! Expand and simplify.","دورك! وسّع واختصر.")}},
 ]);
@@ -230,8 +231,8 @@ part("✖️",S("Multiplikation","Multiplication","الضرب"),[
 
 /* ---------------- 4. Division ---------------- */
 part("➗",S("Division","Division","القسمة"),[
- {say:S("3 / 1/4 frågar: hur många fjärdedelar får plats i 3 hela? Varje pizza har 4 fjärdedelar, så 3 pizzor har 12. Alltså 3 / 1/4 = 3 · 4 = 12.",
-   "3 ÷ 1/4 asks: how many quarters fit in 3 wholes? Each pizza has 4 quarters, so 3 pizzas have 12. So 3 ÷ 1/4 = 3 × 4 = 12.",
+ {say:S("3 delat med 1/4 betyder: hur många fjärdedelar får plats i 3 hela? Varje pizza har 4 fjärdedelar, så 3 pizzor har 12. Alltså är 3 delat med 1/4 samma sak som 3 · 4 = 12.",
+   "3 divided by 1/4 asks: how many quarters fit in 3 wholes? Each pizza has 4 quarters, so 3 pizzas have 12. So 3 divided by 1/4 is the same as 3 × 4 = 12.",
    "‏3 ÷ 1/4 تسأل: كم ربعًا يوجد في 3 أعداد كاملة؟ في كل بيتزا 4 أرباع، إذن في 3 بيتزا 12 ربعًا. إذن ‏3 ÷ 1/4 = 3 × 4 = 12."),
   draw:()=>{const o=[A.wipe()];let k=0;[160,400,640].forEach(cx=>{o.push(...pie(cx,170,100,4,0));for(let i=0;i<4;i++){const a=(-90+90*(i+.5))*Math.PI/180;k++;o.push(Object.assign(A.tx(k,cx+Math.cos(a)*55,170+Math.sin(a)*55+12,32,"b"),{dur:120}))}});
    o.push(LT2("12 fjärdedelar",400,330,32,"b"),...rowC([X("3"),X("/"),F(1,4),X("="),X("3"),X("·"),X("4"),X("="),X("12","g")],400,420,44).acts);return o}},
@@ -245,10 +246,10 @@ part("➗",S("Division","Division","القسمة"),[
   say:S("Regeln är: dividera med ett bråk är samma sak som att multiplicera med det vända bråket. Varför? Att dela med 1/4 gav 4 gånger så mycket, precis som gånger 4.",
    "The rule: dividing by a fraction is the same as multiplying by the flipped fraction. Why? Dividing by 1/4 gave 4 times as much, just like times 4.",
    "القاعدة: القسمة على كسر هي نفسها الضرب في مقلوبه. لماذا؟ القسمة على 1/4 أعطتنا 4 أضعاف، تمامًا مثل الضرب في 4.")},
- wex(div(2,1,1,3),S("Exempel 1: 2 / 1/3. Vänd 1/3 till 3/1, som är 3. 2 · 3 = 6. Det får plats 6 tredjedelar i 2 hela.","Example 1: 2 ÷ 1/3. Flip 1/3 to 3/1, which is 3. 2 × 3 = 6. Six thirds fit in 2 wholes.","مثال 1: ‏2 ÷ 1/3. نقلب 1/3 إلى 3/1 أي 3. ‏2 × 3 = 6. يوجد 6 أثلاث في واحدين كاملين.")),
- wex(div(3,4,2,1),S("Exempel 2: 3/4 / 2. Talet 2 är 2/1, vänt blir det 1/2. 3/4 · 1/2 = 3/8.","Example 2: 3/4 ÷ 2. The number 2 is 2/1, flipped it is 1/2. 3/4 × 1/2 = 3/8.","مثال 2: ‏3/4 ÷ 2. العدد 2 هو 2/1 ومقلوبه 1/2. ‏3/4 × 1/2 = 3/8.")),
- wex(div(2,3,4,5),S("Exempel 3: 2/3 / 4/5. Vänd 4/5 till 5/4. 2/3 · 5/4 = 10/12, förkortat 5/6.","Example 3: 2/3 ÷ 4/5. Flip 4/5 to 5/4. 2/3 × 5/4 = 10/12, simplified 5/6.","مثال 3: ‏2/3 ÷ 4/5. نقلب 4/5 إلى 5/4. ‏2/3 × 5/4 = 10/12 وبعد الاختصار 5/6.")),
- wex(div(5,6,1,3),S("Exempel 4: 5/6 / 1/3. Vänd 1/3 till 3/1. 5/6 · 3 = 15/6 = 5/2 = 2 1/2.","Example 4: 5/6 ÷ 1/3. Flip 1/3 to 3/1. 5/6 × 3 = 15/6 = 5/2 = 2 1/2.","مثال 4: ‏5/6 ÷ 1/3. نقلب 1/3 إلى 3/1. ‏5/6 × 3 = 15/6 = 5/2 = 2 1/2.")),
+ wex(div(2,1,1,3),S("Exempel 1: 2 delat med 1/3. Vänd 1/3 till 3/1, som är 3. 2 · 3 = 6. Det får plats 6 tredjedelar i 2 hela.","Example 1: 2 divided by 1/3. Flip 1/3 to 3/1, which is 3. 2 × 3 = 6. Six thirds fit in 2 wholes.","مثال 1: ‏2 ÷ 1/3. نقلب 1/3 إلى 3/1 أي 3. ‏2 × 3 = 6. يوجد 6 أثلاث في واحدين كاملين.")),
+ wex(div(3,4,2,1),S("Exempel 2: 3/4 delat med 2. Talet 2 är 2/1, vänt blir det 1/2. 3/4 · 1/2 = 3/8.","Example 2: 3/4 divided by 2. The number 2 is 2/1, flipped it is 1/2. 3/4 × 1/2 = 3/8.","مثال 2: ‏3/4 ÷ 2. العدد 2 هو 2/1 ومقلوبه 1/2. ‏3/4 × 1/2 = 3/8.")),
+ wex(div(2,3,4,5),S("Exempel 3: 2/3 delat med 4/5. Vänd 4/5 till 5/4. 2/3 · 5/4 = 10/12, förkortat 5/6.","Example 3: 2/3 divided by 4/5. Flip 4/5 to 5/4. 2/3 × 5/4 = 10/12, simplified 5/6.","مثال 3: ‏2/3 ÷ 4/5. نقلب 4/5 إلى 5/4. ‏2/3 × 5/4 = 10/12 وبعد الاختصار 5/6.")),
+ wex(div(5,6,1,3),S("Exempel 4: 5/6 delat med 1/3. Vänd 1/3 till 3/1. 5/6 · 3 = 15/6 = 5/2 = 2 1/2.","Example 4: 5/6 divided by 1/3. Flip 1/3 to 3/1. 5/6 × 3 = 15/6 = 5/2 = 2 1/2.","مثال 4: ‏5/6 ÷ 1/3. نقلب 1/3 إلى 3/1. ‏5/6 × 3 = 15/6 = 5/2 = 2 1/2.")),
  {drill:{gen:gDiv,n:5,intro:S("Din tur! Dividera.","Your turn! Divide.","دورك! اقسم.")}},
 ]);
 
