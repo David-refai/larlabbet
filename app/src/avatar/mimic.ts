@@ -77,13 +77,15 @@ class Lids {
 }
 /* how far a lower lid turns round the eyeball when it is all the way up (radians), and how much it then swells */
 const RISE = .27, SWELL = .035;
+/* an eye that is pressed shut (a wink: David 2026-12-30, "not only the upper lid that comes down, the eye draws together from below too"): where between the two edges the lids meet (0 = at the lower one), how much both swell, and how far the skin under the brow is pushed down (radians) */
+const MEET = .46, PUFF = .075, HOOD = .36;
 /* A face that moves sends only its own points to the graphics card (they come first in the skin). A new shape of the body has to get there whole, so until it has, all of the skin is sent */
 const due = new WeakSet<THREE.BufferAttribute>();
 export function whole(skin: THREE.BufferGeometry) { for (const k of ["position", "normal"]) { const a = skin.getAttribute(k) as THREE.BufferAttribute; due.add(a); a.clearUpdateRanges(); a.onUpload(() => { due.delete(a); }); a.needsUpdate = true; } }
 /* the face of one figure, as it is dressed now. `skin` = its own points; what they are while the face is still is kept, and put back when the face is still again */
 export class Mimic {
   private p0: Float32Array; private n0: Float32Array; private off: Float32Array; private sum: Float32Array;
-  private lids: Lids; private under: {at: number[]; w: number[]}; private hair: Lids | null = null; private hair0: Float32Array | null = null; private jaw0: Float32Array;
+  private lids: Lids; private under: {at: number[]; w: number[]}; private pinch: {at: number[]; a: number[]; b: number[]}; private hair: Lids | null = null; private hair0: Float32Array | null = null; private jaw0: Float32Array;
   private riders: Riding[] = []; private w = new Float32Array(ALL.length); private expression: Way | null;
   moved = false;
   /* kind = which eyes; mouth = which of the still expressions the look has (0 = the plain one) */
@@ -97,13 +99,24 @@ export class Mimic {
       const s = p[i * 3] < 0 ? -1 : 1, x = (p[i * 3] * s - c[0]) / r, y = (p[i * 3 + 1] - c[1]) / r, z = (p[i * 3 + 2] - c[2]) / r, u = (2 * x - x0 - x1) / (x1 - x0); if (Math.abs(u) > 1.25 || y > .3 || y < -1.1 || z + x * lx + y * ly < 0) continue;
       const w = Math.max(0, 1 - (u * .8) ** 2) ** 1.5 * step(1.25, .9, Math.abs(u)) * step(-.62, 0, y - edge(x)) * step(.22, .02, y - edge(x)) * step(.004, .0005, top[i]); /* what belongs to the upper lid stays */ if (w > .004) { this.under.at.push(i); this.under.w.push(w); }
     }
+    /* pressed: the lower lid goes up by the same part of the opening at every place along it, so that both edges meet from corner to corner. a = how far it turns, b = how much it swells: a roll right under the lashes */
+    const high = open.filter((_, i) => i <= 16 || i >= 34).sort((a, b) => a[0] - b[0]), brim = (x: number) => { let i = 0; while (i < high.length - 2 && x > high[i + 1][0]) i++; const [a, b] = [high[i], high[i + 1]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0] || 1))); };
+    /* further down the cheek all of it goes up as one, or the round corner of the eye would show as a ridge in the skin */
+    const height = Math.max(...high.map(q => q[1])) - Math.min(...low.map(q => q[1])); this.pinch = {at: [], a: [], b: []};
+    for (let i = 0; i < n; i++) {
+      const s = p[i * 3] < 0 ? -1 : 1, x = (p[i * 3] * s - c[0]) / r, y = (p[i * 3 + 1] - c[1]) / r, z = (p[i * 3 + 2] - c[2]) / r; if (x < x0 - .9 || x > x1 + .9 || y > 3 || y < -1.7 || z + x * lx + y * ly < 0) continue;
+      const e = edge(x), t = y - e, wide = Math.max(0, Math.asin(Math.min(1, brim(x))) - Math.asin(Math.max(-1, e))), own = step(.004, .0005, top[i]) * step(.22, .02, t), v = (2 * x - x0 - x1) / (x1 - x0), even = .8 * height * Math.max(0, 1 - (v / 1.25) ** 2), k = own * MEET * (wide + (even - wide) * step(-.02, -.40, t)) * step(-1.1, -.02, t), m = own * PUFF * Math.exp(-(((t + .20) / .17) ** 2)) * step(x0 - .1, x0 + .35, x) * step(x1 + .1, x1 - .35, x);
+      /* and from above the skin under the brow is pushed down over the lid, so that less of the lid is seen and a fold hangs over it */
+      const h = y - brim(x), down = step(-.05, .22 + .75 * step(.85, 1.35, Math.abs(v)), h) * step(2.5, 1.25, h) * step(.012, .003, top[i]) * step(2.05, 1.15, Math.abs(v));
+      const turn = k - HOOD * down, big = m + .05 * down * step(.75, .35, h); if (Math.abs(turn) > .002 || big > .001) { this.pinch.at.push(i); this.pinch.a.push(turn); this.pinch.b.push(big); }
+    }
     this.made = net.made[kind + "," + mouth] ||= this.make(shut);
     this.jaw0 = (teeth.getAttribute("position").array as Float32Array).slice();
     if (lash) { this.hair0 = (lash.getAttribute("position").array as Float32Array).slice(); this.hair = new Lids(this.hair0, net.shut(kind, "lash"), eye, net.lean); }
   }
   private made: Made;
   private make(shut: Way): Made {
-    const {n, tri: t, lean: [lx, ly]} = this.net, p = this.p0, {c, r, open} = this.eye, by = new Uint8Array(n), more = new Uint8Array(n), take: number[] = []; for (const l of [...this.net.ways.map(w => w.at), shut.at, this.under.at, this.expression?.at || []]) for (const i of l) if (i < n) by[i] = 1;
+    const {n, tri: t, lean: [lx, ly]} = this.net, p = this.p0, {c, r, open} = this.eye, by = new Uint8Array(n), more = new Uint8Array(n), take: number[] = []; for (const l of [...this.net.ways.map(w => w.at), shut.at, this.under.at, this.pinch.at, this.expression?.at || []]) for (const i of l) if (i < n) by[i] = 1;
     /* the light is worked out again round every point that moves */
     for (let k = 0; k < t.length; k += 3) if (by[t[k]] || by[t[k + 1]] || by[t[k + 2]]) more[t[k]] = more[t[k + 1]] = more[t[k + 2]] = 1;
     for (let k = 0; k < t.length; k += 3) if (more[t[k]] || more[t[k + 1]] || more[t[k + 2]]) take.push(t[k], t[k + 1], t[k + 2]);
@@ -138,8 +151,8 @@ export class Mimic {
     if (jaw === this.open[0] && wide === this.open[1]) return; this.open = [jaw, wide]; const p = this.teeth.getAttribute("position"), a = p.array as Float32Array, c = this.teeth.getAttribute("tint").array, o = this.jaw0;
     for (let i = 0, k = 0; i < a.length; i += 3, k += 4) if (c[k + 1] > 127) { a[i] = o[i] * (1 + .55 * Math.min(1, 3 * jaw) * step(.143, .116, o[i + 2])); a[i + 1] = o[i + 1] - OPEN * (o[i + 2] - JOINT[1]) * jaw; a[i + 2] = o[i + 2] + OPEN * (o[i + 1] - JOINT[0]) * .45 * jaw; } else a[i] = o[i] * (1 + .10 * wide); p.needsUpdate = true;
   }
-  /* m = one number for each of FACE; plain = how much of the look's own expression gives way: nobody is sad with a smile */
-  show(m: Mood, plain = 0) {
+  /* m = one number for each of FACE; press = how hard the left and the right eye are pressed shut; plain = how much of the look's own expression gives way: nobody is sad with a smile */
+  show(m: Mood, plain = 0, press = [0, 0]) {
     const {off, p0, net, sum, w: much, expression: ex} = this, {near, tri} = this.made, {jaw, upL, upR, outL, outR, upper, lower} = PART, k0 = MUSCLES.length, p = this.skin.getAttribute("position").array as Float32Array, nor = this.skin.getAttribute("normal").array as Float32Array; off.fill(0); this.moved = true;
     much.set(m.subarray(0, k0));
     /* how far apart the lips are (metres). The lower one goes no further up than to the upper one; a gap as thin as a line is closed; and the lips stay together beside corners that are pulled down */
@@ -148,8 +161,9 @@ export class Mimic {
     net.ways.forEach(({at, d}, q) => { const w = much[q]; if (w) for (let k = 0, j = 0; k < at.length; k++) { const i = at[k] * 3; off[i] += w * d[j++]; off[i + 1] += w * d[j++]; off[i + 2] += w * d[j++]; } });
     const {c, r, open} = this.eye, [lx, ly] = net.lean, ul = m[k0 + 2], ur = m[k0 + 3], tall = (Math.max(...open.map(q => q[1])) - Math.min(...open.map(q => q[1]))) || 1;
     /* a lid that closes meets the lower one where that is now */
-    const meet = (w: number, u: number) => w > 0 ? w * (1 - Math.min(.8, Math.max(0, u) * RISE / tall)) : w, l = meet(m[k0], ul), rr = meet(m[k0 + 1], ur); if (l || rr) this.lids.add(off, l, rr);
+    const meet = (w: number, u: number) => w > 0 ? w * (1 - Math.min(.8, Math.max(0, u) * RISE / tall)) : w, l = meet(m[k0], ul) * (1 - MEET * press[0]), rr = meet(m[k0 + 1], ur) * (1 - MEET * press[1]); if (l || rr) this.lids.add(off, l, rr);
     if (ul || ur) this.under.at.forEach((i, k) => { i *= 3; const s = p0[i] < 0 ? -1 : 1, w = this.under.w[k] * (s > 0 ? ul : ur); if (!w) return; const x = p0[i] * s - c[0], y = p0[i + 1] - c[1], z = p0[i + 2] - c[2] + x * lx + y * ly, a = RISE * w, q = 1 + SWELL * Math.max(0, w), C = Math.cos(a) * q, S = Math.sin(a) * q, X = x * q, Y = y * C + z * S, Z = z * C - y * S; off[i] += s * (X - x); off[i + 1] += Y - y; off[i + 2] += Z - X * lx - Y * ly - (z - x * lx - y * ly); });
+    if (press[0] || press[1]) this.pinch.at.forEach((i, k) => { i *= 3; const s = p0[i] < 0 ? -1 : 1, w = s > 0 ? press[0] : press[1]; if (!w) return; const x = p0[i] * s - c[0], y = p0[i + 1] - c[1], z = p0[i + 2] - c[2] + x * lx + y * ly, q = 1 + this.pinch.b[k] * w, a = this.pinch.a[k] * w, C = Math.cos(a) * q, S = Math.sin(a) * q, X = x * q, Y = y * C + z * S, Z = z * C - y * S; off[i] += s * (X - x); off[i + 1] += Y - y; off[i + 2] += Z - X * lx - Y * ly - (z - x * lx - y * ly); });
     for (let i = 0; i < p0.length; i++) p[i] = p0[i] + off[i];
     /* the light: the same sums as three.js makes for the whole piece (computeVertexNormals), only round what moves */
     sum.fill(0);

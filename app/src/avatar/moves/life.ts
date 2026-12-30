@@ -10,7 +10,7 @@ const SHUT = .08, HOLD = .04, OPEN = .13, BLINK = SHUT + HOLD + OPEN;
 const lidAt = (u: number) => u < 0 || u > BLINK ? 0 : u < SHUT ? u / SHUT : u < SHUT + HOLD ? 1 : 1 - (u - SHUT - HOLD) / OPEN;
 /* a recorded gesture begins and ends with standing, so it is only laid on and taken off softly (s in, s out). `glance` has no end of its own */
 const FADE: Partial<Record<Gesture, [number, number]>> = {glance: [.45, .6], cheer: [.2, .45], hop: [.2, .45], sad: [.5, .8], wow: [.35, .7], laugh: [.3, .7]}, SOFT: [number, number] = [.3, .5];
-const lasting = (mv: Gesture, r: number) => mv === "glance" ? 1.8 + r : LAST[mv];
+const lasting = (mv: Gesture, r: number) => mv === "glance" ? 1.8 + r : LAST[mv as keyof typeof LAST];
 /* what the figure does by itself while nobody asks for anything; anything else is meant for the pupil and is played to its end */
 const IDLE: [Gesture, number][] = [["look", 3], ["look2", 3], ["ponder", 2], ["idea", 2], ["giggle", 2]], OWN = new Set<Gesture>(["look", "look2", "ponder", "idea", "giggle", "glance"]);
 

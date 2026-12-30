@@ -772,10 +772,14 @@ export class Figure3 {
     h.geometry = this.fringe.geometry; h.material = band.material; h.position.copy(band.position); h.visible = true;
   }
   private follow: string[] = []; private mouth = 0;
-  face(m: Mood | null, side = m ? [m[PART.side], m[PART.side]] : [0, 0], plain = 0) {
+  face(m: Mood | null, side = m ? [m[PART.side], m[PART.side]] : [0, 0], plain = 0, press = [0, 0]) {
     const eye = this.d.h.eyes[this.lid], shut = m ? Math.max(m[PART.lidL], m[PART.lidR]) : 0, skin = !!m && m.subarray(0, PART.side).some(v => Math.abs(v) > .002); if (!this.mesh.skin) return;
-    if (skin) { while (!this.readyFace()); this.mimic!.show(m!, plain); } else this.mimic?.rest(); const teeth = this.mesh.teeth; if (teeth) { teeth.visible = !!this.on.mouth1 || skin && (m![PART.jaw] > .02 || m![PART.upper] > .05); uni(teeth.material as THREE.MeshPhysicalMaterial).gloss.value = skin ? Math.max(0, 1 - 3 * m![PART.jaw]) : 1; }
-    this.turnEyes(eye, skin ? this.mimic : null, side, m ? m[PART.rise] : 0); for (const e of this.eyes) e.position.z = eye.c[2] - this.rest.head.z - eye.r * .1 * step(.6, 1, shut); /* behind closed lids the eyeball draws back a little */
+    const su = uni(([] as THREE.Material[]).concat(this.mesh.skin.material)[0] as THREE.MeshPhysicalMaterial); (su.press.value as THREE.Vector2).set(press[0], press[1]); (su.orb.value as THREE.Vector3).set(eye.c[0], eye.c[1], eye.r);  /* the folds round an eye that is pressed shut (PRESSED in shade.ts) */
+    if (skin) { while (!this.readyFace()); this.mimic!.show(m!, plain, press); } else this.mimic?.rest(); const teeth = this.mesh.teeth; if (teeth) { teeth.visible = !!this.on.mouth1 || skin && (m![PART.jaw] > .02 || m![PART.upper] > .05); uni(teeth.material as THREE.MeshPhysicalMaterial).gloss.value = skin ? Math.max(0, 1 - 3 * m![PART.jaw]) : 1; }
+    /* where the lids of a pressed eye meet, from the nose outwards in radii of the eyeball: the skin draws a dark line there, or without make-up one could hardly see that the eye is shut */
+    press.forEach((w, k) => { if (!w || !skin) return; const by = this.mimic!.edge(k as 0 | 1), l = eye.open.map(([x, y], i) => { const [a, b] = by(i); return [x + a / eye.r, y + b / eye.r]; }).slice(16, 35).sort((a, b) => a[0] - b[0]), n = l.length - 1, seam = su.meet.value as number[]; (su.span.value as THREE.Vector2).set(l[0][0], l[n][0]);
+      for (let j = 0, i = 0; j < 12; j++) { const x = l[0][0] + (l[n][0] - l[0][0]) * j / 11; while (i < n - 1 && x > l[i + 1][0]) i++; const [a, b] = [l[i], l[i + 1]]; seam[j] = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0] || 1))); } });
+    this.turnEyes(eye, skin ? this.mimic : null, side, m ? m[PART.rise] : 0); this.eyes.forEach((e, k) => { e.visible = press[k] < .8; }); for (const e of this.eyes) e.position.z = eye.c[2] - this.rest.head.z - eye.r * .1 * step(.6, 1, shut); /* behind closed lids the eyeball draws back a little */
     this.comb(skin ? m : null);
   }
   /* the face that goes with the gestures of the last `pose` (recorded with them), and how much the eyes look where that person looked instead of at the pupil */

@@ -10,9 +10,10 @@ import {random} from "./chance";
 import type {View} from "./figure";
 import {framed, readyMade, type Ready} from "./cards";
 import {BRANDS} from "./brands";
+import {SelfiePick} from "./SelfiePick";
 import {pic} from "../packs";
 
-type Tab = "ready" | "face" | "hair" | "body" | "wear" | "gear";
+type Tab = "ready" | "face" | "hair" | "body" | "wear" | "gear" | "selfie";
 type Part = "shape" | "eyes" | "brow" | "nose" | "mouth" | "beard" | "makeup" | "coat" | "top" | "bottom" | "skirt" | "dress" | "sport" | "bag" | "shoes" | "glass" | "phones" | "rings" | "hat" | "cover";
 const TABS: [Tab, string, string][] = [
   ["ready", "Förslag", "M11 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9zM18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"],
@@ -20,7 +21,9 @@ const TABS: [Tab, string, string][] = [
   ["hair", "Hår", "M5 21v-9a7 7 0 0114 0v9M8.5 21v-8.2c2.6-.3 4.6-1.5 5.8-3.6.8 1.9 1 3 1.2 4.2V21"],
   ["body", "Kropp", "M12 2.8a2.6 2.6 0 110 5.2 2.6 2.6 0 010-5.2zM8.6 21v-6.4L6.4 11.8A1.6 1.6 0 017.8 9.4h8.4a1.6 1.6 0 011.4 2.4l-2.2 2.8V21M12 15v6"],
   ["wear", "Kläder", "M8.6 4L4 6.4l1.5 4.5 2-.7V20h9v-9.8l2 .7L20 6.4 15.4 4c-.6 1.4-1.9 2.2-3.4 2.2S9.2 5.4 8.6 4z"],
-  ["gear", "Tillbehör", "M3 14.5a4 4 0 008 0 4 4 0 00-8 0zM13 14.5a4 4 0 008 0 4 4 0 00-8 0zM11 14c.6-.5 1.4-.5 2 0M3.4 12.6L5.5 6h2.5M20.6 12.6L18.5 6H16"]];
+  ["gear", "Tillbehör", "M3 14.5a4 4 0 008 0 4 4 0 00-8 0zM13 14.5a4 4 0 008 0 4 4 0 00-8 0zM11 14c.6-.5 1.4-.5 2 0M3.4 12.6L5.5 6h2.5M20.6 12.6L18.5 6H16"],
+  /* the profile selfie (SelfiePick.tsx) */
+  ["selfie", "Selfie", "M4 8.5A2.5 2.5 0 016.5 6h1.6l1.2-1.8h5.4L15.9 6h1.6A2.5 2.5 0 0120 8.5v8a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 16.5zM12 9.2a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z"]];
 const PARTS: Partial<Record<Tab, [Part, string][]>> = {
   face: [["shape", "Form"], ["eyes", "Ögon"], ["brow", "Bryn"], ["nose", "Näsa"], ["mouth", "Mun"], ["beard", "Skägg"], ["makeup", "Smink"]],
   /* the clothes in sections (David 2026-12-23), each showing one or two lists of look.ts; glasses, hats, head cloths, headphones and earrings have a tab of their own */
@@ -98,6 +101,7 @@ function Stage({kit, look, cheer, focus, ears, fail}: {kit: Kit | null; look: Lo
 /* what a small picture needs: a close-up shows the face without glasses and hair in the way, and skips what is outside it */
 const BARE = {glass: "", phones: "", rings: ""}, PIECE = {...BARE, hat: "", hair: "crop", h: 1}, NEAR = {...BARE, bag: "", cover: "", hair: "crop", bottom: "", shoes: "", h: 1, body: 0, kind: ""};
 function forView(l: Look3, v: View): Look3 {
+  if (l.selfie) l = {...l, selfie: ""}; /* the picked selfie changes no card */
   if (v === "eye" || v === "brow" || v === "nose") return {...l, ...NEAR, top: "", dress: ""};
   if (v === "mouth" || v === "chin" || v === "beard") return {...l, ...NEAR};
   if (v === "shape") return {...l, ...BARE, bottom: "", shoes: "", h: 1};
@@ -228,9 +232,10 @@ export function Studio({onDone, older = false}: {onDone: () => void; older?: boo
     /* a head cloth: hijabs, turban, ghutra and shemagh. Each starts in its own colour */
     cover: () => <>{look.cover && colour("Färg", "coverC", COVER_COLOURS)}{kinds("Huvudbonad", COVERS, "cover", "cover", id => id && id !== look.cover ? {coverC: COVER_START[id] || look.coverC} : {})}</>};
   const panel = part ? show[part]() : tab === "ready" ? <fieldset className="avset"><legend>Börja med en figur och ändra sedan vad du vill</legend><div className="avopts big">{firstFor(look.kind).map(i => { const l = asKind(READY[i], look.kind); return <Thumb key={i} id={"ready" + i} kit={kit} view="body" look={l} ready={readyMade("ready" + (look.kind && "-" + look.kind), String(i))} name={"Förslag " + (i + 1)} on={same(l, look)} pick={() => whole(l)} />; })}</div></fieldset>
+    : tab === "selfie" ? <SelfiePick kit={kit} look={look} pick={selfie => set({selfie})} />
     : tab === "hair" ? <>{covered(look) && <p className="avnote">Håret syns inte under huvudbonaden, men det finns kvar.</p>}{<Dots label="Hårfärg" list={HAIRC.map((q, i) => ({id: i, c: q.c, name: HAIR_NAMES[i]}))} now={look.hairC} pick={(hairC: number) => set({hairC})} />}{TIED.includes(look.hair) && colour("Hårsnodd", "scarfC")}{kinds("Frisyr", HAIRS.filter(h => h.id !== "hijab"), "hair", "hair")}</>
     : <>{older && <Words label="Tjej eller kille" list={KINDS.map(k => k.name)} now={KINDS.findIndex(k => k.id === look.kind)} pick={i => { const [l, t] = turn(look, KINDS[i].id, back.turn); back.turn = t; setLook(l); }} />}{skin}<Words label="Längd" list={HEIGHTS} now={look.h} pick={h => set({h})} /><fieldset className="avset"><legend>Kroppsform</legend><div className="avopts">{BODY_ORDER.map(i => <Thumb key={i} id={"body" + i} kit={kit} view="build" look={{...look, body: i}} name={BODY_NAMES[i]} on={look.body === i} pick={() => set({body: i})} />)}</div></fieldset></>;
-  const focus: Focus = tab === "face" || part === "glass" || part === "rings" ? "face" : part === "hat" || part === "cover" || part === "phones" ? "hair" : tab === "hair" ? "hair" : part === "shoes" ? "shoes" : "body";
+  const focus: Focus = tab === "face" || tab === "selfie" || part === "glass" || part === "rings" ? "face" : part === "hat" || part === "cover" || part === "phones" ? "hair" : tab === "hair" ? "hair" : part === "shoes" ? "shoes" : "body";
   const arrow = (e: React.KeyboardEvent) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const i = (TABS.findIndex(t => t[0] === tab) + d + TABS.length) % TABS.length; setTab(TABS[i][0]); tabs.current?.querySelectorAll("button")[i].focus(); };
   if (bad) return <section className="avstudio bad"><p>Det gick inte att hämta figuren. Kontrollera att du är uppkopplad.</p><button className="avbtn" onClick={load}>Försök igen</button><button className="avbtn plain" onClick={onDone}>Tillbaka</button></section>;
   const stage = <Stage kit={kit} look={look} cheer={cheer} focus={ask ? "body" : focus} ears={setEarless} fail={() => setBad(true)} />;
