@@ -14,31 +14,35 @@ import type {Rig, Side} from "./rig";
 import {rise} from "./twist";
 
 /* a finger: its three joints from the knuckle to the tip, + into the palm, and how far it is spread to the side of the little finger. root 0 = as the hand rests, a little into the palm (-20 = flat with it), middle 0 = in one line with the part
-   before it, so 0 is a straight finger. The thumb: over the palm, out of the palm's plane, round its own length, and its tip */
+   before it, so 0 is a straight finger. The thumb has three joints (hands.ts Thumb): `base` at the wrist and the one where it leaves the hand, each over the palm (across), out of the palm's plane (away) and round its own length (turn),
+   and `fold`, the hinge before the nail (0 as at rest, + into its pad, below 0 a little back). `tip` turns its end over the palm instead, as the recordings have it */
 export type Bent = [root: number, middle: number, tip: number, out?: number];
-export type ThumbBent = {across?: number; away?: number; turn?: number; tip?: number};
+type Round = {across?: number; away?: number; turn?: number};
+export type ThumbBent = Round & {tip?: number; fold?: number; base?: Round};
 export type HandShape = {index?: Bent; middle?: Bent; ring?: Bent; little?: Bent; thumb?: ThumbBent};
 export type ArmPose = {lift: number; side: number; roll: number; elbow: number; turn: number; bend: number; tilt: number; shrug: number};
 export type Name = keyof ArmPose;
 
 /* how far each joint goes in a real body (degrees); the shoulder also depends on the direction, see `highest`. The little finger folds to 86 and 92, or its tip comes out under the ring finger */
 export const LIMITS: Record<Name, [number, number]> = {lift: [0, 170], side: [-60, 180], roll: [-80, 90], elbow: [0, 145], turn: [-85, 90], bend: [-70, 80], tilt: [-30, 20], shrug: [-5, 30]};
-export const FINGER_LIMITS = {root: [-20, 95], middle: [0, 126], tip: [-5, 70], out: [-34, 17]} as const, THUMB_LIMITS = {across: [-17, 92], away: [-17, 69], turn: [-34, 34], tip: [-10, 75]} as const;
+export const FINGER_LIMITS = {root: [-20, 95], middle: [0, 126], tip: [-5, 70], out: [-34, 17]} as const, THUMB_LIMITS = {across: [-17, 92], away: [-17, 69], turn: [-34, 60], tip: [-10, 75], fold: [-25, 80]} as const, BASE_LIMITS = {across: [-20, 20], away: [-20, 15], turn: [-20, 20]} as const;
 /* how high the arm can be lifted in a direction: to the front and the side all the way, across the body less, to the back least */
 const HIGH: [number, number][] = [[-60, 100], [-30, 145], [0, 170], [100, 170], [140, 90], [180, 55]];
 export function highest(side: number) { let i = 0; while (i < HIGH.length - 2 && side > HIGH[i + 1][0]) i++; const [a, b] = [HIGH[i], HIGH[i + 1]], k = Math.max(0, Math.min(1, (side - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * k; }
 /* the arm hangs straight down */
 const NEUTRAL: ArmPose = {lift: 0, side: 90, roll: 0, elbow: 0, turn: 0, bend: 0, tilt: 0, shrug: 0};
 
-/* the hand's shapes. `fist`, `point` and `thumb` are those of hands.ts, written out joint by joint */
+/* the hand's shapes. `fist`, `point`, `peace` and `thumb` are those of hands.ts, written out joint by joint (the hand David approved on 2026-12-30). In a fist the root stops before a right angle, the middle joints stand up and the last joint goes into
+   the palm; beside a stretched finger the folded ones lie a little further out. The thumb's own shape in `thumb` (the skin's upL and upR) comes in as its base is lifted further than 9 degrees, and is whole at 18 */
+const SHUT = {index: [72.5, 110.5, 38, -3.2], middle: [80, 104, 30, -3], ring: [81, 107, 30, -8.6], little: [71, 92, 46, -5]} satisfies HandShape, HALF = {middle: [75, 110, 24, -3], ring: [76, 110, 24, -9], little: [66, 92, 30, -.5]} satisfies HandShape;
 export const HANDS = {
-  open: {index: [-8, 2, 2, 5], middle: [-9, 1, 2], ring: [-7, 2, 2, -6], little: [-5, 4, 3, -14], thumb: {across: -4, away: -6}},
-  spread: {index: [-12, 1, 2, -13], middle: [-12, 1, 2, -2], ring: [-12, 1, 2, 7], little: [-12, 2, 2, 14], thumb: {across: -14, away: -12, tip: -4}},
+  open: {index: [-8, 2, 2, 5], middle: [-9, 1, 2], ring: [-7, 2, 2, -6], little: [-5, 4, 3, -14], thumb: {away: 14, across: -6, turn: 20, fold: 14, base: {away: -8}}},
+  spread: {index: [-12, 1, 2, -7], middle: [-12, 1, 2, -1], ring: [-12, 1, 2, 4], little: [-12, 2, 2, 8], thumb: {away: -8, across: -14, fold: -5, base: {away: -4}}},
   relaxed: {index: [10, 34, 10, 3], middle: [16, 39, 14], ring: [21, 43, 16, -5], little: [26, 38, 18, -10], thumb: {across: 6, away: 16, tip: 10}},
-  fist: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 46, across: 84, turn: -6, tip: 74}},
-  thumb: {index: [91, 121, 46, 8], middle: [91, 120, 46, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {across: -16, away: -8, tip: -8}},
-  point: {index: [-8, 1, 2, 2], middle: [95, 125, 51, -2], ring: [91, 119, 46, -14], little: [80, 92, 41, -12], thumb: {away: 45, across: 77, turn: -4, tip: 71}},
-  peace: {index: [-8, 1, 1, -13], middle: [-8, 1, 1, 9], ring: [93, 123, 50, -14], little: [83, 92, 43, -12], thumb: {away: 48, across: 90, turn: -8, tip: 74}},
+  fist: {...SHUT, thumb: {away: 24, across: 61.1, turn: -11.9, fold: 64.9, base: {away: .1, across: 12.3, turn: -10.7}}},
+  thumb: {...SHUT, thumb: {away: -8.1, across: -11.2, fold: -20.3, base: {away: -18.3, across: -14.3, turn: 2.7}}},
+  point: {index: [-8, 1, 2, 2], ...HALF, thumb: {away: 25.6, across: 65.1, turn: -6, fold: 64.7, base: {away: 2.2, across: 8.6, turn: -11.6}}},
+  peace: {index: [-8, 1, 1, -13], ...HALF, middle: [-8, 1, 1, 9], thumb: {away: 39.4, across: 69.3, turn: 8.4, fold: 66, base: {away: 9.2, across: 4.2, turn: -15.2}}},
   /* the fingers together and a little hollow, to rest a cheek or a chin in */
   cup: {index: [12, 28, 8, 6], middle: [14, 28, 8], ring: [16, 28, 8, -8], little: [20, 22, 9, -18], thumb: {across: -8, away: 14, tip: 6}},
   /* the pads of the thumb and the index finger meet, the others stand in a fan */
@@ -62,10 +66,11 @@ function lines(r: Rig, side: Side, f: Finger): Line {
   const o = {bent, beside: new Quaternion().setFromUnitVectors(e.clone().applyAxisAngle(on, -bent), d)}; straight.set(b, o); return o;
 }
 /* ready arms, for the front of the figure (David's sheet of hand signs, 2026-12-24 21:16): the forearm upright beside the body. `sign` shows the palm to the one who looks, for open, point, peace and fist: {...POSES.sign, hand: "peace"}.
-   `thumbUp` has the forearm upright and a little to the front, the four fingers folded across and the thumb straight up. A wrist can't turn the thumb in line with the forearm, so the hand bends back at the wrist instead */
+   `thumbUp` has the elbow folded beside the body and the fist to the viewer, the four fingers folded across and the thumb straight up. The wrist gives way toward the little finger, so that the thumb stands up though the forearm leans to the front.
+   Draw it from the front: that is how the thumb was made (hands.py UP_EDGE) */
 export const POSES = {
   sign: {lift: 50, side: 75, roll: 50, elbow: 120, turn: -45, bend: -30, hand: "open"},
-  thumbUp: {lift: 52, side: 36, roll: 12, elbow: 97, turn: 12, bend: -27, tilt: -10, hand: "thumb"},
+  thumbUp: {lift: 36, side: 36, roll: 18, elbow: 120, turn: 34, tilt: -30, hand: "thumb"},
 } satisfies Record<string, Partial<ArmPose> & {hand: Shape}>;
 /* the hand's shape on the finger joints. What is not said is as in `relaxed`. over = which joints had to stop at their end */
 export function setHand(r: Rig, side: Side, h: HandShape | Shape, over: string[] = []) {
@@ -74,7 +79,8 @@ export function setHand(r: Rig, side: Side, h: HandShape | Shape, over: string[]
     const [a, b, c, o = 0] = p[n]!, low = n === "little", line = lines(r, side, f); joint(r, side, f, 0, stop(n + " root", a, [FINGER_LIMITS.root[0], low ? 86 : FINGER_LIMITS.root[1]]), stop(n + " out", o, FINGER_LIMITS.out));
     const m = stop(n + " middle", b, [0, low ? 92 : FINGER_LIMITS.middle[1]]), j = r.b[f + "Tip" + side]; if (joint(r, side, f, 1, m - line.bent)) j.quaternion.premultiply(Q.identity().slerp(line.beside, Math.max(0, 1 - m / 1.2))); joint(r, side, f, 2, stop(n + " tip", c, FINGER_LIMITS.tip));
   }
-  const t = p.thumb!, q = (k: keyof ThumbBent) => stop("thumb " + k, t[k] || 0, THUMB_LIMITS[k]); thumbJoint(r, side, {across: q("across"), away: q("away"), turn: q("turn"), tip: q("tip")}); return over;
+  const t = p.thumb!, q = (k: keyof typeof THUMB_LIMITS) => stop("thumb " + k, t[k] || 0, THUMB_LIMITS[k]), at = (k: keyof Round) => stop("thumb base " + k, t.base?.[k] || 0, BASE_LIMITS[k]);
+  thumbJoint(r, side, {across: q("across"), away: q("away"), turn: q("turn"), tip: q("tip"), fold: q("fold"), base: {across: at("across"), away: at("away"), turn: at("turn")}}); return over;
 }
 
 /* how an arm of the file lies at rest: the turn that hangs it straight down (arm), the elbow's axis and how much it is bent already, the forearm's length axis, and the turn that puts the hand straight on it with the thumb
