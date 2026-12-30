@@ -568,7 +568,7 @@ const SUB={steps:[
   draw:()=>[A.wipe(),A.tx("52 − 27",400,62,50),...[0,1,2,3].map(i=>rod(110+i*34,110,150,"b")),ones(300,130,12,"r",4),A.p(crossOnes(300,130,7,4),"k",3.5),A.tx("12 − 7 = 5",620,170,46,"r")]},
  {say:t3("Sedan tar vi bort 2 tiotal: 4 − 2 = 2. Kvar är 2 tiotal och 5 ental. Svaret är 25!","Then we take away 2 tens: 4 − 2 = 2. What is left is 2 tens and 5 ones. The answer is 25!","ثم نطرح عشرتين: 4 − 2 = 2. يبقى عشرتان و5 آحاد. الجواب 25!"),
   draw:()=>[A.p(R.line(176,104,206,268,.3)+R.line(210,104,240,268,.3),"k",4),A.tx("4 − 2 = 2",620,250,46,"b"),A.hl(205,365,390,70),A.tx("52 − 27 = 25",400,420,62,"g")]},
- {say:t3("Så här ser det ut med uppställning. Vi börjar med entalen. 2 − 7 går inte, så vi lånar ett tiotal: femman blir 4 och tvåan blir 12.","This is how it looks in columns. We start with the ones. 2 − 7 doesn't work, so we borrow a ten: the 5 becomes 4 and the 2 becomes 12.","هكذا تبدو العملية عموديًا. نبدأ بالآحاد. 2 − 7 لا يصح، فنستلف عشرة: يصبح 5 أربعة ويصبح 2 اثني عشر."),
+ {say:t3("Så här ser det ut med uppställning. Vi börjar med entalen. 2 − 7 går inte, så vi växlar ett tiotal: femman blir 4 och tvåan blir 12.","This is how it looks in columns. We start with the ones. 2 − 7 doesn't work, so we exchange a ten: the 5 becomes 4 and the 2 becomes 12.","هكذا تبدو العملية عموديًا. نبدأ بالآحاد. 2 − 7 لا يصح، فنستلف عشرة: يصبح 5 أربعة ويصبح 2 اثني عشر."),
   draw:()=>[A.wipe(),...vSub(52,27)]},
  {say:t3("Kontrollera alltid med addition: 25 + 27 = 52. Det stämmer!","Always check with addition: 25 + 27 = 52. It matches!","تحقّق دائمًا بالجمع: 25 + 27 = 52. صحيح!"),
   draw:()=>[A.wipe(),...vAdd(25,27),A.tx("✓",640,368,70,"g")]}
@@ -670,7 +670,7 @@ LESSONS.push({id:"div",subject:"math",grades:"4",kind:"wb",
       [t3(`${a} elever delas in i ${b} lika stora grupper.`,`${a} pupils are split into ${b} equal groups.`,`عدد التلاميذ ${a}، وعدد المجموعات المتساوية ${b}.`),t3("Hur många elever blir det i varje grupp?","How many pupils are in each group?","كم تلميذًا في كل مجموعة؟")]]).map(L))
     :[A.wipe(),A.tx(`${a} ${D} ${b} = ?`,400,64,56)];
    return{kind:"num",ans:q,q:qq,
-   sol:[A.wipe(),A.tx(`${a} ${D} ${b} = ${q}`,400,64,50,"g"),...groupsBoard(b,q,0,100),A.tx(`${L(t3("för att","because","لأن"))} ${b} ${MUL()} ${q} = ${a}`,400,440,42,"b")]}}
+   sol:[A.wipe(),A.tx(`${a} ${D} ${b} = ${q}`,400,64,50,"g"),...groupsBoard(b,q,0,100),A.tx(`${L(t3("eftersom","because","لأن"))} ${b} ${MUL()} ${q} = ${a}`,400,440,42,"b")]}}
   const b=rint(2,6),q=rint(2,8),r=rint(1,b-1),a=b*q+r;
   return{kind:"pair",ans:[q,r],labels:[t3("svar","answer","الناتج"),REST],show:`${q} ${L(REST)} ${r}`,q:v>=2?two(L(t3(`${a} elever ska bilda lag med ${b} i varje lag.`,`${a} pupils make teams of ${b}.`,`عدد التلاميذ ${a}، وفي كل فريق ${b}.`)),L(t3("Hur många lag blir det, och hur många blir över?","How many teams are there, and how many are left over?","كم فريقًا يتكوّن؟ وكم تلميذًا يبقى؟"))):[A.wipe(),A.tx(`${a} ${D} ${b} = ?`,400,64,56)],
    sol:[A.wipe(),A.tx(`${a} ${D} ${b} = ${q} ${L(REST)} ${r}`,400,64,50,"g"),...groupsBoard(b,q,r,100),A.tx(`${b} ${MUL()} ${q} + ${r} = ${a}`,400,450,42,"b")]}}
@@ -812,7 +812,7 @@ LESSONS.push({id:"time",subject:"math",grades:"4",kind:"wb",
    return{kind:"choice",opts:ord.map(i=>O[i]),ans:ord.indexOf(k),show:O[k],q:[A.wipe(),A.tx(L(t3("Vad säger vi?","How do we say it?","كيف نقرأ الوقت؟")),650,80,40),...clock(330,265,170,h,m)],
     sol:[...minLabels(330,265,170),A.tx(`${h}:${pad(m)}`,650,220,56,"b"),A.tx(O[k],650,320,Math.min(44,280/(O[k].length*.5)),"g")]}}
   if(level<2){const h=rint(1,12),m=level?rint(1,11)*5:pick([0,30]);
-   return{kind:"pair",sep:":",ans:[h,m],check:(a,b)=>a%12===h%12&&b===m,show:`${h}:${pad(m)}`,q:[A.wipe(),A.tx(L(pick([t3("Vad är klockan?","What time is it?","كم الساعة؟"),t3("Hur mycket är klockan?","What time is it?","كم الساعة الآن؟"),t3("Vad visar klockan?","What does the clock show?","ماذا تُظهر الساعة؟")])),660,80,40),...clock(330,265,170,h,m)],
+   return{kind:"pair",sep:":",ans:[h,m],check:(a,b)=>a%12===h%12&&b===m,show:`${h}:${pad(m)}`,q:[A.wipe(),A.tx(L(pick([t3("Vad är klockan?","What time is it?","كم الساعة؟"),t3("Hur mycket är klockan?","What time is it?","كم الساعة الآن؟"),t3("Vad visar klockan?","What does the clock show?","ماذا تُظهر الساعة؟")])),650,80,32),...clock(330,265,170,h,m)],
     sol:[...minLabels(330,265,170),A.loop(330+Math.sin(m*6*Math.PI/180)*200,265-Math.cos(m*6*Math.PI/180)*200,30,24,"g"),A.tx(`${h}:${pad(m)}`,680,300,60,"g")]}}
   const h=rint(7,15),m=rint(0,11)*5,dur=rint(4,19)*5,t2=h*60+m+dur,T2=`${pad(Math.floor(t2/60))}:${pad(t2%60)}`;
   if(rint(0,1)&&(m===0||m<=40)){const st=pick([t3(`Filmen börjar ${pad(h)}:${pad(m)} och slutar ${T2}.`,`The film starts at ${pad(h)}:${pad(m)} and ends at ${T2}.`,`يبدأ الفيلم الساعة ${pad(h)}:${pad(m)} وينتهي الساعة ${T2}.`),
@@ -878,7 +878,7 @@ const SHP={steps:[
  {say:t3("Månghörningar får namn efter hur många hörn de har: triangel med 3 hörn, fyrhörning med 4, femhörning med 5 och sexhörning med 6.","Polygons are named after how many corners they have: a triangle has 3 corners, a quadrilateral 4, a pentagon 5 and a hexagon 6.","تُسمّى المضلعات حسب عدد رؤوسها: المثلث له 3 رؤوس، والرباعي 4، والخماسي 5، والسداسي 6."),
   draw:()=>{const nm=L({sv:["triangel","fyrhörning","femhörning","sexhörning"],en:["triangle","quadrilateral","pentagon","hexagon"],ar:["مثلث","رباعي","خماسي","سداسي"]}),o=[A.wipe()];
    [3,4,5,6].forEach((n,i)=>{const cx=110+i*193,pts=polyPts(cx,190,72,n,n===4?-45:-90);o.push(A.p(plines(pts),"k",4.5),A.p(dots(pts),"r",16),A.tx(nm[i],cx,320,28),A.tx(`${n} ${L(t3("hörn","corners","رؤوس"))}`,cx,375,30,"r"))});return o}},
- {say:t3("En kvadrat har fyra lika långa sidor och fyra räta vinklar. En rektangel har också fyra räta vinklar, men bara motstående sidor är lika långa.","A square has four equal sides and four right angles. A rectangle also has four right angles, but only opposite sides are equal.","المربع له أربعة أضلاع متساوية وأربع زوايا قائمة. والمستطيل له أيضًا أربع زوايا قائمة، لكن كل ضلعين متقابلين فقط متساويان."),
+ {say:t3("En kvadrat har fyra lika långa sidor och fyra räta vinklar. En rektangel har också fyra räta vinklar, och motstående sidor är lika långa. En kvadrat är alltså en rektangel där alla sidor är lika långa.","A square has four equal sides and four right angles. A rectangle also has four right angles, and opposite sides are equal. So a square is a rectangle where all the sides are equal.","المربع له أربعة أضلاع متساوية وأربع زوايا قائمة. والمستطيل له أيضًا أربع زوايا قائمة، وكل ضلعين متقابلين فيه متساويان. فالمربع إذن مستطيل أضلاعه كلها متساوية."),
   draw:()=>{const sq=[[100,110],[280,110],[280,290],[100,290]],re=[[400,140],[720,140],[720,290],[400,290]],mk=(p)=>{let d="";p.forEach(([x,y],i)=>{const n=p[(i+1)%4],v=p[(i+3)%4],ux=Math.sign(n[0]-x),uy=Math.sign(n[1]-y),wx=Math.sign(v[0]-x),wy=Math.sign(v[1]-y);d+=`M${x+ux*18},${y+uy*18}l${wx*18},${wy*18}l${-ux*18},${-uy*18}`});return d};
    const tick=(a,b,k)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,h=a[1]===b[1];let d="";for(let i=0;i<k;i++){const off=(i-(k-1)/2)*8;d+=h?`M${mx+off},${my-9}v18`:`M${mx-9},${my+off}h18`}return d};
    return[A.wipe(),A.p(plines(sq),"b",4.5),A.p(mk(sq),"r",3),A.p([0,1,2,3].map(i=>tick(sq[i],sq[(i+1)%4],1)).join(""),"b",3),A.tx(L(t3("kvadrat","square","مربع")),190,370,40,"b"),
@@ -897,7 +897,7 @@ LESSONS.push({id:"shapes",subject:"math",grades:"4",kind:"wb",
    return{kind:"choice",opts:ord.map(i=>nm[i]),ans:ord.indexOf(n-3),show:nm[n-3],q:[A.wipe(),A.tx(L(t3("Vad heter figuren?","What is the shape called?","ما اسم هذا الشكل؟")),640,80,40),A.p(plines(pts),"k",4.5)],
     sol:[A.p(dots(pts),"r",16),...pts.map(([x,y],i)=>qt(i+1,330+(x-330)*1.2,270+(y-270)*1.2+10,30,"r")),A.tx(`${n} ${L(t3("hörn","corners","رؤوس"))}`,650,250,44,"r"),A.tx(nm[n-3],650,330,44,"g")]}}
   if(level===2&&rint(0,2)===0){const sq=rint(0,1),ord=shuffle([0,1,2,3]),nm=L({sv:["kvadrat","rektangel","triangel","femhörning"],en:["square","rectangle","triangle","pentagon"],ar:["مربع","مستطيل","مثلث","خماسي"]});
-   const s1=L(sq?t3("Vilken figur har fyra lika långa sidor","Which shape has four equal sides","أي شكل له أربعة أضلاع متساوية"):t3("Vilken figur har fyra räta vinklar,","Which shape has four right angles,","أي شكل له أربع زوايا قائمة،")),s2=L(sq?t3("och fyra räta vinklar?","and four right angles?","وأربع زوايا قائمة؟"):t3("men bara motstående sidor lika långa?","but only opposite sides equal?","لكن كل ضلعين متقابلين فقط متساويان؟"));
+   const s1=L(sq?t3("Vilken figur har fyra lika långa sidor","Which shape has four equal sides","أي شكل له أربعة أضلاع متساوية"):t3("Vilken figur har fyra räta vinklar,","Which shape has four right angles,","أي شكل له أربع زوايا قائمة،")),s2=L(sq?t3("och fyra räta vinklar?","and four right angles?","وأربع زوايا قائمة؟"):t3("två långa sidor och två korta?","two long sides and two short ones?","وضلعان طويلان وضلعان قصيران؟"));
    const P=sq?[[300,190],[500,190],[500,390],[300,390]]:[[220,210],[580,210],[580,390],[220,390]],mk=P.map(([x,y],i)=>{const n=P[(i+1)%4],v=P[(i+3)%4],ux=Math.sign(n[0]-x),uy=Math.sign(n[1]-y),wx=Math.sign(v[0]-x),wy=Math.sign(v[1]-y);return`M${x+ux*20},${y+uy*20}l${wx*20},${wy*20}l${-ux*20},${-uy*20}`}).join("");
    return{kind:"choice",opts:ord.map(i=>nm[i]),ans:ord.indexOf(sq?0:1),show:nm[sq?0:1],q:[A.wipe(),A.tx(s1,400,90,Math.min(40,760/(s1.length*.5))),A.tx(s2,400,145,Math.min(40,760/(s2.length*.5)))],
     sol:[A.p(plines(P),"b",4.5),A.p(mk,"r",3),A.tx(nm[sq?0:1],400,462,46,"g")]}}
@@ -1690,7 +1690,7 @@ LESSONS.push({id:"shortdiv",subject:"math",grades:"5",kind:"wb",
   else{let I;do{d=rint(3,9);a=rint(100,999);I=kInfo(a,d)}while(a%d===0||I.zero||Math.floor(a/d)<10)}
   if(level===1&&rint(0,3)===0){const ra=Math.max(10*d,Math.round(a/(10*d))*10*d),est=ra/d,ops=shuffle([est,est*10,est/10]);
    return{kind:"choice",opts:ops.map(fmt),ans:ops.indexOf(est),show:String(est),q:[A.wipe(),A.tx(L(t3("Gör ett överslag. Ungefär hur mycket är","Estimate. About how much is","قدّر الناتج. كم يساوي تقريبًا")),400,110,38),A.tx(`${a} ${D} ${d} ≈ ?`,400,270,84)],
-    sol:[A.wipe(),A.tx(`${a} ${D} ${d} ≈ ?`,400,70,48),A.tx(L(t3(`Välj ett tal nära ${a} som går jämnt att dela med ${d}.`,`Pick a number close to ${a} that ${d} divides exactly.`,`اختر عددًا قريبًا من ${a} يقبل القسمة على ${d}.`)),400,150,30,"b"),mark(A.tx(`${a} ≈ ${ra}`,400,230,48,"b"),"k0"),mark(A.tx(`${ra} ${D} ${d} = ${est}`,400,310,48),"k1"),A.hl(250,350,300,72),mark(A.tx(`${a} ${D} ${d} ≈ ${est}`,400,402,50,"g"),"ans")]}}
+    sol:[A.wipe(),A.tx(`${a} ${D} ${d} ≈ ?`,400,70,48),A.tx(L(t3(`Välj ett tal nära ${a} som är lätt att dela med ${d}.`,`Pick a number close to ${a} that is easy to divide by ${d}.`,`اختر عددًا قريبًا من ${a} تسهل قسمته على ${d}.`)),400,150,30,"b"),mark(A.tx(L(t3(`${ra} ligger nära ${a}`,`${ra} is close to ${a}`,`${ra} قريب من ${a}`)),400,230,42,"b"),"k0"),mark(A.tx(`${ra} ${D} ${d} = ${est}`,400,310,48),"k1"),A.hl(250,350,300,72),mark(A.tx(`${a} ${D} ${d} ≈ ${est}`,400,402,50,"g"),"ans")]}}
   const q=Math.floor(a/d),r=a%d,pic=level<2?A.p(Array.from({length:d},(_,i)=>head(400+(i-(d-1)/2)*74,430,24)).join(""),"k",3.5):A.p(Array.from({length:d},(_,i)=>sack(400+(i-(d-1)/2)*74,430)).join(""),"o",3.5);
   const ct=level<2?pick(SCT):SCT2;
   const q0=rint(0,3)?[A.wipe(),A.tx(L(ct[0](a,d)),400,90,34),A.tx(L(ct[1]),400,145,34),A.tx(`${a} ${D} ${d} = ?`,400,300,80),pic]
@@ -1988,9 +1988,9 @@ LESSONS.push({id:"percent",subject:"math",grades:"5",kind:"wb",
    o.push(A.hl(450,290,330,130),...row([["f",k,100,"g"],["t","="],["t",pct(k),"g"]],615,345,56).flat());
    return{kind:"num",ans:k,show:pct(k),hk,q:[A.wipe(),A.tx(L(pick([t3("Hur många procent är målat?","What percent is shaded?","ما النسبة المئوية الملوّنة؟"),t3("Hur stor andel är färgad? Svara i procent.","What share is shaded? Answer in percent.","ما الجزء الملوّن؟ أجب بالنسبة المئوية."),t3("Skriv den färgade delen i procent:","Write the shaded part as a percent:","اكتب الجزء الملوّن نسبةً مئوية:")])),400,50,34),...grid(220,80,38,k,"b")],sol:o}}
   if(level===1){const p=pick([50,25,10]),n=100/p,q=p===50?rint(4,90)*5:p===25?rint(3,40)*5:rint(2,40)*5,N=n*q,x=120,w=560;
-   const title=L(t3(`${pct(p)} av ${N} kr`,`${pct(p)} of ${N} kr`,`${pct(p)} من ${N} كرونة`));
-   const o=[A.wipe(),A.tx(title,400,62,46),...roof(x,w,150,`${N} kr`,36),A.p(R.bar(x,170,w,70,n),"k",3.5),A.hatch(prt(x,170,w,70,n,0,1),"b"),...row([["t",pct(p)],["t","="],["f",1,n]],400,320,46).flat()],hk=o.length;
-   o.push(...[...Array(n)].map((_,i)=>qt(n===10?q:`${q} kr`,x+w*(i+.5)/n,215,n===10?26:30,i?"k":"b")),A.hl(200,385,400,72),A.tx(`${N} ${D} ${n} = ${q} kr`,400,437,52,"g"));
+   const title=L(t3(`${pct(p)} av ${fmt(N)} kr`,`${pct(p)} of ${fmt(N)} kr`,`${pct(p)} من ${fmt(N)} كرونة`));
+   const o=[A.wipe(),A.tx(title,400,62,46),...roof(x,w,150,`${fmt(N)} kr`,36),A.p(R.bar(x,170,w,70,n),"k",3.5),A.hatch(prt(x,170,w,70,n,0,1),"b"),...row([["t",pct(p)],["t","="],["f",1,n]],400,320,46).flat()],hk=o.length;
+   o.push(...[...Array(n)].map((_,i)=>qt(n===10?q:`${q} kr`,x+w*(i+.5)/n,215,n===10?26:30,i?"k":"b")),A.hl(200,385,400,72),A.tx(`${fmt(N)} ${D} ${n} = ${q} kr`,400,437,52,"g"));
    return{kind:"num",ans:q,show:`${q} kr`,hk,q:[A.wipe(),A.tx(L(pick([t3("Räkna ut:","Work it out:","احسب:"),t3("Beräkna:","Calculate:","احسب:"),t3("Beräkna. Svara i hela kronor.","Calculate. Answer in whole kronor.","احسب. أجب بالكرونات الكاملة.")])),400,120,42),A.tx(title,400,280,72)],sol:o}}
   const p=pick([10,20,25,50]),P=p===25?rint(5,40)*20:p===50?rint(50,400)*2:rint(10,90)*10,disc=P*p/100,ans=P-disc,n=p===25?4:p===50?2:10,k=p===20?2:1,it=pick(ITEMS),x=120,w=560;
   const head=L(t3(`${P} kr, rea ${pct(p)}`,`${P} kr, ${pct(p)} off`,`خصم ${pct(p)} على ${P} كرونة`));
@@ -2184,10 +2184,10 @@ const TIM={steps:[
    "A day has 24 hours. After 12 o'clock we keep counting: 13, 14, 15. So 15:40 is 3:40 pm, twenty to four in the afternoon.",
    "لليوم 24 ساعة. بعد الساعة 12 نتابع العدّ: 13، 14، 15. إذن الساعة 15:40 هي الرابعة إلا عشرين دقيقة بعد الظهر."),
   draw:()=>[A.wipe(),...clock24(240,255,160,3,40),A.tx("15:40",610,180,80,"r"),A.tx(T("tjugo i fyra","3:40 pm","الرابعة إلا عشرين"),610,290,40,"b"),A.tx(T("på eftermiddagen","in the afternoon","بعد الظهر"),610,350,34,"b")]},
- {say:t3("På eftermiddagen lägger vi till 12 timmar. Klockan 3 på eftermiddagen blir 3 + 12 = 15, alltså 15:00.",
-   "In the afternoon we add 12 hours. 3 o'clock in the afternoon becomes 3 + 12 = 15, so 15:00.",
-   "بعد الظهر نضيف 12 ساعة. الساعة 3 بعد الظهر تصبح 3 + 12 = 15، أي 15:00."),
-  draw:()=>{const X=i=>92+i*56,o=[A.wipe(),A.tx(T("eftermiddag: + 12 timmar","afternoon: + 12 hours","بعد الظهر: + 12 ساعة"),400,80,40,"o")];
+ {say:t3("På eftermiddagen och kvällen lägger vi till 12 timmar. Klockan 3 på eftermiddagen blir 3 + 12 = 15, alltså 15:00. Klockan 24 är midnatt.",
+   "In the afternoon and evening we add 12 hours. 3 o'clock in the afternoon becomes 3 + 12 = 15, so 15:00. 24 is midnight.",
+   "بعد الظهر وفي المساء نضيف 12 ساعة. الساعة 3 بعد الظهر تصبح 3 + 12 = 15، أي 15:00. والساعة 24 هي منتصف الليل."),
+  draw:()=>{const X=i=>92+i*56,o=[A.wipe(),A.tx(T("eftermiddag och kväll: + 12 timmar","afternoon and evening: + 12 hours","بعد الظهر والمساء: + 12 ساعة"),400,80,40,"o")];
    for(let i=0;i<12;i++)o.push(qt(i+1,X(i),190,34,"b"),qt(i+13,X(i),320,34,"o"));
    o.push(A.p([...Array(12)].map((_,i)=>R.arrow(X(i),206,X(i),286)).join(""),"#9aa8c4",2.5),A.loop(X(2),255,25,100,"r"),A.hl(250,392,300,62),A.tx("3 + 12 = 15",400,438,48,"g"));return o}},
  {say:t3("Hur många timmar är 135 minuter? Varje timme är 60 minuter. 60 + 60 = 120, och 15 minuter blir över. Alltså 135 min = 2 h 15 min.",
@@ -2333,7 +2333,7 @@ const albl=(cx,cy,a,d,s,c,size=32)=>{const [x,y]=P(cx,cy,d,a);return A.tx(s,x,y+
 const ANG5={steps:[
  {say:t3("Vinklar mäter vi i grader. En gradskiva är en halv cirkel med en skala från 0° till 180°.","We measure angles in degrees. A protractor is a half circle with a scale from 0° to 180°.","نقيس الزوايا بالدرجات. المنقلة نصف دائرة عليها تدريج من 0° إلى 180°."),
   draw:()=>[A.wipe(),A.tx(T("gradskiva","protractor","المنقلة"),400,70,44,"o"),...prot(400,440,270),...[0,90,180].map(a=>A.loop(...P(400,440,296,a).map((v,i)=>i?Math.min(v,420):v),28,18,"o"))]},
- {say:t3("Lägg mitten på vinkelns spets och ena benet på 0. Där det andra benet korsar skalan läser vi av vinkeln: 50°.","Put the centre on the point of the angle and one arm on 0. Where the other arm crosses the scale, we read the angle: 50°.","ضع المركز على رأس الزاوية وأحد الضلعين على 0. حيث يقطع الضلع الآخر التدريج نقرأ الزاوية: 50°."),
+ {say:t3("Lägg gradskivans mitt på vinkelns spets, så att det ena benet pekar mot 0. Där det andra benet korsar skalan läser vi av vinkeln: 50°.","Put the centre of the protractor on the point of the angle, so that one arm points to 0. Where the other arm crosses the scale, we read the angle: 50°.","ضع مركز المنقلة على رأس الزاوية بحيث يشير أحد الضلعين إلى 0. حيث يقطع الضلع الآخر التدريج نقرأ الزاوية: 50°."),
   draw:()=>[leg(400,440,0,330),leg(400,440,50,270),A.p(arc(400,440,60,0,50),"r",4),A.loop(...P(400,440,296,50),28,19,"r"),A.tx("50°",120,190,70,"g")]},
  {say:t3("Några vinklar är extra viktiga. En rät vinkel är 90°, en rak vinkel är 180° och ett helt varv är 360°.","Some angles are extra important. A right angle is 90°, a straight angle is 180° and a full turn is 360°.","بعض الزوايا مهمة جدًا: الزاوية القائمة 90°، والزاوية المستقيمة 180°، والدورة الكاملة 360°."),
   draw:()=>[A.wipe(),...angleAt(80,330,90,170,"b"),A.tx("90°",165,400,48,"b"),A.tx(T("rät vinkel","right angle","زاوية قائمة"),165,452,32),
@@ -2612,9 +2612,9 @@ const wordFrac=(x,y,k,n,size=30)=>[A.tx(L(t3("gynnsamma","favourable","المو�
  A.tx("=",x+110,y+12,44),A.tx(k,x+160,y-10,54,"g"),A.p(R.line(x+136,y,x+184,y,.3),"k",4),A.tx(n,x+160,y+46,54,"b")];
 const twoLine=q=>[A.wipe(),A.tx(L(q[0]),400,50,34),A.tx(L(q[1]),400,96,34,"b")];
 const CHANCE={steps:[
- {say:t3("Hur stor är chansen att något händer? Vi visar det på en linje från 0 till 1. 0 betyder omöjligt och 1 betyder säkert.",
-   "How big is the chance that something happens? We show it on a line from 0 to 1. 0 means impossible and 1 means certain.",
-   "ما مقدار فرصة أن يحدث شيء ما؟ نمثّلها على خط من 0 إلى 1: الصفر يعني مستحيلًا، والواحد يعني مؤكدًا."),
+ {say:t3("Hur stor är chansen att något händer? Vi visar det på en linje från 0 till 1. 0 betyder omöjligt och 1 betyder säkert. Mitt på är det lika stor chans att det händer som att det inte händer.",
+   "How big is the chance that something happens? We show it on a line from 0 to 1. 0 means impossible and 1 means certain. In the middle, it is just as likely to happen as not.",
+   "ما مقدار فرصة أن يحدث شيء ما؟ نمثّلها على خط من 0 إلى 1: الصفر يعني مستحيلًا، والواحد يعني مؤكدًا. وفي المنتصف تكون فرصة أن يحدث مساوية لفرصة ألا يحدث."),
   draw:()=>[A.wipe(),A.tx(L(t3("Hur stor är chansen?","How big is the chance?","ما مقدار الفرصة؟")),400,58,44),...cLine(290)]},
  {say:t3("En tärning kan aldrig visa 7, det är omöjligt. Ett mynt landar på krona eller klave, det är lika stor chans. Att solen går upp i morgon är säkert.",
    "A die can never show 7, that is impossible. A coin lands on heads or tails, that is an even chance. The sun rising tomorrow is certain.",
@@ -2631,9 +2631,9 @@ const CHANCE={steps:[
    "We want to roll a 5 or a 6. Two of the six outcomes are favourable. The probability is favourable over possible: 2 out of 6, so 2/6.",
    "نريد أن نحصل على 5 أو 6. اثنان من النواتج الستة مواتيان. الاحتمال هو عدد النواتج المواتية على عدد النواتج الممكنة: 2 من 6، أي 2/6."),
   draw:()=>[A.loop(DX(4),175,50,52,"g"),A.loop(DX(5),175,50,52,"g"),...wordFrac(290,390,2,6,32),A.hl(560,365,170,58),A.tx(L(t3("2 av 6","2 out of 6","2 من 6")),645,406,40,"g")]},
- {say:t3("I påsen finns 10 kulor: 5 röda, 3 blå och 2 gröna. Chansen att ta en blå utan att titta är 3 av 10, alltså 3/10. För röd är den 5/10, lika stor chans.",
-   "The bag has 10 marbles: 5 red, 3 blue and 2 green. The chance of taking a blue one without looking is 3 out of 10, so 3/10. For red it is 5/10, an even chance.",
-   "في الكيس 10 كرات: 5 حمراء و3 زرقاء و2 خضراء. فرصة أن تسحب كرة زرقاء دون أن تنظر هي 3 من 10، أي 3/10. وللحمراء 5/10، أي فرصة متساوية."),
+ {say:t3("I påsen finns 10 kulor: 5 röda, 3 blå och 2 gröna. Chansen att ta en blå utan att titta är 3 av 10, alltså 3/10. För röd är den 5/10: lika stor chans att få röd som att inte få röd.",
+   "The bag has 10 marbles: 5 red, 3 blue and 2 green. The chance of taking a blue one without looking is 3 out of 10, so 3/10. For red it is 5/10: getting red is just as likely as not getting red.",
+   "في الكيس 10 كرات: 5 حمراء و3 زرقاء و2 خضراء. فرصة أن تسحب كرة زرقاء دون أن تنظر هي 3 من 10، أي 3/10. وللحمراء 5/10: فرصة أن تكون حمراء مساوية لفرصة ألا تكون حمراء."),
   draw:()=>{const list=["r","b","r","g","r","b","r","g","b","r"],B=bag(220,80,290,360,list,48),W=L(COLN),rows=[["r",5],["b",3],["g",2]];
    return[A.wipe(),...B.o,qt(L(t3("10 kulor","10 marbles","10 كرات")),220,478,30),
     ...rows.flatMap(([c,k],i)=>[A.p(dots([[470,128+i*120]]),c,30),A.tx(W[c],560,140+i*120,38,c),...A.frac(k,10,700,130+i*120,50,c)])]}},
@@ -2719,7 +2719,7 @@ const EXPR={steps:[
    "We take 7 blocks off both sides. The scales still balance. What is left is x = 8.",
    `نزيل 7 مكعبات من الكفّتين، فيبقى الميزان متوازنًا. ويبقى ${LRI("x = 8")}.`),
   draw:()=>[A.tx("− 7",BL,140,46,"r"),A.tx("− 7",BR,140,46,"r"),crossCubes(pan(BL,1,7,4).C),crossCubes(pan(BR,0,15,5).C.slice(8)),A.hl(240,428,320,62),A.tx("x = 15 − 7 = 8",400,474,48,"g")]},
- {say:t3("3x betyder 3 · x. Tre påsar väger som 21 klossar. Vi delar båda sidor i 3 lika delar: en påse väger som 7 klossar, så x = 7.",
+ {say:t3("3x betyder 3 · x. Tre påsar väger lika mycket som 21 klossar. Vi delar båda sidor i 3 lika delar: en påse väger lika mycket som 7 klossar, så x = 7.",
    "3x means 3 × x. Three bags weigh the same as 21 blocks. We split both sides into 3 equal parts: one bag weighs the same as 7 blocks, so x = 7.",
    `${LRI("3x")} تعني ${LRI("3 × x")}. ثلاثة أكياس تزن مثل 21 مكعبًا. نقسم كل كفّة إلى 3 أجزاء متساوية: الكيس الواحد يزن مثل 7 مكعبات، إذن ${LRI("x = 7")}.`),
   draw:()=>{const P=pan(BL,3,0,1),Q=pan(BR,0,21,7),LC=["r","o","b"];return[A.wipe(),A.tx("3x = 21",400,72,56),A.tx(`3x = 3 ${MUL()} x`,665,74,36,"b"),...balance(),...P.o,...Q.o,
@@ -2776,9 +2776,9 @@ Object.assign(HELPX,{
     A.arrow(X[0]+30,B-6*dy,X[1]-26,B-3*dy,"r",-30),A.arrow(X[0]+34,B-4*dy-6,X[2]-30,B-3*dy+4,"r",-60),
     A.p(dots([pt(1,2),pt(1,3),pt(2,3)]),"g",26),A.p(R.dashed(110,B-3*dy-20,690,B-3*dy-20),"g",3),
     A.hl(220,428,360,62),A.tx(`(7 + 2 + 3) ${DIVS()} 3 = 4`,400,474,44,"g")]}},
-  {say:t3("Ställ fem barn i längdordning. Den som står i mitten är medianen. Två är kortare och två är längre.",
-   "Line up five children from shortest to tallest. The one in the middle is the median. Two are shorter and two are taller.",
-   "رتّب خمسة أطفال من الأقصر إلى الأطول. الطفل الذي في المنتصف هو الوسيط: اثنان أقصر منه واثنان أطول."),
+  {say:t3("Ställ fem barn i längdordning. Längden på barnet i mitten är medianen. Två är kortare och två är längre.",
+   "Line up five children from shortest to tallest. The height of the child in the middle is the median. Two are shorter and two are taller.",
+   "رتّب خمسة أطفال من الأقصر إلى الأطول. طول الطفل الذي في المنتصف هو الوسيط: اثنان أقصر منه واثنان أطول."),
   draw:()=>{const H=[150,175,200,225,250],X=i=>160+i*120;return[A.tx(L(t3("Från kortast till längst","From shortest to tallest","من الأقصر إلى الأطول")),400,60,38,"b"),A.p(R.line(80,400,720,400,.3),"k",4),
    ...H.map((h,i)=>kid(X(i),396,h,i===2?"g":"k")),A.loop(X(2),300,62,118,"g"),A.hl(260,420,280,60),A.tx(L(t3("mitten = median","middle = median","المنتصف = الوسيط")),400,464,40,"g")]}}],
  chance:[{say:t3("I påsen finns 3 jordgubbsgodisar och 1 citrongodis. Blunda och ta en! 3 av 4 är jordgubb, så chansen är 3/4. Det är troligt.",

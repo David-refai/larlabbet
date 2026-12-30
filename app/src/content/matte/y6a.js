@@ -192,8 +192,8 @@ const OD=[t3("Max","Max","ماكس"),t3("Elin","Elin","إلين")];
 const OCTX1=[{p:[13,19],a:[6,12],t:(n,p,a)=>t3(`Du köper ${n} biobiljetter för ${p} kr styck och popcorn för ${a} kr.`,`You buy ${n} cinema tickets at ${p} kr each and popcorn for ${a} kr.`,`تشتري تذاكر سينما عددها ${n} بسعر ${p} كرونة للتذكرة، وفشارًا بـ ${a} كرونة.`)},
  {p:[4,9],a:[3,8],t:(n,p,a)=>t3(`Du köper ${n} glassar för ${p} kr styck och en dricka för ${a} kr.`,`You buy ${n} ice creams at ${p} kr each and a drink for ${a} kr.`,`تشتري بوظات عددها ${n} بسعر ${p} كرونة للواحدة، ومشروبًا بـ ${a} كرونة.`)},
  {p:[8,20],a:[4,10],t:(n,p,a)=>t3(`Du köper ${n} t-shirts för ${p} kr styck och en keps för ${a} kr.`,`You buy ${n} T-shirts at ${p} kr each and a cap for ${a} kr.`,`تشتري قمصانًا عددها ${n} بسعر ${p} كرونة للقميص، وقبعة بـ ${a} كرونة.`)}];
-const OCTX2=[{p:[10,15],q:[3,5],t:(n,p,q)=>t3(`${n} kompisar köper var sin burgare för ${p} kr och en dricka för ${q} kr.`,`${n} friends each buy a burger for ${p} kr and a drink for ${q} kr.`,`أصدقاء عددهم ${n}، يشتري كلٌّ منهم برغر بـ ${p} كرونة ومشروبًا بـ ${q} كرونة.`)},
- {p:[16,24],q:[3,6],t:(n,p,q)=>t3(`${n} personer köper var sin biljett för ${p} kr och en korv för ${q} kr.`,`${n} people each buy a ticket for ${p} kr and a hot dog for ${q} kr.`,`أشخاص عددهم ${n}، يشتري كلٌّ منهم تذكرة بـ ${p} كرونة وشطيرة نقانق بـ ${q} كرونة.`)}];
+const OCTX2=[{p:[10,15],q:[3,5],t:(n,p,q)=>t3(`${n} kompisar köper var sin burgare för ${p} kr och var sin dricka för ${q} kr.`,`${n} friends each buy a burger for ${p} kr and a drink for ${q} kr.`,`أصدقاء عددهم ${n}، يشتري كلٌّ منهم برغر بـ ${p} كرونة ومشروبًا بـ ${q} كرونة.`)},
+ {p:[16,24],q:[3,6],t:(n,p,q)=>t3(`${n} personer köper var sin biljett för ${p} kr och var sin korv för ${q} kr.`,`${n} people each buy a ticket for ${p} kr and a hot dog for ${q} kr.`,`أشخاص عددهم ${n}، يشتري كلٌّ منهم تذكرة بـ ${p} كرونة وشطيرة نقانق بـ ${q} كرونة.`)}];
 const ORD={steps:[
  {say:t3("Elin och Max räknar 2 + 3 · 4. Elin räknar från vänster och får 20. Max räknar gånger först och får 14. Max har rätt: multiplikation går före addition.",
    "Elin and Max work out 2 + 3 × 4. Elin goes from the left and gets 20. Max multiplies first and gets 14. Max is right: multiplication comes before addition.",
@@ -216,7 +216,7 @@ const ORD={steps:[
    return[A.wipe(),A.p("M100,80L180,80L168,190L112,190Z"+R.line(126,80,130,190,.2)+R.line(154,80,150,190,.2)+[110,128,146,164].map((x,i)=>R.circ(x+6,72-(i%2)*8,14)).join(""),"o",3.5),qx("45 kr",140,232,30,"o"),
     ...[320,465,610].flatMap(x=>[A.p(R.rect(x-60,92,120,66,.3)+R.dashed(x-34,98,x-34,152,7),"b",3.5),qx("95 kr",x+12,135,28,"b")]),
     ...W.first,...W.steps.flat()]}},
- {say:t3("Fyra kompisar köper var sin hamburgare för 65 kr och en dricka för 20 kr: 4 · (65 + 20). Parentesen först: 65 + 20 = 85. Sedan 4 · 85 = 340 kr.",
+ {say:t3("Fyra kompisar köper var sin hamburgare för 65 kr och var sin dricka för 20 kr: 4 · (65 + 20). Parentesen först: 65 + 20 = 85. Sedan 4 · 85 = 340 kr.",
    "Four friends each buy a burger for 65 kr and a drink for 20 kr: 4 × (65 + 20). Brackets first: 65 + 20 = 85. Then 4 × 85 = 340 kr.",
    `يشتري أربعة أصدقاء كلٌّ منهم برغر بـ 65 كرونة ومشروبًا بـ 20 كرونة: ${LRI("4 × (65 + 20)")}. الأقواس أولًا: ${LRI("65 + 20 = 85")}، ثم ${LRI("4 × 85 = 340")} كرونة.`),
   draw:()=>{const W=oWork([4,"*","(",65,"+",20,")"],400,268,54,82,"kr"),X=[138,313,488,663];
@@ -245,7 +245,7 @@ LESSONS.push({id:"order6",subject:"math",grades:"6",kind:"wb",
    if(level===1){const C=pick(OCTX1),p=rint(C.p[0],C.p[1])*5,a=rint(C.a[0],C.a[1])*5;T=[a,"+",n,"*",p];txt=C.t(n,p,a);
     hs=t3("Skriv ett uttryck. Gånger före plus: räkna först ut vad de lika sakerna kostar.","Write an expression. Times before plus: first work out what the equal items cost.","اكتب تعبيرًا. الضرب قبل الجمع: احسب أولًا ثمن الأشياء المتماثلة.")}
    else{const C=pick(OCTX2),p=rint(C.p[0],C.p[1])*5,q=rint(C.q[0],C.q[1])*5;T=[n,"*","(",p,"+",q,")"];txt=C.t(n,p,q)}
-   const W=oWork(T,400,262,62,100,"kr"),ask=pick([t3("Hur mycket kostar det sammanlagt?","How much does it cost altogether?","كم الثمن المجموع؟"),t3("Skriv ett uttryck och beräkna kostnaden.","Write an expression and work out the cost.","اكتب تعبيرًا واحسب التكلفة.")]),l1=L(txt);
+   const W=oWork(T,400,262,62,100,"kr"),ask=pick([t3("Hur mycket kostar det sammanlagt?","How much does it cost altogether?","كم الثمن المجموع؟"),t3("Räkna ut uttrycket. Vad blir kostnaden?","Work out the expression. What is the cost?","احسب التعبير. كم التكلفة؟")]),l1=L(txt);
    return{kind:"num",ans:oAll(T).pop().v,show:fmt(oAll(T).pop().v)+" kr",hc:1,hsay:hs,nt:"word",q:[A.wipe(),...wrapT(l1,lang==="ar"?44:40).slice(0,2).map((t,i)=>A.tx(t,400,48+i*42,32)),A.tx(L(ask),400,148,34,"b"),...W.first],sol:W.steps.flat()}}
   let T;do{const [f,R0]=pick(OFORM[level]);T=parseT(f,R0)}while(!validT(T));
   const st=oAll(T),n=st.length,gap=n<=2?100:n===3?90:78,s=n<=2?64:58,W=oWork(T,400,Math.round(285-n*gap/2),s,gap),ans=st[n-1].v;
@@ -307,14 +307,14 @@ const NEGC={steps:[
     A.p([0,1].map(i=>R.line(X[i]-60,165,X[i]+60,95,.2)+R.line(X[i]-60,95,X[i]+60,165,.2)).join(""),"r",4.5),
     qx(L(t3("20 kr struket","20 kr cancelled","أُلغيت 20 كرونة")),(X[0]+X[1])/2,200,28,"r"),qx(L(t3("kvar","left","يبقى")),X[2],200,28,"g"),
     ...A2.first,...A2.rest.flat()]}},
- {say:t3("Kom ihåg: plus ett negativt tal är samma sak som minus. Minus ett negativt tal är samma sak som plus. 7 + (−3) = 4 och 7 − (−3) = 10.",
-   "Remember: adding a negative number is the same as subtracting. Subtracting a negative number is the same as adding. 7 + (−3) = 4 and 7 − (−3) = 10.",
-   `تذكّر: إضافة عدد سالب مثل الطرح، وطرح عدد سالب مثل الجمع. ${LRI("7 + (−3) = 4")} و${LRI("7 − (−3) = 10")}.`),
+ {say:t3("Kom ihåg: att lägga till −3 är samma sak som att dra bort 3. Att dra bort −3 är samma sak som att lägga till 3. 7 + (−3) = 4 och 7 − (−3) = 10.",
+   "Remember: adding −3 is the same as subtracting 3. Subtracting −3 is the same as adding 3. 7 + (−3) = 4 and 7 − (−3) = 10.",
+   `تذكّر: إضافة ${LRI("−3")} مثل طرح 3، وطرح ${LRI("−3")} مثل إضافة 3. ${LRI("7 + (−3) = 4")} و${LRI("7 − (−3) = 10")}.`),
   draw:()=>{const r1=rowC(["+","(","−3",")","=","−","3"],400,150,60,(i)=>i<4?"k":"b"),r2=rowC(["−","(","−3",")","=","+","3"],400,300,60,(i)=>i<4?"k":"r"),
    box=(R1,y,c)=>A.loop((R1.P.xs[0]+R1.P.xs[3])/2,y-20,(R1.P.xs[3]-R1.P.xs[0])/2+30,46,c);
    return[A.wipe(),A.tx(L(t3("Två tecken bredvid varandra","Two signs side by side","إشارتان متجاورتان")),400,62,38,"o"),
     ...r1,box(r1,150,"b"),A.tx("7 + (−3) = 7 − 3 = 4",400,222,36,"b"),...r2,box(r2,300,"r"),A.tx("7 − (−3) = 7 + 3 = 10",400,372,36,"r"),
-    A.hl(220,412,360,62),A.tx(L(t3("Minus minus blir plus!","Minus minus makes plus!","طرح السالب جمع!")),400,458,42,"g")]}}
+    A.hl(220,412,360,62),A.tx(L(t3("Minus ett negativt tal blir plus!","Minus a negative number makes plus!","طرح السالب جمع!")),400,456,30,"g")]}}
 ]};
 const TEMPC=[[t3("på morgonen","in the morning","في الصباح"),t3("på eftermiddagen","in the afternoon","بعد الظهر")],[t3("klockan 6","at 6 o'clock","في الساعة 6"),t3("klockan 18","at 6 pm","في الساعة 18")]];
 LESSONS.push({id:"negcalc6",subject:"math",grades:"6",kind:"wb",
@@ -407,9 +407,9 @@ const DKG=[{p:[5,11],t:(p,w)=>t3(`Lösgodis kostar ${p} kr per kg. Du köper ${w
  {p:[9,16],t:(p,w)=>t3(`Osten kostar ${p} kr per kg. Du köper ${w} kg.`,`The cheese costs ${p} kr per kg. You buy ${w} kg.`,`سعر الجبن ${p} كرونة للكيلوغرام. تشتري ${w} كغ.`)},
  {p:[2,4],t:(p,w)=>t3(`Äpplen kostar ${p} kr per kg. Du köper ${w} kg.`,`Apples cost ${p} kr per kg. You buy ${w} kg.`,`سعر التفاح ${p} كرونة للكيلوغرام. تشتري ${w} كغ.`)}];
 const DEC={steps:[
- {say:t3("Gånger 10 gör varje siffra tio gånger större, så den flyttar ett steg åt vänster: 3,45 · 10 = 34,5. Gånger 100 är två steg och gånger 1000 tre steg: 3 450.",
-   "Times 10 makes every digit ten times bigger, so it moves one place to the left: 3.45 × 10 = 34.5. Times 100 is two places and times 1000 three places: 3,450.",
-   `الضرب في 10 يجعل كل رقم أكبر بعشر مرات، فينتقل منزلة واحدة إلى اليسار: ${LRI("3.45 × 10 = 34.5")}. والضرب في 100 منزلتان، وفي 1000 ثلاث منازل: 3450.`),
+ {say:t3("Gånger 10 gör varje siffra värd tio gånger så mycket, så den flyttar ett steg åt vänster: 3,45 · 10 = 34,5. Gånger 100 är två steg och gånger 1 000 tre steg: 3 450.",
+   "Times 10 makes every digit worth ten times as much, so it moves one place to the left: 3.45 × 10 = 34.5. Times 100 is two places and times 1000 three places: 3,450.",
+   `الضرب في 10 يجعل قيمة كل رقم عشرة أضعاف، فينتقل منزلة واحدة إلى اليسار: ${LRI("3.45 × 10 = 34.5")}. والضرب في 100 منزلتان، وفي 1000 ثلاث منازل: 3450.`),
   draw:()=>{const M=MUL();return[A.wipe(),...pvChart(40,370),...pvMoves([345,3450,34500,345000],150,76,54,[`${M} 10`,`${M} 10`,`${M} 10`]),
    A.hl(400-tw(`${dnum(345,2)} ${M} ${fmt(1000)} = ${fmt(3450)}`,46)/2-20,426,tw(`${dnum(345,2)} ${M} ${fmt(1000)} = ${fmt(3450)}`,46)+40,60),A.tx(`${dnum(345,2)} ${M} ${fmt(1000)} = ${fmt(3450)}`,400,468,46,"g")]}},
  {say:t3("Delat med 10 flyttar siffrorna ett steg åt höger. 10 glassar kostar 72 kr, så en kostar 72 / 10 = 7,20 kr. Delat med 100 blir två steg: 0,72.",
@@ -472,7 +472,7 @@ LESSONS.push({id:"decmd6",subject:"math",grades:"6",kind:"wb",
    else{n=rint(3,9);do{p=rint(3,45)}while(p%10===0);d=1;const c=pick(DCTX.other);ctx=c;unit=c[2]==="l"?LU():c[2];ask=c[3]}
    const P=dnum(p,d),tot=p*n,est=money?Math.round(p/100):Math.max(1,Math.round(p/10)),exact=money?dnum(tot,2):tnum(tot,1);
    const q=[A.wipe(),A.tx(`${L(ctx[0](n))}${lang==="ar"?"،":","} ${L(ctx[1](P))}.`,400,64,36),A.tx(L(ask),400,118,34,"b"),A.tx(`${n} ${M} ${P} = ?`,400,206,62)];
-   const sol=[...lab2(L(t3("Överslag:","Estimate:","التقدير:")),`${n} ${M} ${est} = ${n*est}`,282,34,"o"),...lab2(L(t3("Utan komma:","Without the point:","دون فاصلة:")),`${n} ${M} ${p} = ${fmt(tot)}`,340,34,"b"),
+   const sol=[...lab2(L(t3("Överslag:","Estimate:","التقدير:")),`${n} ${M} ${est} = ${n*est}`,282,34,"o"),...lab2(L(t3("Utan komma:","Without the point:","دون فاصلة:")),`${n} ${M} ${fmt(p)} = ${fmt(tot)}`,340,34,"b"),
     A.tx(L(d===2?t3(`${P} har två decimaler, så även svaret`,`${P} has two decimal places, so the answer does too`,`في ${P} منزلتان عشريتان، وكذلك في الناتج`):t3(`${P} har en decimal, så även svaret`,`${P} has one decimal place, so the answer does too`,`في ${P} منزلة عشرية واحدة، وكذلك في الناتج`)),400,392,28,"r"),
     A.hl(400-tw(`${n} ${M} ${P} = ${exact} ${unit}`,48)/2-20,420,tw(`${n} ${M} ${P} = ${exact} ${unit}`,48)+40,62),A.tx(`${n} ${M} ${P} = ${exact} ${unit}`,400,464,48,"g")];
    return{kind:"num",dec:true,ans:tot/10**d,show:`${exact} ${unit}`,hc:2,q,sol}}
