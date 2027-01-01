@@ -58,6 +58,7 @@ def wearit(name, g, mat, hides, under=seen, hang=0, **kw):
     if kw.pop("pit", 0): W_, a_ = eased(W_, a_, g["V"], g["T"])
     elif pit: W_ = pit.weights(W_, P, W)
     if "web" in kw: from trousers import between; W_ = between(W_, laid(g["V"], g["flat"]), kw["web"])      # trousers whose legs part low; the row keeps it, since a long coat presses them in (figure.ts)
+    if name[:4] == "top-": W_, V_ = banded(W_, g["V"], g["T"]); g = {**g, "V": V_}
     if hang: W_ = skirted(W_, g["V"], np.unique(g["T"][:g["parts"][0][2] // 3] if "parts" in g else g["T"]), hang)
     if "flat" in g: pt["flat"] = laid(g["V"], g["flat"])
     if "wide" in g: pt["wide"] = True
